@@ -556,13 +556,13 @@ fn read_report_rows(root: &Path) -> (Vec<Row>, RecoveryIndex) {
 fn collect_rows(root: &Path, ledger: fn(&str) -> Vec<Row>) -> (Vec<Row>, RecoveryIndex) {
     let bee = root.join(".bee");
     let logs = bee.join("logs");
-    let mut rows = ledger(&read_text(&logs.join("errors.jsonl")));
-    rows.extend(hook_rows(&read_text(&logs.join("hooks.jsonl"))));
+    let mut rows = ledger(&crate::fsutil::read_log_text(&logs.join("errors.jsonl")).unwrap_or_default());
+    rows.extend(hook_rows(&crate::fsutil::read_log_text(&logs.join("hooks.jsonl")).unwrap_or_default()));
     rows.extend(detector_rows(&read_text(&bee.join("supervisor").join("events.jsonl"))));
     let jobs = job_records(&bee.join("mailbox"));
     rows.extend(stalled_job_rows(&jobs));
     fill_from_jobs(&mut rows, &jobs);
-    (rows, recovery_index(&read_text(&logs.join("timings.jsonl"))))
+    (rows, recovery_index(&crate::fsutil::read_log_text(&logs.join("timings.jsonl")).unwrap_or_default()))
 }
 
 pub(crate) fn error_rows(root: &Path) -> Vec<Row> {

@@ -36,6 +36,20 @@ build_bee() {
   printf '%s/bee\n' "$folder"
 }
 
+run_feature() {
+  local name
+  name="$(git -C "$1" symbolic-ref --quiet --short HEAD 2>/dev/null)"
+  name="${name##*/}"
+  if [ "$name" = main ] || [ "$name" = master ] || ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,60}$ ]]; then
+    name="core-journeys"
+  fi
+  printf '%s\n' "$name"
+}
+
+has_storage() {
+  (cd "$2" && "$1" storage audit > /dev/null 2>&1)
+}
+
 find_python() {
   local name
   for name in python3 python; do
@@ -119,14 +133,21 @@ exception_reason() {
 }
 
 shared_folders() {
-  local run="$1"
-  mkdir -p "$run/home" "$run/tmp" || return 1
-  printf 'gitdir: no-repository-here\n' > "$run/.git" || return 1
-  isolate_global_config "$run" || return 1
-  export HOME="$run/home" USERPROFILE="$run/home" TMPDIR="$run/tmp"
+  local work="$1" managed="$2" template
+  mkdir -p "$work/home" "$work/git-template" || return 1
+  printf 'gitdir: no-repository-here\n' > "$work/.git" || return 1
+  isolate_global_config "$work" || return 1
+  export HOME="$work/home" USERPROFILE="$work/home"
+  if [ -z "$managed" ]; then
+    mkdir -p "$work/tmp" || return 1
+    export TMPDIR="$work/tmp"
+  fi
+  export GIT_TEMPLATE_DIR="$work/git-template"
+  template="$GIT_TEMPLATE_DIR"
+  ! command -v cygpath > /dev/null 2>&1 || template="$(cygpath -m "$template")"
   unset XDG_CONFIG_HOME XDG_STATE_HOME XDG_CACHE_HOME XDG_DATA_HOME
   export GIT_CONFIG_NOSYSTEM=1 PYTHONDONTWRITEBYTECODE=1
-  printf '[user]\n\tname = core journeys\n\temail = core@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n[gc]\n\tauto = 0\n' > "$run/home/.gitconfig"
+  printf '[user]\n\tname = core journeys\n\temail = core@example.invalid\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n[gc]\n\tauto = 0\n[init]\n\ttemplateDir = "%s"\n' "$template" > "$work/home/.gitconfig"
 }
 
 make_source() {
@@ -252,35 +273,46 @@ PY
 }
 
 left_behind() {
-  picture "$1" "$2" "$3" "$3/baseline.json" 2>&1
+  picture "$1" "$2" "$3" "$4" 2>&1
+}
+
+keep_small_files() {
+  local file
+  for file in "$1"/*; do
+    [ -f "$file" ] && [ ! -L "$file" ] || continue
+    cp "$file" "$2/" || say "cannot keep $file"
+  done
 }
 
 run_case() {
-  local file="$1" run="$2" bee="$3" repo="$4" python="$5" name folder code started
+  local file="$1" run="$2" bee="$3" repo="$4" python="$5" work="$6" name folder shown code started
   local -a command
   name="$(case_name "$file")"
-  folder="$run/cases/$name"
+  folder="$work/cases/$name"
+  shown="$run/cases/$name"
   started="$(date +%s)"
-  mkdir -p "$folder" || return 1
+  mkdir -p "$folder" "$shown" || return 1
   case "$file" in
     *.py) command=("$python" "$file") ;;
     *) command=(bash "$file") ;;
   esac
   command -v timeout > /dev/null 2>&1 && command=(timeout -k 5 "$CASE_SECONDS" "${command[@]}")
-  CORE_BEE="$bee" CORE_OUT="$folder" CORE_REPO="$repo" CORE_PROJECT="$run/project" CORE_SOURCE="$run/source" \
+  CORE_BEE="$bee" CORE_OUT="$folder" CORE_REPO="$repo" CORE_PROJECT="$work/project" CORE_SOURCE="$work/source" \
     CORE_RESULTS="$run/results/$name.jsonl" PYTHONPATH="$repo/.bee/verify/core/cases" \
-    "${command[@]}" > "$folder/case.log" 2>&1 < /dev/null
+    "${command[@]}" > "$shown/case.log" 2>&1 < /dev/null
   code=$?
+  [ "$folder" = "$shown" ] || keep_small_files "$folder" "$shown"
   printf '%s %s\n' "$code" "$(($(date +%s) - started))" > "$run/results/$name.exit"
 }
 
 judge_results() {
-  "$1" - "$2" <<'PY'
+  "$1" - "$2" "$3" <<'PY'
 import json
 import pathlib
 import sys
 
 run = pathlib.Path(sys.argv[1])
+made = pathlib.Path(sys.argv[2]).resolve() / "cases"
 plan = [(line.split("\t") + [""])[:4] for line in (run / "plan.txt").read_text(encoding="utf-8").splitlines()]
 keys = ("case", "outcome", "expected", "actual", "evidence", "reproduce")
 passed = asked = waiting = apart = 0
@@ -292,6 +324,14 @@ def command(name, flag):
 
 def row(name, outcome, expected, actual, evidence="", flag="--only"):
     return {"case": name, "outcome": outcome, "expected": expected, "actual": actual, "evidence": str(evidence), "reproduce": command(name, flag)}
+
+
+def kept(line):
+    try:
+        copy = run / "cases" / pathlib.Path(line["evidence"]).relative_to(made)
+    except (TypeError, ValueError):
+        return line
+    return {**line, "evidence": str(copy)} if copy.is_file() else line
 
 
 def read(name):
@@ -336,6 +376,7 @@ with (run / "results.jsonl").open("w", encoding="utf-8") as merged:
             word = bad[0]["outcome"].upper() if bad else "ok"
             print(f"  {word:<6}{name}  ({seconds}s)")
             for line in bad:
+                line = kept(line)
                 print(f"         expected {line['expected']}\n         actual   {line['actual']}\n         evidence {line['evidence']}")
         elif kind == "extended":
             apart += 1
@@ -346,7 +387,7 @@ with (run / "results.jsonl").open("w", encoding="utf-8") as merged:
             asked += kind == "stopped"
             print(f"  not run  {name}  {reason}")
             lines = [row(name, "not-run", "the case runs", reason, flag=flag)]
-        for line in lines:
+        for line in map(kept, lines):
             merged.write(json.dumps(line, ensure_ascii=False) + "\n")
 more = (f"; {waiting} not run" if waiting else "") + (f"; {apart} extended not run" if apart else "")
 print(f"run-core: {passed} of {asked} cases pass{more}; results in {run / 'results.jsonl'}")

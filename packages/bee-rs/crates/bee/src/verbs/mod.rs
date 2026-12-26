@@ -63,6 +63,7 @@ pub mod reservations;
 pub mod reviews;
 pub mod staging;
 pub mod state_group;
+pub mod storage_group;
 pub mod status_brief;
 pub mod status_full;
 pub mod supervisor;
@@ -202,6 +203,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = reviews::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = storage_group::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = tmp_group::try_native(args, t0) {

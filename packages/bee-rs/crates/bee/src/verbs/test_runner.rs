@@ -45,13 +45,16 @@ use crate::jsjson;
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
 use crate::state::read_config_raw;
+use crate::storage::record::Outcome as RunOutcome;
+use crate::storage::run::{self as storage_run, Run, EXIT_STOPPED, EXIT_STORAGE_LIMIT};
+use crate::storage::{Feature, Refusal, Store};
 use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
 use crate::verbs::test_impact::{changed_files, select, Change, Selection};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
 use std::ffi::OsString;
 use std::path::Path;
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{Command, ExitCode, Output, Stdio};
 use std::time::Instant;
 
 /// TEST_RESULTS_RELATIVE (lib/test-runner.mjs:30).
@@ -269,7 +272,7 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
                 let first = first_failure_line(&run)
                     .unwrap_or_else(|| "see the failure excerpt in the record".to_string());
                 lines.push(format!("next: {first} — fix before capping"));
-                (result, lines.join("\n"), 1u8)
+                (result, lines.join("\n"), run.failure_code)
             }
         }
     };
@@ -497,6 +500,7 @@ struct TestRun {
     ran_at: String,
     green: bool,
     commands: Vec<CommandResult>,
+    failure_code: u8,
     /// Set when the record write failed (Node throws there).
     write_error: Option<String>,
 }
@@ -642,18 +646,66 @@ pub(crate) fn output_ran_zero_tests(output: &str) -> bool {
         == Some(0)
 }
 
+struct StorageStop {
+    from: usize,
+    exit: u8,
+    text: String,
+}
+
+fn run_feature(root: &Path) -> Option<Feature> {
+    let named = crate::verbs::worktree::resolve_worktree_feature(root).feature;
+    named.and_then(|name| Feature::parse(&name).ok()).or_else(|| Feature::parse("bee-test").ok())
+}
+
+fn start_run(root: &Path) -> Result<Run, Refusal> {
+    let feature = run_feature(root).ok_or_else(|| Refusal::new("bad_feature", "bee test has no safe feature name"))?;
+    storage_run::start(&Store::of(root), feature, Vec::new())
+}
+
+fn run_managed(managed: &mut Result<Run, Refusal>, command: &mut Command) -> Result<Output, String> {
+    match managed {
+        Ok(run) => run.execute(command.stdout(Stdio::piped()).stderr(Stdio::piped())).map_err(|e| e.to_string()),
+        Err(refusal) => Err(refusal.message.clone()),
+    }
+}
+
+fn end_run(managed: Result<Run, Refusal>, last_started: usize) -> Option<StorageStop> {
+    let ended = match managed {
+        Ok(run) => run.end(),
+        Err(refusal) => {
+            let exit = if refusal.kind == "storage_limit" { EXIT_STORAGE_LIMIT } else { 1 };
+            return Some(StorageStop { from: 0, exit, text: refusal.message });
+        }
+    };
+    match ended {
+        Ok(ended) if ended.outcome == RunOutcome::StorageLimit => Some(StorageStop {
+            from: last_started,
+            exit: EXIT_STORAGE_LIMIT,
+            text: ended.limit_text.unwrap_or_else(|| "storage_limit: the run passed its limit".to_string()),
+        }),
+        Ok(ended) if ended.outcome == RunOutcome::Stopped => Some(StorageStop {
+            from: last_started,
+            exit: EXIT_STOPPED,
+            text: "bee test: a signal stopped the run".to_string(),
+        }),
+        Ok(_) => None,
+        Err(refusal) => Some(StorageStop { from: last_started, exit: 1, text: refusal.message }),
+    }
+}
+
 fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordScope) -> TestRun {
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let mut results: Vec<CommandResult> = Vec::new();
     let mut green = true;
+    let mut outputs: Vec<String> = Vec::new();
+    let mut managed = start_run(root);
+    let mut last_started = 0;
     for (index, command) in commands.iter().enumerate() {
         let started = Instant::now();
-        let spawned = shell_command(shell)
-            .arg("-c")
-            .arg(command)
-            .current_dir(root)
-            .stdin(Stdio::null())
-            .output();
+        let spawned = run_managed(&mut managed, shell_command(shell).arg("-c").arg(command).current_dir(root));
+        if spawned.is_ok() {
+            last_started = index;
+        }
         let duration_ms = started.elapsed().as_millis() as u64;
         let (mut output, exit, spawn_err) = match &spawned {
             Ok(out) => (
@@ -665,7 +717,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
                 out.status.code().map(i64::from), // signal death -> null, like JS
                 None,
             ),
-            Err(e) => (String::new(), None, Some(e.to_string())),
+            Err(e) => (String::new(), None, Some(e.clone())),
         };
         if let Some(msg) = spawn_err {
             output.push_str(&format!("\n[bee test] spawn error: {msg}"));
@@ -694,6 +746,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         } else {
             fsutil::write_failure_log(root, "test", index, &output)
         };
+        outputs.push(output);
         results.push(CommandResult {
             command: command.clone(),
             exit,
@@ -701,6 +754,16 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
             failure_excerpt,
             failure_log,
         });
+    }
+    let mut failure_code = 1;
+    if let Some(stop) = end_run(managed, last_started) {
+        green = false;
+        failure_code = stop.exit;
+        for (index, (result, output)) in results.iter_mut().zip(&outputs).enumerate().skip(stop.from) {
+            result.exit = Some(i64::from(stop.exit));
+            result.failure_excerpt = stop.text.lines().next().map(str::to_string);
+            result.failure_log = fsutil::write_failure_log(root, "test", index, &format!("{}\n{output}", stop.text));
+        }
     }
     // The ONE normalized record: {ran_at, green, commands}.
     let mut record = Map::new();
@@ -722,6 +785,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         ran_at,
         green,
         commands: results,
+        failure_code,
         write_error,
     }
 }

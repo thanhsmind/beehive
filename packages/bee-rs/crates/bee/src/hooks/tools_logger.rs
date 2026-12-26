@@ -31,12 +31,8 @@ fn log_tool_call(root: &Path, payload: &Map<String, Value>) -> std::io::Result<(
         && !s.is_empty() {
             entry.insert("status".into(), Value::String(s.to_string()));
         }
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(logs_dir.join("tools.jsonl"))?;
-    f.write_all(format!("{}\n", jsjson::stringify(&Value::Object(entry))).as_bytes())
+    let log = logs_dir.join("tools.jsonl");
+    crate::fsutil::append_line(&log, &jsjson::stringify(&Value::Object(entry))).map(drop)
 }
 
 pub fn run(argv: &[String], stdin: &str) -> Outcome {

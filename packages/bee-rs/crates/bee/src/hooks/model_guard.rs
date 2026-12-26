@@ -1868,14 +1868,8 @@ fn log_dispatch(
             entry.insert(k.clone(), v.clone());
         }
     }
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(logs_dir.join("dispatch.jsonl"))
-    {
-        let _ = f.write_all(format!("{}\n", jsjson::stringify(&Value::Object(entry))).as_bytes());
-    }
+    let log = logs_dir.join("dispatch.jsonl");
+    let _ = crate::fsutil::append_line(&log, &jsjson::stringify(&Value::Object(entry)));
 }
 
 fn log_deny(root: &Path, tool_name: &str, tool_input: &Map<String, Value>) {
