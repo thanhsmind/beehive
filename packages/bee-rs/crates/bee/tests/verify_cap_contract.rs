@@ -225,6 +225,35 @@ fn a_live_proof_that_names_a_record_that_is_not_green_is_refused() {
 }
 
 #[test]
+fn a_live_refusal_names_a_fix_with_no_new_run_and_a_run_record_is_a_locator() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let refused = |reason: &str, needle: &str| {
+        let out = project.cap("fx-1", &format!("true — green:live — {reason}"));
+        let said = text(&out);
+        assert!(!out.status.success(), "{said}");
+        for part in [needle, "without a new run of the app", "docs/history/<feature>/evidence/", ".bee/verdict-runs/<run_id>/record.json", "green:unit"] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+        assert!(!said.contains("drive") && !said.contains("control-bee"), "{said}");
+    };
+    refused("saw ok in the output", "names no evidence locator");
+    refused("approve@Button — out/none.txt", "does not exist");
+    refused("seen in .bee/verdict-runs/none/record.json", "does not exist");
+    project.write(".bee/verdict-runs/other/record.json", "{}");
+    refused("seen in .bee/verdict-runs/other/record.json", "not a bee-verify/1 record");
+
+    project.record("bad", "local_fail");
+    let out = project.cap("fx-1", "true — green:live — seen in .bee/verdict-runs/bad/record.json");
+    assert!(text(&out).contains("record with the conclusion local_fail"), "{}", text(&out));
+    assert!(!out.status.success(), "{}", text(&out));
+
+    project.record("good", "local_pass");
+    let out = project.cap("fx-1", "true — green:live — seen in .bee/verdict-runs/good/record.json.");
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
 fn a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role() {
     let project = Project::new(None);
     project.add(&cell("fx-1", "code", &["src/a.js"], "run-one-test"));

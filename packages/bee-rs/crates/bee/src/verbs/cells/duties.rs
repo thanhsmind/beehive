@@ -1,4 +1,4 @@
-use super::{evidence_bases, live_proof_path, proof_path_is_url};
+use super::{evidence_bases, live_proof_path, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
 use crate::verbs::verify::{plan_for, GapKind, Item, MapState, Request, Stage, SCHEMA};
 use serde_json::{json, Map, Value};
@@ -105,17 +105,33 @@ pub(crate) fn cap_verify_line(verify: &Value) -> String {
     format!("verify: local result, acceptance unverified, {open} open duty(ies){gap} — bee verify affected --base <ref>")
 }
 
+pub(crate) fn named_records(reason: &str) -> impl Iterator<Item = &str> {
+    reason
+        .split_whitespace()
+        .map(|token| {
+            let wraps = |c: char| matches!(c, '`' | '"' | '\'' | '(' | ')' | ',' | ';');
+            token.trim_start_matches(wraps).trim_end_matches(|c: char| wraps(c) || c == '.')
+        })
+        .filter(|token| token.ends_with(RECORD) && !proof_path_is_url(token))
+}
+
+pub(crate) fn is_run_record(path: &str) -> bool {
+    path.trim_start_matches("./").starts_with(".bee/verdict-runs/") && path.ends_with("/record.json")
+}
+
 pub(crate) fn false_record_refusal(root: &Path, id: &str, feature: Option<&str>, reason: &str) -> Option<String> {
     let labelled = live_proof_path(reason).filter(|path| !proof_path_is_url(path));
-    let named = reason
-        .split_whitespace()
-        .map(|token| token.trim_matches(|c: char| matches!(c, '`' | '"' | '\'' | '(' | ')' | ',' | ';' | '.')))
-        .filter(|token| token.ends_with(RECORD) && !proof_path_is_url(token));
     let bases: [PathBuf; 2] = evidence_bases(root, feature);
-    labelled.into_iter().chain(named).find_map(|path| {
-        let found = bases.iter().map(|base| base.join(path)).find(|full| full.exists())?;
-        let file = if found.is_dir() { found.join(RECORD) } else { found };
-        let record = record_at(&file)?;
+    labelled.into_iter().chain(named_records(reason)).find_map(|path| {
+        let found = bases.iter().map(|base| base.join(path)).find(|full| full.exists());
+        let exists = found.is_some();
+        let record = found.and_then(|found| record_at(&if found.is_dir() { found.join(RECORD) } else { found }));
+        let Some(record) = record else {
+            let why = if exists { format!("is not a {SCHEMA} record") } else { "does not exist".to_string() };
+            return (labelled != Some(path) && is_run_record(path)).then(|| {
+                format!("capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" {why}. {LIVE_PROOF_FIX}")
+            });
+        };
         let conclusion = record.get("conclusion").and_then(Value::as_str).unwrap_or("none");
         (!PASSING.contains(&conclusion)).then(|| {
             format!(

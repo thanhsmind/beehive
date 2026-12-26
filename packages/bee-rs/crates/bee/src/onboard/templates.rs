@@ -100,6 +100,7 @@ pub const GITIGNORE_BLOCK_PATTERNS: &[&str] = &[
     // order is hashed into the managed ledger.
     ".bee/authorizations/",
     ".bee/lead/",
+    ".bee/verdict-runs/",
 ];
 
 /// onboard_bee.mjs HOOK_FILENAMES (l. 225–248) — the vendoring order is the

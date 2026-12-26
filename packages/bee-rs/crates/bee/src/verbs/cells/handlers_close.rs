@@ -396,7 +396,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                 format!("{} and {}", worktree.display(), root.display())
             };
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}. FIX: drive the entry point, save its evidence, and end the proof line with \"<feature>@<entry> — <path>\", where <path> is that file or folder and nothing else."
+                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}; the proof line ends with that path and nothing else. {LIVE_PROOF_FIX}"
             )));
         }
     }
