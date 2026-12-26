@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import filecmp
 import hashlib
 import os
 import shutil
@@ -80,13 +81,14 @@ class Host:
     def checksum(self, name, of):
         self.publish(name, f"{hashlib.sha256(of).hexdigest()}  {self.asset}\n")
 
-    def install(self, cargo=True, *more):
+    def install(self, cargo=True, *more, code_nav=False):
         tools = self.case.work / ("bin" if cargo else "bin-with-no-cargo")
         path = f"{tools}{os.pathsep}{os.environ['PATH']}" if cargo else str(tools)
         script = (self.case.repo / "scripts/install.sh").read_text(encoding="utf-8")
         command = [
             shutil.which("bash"), "-s", "--", "--yes", "--directory", self.target,
             "--plugin-state-file", self.case.work / "plugins.json", "--no-git-init", *more,
+            *([] if code_nav else ["--no-code-nav"]),
         ]
         return self.case.run(command, self.root / "cwd", stdin=script, extra={
             "PATH": path, "REAL_PATH": os.environ["PATH"], "HOST_ROOT": str(self.root), "HOST_SYSTEM": self.system[0],
@@ -101,13 +103,24 @@ class Host:
         return self.slot.read_bytes() if self.slot.exists() else b""
 
 
+def local_program(case):
+    slot, copy = case.root / ".bee/bin/bee", case.work / "bee"
+    same = slot.is_file() and filecmp.cmp(slot, case.program, shallow=False)
+    shutil.copyfile(slot if same else case.program, copy)
+    copy.chmod(0o755)
+    return copy
+
+
 def prepare(case):
+    program = local_program(case)
     source = case.light_source("release-source")
     put(source / "packages/bee-rs/Cargo.toml", "")
     built = source / "packages/bee-rs/target/release/bee"
     built.parent.mkdir(parents=True)
-    built.symlink_to(case.program)
-    put(case.work / "good-bee", case.program.read_bytes() + b"downloaded")
+    built.symlink_to(program)
+    shutil.copyfile(program, case.work / "good-bee")
+    with (case.work / "good-bee").open("ab") as good:
+        good.write(b"downloaded")
     put(case.work / "plugins.json", '{"claude":[],"codex":[]}')
     for name in ("bin", "bin-with-no-cargo"):
         for what, body in (("uname", FAKE_UNAME), ("curl", FAKE_CURL), ("git", FAKE_GIT)):
@@ -122,12 +135,16 @@ def prepare(case):
 def borrow_the_project(case):
     slot = case.root / ".bee/bin/bee"
     first = contents(case.root)
-    program = slot.read_bytes() if slot.exists() else None
+    there, kept = slot.exists(), case.work / "bee"
+    if there and not filecmp.cmp(slot, kept, shallow=False):
+        kept = case.work / "own-bee"
+        shutil.copyfile(slot, kept)
 
     def back():
         slot.unlink(missing_ok=True)
-        if program is not None:
-            tool(slot, program)
+        if there:
+            shutil.copyfile(kept, slot)
+            slot.chmod(0o755)
         put_back(case.root, first)
 
     case.at_the_end(back)
