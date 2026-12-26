@@ -297,7 +297,8 @@ pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[
     };
     let unlogged = log_decided(store, tree, cell, &files).err();
     let applied = apply_for_cell(tree, cell, &files, report_map);
-    let mut pending = applied.pending.or(unlogged);
+    let waiting: Vec<String> = applied.pending.into_iter().chain(unlogged).collect();
+    let mut pending = (!waiting.is_empty()).then(|| waiting.join("; "));
     let mut commit = None;
     let mut written = applied.files;
     if !applied.saved.is_empty() {

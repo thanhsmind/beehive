@@ -36,7 +36,7 @@ use super::apply::skill_stamp_items;
 use super::templates as T;
 use super::util::{
     exists, hash_file, is_under, join_rel, lstat_if_exists, read_dir_sorted,
-    read_dir_sorted_checked, read_json_if_exists, read_text_if_exists, realpath, sha256_str,
+    read_dir_sorted_checked, read_json_if_exists, read_text_if_exists, realpath, sha256_bytes, sha256_str,
 };
 use crate::jsjson;
 use super::unmarked::{kept_link_row, Links};
@@ -45,7 +45,9 @@ use crate::verbs::skillstation_group::{
     RELATED_SKILLS,
 };
 use serde_json::{json, Map, Value};
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 #[derive(Debug, Clone)]
 pub struct Options {
@@ -738,6 +740,13 @@ fn verify_skill_drifted(source_walk: &Walk, target_walk: &Walk) -> bool {
         || source_walk.dirs.iter().any(|d| !target_walk.dirs.contains(d))
 }
 
+fn record_matches(record: Option<&Value>, source_walk: &Walk) -> bool {
+    record.and_then(Value::as_object).is_some_and(|record| {
+        record.len() == source_walk.files.len()
+            && source_walk.files.iter().all(|(rel, hash)| record.get(rel).and_then(Value::as_str) == Some(hash.as_str()))
+    })
+}
+
 fn verify_record(repo_root: &Path) -> Option<Map<String, Value>> {
     read_json_if_exists(&repo_root.join(".bee").join("onboarding.json"))?
         .get("managed")?
@@ -750,6 +759,67 @@ fn mtime_of(p: &Path) -> Option<std::time::SystemTime> {
     std::fs::metadata(p).ok()?.modified().ok()
 }
 
+const COMMITTED_VERSIONS: &str = "50";
+
+fn source_git(repo_root: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new("git");
+    command
+        .current_dir(repo_root)
+        .args(args)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
+        .env("GIT_NO_LAZY_FETCH", "1")
+        .env("GIT_NO_REPLACE_OBJECTS", "1")
+        .stderr(Stdio::null());
+    command
+}
+
+fn source_git_text(repo_root: &Path, args: &[&str]) -> Option<String> {
+    let out = source_git(repo_root, args).output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn committed_versions(repo_root: &Path, source: &str) -> Vec<Vec<u8>> {
+    let shallow = source_git_text(repo_root, &["rev-parse", "--is-shallow-repository"]);
+    if shallow.is_none_or(|said| said.trim() != "false")
+        || source_git_text(repo_root, &["--literal-pathspecs", "ls-files", "--error-unmatch", "--", source]).is_none()
+    {
+        return Vec::new();
+    }
+    let log = [
+        "--literal-pathspecs", "log", "-n", COMMITTED_VERSIONS, "--full-history", "-m", "--format=", "--raw",
+        "--no-abbrev", "--no-renames", "--", source,
+    ];
+    let mut seen = std::collections::HashSet::new();
+    let asked: String = source_git_text(repo_root, &log)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| line.strip_prefix(':')?.split_whitespace().nth(3))
+        .filter(|oid| oid.bytes().any(|b| b != b'0') && seen.insert(oid.to_string()))
+        .take(COMMITTED_VERSIONS.parse().unwrap_or_default())
+        .map(|oid| format!("{oid}\n"))
+        .collect();
+    if asked.is_empty() {
+        return Vec::new();
+    }
+    let child = source_git(repo_root, &["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn();
+    let Ok(mut child) = child else { return Vec::new() };
+    let Some(mut input) = child.stdin.take() else { return Vec::new() };
+    let writer = std::thread::spawn(move || input.write_all(asked.as_bytes()));
+    let out = child.wait_with_output();
+    let _ = writer.join();
+    let out = out.ok().filter(|out| out.status.success()).map(|out| out.stdout).unwrap_or_default();
+    let mut rest = out.as_slice();
+    std::iter::from_fn(|| {
+        let end = rest.iter().position(|b| *b == b'\n')?;
+        let size: usize = std::str::from_utf8(&rest[..end]).ok()?.rsplit(' ').next()?.parse().ok()?;
+        let body = rest.get(end + 1..end + 1 + size)?.to_vec();
+        rest = rest.get(end + size + 2..)?;
+        Some(body)
+    })
+    .collect()
+}
+
 fn verify_host_edit(
     source_dir: &Path,
     target_dir: &Path,
@@ -757,6 +827,7 @@ fn verify_host_edit(
     target_walk: &Walk,
     record: Option<&Value>,
     written_by_bee: impl Fn(&str, &str) -> bool,
+    committed: impl Fn(&str, &str) -> bool,
 ) -> Option<String> {
     let record = record.and_then(Value::as_object);
     for (rel, source_hash) in &source_walk.files {
@@ -768,7 +839,7 @@ fn verify_host_edit(
         }
         match record.and_then(|r| r.get(rel)).and_then(Value::as_str) {
             Some(written) => {
-                if written != installed_hash {
+                if written != installed_hash && !committed(rel, installed_hash) {
                     return Some(rel.clone());
                 }
             }
@@ -781,7 +852,7 @@ fn verify_host_edit(
                 let Some(gap) = installed.duration_since(source).ok() else {
                     continue;
                 };
-                if gap > std::time::Duration::from_secs(2) {
+                if gap > std::time::Duration::from_secs(2) && !committed(rel, installed_hash) {
                     return Some(rel.clone());
                 }
             }
@@ -897,7 +968,11 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                         ));
                         continue;
                     }
-                    if !verify_skill_drifted(&source_walk, &target_walk) && !journal.holds_copy(&rel) {
+                    let record = recorded.as_ref().and_then(|r| r.get(&rel));
+                    if !verify_skill_drifted(&source_walk, &target_walk) {
+                        if journal.holds_copy(&rel) || !record_matches(record, &source_walk) {
+                            items.push(verify_item("record_verify_skill", name, &rel, "installed", kind));
+                        }
                         continue;
                     }
                     let host_edit = verify_host_edit(
@@ -905,8 +980,13 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                         &target_dir,
                         &source_walk,
                         &target_walk,
-                        recorded.as_ref().and_then(|r| r.get(&rel)),
+                        record,
                         |file, hash| journal.holds(&rel, file, hash),
+                        |file, hash| {
+                            committed_versions(repo_root, &format!("{source_rel}/{file}"))
+                                .iter()
+                                .any(|version| sha256_bytes(&render(version)) == hash)
+                        },
                     );
                     match host_edit {
                         None => {

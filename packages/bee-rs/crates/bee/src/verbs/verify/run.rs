@@ -1,5 +1,6 @@
 use super::config::Stage;
 use super::decided::tokens_in;
+use super::lifecycle::tags_flag;
 use super::judge::{self, End, Execution, Line};
 use super::map::Start;
 use super::plan::{Defer, Evidence, Fault, GapKind, Gone, Hit, Item, ItemCost, Spec, State, Why};
@@ -421,7 +422,7 @@ fn settle(report: &mut Report, proven: &Proven) {
     report.reasons = proven.reasons.iter().cloned().chain(judged.reasons).collect();
 }
 
-fn next(report: &Report) -> Vec<String> {
+fn next(report: &Report, store: &Path) -> Vec<String> {
     let base = report.base.as_deref().map_or("main", |b| b.get(..12).unwrap_or(b));
     let mut out = Vec::new();
     let has = |word: &str| report.missing.iter().any(|i| i.state.words().1 == Some(word));
@@ -446,7 +447,8 @@ fn next(report: &Report) -> Vec<String> {
     let unproven: BTreeSet<String> = no_check.chain(unjudged).collect();
     out.extend(unproven.iter().map(|at| format!("bee verify map --proposal <file> --apply — give {at} a check with an expect that shows the value: `contains`, `json` with `equals`, or `same_as`")));
     let tokens: BTreeSet<String> = open().filter(|g| matches!(g.kind, GapKind::MapWeakened | GapKind::RequestMissing)).flat_map(|g| tokens_in(&g.detail)).collect();
-    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none")));
+    let tags = tags_flag(store);
+    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none{tags}")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {
         out.push(format!("commit, then bee verify affected --base {base} proves the deferred duties"));
     }
@@ -500,7 +502,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
                 report_tests.state = tests.clone();
             }
             settle(&mut report, &Proven { tests, reasons, reclaimed: true });
-            report.next = next(&report);
+            report.next = next(&report, store);
             return Ok(report);
         }
     }
@@ -600,7 +602,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     let mut proven = Proven { tests: tests_state, reasons, reclaimed };
     let proofs = if reclaimed { proofs } else { Vec::new() };
     settle(&mut report, &proven);
-    report.next = next(&report);
+    report.next = next(&report, store);
     record::write(store, &run_id, &report, &proofs).map_err(usage)?;
 
     if let Some(id) = &options.request_id
@@ -632,7 +634,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
                 report.conclusion = own.map(|ours| ours.lower("unverified"));
             }
         }
-        report.next = next(&report);
+        report.next = next(&report, store);
         record::write(store, &run_id, &report, &proofs).map_err(usage)?;
     }
     Ok(report)

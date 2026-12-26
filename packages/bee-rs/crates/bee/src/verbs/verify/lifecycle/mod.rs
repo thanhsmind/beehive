@@ -69,6 +69,13 @@ pub(crate) fn config_problem(merged: &Value) -> Option<String> {
     mode_of(merged).err()
 }
 
+pub(in crate::verbs::verify) fn tags_flag(main: &Path) -> String {
+    let Ok(Some(taxonomy)) = crate::verbs::cells::load_taxonomy(main) else { return String::new() };
+    let names = taxonomy.tags.iter().filter_map(|tag| tag["name"].as_str()).chain(taxonomy.candidates.iter().map(String::as_str)).collect::<Vec<_>>();
+    let tag = ["verify", "feature-map"].into_iter().find(|tag| names.contains(tag));
+    format!(" --tags {}", tag.unwrap_or("\"<a tag of docs/decisions/taxonomy.json>\""))
+}
+
 fn main_of(tree: &Path) -> PathBuf {
     match resolve_store_root_worktree(tree) {
         RootsWt::Go(roots) => roots.main_root(),
@@ -791,10 +798,11 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
         Note::Plain | Note::DeadCheck | Note::NoCost | Note::Missing(_) => None,
     });
     let mut named = BTreeSet::new();
+    let tags = tags_flag(&main_of(root));
     let mut next: Vec<String> = asked
         .chain(held)
         .filter(|token| named.insert(*token))
-        .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<who asked for it>\""))
+        .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<who asked for it>\"{tags} --relation none"))
         .collect();
     let waiting = plan.actions.iter().any(|a| !a.written && matches!(a.action, Act::Create | Act::Update | Act::Deprecate));
     if waiting && !options.apply {

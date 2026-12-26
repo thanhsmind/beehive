@@ -759,7 +759,7 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
     }
     if !args.apply {
         let items = plan::compute_verify_skill_items(&repo_root);
-        let status = if items.iter().any(|i| i["action"] == "copy_verify_skill") {
+        let status = if items.iter().any(|i| i["action"] != "blocked_verify_skill") {
             "changes_needed"
         } else {
             "up_to_date"

@@ -508,7 +508,7 @@ pub(super) fn apply_verify_only(
         let kind = item["target"].as_str().unwrap_or("");
         let skill = item["skill"].as_str().unwrap_or("");
         match item["action"].as_str().unwrap_or("") {
-            "copy_verify_skill" => {
+            "copy_verify_skill" | "record_verify_skill" => {
                 writes.begin("copy_verify_skill", &item["skill"], &item["target"]);
                 let mark = writes.count();
                 match apply_copy_verify_skill(
@@ -1368,7 +1368,7 @@ pub fn apply_computed_plan(
             // deletion domain with them. `item.path` is already the target
             // skill directory, repo-relative, so `target` is the directory to
             // render into.
-            "copy_verify_skill" => {
+            "copy_verify_skill" | "record_verify_skill" => {
                 let kind = item["target"].as_str().unwrap_or("");
                 let skill = item["skill"].as_str().unwrap_or("");
                 match apply_copy_verify_skill(

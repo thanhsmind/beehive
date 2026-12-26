@@ -252,3 +252,106 @@ fn an_edit_of_the_owner_after_a_stopped_run_is_kept_and_named() {
         assert_eq!(project.read(COPY), mine);
     }
 }
+
+const OLD_RECORD: &str = ".bee/onboarding.json";
+
+fn marked(line: &str) -> String {
+    format!("---\nname: verify-app\ndescription: Drive.\n---\n<!-- bee:only claude -->\nclaude {line}\n<!-- bee:end -->\n<!-- bee:only codex -->\ncodex {line}\n<!-- bee:end -->\n")
+}
+
+fn revised(project: &Project, line: &str) {
+    project.write(SKILL, &marked(line));
+    project.commit();
+}
+
+fn behind_its_record() -> Project {
+    let project = seeded();
+    revised(&project, "first");
+    onboard(&project, &["--apply"]);
+    let record = project.read(OLD_RECORD);
+    revised(&project, "second");
+    onboard(&project, &["--apply"]);
+    project.write(OLD_RECORD, &record);
+    project.commit();
+    project
+}
+
+#[test]
+fn a_copy_of_a_committed_version_is_updated_past_an_old_record() {
+    for args in [&["--verify-only", "--apply"][..], &["--apply"][..]] {
+        let project = behind_its_record();
+        revised(&project, "third");
+        let done = onboard(&project, args);
+        assert!(!done.to_string().contains(EDITS), "{done}");
+        assert!(project.read(COPY).contains("claude third"), "{}", project.read(COPY));
+        assert!(project.read(".agents/skills/verify-app/SKILL.md").contains("codex third"));
+        settles(&project);
+    }
+}
+
+#[test]
+fn a_copy_equal_to_its_source_gets_its_record_and_nothing_else() {
+    for args in [&["--verify-only"][..], &[][..]] {
+        let project = behind_its_record();
+        let before = project.bytes();
+        let preview = onboard(&project, args);
+        let plan = preview["plan"].to_string();
+        assert!(plan.contains("record_verify_skill") && !plan.contains("copy_verify_skill"), "{preview}");
+        assert_eq!(preview["status"], "changes_needed", "{preview}");
+        assert_eq!(project.bytes(), before);
+        let mut apply = args.to_vec();
+        apply.push("--apply");
+        let done = onboard(&project, &apply);
+        assert!(done["applied"].to_string().contains("record_verify_skill"), "{done}");
+        let after = project.bytes();
+        let changed: Vec<_> = after.keys().filter(|k| before.get(*k) != after.get(*k)).collect();
+        assert_eq!(changed, [&project.root.join(OLD_RECORD)], "{done}");
+        settles(&project);
+    }
+}
+
+#[test]
+fn an_edit_of_the_owner_beside_an_old_copy_is_kept_and_named() {
+    let project = behind_its_record();
+    let index = project.read(INDEX);
+    project.write(INDEX, &format!("{index}\nsecond line\n"));
+    project.commit();
+    onboard(&project, &["--apply"]);
+    project.write(INDEX, &format!("{index}\nthird line\n"));
+    revised(&project, "third");
+    change(&project, COPY, "owner");
+    let mine = project.read(COPY);
+    let old_index = project.read(".claude/skills/verify-app/features/README.md");
+    for args in [&["--verify-only", "--apply"][..], &["--apply"][..]] {
+        let kept = onboard(&project, args).to_string();
+        assert!(kept.contains(EDITS) && kept.contains("(SKILL.md)"), "{kept}");
+        assert_eq!(project.read(COPY), mine);
+        assert_eq!(project.read(".claude/skills/verify-app/features/README.md"), old_index);
+    }
+}
+
+fn keeps_the_present_rule(project: &Project) {
+    let mine = project.read(COPY);
+    let kept = onboard(project, &["--verify-only", "--apply"]).to_string();
+    assert!(kept.contains(EDITS), "{kept}");
+    assert_eq!(project.read(COPY), mine);
+}
+
+#[test]
+fn no_git_a_shallow_clone_or_an_untracked_source_keeps_the_present_rule() {
+    let project = behind_its_record();
+    revised(&project, "third");
+    std::fs::rename(project.root.join(".git"), project.root.join("../kept-git")).unwrap();
+    keeps_the_present_rule(&project);
+
+    let project = behind_its_record();
+    revised(&project, "third");
+    let head = Command::new("git").args(["rev-parse", "HEAD"]).current_dir(&project.root).output().unwrap();
+    project.write(".git/shallow", &String::from_utf8_lossy(&head.stdout));
+    keeps_the_present_rule(&project);
+
+    let project = behind_its_record();
+    revised(&project, "third");
+    project.git(&["rm", "-q", "--cached", SKILL]);
+    keeps_the_present_rule(&project);
+}
