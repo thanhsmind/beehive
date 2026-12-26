@@ -131,6 +131,10 @@ fn plan(root: &Path, request: &Request) -> Plan {
             }
         }
     };
+    scoped(root, declared, change)
+}
+
+fn scoped(root: &Path, declared: Vec<String>, change: Change) -> Plan {
     match select(&read_config_raw(root), &declared, &change.files) {
         Selection::Nothing => Plan::Nothing(change),
         Selection::Affected { commands } => Plan::Run {
@@ -434,7 +438,16 @@ impl Affected {
 
 pub(crate) fn affected(root: &Path, base: &str) -> Option<Affected> {
     let request = Request::Affected { base: base.to_string(), committed: true, dry_run: false };
-    match plan(root, &request) {
+    selection(root, plan(root, &request))
+}
+
+pub(crate) fn affected_among(root: &Path, base: String, files: Vec<String>) -> Option<Affected> {
+    let declared = declared_test_commands(root)?;
+    selection(root, scoped(root, declared, Change { base, files }))
+}
+
+fn selection(root: &Path, plan: Plan) -> Option<Affected> {
+    match plan {
         Plan::Undeclared | Plan::Nothing(_) => None,
         Plan::Run { commands, scope } => {
             let (full_reason, requested) = match &scope {

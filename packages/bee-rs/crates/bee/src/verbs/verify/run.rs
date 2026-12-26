@@ -471,16 +471,6 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         (Stage::Affected, Some(base)) => test_runner::affected(work, base),
         _ => None,
     };
-    if let Some(tests) = &mut report.tests {
-        tests.commands = selected.as_ref().map_or_else(Vec::new, |s| s.commands().to_vec());
-        tests.reason = selected.as_ref().and_then(|s| s.full_reason.clone()).or_else(|| tests.reason.clone().filter(|_| selected.is_none()));
-        tests.requested = selected.as_ref().is_some_and(|s| s.requested);
-        tests.selection = match &selected {
-            None => "nothing",
-            Some(s) if s.full_reason.is_some() => "full",
-            Some(_) => "affected",
-        };
-    }
     let reasons = report.reasons.clone();
     if stage == Stage::Affected {
         let dirty = snapshot::dirty(work).map_err(usage)?;

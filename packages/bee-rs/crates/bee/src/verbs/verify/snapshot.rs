@@ -69,7 +69,10 @@ pub(super) fn dirty(root: &Path) -> Result<Vec<String>, String> {
     Ok(entries
         .iter()
         .filter_map(|entry| entry.get(3..))
-        .filter(|path| !path.strip_prefix(prefix.as_str()).unwrap_or(path).starts_with(".bee/"))
+        .filter(|path| match path.strip_prefix(prefix.as_str()) {
+            Some(own) => own == ".bee/config.json" || counts(own),
+            None => !path.starts_with(".bee/"),
+        })
         .map(str::to_string)
         .collect())
 }

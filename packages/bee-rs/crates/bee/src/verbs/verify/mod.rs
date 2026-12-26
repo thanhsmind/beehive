@@ -18,7 +18,8 @@ use self::map::{Body, Start};
 use self::plan::{Input, Pages};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
-use crate::verbs::test_impact::{self, Selection};
+use crate::verbs::test_impact;
+use crate::verbs::test_runner;
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -35,10 +36,11 @@ const EXIT_REGRESSION: u8 = 1;
 const EXIT_CHANGES_NEEDED: u8 = 3;
 const READ_LIMIT: u64 = 1024 * 1024;
 const DEFAULT_BASES: [&str; 3] = ["main", "origin/HEAD", "master"];
-const LIMITS: [&str; 4] = [
+const LIMITS: [&str; 5] = [
     "Bee and the worker are one system user. A worker can write past each record.",
-    "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux.",
+    "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux. A process that leaves the group of the check under another name is not seen and can stay.",
     "The package graph knows JavaScript and Rust manifests.",
+    "A project that ignores `.bee/verify/` in git has no map at the base, so bee cannot see that its map got weaker.",
     "The snapshot does not hold ignored build output. A check on a built program must build it or name `build`; `--fresh` runs it again.",
 ];
 
@@ -260,6 +262,12 @@ impl Checkout<'_> {
         Ok((change.base, files))
     }
 
+    fn repository_paths(&self, files: &[String]) -> Vec<String> {
+        let prefix = self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default();
+        let paths: BTreeSet<String> = files.iter().map(|f| f.strip_prefix("../").map_or_else(|| format!("{prefix}{f}"), str::to_string)).collect();
+        paths.into_iter().collect()
+    }
+
     fn base_and_changes(&self, request: &Request) -> Result<(Option<String>, Vec<String>), Refusal> {
         let committed = request.stage != Stage::Quick;
         let found = match &request.base {
@@ -298,24 +306,27 @@ pub(crate) fn config_problem(merged: &Value) -> Option<String> {
     config::parse(merged.get("verify")).err()
 }
 
-fn tests(root: &Path, base: Option<&str>, changed: &[String]) -> Tests {
-    let declared = crate::verbs::test_runner::declared_test_commands(root).unwrap_or_default();
-    let raw = crate::state::read_config_value(root);
-    let empty = serde_json::Map::new();
-    let config = raw.as_object().unwrap_or(&empty);
-    let requested = test_impact::full_is_requested(config, changed);
+fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_given: bool) -> Tests {
+    let root = checkout.root;
     let listed = |selection, commands, reason, requested| Tests { selection, commands, reason, requested, state: None, reused_from: None };
-    let full = |reason: String| listed("full", declared.clone(), Some(reason), requested);
-    if declared.is_empty() {
+    let Some(declared) = test_runner::declared_test_commands(root) else {
         return listed("nothing", Vec::new(), Some("the project declares no test command".to_string()), false);
-    }
-    if base.is_none() {
-        return full("the base cannot be read".to_string());
-    }
-    match test_impact::select(config, &declared, changed) {
-        Selection::Nothing => listed("nothing", Vec::new(), None, false),
-        Selection::Affected { commands } => listed("affected", commands, None, false),
-        Selection::Full { reason } => full(reason),
+    };
+    let selected = match base {
+        Some(base) if files_given => test_runner::affected_among(root, base.to_string(), checkout.repository_paths(changed)),
+        Some(base) => test_runner::affected(root, base),
+        None => {
+            let raw = crate::state::read_config_value(root);
+            let requested = raw.as_object().is_some_and(|config| test_impact::full_is_requested(config, &checkout.repository_paths(changed)));
+            return listed("full", declared, Some("the base cannot be read".to_string()), requested);
+        }
+    };
+    match selected {
+        None => listed("nothing", Vec::new(), None, false),
+        Some(found) => {
+            let selection = if found.full_reason.is_some() { "full" } else { "affected" };
+            listed(selection, found.commands().to_vec(), found.full_reason.clone(), found.requested)
+        }
     }
 }
 
@@ -487,7 +498,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
     };
     let mut runs = BTreeSet::new();
     let planned_secs = planned.planned.iter().filter(|i| runs.insert(i.run.clone())).filter_map(|i| i.cost.secs).sum();
-    let tests = (request.stage == Stage::Affected).then(|| tests(root, base.as_deref(), &changed));
+    let tests = (request.stage == Stage::Affected).then(|| tests(&checkout, base.as_deref(), &changed, request.files.is_some()));
     let over = (request.stage == Stage::Affected && planned_secs > config.budget.affected_secs)
         .then(|| format!("over_affected_budget: the planned checks take {planned_secs}s, the budget is {}s", config.budget.affected_secs));
     Ok(Report {
@@ -617,7 +628,9 @@ fn parse(args: &[OsString]) -> Option<(Cmd, bool)> {
             "--fresh" if matches!(*verb, "affected" | "full") => fresh = true,
             flag if known.contains(&flag) => {
                 let value = rest.next().filter(|v| !v.trim().is_empty())?;
-                flags.insert(flag, value.to_string());
+                if flags.insert(flag, value.to_string()).is_some() && flag == "--check" {
+                    return None;
+                }
             }
             _ => return None,
         }

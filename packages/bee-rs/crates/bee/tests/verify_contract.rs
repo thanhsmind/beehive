@@ -540,4 +540,43 @@ fn full_drives_the_pages_with_no_block_and_upkeep_reads_its_failure() {
     assert_eq!(project.verify(&["upkeep"]).1, 1);
     assert_eq!(project.bee(&["verify", "affected"]).status.code(), Some(2));
     assert_eq!(project.bee(&["verify", "quick", "--check", "approve/list"]).status.code(), Some(2));
+    let twice = ["verify", "quick", "--check", "approve/list", "--check", "approve/list", "--reason", "r"];
+    assert_eq!(project.bee(&twice).status.code(), Some(2));
+    assert!(report["limits"].as_array().unwrap().iter().any(|l| l.as_str().unwrap().contains("leaves the group")), "{report}");
+}
+
+#[test]
+fn an_uncommitted_config_or_map_file_makes_the_candidate_dirty() {
+    for path in [".bee/config.json", ".bee/verify/verify-app/note.txt"] {
+        let project = listed(vec![listing()]);
+        project.commit();
+        project.write(path, r#"{"commands":{"test":"true"}}"#);
+        let (report, code) = project.verify(&["affected", "--base", "main"]);
+        assert_eq!((report["conclusion"].as_str(), code), (Some("unverified"), 3), "{report}");
+        assert_eq!(states(&report, "planned"), ["list missing dirty_candidate"]);
+        assert_eq!(project.starts(), 0);
+    }
+}
+
+#[test]
+fn impact_and_affected_select_the_same_tests_in_a_subfolder_project() {
+    let project = Project::new();
+    let app = "services/app";
+    project.write(&format!("{app}/.bee/onboarding.json"), r#"{"version":1,"completed":true}"#);
+    let config = json!({"commands": {"test": "true"}, "test_impact": {"rules": [{"paths": ["lib/**"], "commands": ["echo unit"]}]}});
+    project.write(&format!("{app}/.bee/config.json"), &config.to_string());
+    project.write(&format!("{app}/lib/list.js"), "export default 1\n");
+    project.branch();
+    project.write(&format!("{app}/lib/list.js"), "export default 2\n");
+    project.commit();
+
+    let tests = |args: &[&str]| {
+        let out = project.command(args).current_dir(project.root.join(app)).output().unwrap();
+        let report: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+        (report["tests"]["selection"].clone(), report["tests"]["commands"].clone(), report["tests"]["reason"].clone())
+    };
+    let ran = tests(&["affected", "--base", "main"]);
+    assert_eq!(ran.2, "no test_impact rule matches: services/app/lib/list.js");
+    assert_eq!(tests(&["impact", "--stage", "affected", "--base", "main"]), ran);
+    assert_eq!(tests(&["impact", "--stage", "affected", "--base", "main", "--files", "lib/list.js"]), ran);
 }
