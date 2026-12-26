@@ -23,7 +23,7 @@
 #      Tagging first is how a red build becomes a tag that never moves.
 #   5. the release commit, path-scoped to the files this script itself wrote
 #   6. push main, tag vX.Y.Z at HEAD (idempotent if already there), push the tag
-#      — no CI read stands before the tag
+#      — with --wait-ci the tag waits until CI and Windows are green
 #   7. wait for the publish job of release-binaries on that tag; the macOS jobs
 #      run after it and are not waited for
 #   8. verify the GitHub release is public with the Linux and Windows files +
@@ -36,7 +36,6 @@
 #        scripts/release.sh 2.23.0                     (bump → regen → test → commit → tail)
 #        scripts/release.sh 2.23.0 --no-test --confirm (skips step 4, checklist confirmed; own the risk)
 #        scripts/release.sh 2.23.0 -m "Release 2.23.0: one-command release"
-#        scripts/release.sh 2.23.0 --wait-ci          (tag only after CI and Windows are green)
 #
 # Re-running with a version that is ALREADY committed is safe and idempotent:
 # it says so and drops straight into the tail, so a run that died waiting on
