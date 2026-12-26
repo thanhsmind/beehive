@@ -429,6 +429,11 @@ govern the working residue of a cell rather than its content.
   - A lost baseline stays lost. A new one would accept all present data with no
     owner decision. The audit row of the first measurement tells a lost file
     from a first use.
+  - A guard that cannot measure in its time judges the stored measurement.
+    Rejected: allow with `unmeasured` each time, which left the large areas with
+    no limit at all.
+  - Only a person sets a new baseline, also where the host lets an agent remove.
+    An agent that sets its own baseline has no limit.
 
 - **R17b — An artifact is never authored for the sole purpose of being
   deleted once it has served as evidence, and the scratch spike location is

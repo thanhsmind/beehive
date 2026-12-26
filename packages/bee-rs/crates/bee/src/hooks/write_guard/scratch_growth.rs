@@ -141,19 +141,23 @@ pub(crate) fn scratch_growth(checkout: &Path, command: &str) -> ScratchGrowth {
         return ScratchGrowth::Pass;
     }
     match growth::check(&Store::of(checkout)) {
-        Growth::Within => ScratchGrowth::Pass,
+        Growth::Within { stored_secs_ago: None } => ScratchGrowth::Pass,
+        Growth::Within { stored_secs_ago: Some(secs) } => ScratchGrowth::Note(format!(
+            "bee storage guard: the measurement of .bee/tmp and .bee/spikes passed its time limit. The stored measurement of {secs} seconds ago is under the limit, and this command is allowed. `bee storage status` measures again."
+        )),
         Growth::Unmeasured => ScratchGrowth::Note(
-            "bee storage guard: the growth of .bee/tmp and .bee/spikes is unmeasured, because the measurement passed its time limit. This command is allowed.".to_string(),
+            "bee storage guard: the growth of .bee/tmp and .bee/spikes is unmeasured, because the measurement passed its time limit and no measurement is stored. This command is allowed. `bee storage status` stores one.".to_string(),
         ),
         Growth::BaselineLost(file) => ScratchGrowth::Note(format!(
-            "bee storage guard: baseline_lost: {} is missing or unreadable, and bee does not set a new baseline by itself. The growth of .bee/tmp and .bee/spikes is not checked.",
+            "bee storage guard: baseline_lost: {} is missing or unreadable, and bee does not set a new baseline by itself. The growth of .bee/tmp and .bee/spikes is not checked. A person can set a new one: `bee storage clean --new-baseline --apply`.",
             file.display()
         )),
-        Growth::Over { grown, limit, incomplete } => ScratchGrowth::Refuse(format!(
-            "bee storage guard: storage_limit: .bee/tmp and .bee/spikes grew by {grown} bytes since the first measurement{}, and the limit is {limit} bytes. \
+        Growth::Over { grown, limit, incomplete, stored_secs_ago } => ScratchGrowth::Refuse(format!(
+            "bee storage guard: storage_limit: .bee/tmp and .bee/spikes grew by {grown} bytes since the baseline{}{}, and the limit is {limit} bytes. \
 This command names a path there. FIX: run `bee storage status` to see the data that bee holds, and run a test that makes data as `bee storage run --feature <feature> -- <command>`. \
 A plain read, `rm` and each `bee storage` command still pass. bee removes none of this data by itself.",
-            if incomplete { " (incomplete: bee cannot read each entry)" } else { "" }
+            if incomplete { " (incomplete: bee cannot read each entry)" } else { "" },
+            stored_secs_ago.map_or_else(String::new, |secs| format!(" (stored measurement of {secs} seconds ago, because a new one passed its time limit)")),
         )),
     }
 }

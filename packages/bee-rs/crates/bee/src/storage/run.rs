@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 pub(crate) const EXIT_STORAGE_LIMIT: u8 = 90;
 pub(crate) const EXIT_STOPPED: u8 = 130;
+#[cfg(unix)]
 const GROUP_WAIT: Duration = Duration::from_secs(2);
 const PIPE_WAIT: Duration = Duration::from_secs(2);
 

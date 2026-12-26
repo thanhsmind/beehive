@@ -7,8 +7,9 @@ Bee gives each test run its own folder, stops the run at a limit, and gives the 
 | Command | What it does |
 |---|---|
 | `bee storage run --feature <f> [--keep <path>]... [--json] -- <command>` | Run one command in a managed folder. |
-| `bee storage status [--physical] [--json]` | Show the limits, the charge of each feature and each run. It removes nothing. |
+| `bee storage status [--physical] [--json]` | Show the limits, the charge of each feature and each run, and the growth of the scratch areas. It removes nothing. |
 | `bee storage clean [--run <id>] [--apply] [--json]` | Show what bee can remove. `--apply` removes it. |
+| `bee storage clean --new-baseline [--apply] [--json]` | Show the new baseline of the scratch areas. `--apply` sets it. It removes nothing. |
 | `bee storage audit [--json]` | Show each removal, each refusal and each stopped run. |
 | `bee storage cache put --key <k> --from <folder>` | Publish a copy of a folder as an entry of the shared cache. |
 | `bee storage cache put --key <k> -- <command>` | Publish what the command writes into `BEE_CACHE_BUILD_DIR`. |
@@ -157,21 +158,38 @@ The session does not wait for it, and its failure changes nothing.
 
 ## Data outside a managed run
 
-The write guard measures `.bee/tmp` and `.bee/spikes` of all worktrees together, with the charge.
+`.bee/tmp` and `.bee/spikes` of all worktrees are measured together, with the charge.
 The first measurement is the baseline, in `.bee/test-runs/growth.json` of the main checkout.
-When the growth is above `test_data_bytes`, the guard refuses a shell command that names a path there.
+Bee never removes this data by itself.
+When the growth is above `test_data_bytes`, the write guard refuses a shell command that names a path there.
 
 These pass without a check: a command that names no such path, a plain read, `rm`, `rmdir`, `unlink`
 and each `bee storage` command. A redirect into such a path is a write.
 
-The guard measures for at most 1.5 seconds. After that the command is allowed, with the word `unmeasured`.
-A result is used again for 60 seconds. A result above the limit is always measured again.
-When the baseline file is missing after a first measurement, or is unreadable, the guard says
-`baseline_lost`, allows the command and sets no new baseline.
+The guard measures for at most 1.5 seconds. A result is used again for 60 seconds. A result above the limit
+is always measured again. When a measurement passes its time, the guard does not try again for 60 seconds.
+It judges the last stored measurement and says how old it is. With no stored measurement it allows the
+command and says `unmeasured`.
+
+`bee storage status` and `bee storage clean` (without `--run`) measure with no time limit. They store the
+measurement and, the first time, the baseline. A large area needs one of them before the guard can judge it.
+The session start runs `bee storage clean` only when the repository has a managed run.
+
+`bee storage status` shows the state (`within`, `over` or `baseline_lost`), the baseline, the charge, the growth,
+the limit and the time of the measurement. `unmeasured` means that the last try of the guard passed its time.
+`incomplete` means that bee cannot read each entry.
+
+When the baseline file is missing after a first measurement, or is unreadable, bee says `baseline_lost`
+and sets no new baseline by itself. The guard then allows the command.
+
+A new baseline is for a lost one, or after the owner removed old data.
+`bee storage clean --new-baseline` shows the old baseline and the present charge.
+With `--apply` a person at a terminal sets it, and the audit gets one row. An agent session or a process
+with no terminal is refused with `owner_only`, also when the host lets agents remove: a caller that sets
+its own baseline has no limit.
 
 The guard does not see a command that hides its target, for example a path in a variable or in a script,
 or a command that starts inside one of these folders.
-`bee storage status` does not show this measurement yet.
 
 ## Reclaim
 

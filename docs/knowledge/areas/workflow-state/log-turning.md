@@ -8,8 +8,8 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md]
-  decisions: ["storage-budget D1", "storage-budget D10"]
-  sources: ["cell sb-3", "cell sb-2"]
+  decisions: [storage-budget D1, storage-budget D10]
+  sources: [cell sb-3, cell sb-2]
   authoritative_for: "workflow-state: the turning of the logs of bee and the reading of their old copies"
   anchors: [packages/bee-rs/crates/bee/src/storage/logs.rs, packages/bee-rs/crates/bee/src/fsutil.rs, packages/bee-rs/crates/bee/tests/storage_logs.rs]
 ---

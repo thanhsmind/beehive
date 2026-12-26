@@ -13,7 +13,7 @@ never a generation timestamp or any other wall-clock value.
 
 ## Sections
 
-- [areas/](areas/index.md) — 163 concept(s)
+- [areas/](areas/index.md) — 165 concept(s)
 - [patterns/](patterns/index.md) — 191 concept(s)
 
 ## Critical patterns

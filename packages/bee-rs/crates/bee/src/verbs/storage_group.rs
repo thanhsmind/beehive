@@ -4,7 +4,7 @@ use crate::storage::reclaim::{self, Actor};
 use crate::storage::record::Outcome;
 use crate::storage::run::{self, Data, Ended, EXIT_STOPPED, EXIT_STORAGE_LIMIT};
 use crate::storage::cache::{self, Key, Source};
-use crate::storage::{audit, logs, status, Feature, KeepPath, Refusal, Store};
+use crate::storage::{audit, growth, logs, status, Feature, KeepPath, Refusal, Store};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{json, Value};
 use std::ffi::OsString;
@@ -17,6 +17,7 @@ enum Asked {
     Audit,
     Cache(CacheAsked),
     Clean { run: Option<String>, apply: bool },
+    NewBaseline { apply: bool },
     Run { feature: String, keep: Vec<String>, command: Vec<OsString> },
 }
 
@@ -26,7 +27,7 @@ impl Asked {
             Asked::Status { .. } => "storage status",
             Asked::Audit => "storage audit",
             Asked::Cache(_) => "storage cache",
-            Asked::Clean { .. } => "storage clean",
+            Asked::Clean { .. } | Asked::NewBaseline { .. } => "storage clean",
             Asked::Run { .. } => "storage run",
         }
     }
@@ -81,7 +82,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
         Some(at) => (&rest[..at], rest[at + 1..].to_vec()),
         None => (rest, Vec::new()),
     };
-    let (mut json, mut apply, mut physical, mut run, mut feature, mut keep) = (false, false, false, None, None, Vec::new());
+    let (mut json, mut apply, mut physical, mut baseline, mut run, mut feature, mut keep) = (false, false, false, false, None, None, Vec::new());
     let mut tokens = flags.iter().map(|a| a.to_str());
     while let Some(token) = tokens.next() {
         let token = token?;
@@ -91,6 +92,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
             (_, "--json") if inline.is_none() => json = true,
             ("status", "--physical") if inline.is_none() => physical = true,
             ("clean", "--apply") if inline.is_none() => apply = true,
+            ("clean", "--new-baseline") if inline.is_none() => baseline = true,
             ("clean", "--run") => run = Some(value()?),
             ("run", "--feature") => feature = Some(value()?),
             ("run", "--keep") => keep.push(value()?),
@@ -100,7 +102,8 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
     let asked = match verb {
         "status" if split.is_none() => Asked::Status { physical },
         "audit" if split.is_none() => Asked::Audit,
-        "clean" if split.is_none() => Asked::Clean { run, apply },
+        "clean" if split.is_none() && !baseline => Asked::Clean { run, apply },
+        "clean" if split.is_none() && run.is_none() => Asked::NewBaseline { apply },
         "run" if !command.is_empty() => Asked::Run { feature: feature?, keep, command },
         _ => return None,
     };
@@ -176,7 +179,41 @@ fn status_text(report: &Value) -> String {
             }
         }
     }
+    let scratch = &report["scratch"];
+    lines.push(format!(
+        ".bee/tmp and .bee/spikes: {}; baseline {}; charge {}; growth {}; limit {}; measured {}{}",
+        word(&scratch["state"]),
+        scratch["baseline"],
+        scratch["charge"],
+        scratch["growth"],
+        scratch["limit"],
+        word(&scratch["measured_at"]),
+        if scratch["incomplete"] == true { "; incomplete" } else { "" },
+    ));
+    lines.extend(rows(&scratch["unreadable"]).map(|path| format!("  unreadable: {}", word(path))));
+    if scratch["unmeasured"] == true {
+        lines.push(format!("  unmeasured: the guard passed its time limit at {} and judges the stored charge", word(&scratch["guard_timed_out_at"])));
+    }
+    if let Some(file) = scratch["baseline_lost"].as_str() {
+        lines.push(format!("  baseline_lost: {file} is missing or unreadable; a person can set a new one: bee storage clean --new-baseline --apply"));
+    }
+    lines.extend(scratch["not_stored"].as_str().map(|why| format!("  not stored: {why}")));
+    lines.push(format!("  {}", word(&scratch["not_seen"])));
     lines.join("\n")
+}
+
+fn new_baseline(store: &Store, apply: bool, use_json: bool) -> u8 {
+    match growth::set_baseline(store, &Actor::current(), apply) {
+        Ok(report) => {
+            say(&report, use_json, || {
+                let lost = if report["baseline_lost"] == true { " (baseline_lost)" } else { "" };
+                let preview = if apply { "" } else { "\npreview only; --apply sets it" };
+                format!("baseline {}: {} before{lost}, {} bytes now{preview}", word(&report["decision"]), report["baseline_before"], report["charge"])
+            });
+            0
+        }
+        Err(why) => refuse(&why, use_json),
+    }
 }
 
 fn clean(store: &Store, only: Option<&str>, apply: bool, use_json: bool) -> u8 {
@@ -204,7 +241,8 @@ fn clean(store: &Store, only: Option<&str>, apply: bool, use_json: bool) -> u8 {
             turned.push(row);
         }
     }
-    let report = json!({"apply": apply, "actor": actor.name(), "runs": sweep.runs, "logs": turned, "waits_for_owner": waits});
+    let scratch = if only.is_none() { growth::measure_now(store) } else { Value::Null };
+    let report = json!({"apply": apply, "actor": actor.name(), "runs": sweep.runs, "logs": turned, "waits_for_owner": waits, "scratch": scratch});
     say(&report, use_json, || {
         let mut lines: Vec<String> = rows(&report["runs"])
             .chain(rows(&report["logs"]))
@@ -215,6 +253,9 @@ fn clean(store: &Store, only: Option<&str>, apply: bool, use_json: bool) -> u8 {
             .collect();
         if lines.is_empty() {
             lines.push("no run has data/ to remove".to_string());
+        }
+        if let Some(state) = report["scratch"]["state"].as_str() {
+            lines.push(format!(".bee/tmp and .bee/spikes: {state}; bee removes none of this data"));
         }
         if !apply {
             lines.push("preview only; --apply removes".to_string());
@@ -388,6 +429,7 @@ fn serve(store: &Store, asked: &Asked, use_json: bool) -> u8 {
             Err(why) => refuse(&why, use_json),
         },
         Asked::Clean { run, apply } => clean(store, run.as_deref(), *apply, use_json),
+        Asked::NewBaseline { apply } => new_baseline(store, *apply, use_json),
         Asked::Run { feature, keep, command } => managed_run(store, feature, keep, command, use_json).unwrap_or_else(|why| refuse(&why, use_json)),
     }
 }

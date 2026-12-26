@@ -101,6 +101,7 @@ pub const PORTED: &[&str] = &[
     "tmp sweep",
     "storage status [--physical] [--json]",
     "storage clean [--run <id>] [--apply] [--json]",
+    "storage clean --new-baseline [--apply] [--json]",
     "storage audit [--json]",
     "storage run --feature <f> [--keep <path>]... [--json] -- <command>",
     "storage cache put --key <k> --from <folder> [--json]",

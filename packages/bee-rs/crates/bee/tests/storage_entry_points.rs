@@ -131,6 +131,15 @@ fn bee_test_the_guard_and_the_session_start_keep_the_limit() {
     assert!(code == 0 && said.contains("baseline_lost"), "{code}: {said}");
     assert_eq!(std::fs::read_to_string(&growth).unwrap(), "not json");
 
+    let shown = project.bee(&["storage", "status", "--json"], None, "");
+    let scratch: Value = serde_json::from_slice(&shown.stdout).unwrap();
+    assert_eq!(scratch["scratch"]["state"], "baseline_lost", "{}", text(&shown));
+    assert!(scratch["scratch"]["charge"].as_u64().unwrap() > 0, "{}", text(&shown));
+    let own = project.bee(&["storage", "clean", "--new-baseline", "--apply"], None, "");
+    assert_eq!(own.status.code(), Some(1), "{}", text(&own));
+    assert!(text(&own).contains("owner_only"), "{}", text(&own));
+    assert_eq!(std::fs::read_to_string(&growth).unwrap(), "not json");
+
     let script = "echo x > \"$BEE_RUN_DIR/f\"; exit 1";
     let args = ["storage", "run", "--feature", "old", "--", "sh", "-c", script];
     let failed = project.bee(&args, Some("2030-01-01T00:00:00Z"), "");

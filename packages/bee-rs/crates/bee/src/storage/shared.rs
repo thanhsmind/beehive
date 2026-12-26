@@ -5,6 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const SAMPLE_GAP: Duration = Duration::from_millis(100);
+#[cfg(unix)]
 const GONE_WAIT: Duration = Duration::from_secs(2);
 const POLL_GAP: Duration = Duration::from_millis(20);
 

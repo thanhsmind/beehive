@@ -1,6 +1,6 @@
 ---
 type: bee.area
-title: "Rust Runtime — why the shared cache holds an entry by a run and removes so little"
+title: Rust Runtime — why the shared cache holds an entry by a run and removes so little
 description: "bee storage cache. A storage_limit with waits_for_owner, a no_run refusal, a stopped build in staging/ or an entry that never goes away lead here."
 timestamp: 2026-12-26
 bee:
@@ -8,8 +8,8 @@ bee:
   lifecycle: active
   areas: [rust-runtime]
   required_context: [areas/rust-runtime/overview.md]
-  decisions: ["storage-budget D8", "storage-budget D9", "storage-budget D13"]
-  sources: ["cell sb-2"]
+  decisions: [storage-budget D8, storage-budget D9, storage-budget D13]
+  sources: [cell sb-2]
   authoritative_for: "rust-runtime: the users, publishing and removal of the shared storage cache"
   anchors: [packages/bee-rs/crates/bee/src/storage/cache.rs, packages/bee-rs/crates/bee/src/storage/shared.rs, packages/bee-rs/crates/bee/tests/storage_cache.rs]
 ---

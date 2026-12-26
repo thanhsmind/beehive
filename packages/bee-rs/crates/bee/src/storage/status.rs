@@ -2,7 +2,7 @@ use super::record::{stamp, DATA, KEPT, LOCK_FILE, OWNER_FILE, STATE_FILE, TEMPLA
 use super::reclaim::{self, Actor, Found};
 use super::run::measure_feature;
 use super::store::{children, plain_folder};
-use super::{cache, limits, logs, shared, Feature, Limits, Store};
+use super::{cache, growth, limits, logs, shared, Feature, Limits, Store};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -156,6 +156,7 @@ pub(crate) fn report(store: &Store, with_physical: bool) -> Value {
         "may_remove": actor.may_remove(),
         "agent_reclaim": {"answer": allowed, "source": source},
         "features": features,
+        "scratch": growth::measure_now(store),
     })
 }
 
