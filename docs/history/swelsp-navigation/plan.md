@@ -487,7 +487,8 @@ Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link
    "friction": null,
    "capped_at": null,
    "behavior_change": true
-  }
+  },
+  "regen_obligation_ack": "wave-barrier"
  },
  {
   "id": "snav-4",
@@ -625,7 +626,8 @@ Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link
    "friction": null,
    "capped_at": null,
    "behavior_change": true
-  }
+  },
+  "regen_obligation_ack": "wave-barrier"
  },
  {
   "id": "snav-6",
