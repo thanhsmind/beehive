@@ -140,6 +140,14 @@ def git():
     if "clone" in args and any("swelsp" in part or "serena" in part for part in args):
         log()
         sys.exit(0)
+    if "init" in args:
+        log()
+        if args != ["init", "-q", "--template="]:
+            print(f"the arguments of git init are wrong: {args}", file=sys.stderr)
+            sys.exit(129)
+        if not flag("real-git"):
+            put(pathlib.Path(".git"), "")
+            sys.exit(0)
     real = "@GIT@" if "REAL_PATH" in os.environ else "@REAL_GIT@"
     os.execv(real, [real, *args])
 
@@ -187,6 +195,9 @@ def bee():
         sys.exit(1)
     if args[1] == "stop":
         sys.exit(0)
+    if not os.path.exists(".git"):
+        print("this folder is not a git project", file=sys.stderr)
+        sys.exit(1)
     pins = {"swelsp-workspace": "@SWELSP@", "serena-agent": "@SERENA@"}
     if args[1] == "capabilities":
         rows = []
@@ -426,6 +437,7 @@ class World:
 
 
 def new_install(case, world):
+    world.flag("real-git")
     said = world.setup()
     world.expect(said, LANGUAGES)
     case.same("the keys are those of the contract", set(world.backend()), ALL_KEYS)
@@ -455,6 +467,7 @@ def new_install(case, world):
 
 
 def upgrade_from_four_keys(case, world):
+    world.flag("real-git")
     mine = world.owner_backend(pyright=True)
     world.write_config({"zeta": [1, {"b": None}], "code_nav": {"mode": "auto", "query_secs": 9, "backend": mine}, "alpha": "ü"})
     before = tree(world.root / "mine")
@@ -972,6 +985,7 @@ def ways_into(project, root, programs=PROGRAMS):
 
 
 def programs_of_the_project(case, world, only=None):
+    world.flag("real-git")
     ways, ran = ways_into(world.project, world.root)
     apart = world.root / "node-of-the-user"
     apart.mkdir()
@@ -1125,6 +1139,7 @@ class InstallerWorld(World):
 
 
 def through_the_installer(lane, world):
+    world.flag("real-git")
     dry = world.install("--dry-run")
     lane.check("a dry run shows the plan", dry.code == 0 and all(f"code-nav {name}: will be set up" in dry.out for name in LANGUAGES), dry.short())
     lane.same("a dry run changes nothing", (tree(world.home), world.builds(), world.download.asked, world.host.slot.exists()), ({}, [], [], False))
@@ -1224,6 +1239,7 @@ def chain(folder, count, end):
 
 
 def one_answer_of_both_programs(case, world):
+    world.flag("real-git")
     root, project, links = world.root, world.project, world.root / "links"
     starred, ran = root / "st*r [p] project", root / "project-program-ran"
     links.mkdir()
