@@ -2,6 +2,7 @@
 name: bee-comment-review
 description: >-
   Send a fresh reviewer over a change's comments, delete the ones that fail, fix the workaround behind each flag and offer encodings for constraint comments. Use when the user types /bee-comment-review or asks to strip or audit comments. Not for the review gate (bee-reviewing).
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

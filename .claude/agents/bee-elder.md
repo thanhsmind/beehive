@@ -1,6 +1,6 @@
 ---
 name: bee-elder
-description: Advisor seat for the bee Delegation contract — a session-class consult, a hat seat, or a blind lane; reached only through bee dispatch prepare
+description: Advisor seat for a session-class consult, a hat seat, or a blind lane. Reached only through bee dispatch prepare.
 tools: Read, Grep, Glob, mcp__skillstation__skill_get
 ---
 

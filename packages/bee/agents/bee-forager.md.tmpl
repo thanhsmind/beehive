@@ -1,6 +1,6 @@
 ---
 name: bee-forager
-description: Only via `bee dispatch prepare`, never by hand (it may return a pane command instead). I/O-offload gather worker for the bee Delegation contract (skills/bee-hive/references/routing-and-contracts.md). Dispatch for mechanical multi-file hunts and codebase scans that need reading more than 3 files, or content the orchestrator only needs as a digest, not verbatim — "find every caller", file/pattern hunts, multi-file inventories. Returns paths read, facts with file:line anchors, and verbatim quotes only where asked. Never writes, never edits, never runs a mutating command.
+description: Read-only gather worker for multi-file hunts, codebase scans and inventories. Only via `bee dispatch prepare`, never by hand.
 tools: Read, Grep, Glob
 ---
 

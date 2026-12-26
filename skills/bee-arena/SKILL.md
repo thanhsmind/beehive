@@ -2,6 +2,7 @@
 name: bee-arena
 description: >-
   Fan out N parallel candidates at one task, pick a base, graft the strongest parts of the losers into it. Use when the user types /bee-arena, says arena this, or when one attempt at a non-trivial artifact would lock in the wrong shape. Not for design dossiers (blind lanes) or review waves.
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

@@ -2,6 +2,7 @@
 name: bee-fanout
 description: >-
   Fan out N parallel workers across slices or on one brief, drain them, and return one report. Use when the user types /bee-fanout or asks for parallel coverage, a race or a gauntlet. Not bee-swarming, which runs approved cells to done.
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

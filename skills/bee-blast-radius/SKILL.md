@@ -2,6 +2,7 @@
 name: bee-blast-radius
 description: >-
   Find what a change could break elsewhere before it ships, and prove the one fact it is safe because of by running real code. Use when the user types /bee-blast-radius or asks the blast radius of X or what a change could break. Not for how code runs (bee-how) or the review gate (bee-reviewing).
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

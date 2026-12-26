@@ -1,6 +1,6 @@
 ---
 name: bee-scout
-description: Only via `bee dispatch prepare`, never by hand (it may return a pane command instead). I/O-offload extraction worker for the bee Delegation contract (skills/bee-hive/references/routing-and-contracts.md). Dispatch for a narrow, already-scoped lookup — pull a specific fact, value, or short excerpt out of a known location — as distinct from bee-forager's open-ended multi-file search. Runs at the cheaper extraction tier. Returns paths read, the fact with a file:line anchor, and a verbatim quote only where asked. Never writes, never edits, never runs a mutating command.
+description: Read-only lookup of a specific fact, value, or short excerpt in a known location. Only via `bee dispatch prepare`, never by hand.
 tools: Read, Grep, Glob, mcp__skillstation__skill_get
 ---
 
