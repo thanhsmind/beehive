@@ -262,13 +262,30 @@ class Server(LanguageServerProcess):
         position = params["position"]
         line = lines_of(self.open[uri])[position["line"]]
         name = next((m.group() for m in WORD.finditer(line) if units(line[: m.start()]) <= position["character"] < units(line[: m.end()])), None)
-        found = [place for place in self.declarations(name) if place["uri"] == uri]
-        return found or self.declarations(name)
+        texts = self.open
+        if uri.endswith(".py"):
+            texts = self.on_disk()
+            module = re.match(r"(?:from|import) ([\w.]+)", line)
+            if module and module.start(1) <= position["character"] < module.end(1) and module.group(1).split(".")[-1] == name:
+                target = self.root + "/" + module.group(1).replace(".", "/") + ".py"
+                if "file://" + target in texts:
+                    start = {"line": 0, "character": 0}
+                    return [{"uri": "file://" + target, "range": {"start": start, "end": start}}]
+            renamed = True
+            while renamed:
+                renamed = next((m.group(1) for text in texts.values() for m in re.finditer(rf"^from .*?\b(\w+) as {name}\b", text, re.M)), None)
+                name = renamed or name
+        found = [place for place in self.declarations(name, texts) if place["uri"] == uri]
+        return found or self.declarations(name, texts)
 
-    def declarations(self, name):
+    def on_disk(self):
+        paths = [os.path.join(folder, held) for folder, _, names in os.walk(self.root) for held in names if held.endswith(".py")]
+        return {"file://" + path: open(path).read() for path in paths}
+
+    def declarations(self, name, texts=None):
         return [
             location(uri, number, line, found.start(3))
-            for uri, text in self.open.items()
+            for uri, text in (texts or self.open).items()
             for number, line in enumerate(lines_of(text))
             for found in [DECLARATION.match(line)]
             if found and found.group(3) == name
@@ -1611,6 +1628,34 @@ impl Bench {
         write(&root.join("tool.py"), "def make():\n    return 1\n");
         root
     }
+}
+
+#[test]
+fn a_python_name_bound_by_imports_or_shared_with_its_module_gives_the_declaration() {
+    let bench = Bench::new();
+    let root = bench.with_python(json!({}));
+    write(&root.join("tone/paint.py"), "def blend(a):\n    return a\n");
+    write(&root.join("tone/api.py"), "from tone.paint import blend as mix\n\n\ndef pair(a):\n    return mix(a)\n");
+    write(&root.join("view/screen.py"), "from tone.api import mix as stir\n\n\ndef draw():\n    return stir(1)\n");
+    write(&root.join("tally.py"), "def tally(n):\n    return n\n");
+    write(&root.join("use.py"), "from tally import tally\n\n\ndef run():\n    return tally(1)\n");
+    let placed = |value: &Value| {
+        let data = &value["data"];
+        let held = |key: &str| data["declaration"][key].clone();
+        json!([held("file"), held("path"), held("line"), data["via"], value["coverage"]["state"]])
+    };
+    let (_, alias) = bench.symbol(&root, "definition", "view/screen.py", "stir", &[]);
+    assert_eq!(placed(&alias), json!(["tone/paint.py", "blend", 1, "use", "complete"]), "{alias}");
+    let (_, twin) = bench.symbol(&root, "definition", "use.py", "tally", &[]);
+    assert_eq!(placed(&twin), json!(["tally.py", "tally", 1, "use", "complete"]), "{twin}");
+    let (_, own) = bench.symbol(&root, "references", "tone/paint.py", "blend", &[]);
+    let (_, through) = bench.symbol(&root, "references", "view/screen.py", "stir", &[]);
+    assert_eq!(uses(&through), uses(&own), "{through}");
+    assert!(uses(&through).iter().any(|used| used == "view/screen.py - 5:12 call"), "{through}");
+    assert_eq!(through["data"]["declaration"], own["data"]["declaration"], "{through}");
+    let (_, run) = bench.symbol(&root, "references", "use.py", "tally", &[]);
+    assert!(uses(&run).iter().any(|used| used == "use.py - 5:12 call"), "{run}");
+    assert_eq!(run["coverage"]["state"], "complete", "{run}");
 }
 
 fn outcome(answer: &(i32, Value)) -> (i32, &str, &str) {

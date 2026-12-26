@@ -89,6 +89,14 @@ or money: the evidence of the feature holds no A/B run.
   declaration, also over two steps (seen with 1.1.403). So the Python proof asks
   for the definition at each match of each name. Rejected: the references
   request alone, which gave a `complete` answer with uses missing.
+- A definition target can carry another name than the one asked (`import x as
+  y` leads from `y` to `x`), or be a module with the name of its function
+  (`from tally import tally`). Both gave `position_mismatch`, the first with no
+  declaration (seen with Pyright 1.1.403). Each group says which names an import
+  binds and which place is a module; `references` then starts from the
+  declaration. The script group keeps the strict name check. A dotted symbol
+  also keeps it, because its qualifier cannot be checked against the path of a
+  renamed declaration.
 - A match that leads into a `.pyi` twin or an ignored copy of the module stays
   unconfirmed, because it may be the same symbol.
 - Pyright reads a closed file one time and asks its client to report changes.

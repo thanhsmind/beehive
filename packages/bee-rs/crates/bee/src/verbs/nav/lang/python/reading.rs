@@ -234,6 +234,34 @@ impl Lexed for Script {
     }
 }
 
+fn original_names(text: &str, name: &str) -> Vec<String> {
+    let script = Script::of(text);
+    let code = &script.code;
+    let mut found = Vec::new();
+    for (at, _) in script.text.match_indices(name) {
+        let end = at + name.len();
+        let bounded = code.get(at..end) == Some(name.as_bytes())
+            && !(at > 0 && word_byte(code[at - 1]))
+            && !(end < code.len() && word_byte(code[end]));
+        if !bounded || !script.imported(at) {
+            continue;
+        }
+        let spaced = |b: &u8| b.is_ascii_whitespace() || *b == b'\\';
+        let before = &code[..code[..at].iter().rposition(|b| !spaced(b)).map_or(0, |p| p + 1)];
+        if last_word(before) != b"as" {
+            continue;
+        }
+        let before = &before[..before.len() - 2];
+        let before = &before[..before.iter().rposition(|b| !spaced(b)).map_or(0, |p| p + 1)];
+        let original = last_word(before);
+        let from = before.len() - original.len();
+        if let Some(original) = script.text.get(from..before.len()).filter(|original| !original.is_empty()) {
+            found.push(original.to_string());
+        }
+    }
+    found
+}
+
 fn holders(client: &Client, name: &str, gaps: &mut BTreeSet<Gap>) -> Result<Vec<String>, Reason> {
     let mut found = definition::holders(client.spec.root, name)?;
     found.retain(|file| Group::Python.owns(file) && client.listed.contains(file) && !file.starts_with(".bee/"));
@@ -251,6 +279,14 @@ impl Language for Python {
 
     fn reads_as_text(&self, file: &str) -> bool {
         Group::of(file).is_none_or(|group| group == Group::Python)
+    }
+
+    fn originals(&self, text: &str, name: &str) -> Option<Vec<String>> {
+        Some(original_names(text, name))
+    }
+
+    fn module_place(&self, _text: &str, at: usize, empty: bool) -> bool {
+        empty && at == 0
     }
 
     fn prepare(

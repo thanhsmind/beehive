@@ -45,6 +45,8 @@ pub(crate) struct Declaration {
     pub(crate) end_line: usize,
     #[serde(skip)]
     pub(crate) name_at: usize,
+    #[serde(skip)]
+    pub(crate) renamed: Option<String>,
 }
 
 impl Declaration {
@@ -58,6 +60,7 @@ impl Declaration {
             start_line: symbol.start_line,
             end_line: symbol.end_line,
             name_at: symbol.name_at,
+            renamed: None,
         }
     }
 }
@@ -189,6 +192,7 @@ pub(crate) struct Target {
     pub(crate) character: usize,
     lines: Option<(usize, usize)>,
     pub(crate) asked: usize,
+    empty: bool,
 }
 
 pub(crate) fn targets(raw: &Value) -> Vec<Target> {
@@ -205,12 +209,49 @@ pub(crate) fn targets(raw: &Value) -> Vec<Target> {
             let number = |value: &Value| value.as_u64().and_then(|n| usize::try_from(n).ok());
             let start = range.and_then(|r| Some((number(&r["start"]["line"])?, number(&r["start"]["character"])?)));
             let lines = item.get("targetRange").and_then(|r| Some((number(&r["start"]["line"])?, number(&r["end"]["line"])?)));
+            let empty = range.is_some_and(|r| r["start"] == r["end"]);
             if let (Some(uri), Some((line, character))) = (uri, start) {
-                found.push(Target { uri: uri.to_string(), line, character, lines, asked });
+                found.push(Target { uri: uri.to_string(), line, character, lines, asked, empty });
             }
         }
     }
     found
+}
+
+const ORIGINALS: usize = 20;
+
+fn originals(client: &mut Client, name: &str, gaps: &mut BTreeSet<Gap>) -> Result<Vec<String>, Reason> {
+    let group = client.group();
+    let mut names = vec![name.to_string()];
+    let mut next = 0;
+    while next < names.len() {
+        let held = names[next].clone();
+        next += 1;
+        for file in holders(client.spec.root, &held)? {
+            if !group.owns(&file) || !client.listed.contains(&file) {
+                continue;
+            }
+            let Ok(loaded) = client.load(&file) else {
+                gaps.insert(Gap::OpenLimit);
+                continue;
+            };
+            let Some(found) = client.reader.originals(Source::new(&loaded.content.text).text(), &held) else {
+                return Ok(Vec::new());
+            };
+            for original in found {
+                if names.contains(&original) {
+                    continue;
+                }
+                if names.len() < ORIGINALS {
+                    names.push(original);
+                } else {
+                    gaps.insert(Gap::Renamed);
+                }
+            }
+        }
+    }
+    names.remove(0);
+    Ok(names)
 }
 
 struct Followed {
@@ -244,23 +285,38 @@ fn follow(client: &mut Client, ask: &Question, offsets: &[usize], resolution: &m
     let names: Vec<String> = inside.keys().cloned().collect();
     let outlines = client.outlines(&names)?;
     let mut asked = None;
+    let mut others = None;
     for (name, held) in inside {
         let file = client.load(&name)?;
         let source = Source::new(&file.content.text);
         let script = client.reader.lex(source.text());
         let outline: &Outline = outlines.get(&name).ok_or(Reason::BackendFailed)?;
         for target in held {
-            let Some(at) = source.offset(client.unit, target.line, target.character).filter(|at| source.names(*at, ask.name())) else {
+            let landed = source.offset(client.unit, target.line, target.character);
+            if landed.is_some_and(|at| client.reader.module_place(source.text(), at, target.empty)) {
+                continue;
+            }
+            let mut renamed = None;
+            let mut at = landed.filter(|at| source.names(*at, ask.name()));
+            if let Some(landed) = landed.filter(|_| at.is_none() && ask.names().len() == 1) {
+                if others.is_none() {
+                    others = Some(originals(client, ask.name(), &mut resolution.gaps)?);
+                }
+                renamed = others.iter().flatten().find(|other| source.names(landed, other)).cloned();
+                at = renamed.as_ref().map(|_| landed);
+            }
+            let Some(at) = at else {
                 resolution.gaps.insert(Gap::PositionMismatch);
                 continue;
             };
+            let wanted = renamed.as_deref().map_or_else(|| ask.names(), |other| vec![other]);
             if script.imported(at) {
                 resolution.gaps.insert(Gap::TextOnlyMatches);
                 away.insert((target.uri.clone(), target.line, target.character));
                 continue;
             }
             let declaration = match outline.symbols.iter().find(|s| s.name_at <= at && at < s.name_end) {
-                Some(symbol) if symbol.named_by(&ask.names()) => Declaration::of(&name, &source, symbol),
+                Some(symbol) if symbol.named_by(&wanted) => Declaration { renamed, ..Declaration::of(&name, &source, symbol) },
                 Some(_) => continue,
                 None if ask.names().len() > 1 => continue,
                 None => {
@@ -271,13 +327,14 @@ fn follow(client: &mut Client, ask: &Question, offsets: &[usize], resolution: &m
                     });
                     Declaration {
                         file: name.clone(),
-                        path: ask.name().to_string(),
+                        path: wanted.last().copied().unwrap_or_default().to_string(),
                         kind: "symbol",
                         line,
                         column: source.column(at),
                         start_line,
                         end_line,
                         name_at: at,
+                        renamed: renamed.clone(),
                     }
                 }
             };

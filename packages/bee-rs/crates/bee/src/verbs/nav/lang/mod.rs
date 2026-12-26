@@ -108,6 +108,14 @@ pub(crate) trait Language: Sync {
 
     fn reads_as_text(&self, file: &str) -> bool;
 
+    fn originals(&self, _text: &str, _name: &str) -> Option<Vec<String>> {
+        None
+    }
+
+    fn module_place(&self, _text: &str, _at: usize, _empty: bool) -> bool {
+        false
+    }
+
     fn prepare(
         &self,
         client: &mut Client,

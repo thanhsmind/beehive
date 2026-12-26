@@ -101,7 +101,24 @@ fn confirmed(
 }
 
 pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: Option<&Saving>) -> Result<Answer, Reason> {
-    let resolution = definition::resolve(client, ask)?;
+    let mut resolution = definition::resolve(client, ask)?;
+    let declared_as = match &resolution.found {
+        Found::One { declaration: Declaration { renamed: Some(name), file, line, column, .. }, .. } => {
+            Some((name.clone(), file.clone(), (*line, *column)))
+        }
+        _ => None,
+    };
+    let own;
+    let ask = match &declared_as {
+        Some((name, file, position)) => {
+            own = Question { file, symbol: name, position: Some(*position) };
+            let held = std::mem::take(&mut resolution.gaps);
+            resolution = definition::resolve(client, &own)?;
+            resolution.gaps.extend(held);
+            &own
+        }
+        None => ask,
+    };
     let mut gaps = resolution.gaps;
     let declaration: Option<Declaration> = match resolution.found {
         Found::Many { candidates, verdict } => {
