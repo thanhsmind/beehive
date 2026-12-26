@@ -170,6 +170,15 @@ AUTH_VERSION="${ARG_VERSION:-$VERSION}"
 [ -x "$BEE_BIN" ] \
   || fail "$BEE_BIN not found or not executable — cannot verify release authorization; nothing was changed"
 
+RELEASE_BLOCKS="scripts/release-blocks.txt"
+[ -f "$RELEASE_BLOCKS" ] && [ -r "$RELEASE_BLOCKS" ] \
+  || fail "$RELEASE_BLOCKS not found or not readable — cannot tell whether a release block is open; nothing was changed"
+OPEN_BLOCKS="$(grep . "$RELEASE_BLOCKS" || true)"
+[ -z "$OPEN_BLOCKS" ] \
+  || fail "open release blocks in $RELEASE_BLOCKS:
+$OPEN_BLOCKS
+nothing was changed"
+
 AUTHORIZED=0
 authorize_release() {
   if [ "$AUTHORIZED" -eq 1 ]; then
