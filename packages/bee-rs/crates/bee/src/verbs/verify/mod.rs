@@ -15,7 +15,7 @@ pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
 pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, owed, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
-pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
+pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
 
 use self::cost::Project;
 pub(crate) use self::map::{Body, Risk};
@@ -32,8 +32,9 @@ use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
 pub(crate) const SCHEMA: &str = "bee-verify/1";
@@ -230,6 +231,36 @@ impl Checkout<'_> {
         }
     }
 
+    fn texts(&self, tree: &Tree, paths: Vec<String>) -> Vec<(String, String)> {
+        let Tree::Commit(rev) = tree else {
+            return paths.into_iter().filter_map(|path| self.read(tree, &path).map(|text| (path, text))).collect();
+        };
+        let (batched, alone): (Vec<String>, Vec<String>) = paths.into_iter().partition(|path| !path.contains('\n'));
+        let mut found: Vec<(String, Option<Vec<u8>>)> = self.blobs(rev, batched);
+        found.extend(alone.into_iter().map(|path| {
+            let bytes = self.bytes(tree, &path);
+            (path, bytes)
+        }));
+        found.into_iter().filter_map(|(path, bytes)| Some((path, String::from_utf8(bytes?).ok()?))).collect()
+    }
+
+    fn blobs(&self, rev: &str, paths: Vec<String>) -> Vec<(String, Option<Vec<u8>>)> {
+        if paths.is_empty() {
+            return Vec::new();
+        }
+        let asked: String = paths.iter().map(|path| format!("{rev}:./{path}\n")).collect();
+        let out = Command::new("git").current_dir(self.root).args(["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
+            let mut stdin = child.stdin.take()?;
+            let writer = std::thread::spawn(move || stdin.write_all(asked.as_bytes()));
+            let out = child.wait_with_output().ok()?;
+            writer.join().ok()?.ok()?;
+            out.status.success().then_some(out.stdout)
+        });
+        let out = out.unwrap_or_default();
+        let mut rest = out.as_slice();
+        paths.into_iter().map(|path| (path, next_blob(&mut rest))).collect()
+    }
+
     fn renames(&self, base: &str, tree: &Tree) -> BTreeMap<String, String> {
         let mut args = vec!["diff", "-M", "-l0", "--name-status", "--diff-filter=R", "--no-relative", "-z", base];
         if let Tree::Commit(rev) = tree {
@@ -256,20 +287,13 @@ impl Checkout<'_> {
     }
 
     fn pages(&self, tree: &Tree, files: &BTreeSet<String>) -> Pages {
-        self.page_paths(tree, files)
-            .into_iter()
-            .filter_map(|path| {
-                let name = path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?;
-                if name.contains('/') || name == "README" {
-                    return None;
-                }
-                Some((name.to_string(), map::parse(&self.read(tree, &path)?)))
-            })
-            .collect()
+        let paths = self.page_paths(tree, files).into_iter().filter(|path| page_name(path).is_some()).collect();
+        self.texts(tree, paths).into_iter().filter_map(|(path, text)| Some((page_name(&path)?.to_string(), map::parse(&text)))).collect()
     }
 
     fn graph(&self, tree: &Tree, files: &BTreeSet<String>) -> (packages::Graph, Vec<String>) {
-        let manifests: Vec<(String, String)> = files.iter().filter(|f| packages::is_manifest(f)).filter_map(|f| Some((f.clone(), self.read(tree, f)?))).collect();
+        let mut manifests = self.texts(tree, files.iter().filter(|f| packages::is_manifest(f)).cloned().collect());
+        manifests.sort_unstable();
         packages::build(&manifests)
     }
 
@@ -302,6 +326,26 @@ impl Checkout<'_> {
             (None, None) => Err(Refusal::usage("no main branch to compare with: give --base <ref> or --files <a,b>".to_string())),
         }
     }
+}
+
+fn page_name(path: &str) -> Option<&str> {
+    let name = path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?;
+    (!name.contains('/') && name != "README").then_some(name)
+}
+
+fn next_blob(rest: &mut &[u8]) -> Option<Vec<u8>> {
+    let end = rest.iter().position(|b| *b == b'\n')?;
+    let header = String::from_utf8_lossy(&rest[..end]).into_owned();
+    *rest = &rest[end + 1..];
+    if header.ends_with(" missing") || header.ends_with(" ambiguous") {
+        return None;
+    }
+    let mut words = header.rsplit(' ');
+    let size: usize = words.next()?.parse().ok()?;
+    let kind = words.next()?;
+    let body = rest.get(..size)?.to_vec();
+    *rest = rest.get(size + 1..)?;
+    (kind == "blob").then_some(body)
 }
 
 fn in_project(prefix: &str, path: &str) -> String {
@@ -437,13 +481,20 @@ struct At<'a> {
     drafted: Option<&'a Pages>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Knowledge {
+    Nothing,
+    Decisions,
+    DecisionsAndApproval,
+}
+
 struct Assembled {
     planned: plan::Plan,
     candidate: Pages,
     candidate_files: BTreeSet<String>,
 }
 
-fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, accepted: bool) -> Assembled {
+fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, knows: Knowledge) -> Assembled {
     let candidate_files = checkout.files(&at.tree);
     let mut candidate = checkout.pages(&at.tree, &candidate_files);
     candidate.extend(at.drafted.into_iter().flatten().map(|(name, page)| (name.clone(), page.clone())));
@@ -473,7 +524,10 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         Side::Candidate => checkout.bytes(&at.tree, path),
         Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
     };
-    let named = decided::named_at(checkout.root);
+    let named = match knows {
+        Knowledge::Nothing => BTreeSet::new(),
+        Knowledge::Decisions | Knowledge::DecisionsAndApproval => decided::named_at(checkout.root),
+    };
     let requested = match (stage, at.base) {
         (Stage::Quick, _) | (_, None) => Vec::new(),
         (_, Some(base)) => lifecycle::unproven_requests(checkout.root, &feature_cells(checkout.root, base, &at.tree), &candidate, &named),
@@ -483,7 +537,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
-        accepted,
+        accepted: knows == Knowledge::DecisionsAndApproval,
         named: &named,
         outward: at.base.map(|_| &outward as &dyn Fn(&str) -> bool),
         stage,
@@ -542,6 +596,7 @@ pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
 pub(crate) struct Duties {
     pub(crate) items: Vec<Item>,
     pub(crate) gaps: Vec<Gap>,
+    pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
 }
 
 fn map_of(checkout: &Checkout, rev: &str) -> String {
@@ -556,7 +611,7 @@ pub(crate) fn stands_for_base(root: &Path, other: &str, base: &str, commit: &str
     git(root, History::AsCommitted, &["merge-base", "--is-ancestor", other, commit]).is_some() && map_of(&checkout, other) == map_of(&checkout, base)
 }
 
-pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], accepted: bool) -> Result<Duties, String> {
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], knows: Knowledge) -> Result<Duties, String> {
     let checkout = Checkout { root };
     let mut settings = crate::state::read_config_value(root);
     let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
@@ -565,8 +620,8 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     }
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
     let at = At { tree: Tree::Commit(commit.to_string()), base, drafted: None };
-    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, accepted).planned;
-    Ok(Duties { items: planned.planned, gaps: planned.gaps })
+    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, knows).planned;
+    Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base })
 }
 
 fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
@@ -583,7 +638,8 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
         _ => Tree::Worktree,
     });
     let at = At { tree, base: base.as_deref(), drafted };
-    let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, accepted);
+    let knows = if accepted { Knowledge::DecisionsAndApproval } else { Knowledge::Decisions };
+    let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, knows);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files, &planned.ended));
     }

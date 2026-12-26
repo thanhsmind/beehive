@@ -341,6 +341,7 @@ pub(crate) struct Plan {
     pub(crate) deferred: Vec<Item>,
     pub(crate) gaps: Vec<Gap>,
     pub(crate) ended: BTreeSet<(String, String)>,
+    pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
 }
 
 pub(crate) const NO_CHECK: &str = "the behavior has no check";
@@ -594,12 +595,12 @@ impl Input<'_> {
     }
 
     fn behavior_items(&self, changed: &[String], feature: &str, sides: &[&Seen], why: &Why, out: &mut Plan) {
-        let mut items: Vec<(Item, &Check)> = Vec::new();
+        let mut items: Vec<(Item, &Check, Side)> = Vec::new();
         let ordered = sides.iter().filter(|s| s.side == Side::Candidate).chain(sides.iter().filter(|s| s.side == Side::Base));
         for seen in ordered {
             for check in &seen.behavior.checks {
                 let state = self.duty(self.stage, changed, seen.behavior, check, why);
-                let same = items.iter().position(|(i, _)| i.check == check.id);
+                let same = items.iter().position(|(i, _, _)| i.check == check.id);
                 match (seen.side, same) {
                     (Side::Base, Some(at)) if state != State::Planned || (items[at].0.state == State::Planned && items[at].1.keeps(check)) => {}
                     (Side::Base, Some(at)) => {
@@ -609,13 +610,16 @@ impl Input<'_> {
                         } else {
                             items.remove(at);
                         }
-                        items.push((kept, check));
+                        items.push((kept, check, seen.side));
                     }
-                    _ => items.push((self.item(feature, seen, check, why, state), check)),
+                    _ => items.push((self.item(feature, seen, check, why, state), check, seen.side)),
                 }
             }
         }
-        for (item, _) in items {
+        for (item, _, side) in items {
+            if side == Side::Base {
+                out.from_base.insert((item.feature.clone(), item.behavior.clone(), item.check.clone()));
+            }
             match item.state {
                 State::Planned | State::Passed | State::Failed(_) | State::Unjudged(_) | State::Missing(_) => out.planned.push(item),
                 State::Deferred(_) => out.deferred.push(item),
@@ -930,7 +934,7 @@ pub(crate) fn plan(input: &Input) -> Plan {
         out.gaps.push(Gap::new(GapKind::Unmapped, None, None, "no behavior covers this changed code file".to_string()).on(file));
     }
     let mut forced = BTreeSet::new();
-    let mut duties: Vec<(&Required, bool)> = input.config.required.iter().map(|r| (r, false)).collect();
+    let mut duties: Vec<(&Required, Side, bool)> = input.config.required.iter().map(|r| (r, Side::Candidate, false)).collect();
     for was in input.base_required {
         let now = input.config.required.iter().find(|r| r.id == was.id);
         for file in input.rewritten(&changed, &was.expect) {
@@ -942,10 +946,10 @@ pub(crate) fn plan(input: &Input) -> Plan {
         let change = if now.is_some() { "different" } else { "absent" };
         out.gaps.push(Gap::new(GapKind::MapWeakened, None, Some(&was.id), format!("the required item of the config is {change}")));
         if !input.accepted {
-            duties.push((was, now.is_some()));
+            duties.push((was, Side::Base, now.is_some()));
         }
     }
-    for (required, second) in duties {
+    for (required, side, second) in duties {
         let applies = input.stage == Stage::Full
             || match &required.when {
                 Some(when) => changed.iter().any(|f| any_match(when, f)),
@@ -957,6 +961,9 @@ pub(crate) fn plan(input: &Input) -> Plan {
         let mut item = input.required_item(required);
         if second {
             item.check = format!("{}@base", required.id);
+        }
+        if side == Side::Base {
+            out.from_base.insert((None, item.behavior.clone(), item.check.clone()));
         }
         if required.stage == Stage::Quick {
             forced.insert(item.check.clone());

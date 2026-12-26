@@ -1069,3 +1069,51 @@ fn a_harness_file_that_replaced_a_file_of_the_build_is_named() {
     let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
     assert!(report.contains("in place of the file of the build: `journeys/replay.sh`"), "{report}");
 }
+
+#[test]
+fn a_base_check_that_failed_before_the_decision_leaves_the_verdict_after_it() {
+    let map = |project: &Project, word: &str| {
+        let checks = json!([{"id": "value", "method": "command", "run": "cat app.txt", "expect": [{"contains": word}], "cost": {"secs": 2, "starts": []}}]);
+        let block = json!({"paths": ["app.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": checks}]});
+        let pages = project.root.join(".bee/verify/verify-app/features");
+        std::fs::create_dir_all(&pages).unwrap();
+        std::fs::write(pages.join("api.md"), format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")).unwrap();
+        git(&project.root, &["add", "-A"]);
+        git(&project.root, &["commit", "-q", "--allow-empty", "-m", word]);
+    };
+    let project = Project::new("observe");
+    std::fs::write(project.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
+    map(&project, "seed");
+    let base = git(&project.root, &["rev-parse", "HEAD"]);
+    git(&project.root, &["checkout", "-q", "-b", "work"]);
+    let mut scoped = plan();
+    scoped["scope"][0]["paths"].as_array_mut().unwrap().push(json!(".bee/verify/**"));
+    project.lock(&scoped);
+    map(&project, "next");
+    let sha = build(&project.root, "next");
+    project.submit(&sha);
+    project.run(&sha, PASS_BOTH);
+    let affected = |project: &Project| {
+        let args = ["verify", "affected", "--json", "--fresh", "--base", &base, "--with-full-tests", "no test map"];
+        project.json(project.command(&project.root, &args).output().unwrap(), "verify affected").1
+    };
+    let held = affected(&project);
+    assert_eq!(held["conclusion"], "rejected", "{held}");
+    assert_eq!(project.decide()["verification"], "rejected");
+    let next = held["next"].to_string();
+    let token = next.split("api/send@").nth(1).map(|rest| format!("api/send@{}", &rest[..25])).unwrap_or_else(|| panic!("{held}"));
+    let decide = |token: &str| {
+        let said = format!("{token}: the owner asked for it");
+        let args = ["decisions", "log", "--decision", &said, "--rationale", "the owner asked for it", "--relation", "none"];
+        let (code, out) = project.text(&project.root, &args);
+        assert_eq!(code, 0, "{out}");
+    };
+    decide(&token.replace("api/send@", "api/other@"));
+    assert_eq!(affected(&project)["conclusion"], "rejected");
+    assert_eq!(project.decide()["verification"], "rejected");
+    decide(&token);
+    let free = affected(&project);
+    assert_eq!(free["conclusion"], "verified", "{free}");
+    let verdict = project.decide();
+    assert_eq!(verdict["verification"], "verified", "{verdict}");
+}

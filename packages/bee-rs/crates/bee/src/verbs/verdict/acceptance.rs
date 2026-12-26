@@ -636,15 +636,21 @@ impl Duty {
     }
 }
 
-type DutyKey<'a> = (Option<&'a str>, &'a str, &'a str);
+type DutyKey = (Option<String>, String, String);
 
-fn key_of(item: &verify::Item) -> DutyKey<'_> {
-    (item.feature.as_deref(), &item.behavior, &item.check)
+fn taken_out(store: &Path, base: &str, commit: &str, changed: &[String], found: &[verify::Item]) -> Result<BTreeSet<DutyKey>, String> {
+    let planned: BTreeSet<DutyKey> = found.iter().map(|item| (item.feature.clone(), item.behavior.clone(), item.check.clone())).collect();
+    let stray = |s: verify::Seen| s.outcome == verify::Outcome::Failed && !planned.contains(&(s.feature, s.behavior, s.check));
+    if !verify::affected_outcomes(store, commit).into_iter().any(stray) {
+        return Ok(BTreeSet::new());
+    }
+    let unaware = verify::duties_at(store, Some(base), commit, changed, verify::Knowledge::Nothing)?;
+    Ok(unaware.from_base.difference(&planned).cloned().collect())
 }
 
 fn duties_of(store: &Path, commit: &str, items: &[verify::Item], dropped: &BTreeSet<DutyKey>, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
     let mut seen = verify::affected_outcomes(store, commit);
-    seen.retain(|s| !dropped.contains(&(s.feature.as_deref(), s.behavior.as_str(), s.check.as_str())));
+    seen.retain(|s| !dropped.contains(&(s.feature.clone(), s.behavior.clone(), s.check.clone())));
     let failed = |feature: &Option<String>, behavior: &str, check: &str| seen.iter().any(|s| s.outcome == verify::Outcome::Failed && s.feature == *feature && s.behavior == behavior && s.check == check);
     let mut duties: Vec<Duty> = items
         .iter()
@@ -689,9 +695,9 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
     }
     let held = |reason: &'static str, gaps: Vec<Value>| Some(MapHold { reasons: BTreeSet::from([reason]), duties: Vec::new(), gaps, approval: None });
     let Some(changed) = base.and_then(|base| scope::changed_files(ledger.root, base, commit)) else { return held(f::R_SCOPE_UNREADABLE, Vec::new()) };
-    let planned = |accepted: bool| verify::duties_at(ledger.root, base, commit, &changed, accepted);
+    let planned = |knows| verify::duties_at(ledger.root, base, commit, &changed, knows);
     let unplanned = |why: String| held(f::R_MAP_GAP, vec![json!({(f::KIND): f::R_MAP_GAP, (f::DETAIL): why})]);
-    let kept = match planned(false) {
+    let kept = match planned(verify::Knowledge::Decisions) {
         Ok(found) => found,
         Err(why) => return unplanned(why),
     };
@@ -700,13 +706,15 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
         let counts = |a: &verify::Approved| !ledger.took_part(&a.approval.approved_by, commit) && verify::stands_for_base(ledger.root, &a.base, base, commit);
         verify::map_approvals(ledger.root, commit).into_iter().find(counts)
     });
-    let accepted = match approved.as_ref().map(|_| planned(true)).transpose() {
+    let accepted = match approved.as_ref().map(|_| planned(verify::Knowledge::DecisionsAndApproval)).transpose() {
         Ok(found) => found,
         Err(why) => return unplanned(why),
     };
     let found = accepted.as_ref().unwrap_or(&kept);
-    let still: BTreeSet<DutyKey> = found.items.iter().map(key_of).collect();
-    let dropped: BTreeSet<DutyKey> = kept.items.iter().map(key_of).filter(|key| !still.contains(key)).collect();
+    let dropped = match base.map(|base| taken_out(ledger.root, base, commit, &changed, &found.items)).transpose() {
+        Ok(dropped) => dropped.unwrap_or_default(),
+        Err(why) => return unplanned(why),
+    };
     let mut cased = BTreeSet::new();
     for item in &locked.plan.scope {
         if let scope::Item::Feature { feature, entry_points, .. } = item {
@@ -754,8 +762,9 @@ pub(crate) fn open_duties(store: &Path, base: &str, commit: &str) -> Vec<String>
         return Vec::new();
     }
     let Some(changed) = scope::changed_files(store, base, commit) else { return Vec::new() };
-    let Ok(found) = verify::duties_at(store, Some(base), commit, &changed, false) else { return Vec::new() };
-    let duties = duties_of(store, commit, &found.items, &BTreeSet::new(), &BTreeSet::new());
+    let Ok(found) = verify::duties_at(store, Some(base), commit, &changed, verify::Knowledge::Decisions) else { return Vec::new() };
+    let dropped = taken_out(store, base, commit, &changed, &found.items).unwrap_or_default();
+    let duties = duties_of(store, commit, &found.items, &dropped, &BTreeSet::new());
     duties.iter().filter(|d| d.state.reason().is_some()).map(Duty::name).collect()
 }
 
