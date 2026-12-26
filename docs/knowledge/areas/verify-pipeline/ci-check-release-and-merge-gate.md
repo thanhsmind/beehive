@@ -1,7 +1,7 @@
 ---
 type: bee.area
-title: "Verify Pipeline — bee ci check, the release with no CI wait, the red-CI bug and the merge door"
-description: "One CI reader decides whether the required workflows are green on an exact commit. scripts/release.sh tags with no CI wait and waits only for the publish job; a red tag, nightly or manual run files one verify-red issue per set of failures; bee worktree merge consults the reader per ci.merge_mode."
+title: "Verify Pipeline — bee ci check, the release with no CI wait by default, the red-CI bug and the merge door"
+description: "One CI reader decides whether the required workflows are green on an exact commit. scripts/release.sh tags with no CI wait unless --wait-ci is given, and waits for the publish job; a red tag, nightly or manual run files one verify-red issue per set of failures; bee worktree merge consults the reader per ci.merge_mode."
 timestamp: 2026-12-24
 bee:
   id: verify-pipeline-ci-check-release-and-merge-gate
@@ -11,12 +11,12 @@ bee:
   decisions: [verify-results D4, verify-results D9, deep-verify-stage D8, deep-verify-stage D10, deep-verify-stage D11, deep-verify-stage D12, ci-result-run-name D1]
   sources: ["docs/history/verify-results/CONTEXT.md (baseline: four releases tagged while CI or Windows was red on the same sha)", docs/history/deep-verify-stage/CONTEXT.md]
   authoritative_for: "verify-pipeline: CI verdict per commit, release publish and CI result, merge door ci.merge_mode"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml, packages/bee-rs/crates/bee/src/scores.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/supervisor.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs]
-  verified_at: 2026-12-24
+  anchors: [scripts/tests/release-wait-ci.sh, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/report_cap_proof.rs, packages/bee-rs/crates/bee/src/verbs/ci_group.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs, packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, scripts/release.sh, scripts/publish-assets.sh, scripts/ci-result.sh, .github/workflows/ci-result.yml, .github/workflows/release-binaries.yml, packages/bee-rs/crates/bee/src/scores.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/supervisor.rs, packages/bee-rs/crates/bee/src/verbs/report_scores.rs]
+  verified_at: 2026-12-26
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
 
-# Verify Pipeline — bee ci check, the release with no CI wait, the red-CI bug and the merge door
+# Verify Pipeline — bee ci check, the release with no CI wait by default, the red-CI bug and the merge door
 
 Read when: a release is red or shows CI as not finished, a macOS file is missing, a `verify-red` issue appeared or did not, `bee ci check` exits non-zero, a merge refuses with WORKTREE_MERGE_CI, or you change a release or CI workflow.
 
@@ -34,13 +34,21 @@ Four releases were tagged while CI or Windows was red on the same commit, so the
 
 ## Release order
 
-The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. No CI wait is between the push and the tag. The test in `ci_group.rs` that refused one was removed on 2026-12-25; no automatic check refuses it now.
+The order is: local checks (affected tests, lint, live smoke), release commit, push of main, tag, push of the tag, wait for the publish job, check of the files, `OK`. By default no CI wait is between the push and the tag. `--wait-ci` adds one (see the next list). The test in `ci_group.rs` that refused one was removed on 2026-12-25; no automatic check refuses it now.
 
 - CI and Windows still run the full `commands.test` on the release commit. For the beehive repo they do not block the release (deep-verify-stage D8). CI is read one time, after the files are there. The state is printed and never changes the exit code. A run that did not finish shows as `not finished`, never as passed.
 - A red tag run or nightly run files a bug by itself, and a red run never pulls a release back (D10).
 - The release still waits for the Linux and Windows files. It does not wait for the macOS files (D11): a Mac runner can make a job wait a long time, and the installer on a Mac says that the file is missing and builds from source.
 - An upgrade of all projects does not wait for green CI (D12).
 - The wait is for one job and not for the run, because the same run holds the macOS jobs. A public release with the Linux and Windows files needs no poll, so a resume ends green even after a manual rerun that the tag filter of the poll cannot see.
+
+### The opt-in wait (`--wait-ci`)
+
+The owner added the flag after v2.139.0 went out while its CI was red. The default stays with no wait.
+
+- The wait stands between the push of main and the tag, because a tag never moves. A stop leaves main pushed and no tag, so a repair on main and a second run with the same version resume the release. A tag that exists already is not waited for.
+- `bee ci check` exits 1 both for a red run and for a run that GitHub has not listed yet. The script therefore stops only on a `red` or `cancelled` row and polls again on `missing` and `wrong_sha`. A required workflow that never starts ends at the time limit.
+- An error of the check is polled again, because one failed `gh` read says nothing about CI. Ten errors in a row stop the release.
 
 ## Publishing the files
 

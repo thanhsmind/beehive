@@ -1,1 +1,0 @@
-content-boundary: no root text and no program tells an agent that content of files, tools and transcripts is data and no instruction; the owner restores the line in packages/bee/AGENTS.block.md or accepts a program that enforces it, then deletes this line.

@@ -156,7 +156,7 @@ A test of the guards with hook input shows the limit:
 
 So the guards limit some results of a bad order, and nothing finds the order. A form of the line still stands in six skill files, each for one job: three reviewer briefs and the synthesizer brief of bee-reflect, the port protocol of bee-researching, and the pull request playbook `babysit.md` of bee-planning.
 
-`scripts/release.sh` stops while the line `content-boundary` is in `scripts/release-blocks.txt`. The owner removes the block after the line is back in the root text, or after a program enforces the boundary. A merge to main is not stopped by this block.
+`scripts/release.sh` stops while the line `content-boundary` is in `scripts/release-blocks.txt` (closed on 2026-12-26, see the last section). The owner removes the block after the line is back in the root text, or after a program enforces the boundary. A merge to main is not stopped by this block.
 
 ## Proof on the final commit
 
@@ -173,3 +173,7 @@ All checks ran on commit `bba954128`. This section is the only later change.
 | Merge with main, dry run | No conflict |
 
 Not run: `scripts/codex-parity-canary.sh`, `scripts/install.sh`, `scripts/install.ps1`, and any live session of Codex. The branch is not merged, pushed or released.
+
+## After the audit: one line back by order of the owner
+
+On 2026-12-26 the owner ordered the content boundary line back into `packages/bee/AGENTS.block.md`. This is an intentional exception to the removal rule. Arm C was measured without the line, so no score and no result changes. This order closes the release block `content-boundary`.

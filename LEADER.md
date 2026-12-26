@@ -11,7 +11,8 @@ Never walk its steps by hand.
 Flags: `--no-test --confirm` skips the tests and the smoke behind a confirmed
 release checklist (interactive `--no-test` requires `--confirm`; own the
 risk), and `-m <subject>` overrides the default `Release <VERSION>`
-commit subject. Re-running at a version that is already committed is
+commit subject. `--wait-ci` makes the tag only after CI and Windows are green on
+the release commit. Re-running at a version that is already committed is
 idempotent — it picks the release back up, so a run that died waiting
 on a build just gets run again.
 
