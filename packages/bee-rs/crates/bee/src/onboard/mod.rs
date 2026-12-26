@@ -71,6 +71,7 @@ mod agents;
 pub(crate) mod agy_belt;
 pub(crate) mod apply;
 pub(crate) mod hooks_wiring;
+mod journal;
 mod merge;
 mod migration;
 mod notices;
@@ -84,6 +85,7 @@ pub(crate) mod templates;
 mod util;
 
 use crate::jsjson;
+use crate::verbs::verify::{complete_writes, Saved};
 use apply::{ApplyOutcome, ApplyOk};
 use plan::{compute_plan, core_changes_needed, Options};
 use serde_json::{json, Map, Value};
@@ -715,6 +717,43 @@ fn write_failed_reason(failed: &[Value]) -> String {
     )
 }
 
+pub(crate) struct Rendered {
+    pub(crate) applied: Vec<Value>,
+    pub(crate) skipped: Vec<Value>,
+    pub(crate) failed: Vec<Value>,
+    pub(crate) wrote: Vec<(Saved, Vec<u8>)>,
+    pub(crate) limits: Vec<String>,
+}
+
+pub(crate) fn copy_leads_out(repo_root: &Path, rel: &str) -> bool {
+    plan::verify_copy_refusal(repo_root, rel).is_some()
+}
+
+pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>, may_write: &dyn Fn(&str, &[u8]) -> bool) -> Rendered {
+    let onboarding = repo_root.join(".bee").join("onboarding.json");
+    if !util::read_json_if_exists(&onboarding).is_some_and(|v| v.is_object()) {
+        let skipped = vec![json!({"reason": "the project is not onboarded"})];
+        return Rendered { applied: Vec::new(), skipped, failed: Vec::new(), wrote: Vec::new(), limits: Vec::new() };
+    }
+    let completed = complete_writes(repo_root);
+    let (items, judged) = plan::compute_verify_skill_items(repo_root);
+    let items: Vec<Value> = items.into_iter().filter(|i| only.is_none_or(|name| i["skill"] == name)).collect();
+    let (applied, skipped, mut failed, copies) = apply::apply_verify_only(repo_root, &items, &judged, may_write);
+    if let Err(why) = completed {
+        failed.push(json!({"action": "copy_verify_skill", "path": ".bee/tmp", "error": why}));
+    }
+    Rendered { applied, skipped, failed, wrote: copies.wrote, limits: copies.limits }
+}
+
+pub(crate) fn verify_copy_dirs(repo_root: &Path) -> Vec<String> {
+    plan::verify_render_targets(repo_root).into_iter().map(|(_, _, rel)| rel).collect()
+}
+
+pub(crate) fn verify_copy_bytes(repo_root: &Path, path: &str, source: &[u8]) -> Vec<u8> {
+    let kind = plan::verify_render_targets(repo_root).into_iter().find(|(_, _, dir)| path.strip_prefix(dir.as_str()).is_some_and(|rest| rest.starts_with('/'))).map_or("", |(kind, _, _)| kind);
+    render::render_skill_bytes(source, render::runtime_for_target_kind(kind))
+}
+
 fn run_verify_only(args: &Args) -> (ExitCode, Value) {
     let repo_root: PathBuf = match &args.repo_root {
         Some(r) => util::path_resolve(r),
@@ -735,9 +774,9 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let items = plan::compute_verify_skill_items(&repo_root);
     if !args.apply {
-        let status = if items.iter().any(|i| i["action"] == "copy_verify_skill") {
+        let (items, _) = plan::compute_verify_skill_items(&repo_root);
+        let status = if items.iter().any(|i| i["action"] != "blocked_verify_skill") {
             "changes_needed"
         } else {
             "up_to_date"
@@ -751,7 +790,8 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let (applied, skipped, failed) = apply::apply_verify_only(&repo_root, &items);
+    let Rendered { applied, mut skipped, failed, limits, .. } = render_verify(&repo_root, None, &|_, _| true);
+    skipped.extend(limits.iter().map(|limit| json!({"reason": limit})));
     let mut payload = json!({
         "repo_root": repo_root.to_string_lossy(),
         "status": "applied",

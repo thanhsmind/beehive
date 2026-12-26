@@ -42,6 +42,10 @@ pub(super) fn lines_of<'a>(item: &'a Item, execution: &'a Execution) -> impl Ite
     execution.lines.iter().filter(move |line| is_driver(item) || line.case == item.behavior)
 }
 
+pub(super) fn can_give_pass(method: Option<Method>, expect: &[Expect]) -> bool {
+    method == Some(Method::Static) || expect.iter().any(|e| matches!(e, Expect::Json { .. } | Expect::Contains(_) | Expect::SameAs(_)))
+}
+
 fn holds(expect: &Expect, execution: &Execution, file: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<(), State> {
     let has = |bytes: &[u8], text: &str| String::from_utf8_lossy(bytes).contains(text);
     let either = |text: &str| has(&execution.stdout, text) || has(&execution.stderr, text);
@@ -101,9 +105,8 @@ pub(super) fn judge(item: &Item, execution: &Execution, file: &dyn Fn(&str) -> O
     if lines.iter().any(|l| l.outcome == Some(Reported::Skip)) {
         return State::Unjudged(Doubt::Skipped);
     }
-    let held = expect.iter().any(|e| matches!(e, Expect::Json { .. } | Expect::Contains(_) | Expect::SameAs(_)));
     let passes = || lines.iter().filter(|l| l.outcome == Some(Reported::Pass));
-    if held || exit_contract || passes().any(|l| !l.evidence.is_empty()) {
+    if can_give_pass(item.method, expect) || exit_contract || passes().any(|l| !l.evidence.is_empty()) {
         State::Passed
     } else if passes().next().is_some() {
         State::Unjudged(Doubt::NoEvidence)

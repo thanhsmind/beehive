@@ -21,6 +21,7 @@ use crate::verbs::knowledge::deviation_text;
 use crate::verbs::mailbox;
 use crate::verbs::reservations as rsv;
 use crate::verbs::reservations::{Err2, FlagV, Out, R2};
+use crate::verbs::verify::{open_requests, repair_command};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{json, Map, Number, Value};
 use sha2::{Digest, Sha256};
@@ -273,6 +274,17 @@ fn combined_cap_refusal(id: &str, problems: &[String]) -> String {
 /// anymore — the declared-test cwd split (`test_root`) this signature used
 /// to carry is gone with it. Every read/write here is keyed at `root`, the
 /// cell/claim store — always MAIN's.
+fn already_capped(root: &Path, cell: &Value) -> Fail {
+    let id = cell["id"].as_str().unwrap_or("");
+    let tree = commit_trailer_history_root(root, cell["feature"].as_str());
+    let repair = if open_requests(&tree, std::slice::from_ref(cell)).is_empty() {
+        String::new()
+    } else {
+        format!(" The feature map does not hold its criterion; run `{}`.", repair_command(id))
+    };
+    Fail::Thrown(format!("capCell: cell \"{id}\" is already capped.{repair}"))
+}
+
 pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR<Value> {
     let id = &f.id;
     // Pre-scan (see the pre-scan section header).
@@ -292,9 +304,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     };
     let Value::Object(existing_map) = &existing else { return Err(Fail::Delegate) };
     match existing_map.get("status") {
-        Some(Value::String(s)) if s == "capped" => {
-            return Err(Fail::Thrown(format!("capCell: cell \"{id}\" is already capped.")))
-        }
+        Some(Value::String(s)) if s == "capped" => return Err(already_capped(root, &existing)),
         Some(Value::String(s)) if s == "dropped" => {
             return Err(Fail::Thrown(format!("capCell: cell \"{id}\" was dropped.")))
         }
@@ -496,11 +506,12 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     }
 
     let verify_tree = commit_trailer_history_root(root, existing_map.get("feature").and_then(Value::as_str));
-    let verify_state = cap_verify(root, &verify_tree, existing_map, &f.files_changed);
+    let verify_state = cap_verify(root, &verify_tree, existing_map, &f.files_changed, false);
 
     // capCell (lib/cells.mjs) under the per-cell lock.
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
     let seen_claim = read_claim_acquired_at(root, id);
+    let mut map_before: Option<Option<Value>> = None;
     let saved = (|| -> MR<Value> {
         assert_not_archived(root, "capCell", id)?;
         let cell = read_cell_norm(root, id)?;
@@ -510,9 +521,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         let Value::Object(mut cell_map) = cell else { return Err(Fail::Delegate) };
         let bc = resolve_declared_behavior_change(&cell_map);
         match cell_map.get("status") {
-            Some(Value::String(s)) if s == "capped" => {
-                return Err(Fail::Thrown(format!("capCell: cell \"{id}\" is already capped.")))
-            }
+            Some(Value::String(s)) if s == "capped" => return Err(already_capped(root, &Value::Object(cell_map))),
             Some(Value::String(s)) if s == "dropped" => {
                 return Err(Fail::Thrown(format!("capCell: cell \"{id}\" was dropped.")))
             }
@@ -1007,6 +1016,9 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                 cell_map.insert("usage_reason".into(), Value::String(reason));
             }
         }
+        if let Some(started) = cap_map_started(&verify_tree, &Value::Object(cell_map.clone()), &f.files_changed) {
+            map_before = Some(trace.insert("map".into(), started));
+        }
         cell_map.insert("trace".into(), Value::Object(trace));
         let cell_value = Value::Object(cell_map);
         write_cell(root, &cell_value)?;
@@ -1037,6 +1049,34 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         );
     }
     release_claim_file_best_effort(root, id, seen_claim.as_deref());
+    if let Some(map) = cap_map(root, &verify_tree, &saved, &f.files_changed, report_value.get("map"), f.commit_pending.is_some()) {
+        let wrote = map["files"].as_array().is_some_and(|files| !files.is_empty());
+        let proof = saved.as_object().filter(|_| wrote).and_then(|cell| cap_verify(root, &verify_tree, cell, &f.files_changed, true));
+        match mutate_cell(root, id, "capCell", None, false, |cell_map| {
+            let mut trace = merge_trace(cell_map.get("trace"))?;
+            if let Some(proof) = &proof {
+                trace.insert("verify".into(), proof.clone());
+            }
+            trace.insert("map".into(), map.clone());
+            cell_map.insert("trace".into(), Value::Object(trace));
+            Ok(())
+        }) {
+            Ok(stored) => saved = stored,
+            Err(_) => eprintln!("{} (not stored on the cell)", cap_map_line(&map)),
+        }
+    } else if let Some(before) = map_before
+        && let Ok(stored) = mutate_cell(root, id, "capCell", None, false, |cell_map| {
+            let mut trace = merge_trace(cell_map.get("trace"))?;
+            match &before {
+                Some(map) => trace.insert("map".into(), map.clone()),
+                None => trace.remove("map"),
+            };
+            cell_map.insert("trace".into(), Value::Object(trace));
+            Ok(())
+        })
+    {
+        saved = stored;
+    }
     if !finish {
         release_reservations_for_unclaimed_cell(root, id);
     }
@@ -1735,10 +1775,10 @@ pub(crate) fn cap_text(cell: &Value) -> String {
         }
         _ => "knowledge delta: none".to_string(),
     };
-    match trace.and_then(|t| t.get("verify")) {
-        Some(verify) => format!("{headline}\n{delta}\n{}", cap_verify_line(verify)),
-        None => format!("{headline}\n{delta}"),
-    }
+    let mut lines = vec![headline, delta];
+    lines.extend(trace.and_then(|t| t.get("verify")).map(cap_verify_line));
+    lines.extend(trace.and_then(|t| t.get("map")).map(cap_map_line));
+    lines.join("\n")
 }
 
 /// `cells cap` stays on the narrow door (`dispatch`, `resolve_store_root`):

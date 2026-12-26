@@ -99,6 +99,13 @@ a project rule or the user asks now. Stop when the changed part is shown.
 Record entry point and evidence in the cell trace; keep failed attempts. Clean
 up owned scratch with the runner. Do not accept your own work, and add no
 speculative retry, fallback or helper layer.
+Feature map: check each changed behavior at the lowest reliable cost. Report
+what you saw and what must still run in `map` (`behaviors[]`: `id`, `line`,
+`paths`, `checks`, `entry_points` with `file` and any known full `symbol`, no
+line number). A check `method` is `command`, `request`, `ui`, `contract`,
+`static` or `e2e`. Keep the approved expectation; bee writes pages. `expect`
+lists the value (`contains`, `json`, `same_as`); an exit code alone proves nothing:
+`{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}`
 {{/if}}
 {{#if role_test}}
 
@@ -108,6 +115,11 @@ Run `bee verify affected --base <ref>` on the committed candidate, compare the
 planned list with what ran, and run each open duty of the implementers, also an
 end-to-end one. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
+Write a check that the feature map misses with
+`bee verify map --proposal <file> --apply`, and commit it before affected.
+In a check, `expect` is a list that shows the value (`contains`, `json`,
+`same_as`); an exit code alone proves nothing:
+`{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}`
 If the evidence is sufficient, report it without creating new test files.
 Spend extra checks on credible failure paths and high-impact consequences.
 Never drop a required check because its triggering condition is rare.
@@ -139,12 +151,12 @@ Contract:
 
 Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed):
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>"}
+{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>", "map": {"behaviors": [{"id": "<behavior>", "line": "<entry line>", "entry_points": [{"file": "<path>", "symbol": "<if known>"}], "checks": [{"id": "c1", "method": "command", "run": "<command>", "expect": [{"contains": "<value>"}]}]}]}}
 ```
 An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit; omit it when none did.
 
 Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
 {{/if}}
 {{#if herding}}
-- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used`. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
+- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used` and `map`. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
 {{/if}}

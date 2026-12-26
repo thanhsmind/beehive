@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 use super::*;
+use super::dead_merge;
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_roots_core, Resolution};
 use crate::verbs::reservations::{js_numberify, js_trim, now_iso, parse_flags, Err2, FlagV, Flags};
@@ -61,6 +62,7 @@ pub(crate) struct Staged {
     /// released lock so P3's lane write (D4.2) and cleanup suppression
     /// (D4.3) branch on the exact same resolved value.
     pub(crate) uat_stop: UatStop,
+    pub(super) _recording: Option<dead_merge::Recording>,
 }
 
 pub(crate) enum StageOut {
@@ -279,12 +281,64 @@ fn capped_cells_for_landing(
         .collect()
 }
 
+type MergeLog = (std::path::PathBuf, std::fs::File);
+
+fn absolute_git_dir(main_root: &Path) -> Result<std::path::PathBuf, String> {
+    let out = run_git(main_root, &["rev-parse", "--absolute-git-dir"]);
+    match (out.status, out.stdout.as_deref().map(js_trim)) {
+        (Some(0), Some(dir)) if !dir.is_empty() => Ok(dir.into()),
+        _ => Err(format!("git does not name its folder: {}", out.fail_text())),
+    }
+}
+
+fn merge_log(git_dir: &Path, name: &str) -> Result<MergeLog, String> {
+    let path = git_dir.join(name);
+    match std::fs::File::create(&path) {
+        Ok(file) => Ok((path, file)),
+        Err(e) => Err(format!("cannot make {}: {e}", p(&path))),
+    }
+}
+
+fn refuse_merge_output(main_root: &Path, why: String) -> MErr {
+    refuse_merge(
+        "WORKTREE_MERGE_OUTPUT_UNWRITABLE",
+        format!("bee cannot keep the output of \"git merge\" for the MAIN checkout at {}, so no merge was started \u{2014} {why}", p(main_root)),
+    )
+}
+
+fn merge_into_files(main_root: &Path, branch: &str, message: &str, [(out_path, out), (err_path, err)]: [MergeLog; 2]) -> GitOut {
+    let status = std::process::Command::new("git")
+        .args(["merge", "--no-ff", "--no-commit", "-m", message, "--", branch])
+        .current_dir(main_root)
+        .stdin(crate::integration_queue::child_stdin())
+        .stdout(out)
+        .stderr(err)
+        .status();
+    let [stdout, stderr] = [out_path, err_path].map(|log| std::fs::read(log).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned()));
+    status.map_or(GitOut { status: None, stdout: None, stderr: None }, |status| GitOut { status: status.code(), stdout, stderr })
+}
+
+fn stays_in(aborted: &map_merge::Aborted) -> String {
+    let mut out: String = aborted.moved.iter().map(|note| format!(" {note}")).collect();
+    if !aborted.kept.is_empty() {
+        out.push_str(&format!(" {} has edits bee did not write; the text stays in the file.", aborted.kept.join(", ")));
+    }
+    out
+}
+
+fn commit_staged_merge(main_root: &Path, message: &str) -> GitOut {
+    let done = std::process::Command::new("git").args(["commit", "--no-gpg-sign", "-m", message]).current_dir(main_root).stdin(crate::integration_queue::child_stdin()).output();
+    let text = |bytes: &[u8]| Some(String::from_utf8_lossy(bytes).into_owned());
+    done.map_or(GitOut { status: None, stdout: None, stderr: None }, |out| GitOut { status: out.status.code(), stdout: text(&out.stdout), stderr: text(&out.stderr) })
+}
+
 pub(crate) fn merge_stage(
     main_root: &Path,
     id: &str,
     companion_end_command: Option<&str>,
     skip_uat: bool,
     allow_unlanded: Option<&str>,
+    hooks: Option<&crate::integration_queue::Hooks<'_>>,
 ) -> MR<StageOut> {
     // `typeof id !== 'string' || !id` is already enforced by run_merge's
     // requireFlag gate, so WORKTREE_MERGE_INVALID_ID is unreachable here.
@@ -537,12 +591,33 @@ pub(crate) fn merge_stage(
         .as_deref()
         .and_then(|b| merge_base_with_head(main_root, b));
     let mut bookkeeping_commit: Option<Value> = None;
+    let git_dir = absolute_git_dir(main_root).map_err(|why| refuse_merge_output(main_root, why))?;
+    let merge_head_file = git_dir.join("MERGE_HEAD");
+    if let Some(hooks) = hooks {
+        let own_roots = main_bookkeeping_roots(main_root, identity.feature.as_deref());
+        dead_merge::recover(main_root, hooks.control_root, &git_dir, &own_roots);
+    }
+    if merge_head_file.exists() {
+        map_merge::refresh(main_root);
+        let saved = map_merge::save_edits(main_root, &current_branch(&worktree_root).unwrap_or_else(|| "MERGE_HEAD".to_string()));
+        return Err(refuse_merge(
+            "WORKTREE_MERGE_MAIN_DIRTY",
+            format!(
+                "the MAIN checkout at {} has a merge in progress — bee does not abort it, because it can hold work of a person. {saved}{}",
+                p(main_root),
+                map_merge::way_out(id, true)
+            ),
+        ));
+    }
     if is_tree_dirty(main_root).map_err(MErr::Thrown)? {
         if !worktree_merge_commit_bookkeeping_enabled(main_root) {
+            let all = main_dirt_excluding(main_root, &[]).map_err(MErr::Thrown)?;
+            let paths = all.tracked.iter().filter_map(|row| row.get(3..)).chain(all.untracked.iter().map(String::as_str));
+            let way = if map_merge::only_map_dirt(main_root, paths) { format!(" {}", map_merge::way_out(id, false)) } else { String::new() };
             return Err(refuse_merge(
                 "WORKTREE_MERGE_MAIN_DIRTY",
                 format!(
-                    "the MAIN checkout at {} has uncommitted changes (\"git status --porcelain\" is non-empty) — commit or stash before merging.",
+                    "the MAIN checkout at {} has uncommitted changes (\"git status --porcelain\" is non-empty) — commit or stash before merging.{way}",
                     p(main_root)
                 ),
             ));
@@ -573,12 +648,28 @@ pub(crate) fn merge_stage(
         let unsweepable: Vec<String> = main_untracked_under(main_root, &roots)
             .map_err(MErr::Thrown)?
             .into_iter()
-            .filter(|u| collides(u))
+            .filter(|u| collides(u) && !map_merge::is_map_file(main_root, u))
             .collect();
-        let mut blocking_untracked: Vec<String> =
-            dirt.untracked.iter().filter(|u| collides(u)).cloned().collect();
+        let (map_untracked, mut blocking_untracked): (Vec<String>, Vec<String>) = dirt
+            .untracked
+            .iter()
+            .filter(|u| collides(u))
+            .cloned()
+            .partition(|u| map_merge::is_map_file(main_root, u));
         blocking_untracked.extend(unsweepable.iter().cloned());
         if !dirt.tracked.is_empty() || !blocking_untracked.is_empty() {
+            let paths = dirt.tracked.iter().filter_map(|row| row.get(3..)).chain(blocking_untracked.iter().map(String::as_str));
+            if map_merge::only_map_dirt(main_root, paths) {
+                return Err(refuse_merge(
+                    "WORKTREE_MERGE_MAIN_DIRTY",
+                    format!(
+                        "the MAIN checkout at {} has uncommitted changes of the feature map only, as a stopped merge leaves them:\n{}\n{}",
+                        p(main_root),
+                        dirt.tracked.iter().cloned().chain(blocking_untracked.iter().map(|u| format!("?? {u}"))).collect::<Vec<String>>().join("\n"),
+                        map_merge::way_out(id, false)
+                    ),
+                ));
+            }
             let offending = dirt
                 .tracked
                 .iter()
@@ -612,6 +703,7 @@ pub(crate) fn merge_stage(
             ),
         };
         let mut specs = roots.clone();
+        specs.extend(map_untracked);
         specs.extend(unsweepable.iter().map(|u| format!(":(exclude){u}")));
         bookkeeping_commit = Some(commit_main_bookkeeping(main_root, &message, &specs).value());
     }
@@ -815,6 +907,9 @@ pub(crate) fn merge_stage(
         }
     }
 
+    let [out_log, err_log] = ["bee-merge.out", "bee-merge.err"].map(|name| merge_log(&git_dir, name));
+    let merge_logs = out_log.and_then(|out| Ok([out, err_log?])).map_err(|why| refuse_merge_output(main_root, why))?;
+
     // worktree-companion-hook: every zero-mutation refusal above (both
     // dirty-tree checks, detached-HEAD, branch-mismatch) has now cleared, so
     // it is safe to tear the companion down. It cannot run any earlier (that
@@ -834,7 +929,6 @@ pub(crate) fn merge_stage(
     // first write to MAIN. ────────────────────────────────────────────────
     let pre_merge_head =
         js_trim(&run_git(main_root, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
-    let merge_head_file = main_root.join(".git").join("MERGE_HEAD");
     let merge_message = format!("Merge worktree {id} (branch {branch}) via bee worktree merge");
 
     let staged_store = run_git(main_root, &["diff", "--cached", "--name-only", "--", ".bee"]);
@@ -842,10 +936,24 @@ pub(crate) fn merge_stage(
         run_git(main_root, &["reset", "--", ".bee"]);
     }
 
-    let merge_result = run_git(main_root, &["merge", "--no-ff", "--no-commit", "--", &branch]);
-    if merge_result.status != Some(0) {
-        run_git(main_root, &["merge", "--abort"]);
-        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file) {
+    let recording = match hooks {
+        Some(hooks) => Some(dead_merge::begin(&git_dir, hooks.seq, &branch, main_root, &pre_merge_head).map_err(|why| refuse_merge_output(main_root, why))?),
+        None => None,
+    };
+    let marked = recording.as_ref().map_or_else(|| merge_message.clone(), |recording| recording.mark(&merge_message));
+    let merge_result = merge_into_files(main_root, &branch, &marked, merge_logs);
+    let unresolved = match merge_result.status {
+        Some(0) => {
+            if merge_head_file.exists() {
+                map_merge::render_clean(main_root, &branch);
+            }
+            None
+        }
+        _ => map_merge::resolve(main_root, &branch).err(),
+    };
+    if let Some(differs) = unresolved {
+        let aborted = map_merge::abort(main_root, &branch);
+        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file, &aborted.kept) {
             return Err(refuse_merge(
                 "WORKTREE_MERGE_ABORT_FAILED",
                 format!(
@@ -860,8 +968,10 @@ pub(crate) fn merge_stage(
         result.insert("id".into(), json!(id));
         result.insert("branch".into(), json!(branch));
         result.insert("worktreeRoot".into(), json!(p(&worktree_root)));
+        let named = if differs.is_empty() { String::new() } else { format!(" The feature map could not be merged: {}.", differs.join("; ")) };
+        let stays = stays_in(&aborted);
         result.insert("message".into(), json!(format!(
-            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.",
+            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.{named}{stays}",
             p(main_root)
         )));
         result.insert("output".into(), json!(format!(
@@ -946,6 +1056,7 @@ pub(crate) fn merge_stage(
         proof_carried,
         feature: identity.feature.clone(),
         uat_stop,
+        _recording: recording,
     })))
 }
 
@@ -1130,6 +1241,7 @@ pub(crate) fn merge_finish(
         proof_carried,
         feature,
         uat_stop,
+        _recording,
     } = state;
 
     let mut committed = false;
@@ -1141,8 +1253,8 @@ pub(crate) fn merge_finish(
             check_merge_fence(main_root, id, pre_merge_head, merge_head_file, staged_tree_hash)
         });
         if let Some(fence_drift) = fence_drift {
-            run_git(main_root, &["merge", "--abort"]);
-            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file) {
+            let aborted = map_merge::abort(main_root, branch);
+            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file, &aborted.kept) {
                 return Err(refuse_merge(
                     "WORKTREE_MERGE_ABORT_FAILED",
                     format!(
@@ -1154,8 +1266,9 @@ pub(crate) fn merge_finish(
             return Err(refuse_merge(
                 "WORKTREE_MERGE_FENCE_DRIFT",
                 format!(
-                    "the staged merge was aborted before commit because the P3 re-check (advisor condition C2) detected drift while the 'worktree-admin' lock was released between staging and finishing: {fence_drift}. {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); no merge commit exists.",
-                    p(main_root)
+                    "the staged merge was aborted before commit because the P3 re-check (advisor condition C2) detected drift while the 'worktree-admin' lock was released between staging and finishing: {fence_drift}. {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); no merge commit exists.{}",
+                    p(main_root),
+                    stays_in(&aborted)
                 ),
             ));
         }
@@ -1167,15 +1280,16 @@ pub(crate) fn merge_finish(
         // commit keeps (B-P1-2), now through the one shared helper both call
         // (B-P2-1). `commit_unsigned` always spawns `git` with stdin null,
         // so even an unexpected prompt has nowhere to read from.
-        let commit_result = commit_unsigned(main_root, merge_message, &[]);
+        let commit_result = commit_staged_merge(main_root, merge_message);
         if commit_result.status != Some(0) {
-            run_git(main_root, &["merge", "--abort"]);
+            let aborted = map_merge::abort(main_root, branch);
             return Err(refuse_merge(
                 "WORKTREE_MERGE_COMMIT_FAILED",
                 format!(
-                    "\"git commit\" failed for the staged merge of {branch} ({}) — the staged merge was aborted; {} was left untouched.",
+                    "\"git commit\" failed for the staged merge of {branch} ({}) — the staged merge was aborted; {} was left untouched.{}",
                     commit_result.fail_text(),
-                    p(main_root)
+                    p(main_root),
+                    stays_in(&aborted)
                 ),
             ));
         }
@@ -1429,7 +1543,7 @@ pub(crate) fn merge_finish(
     // The `finally` safety net: an unexpected exit that never committed and
     // never aborted must not strand a staged merge on main.
     if !committed && merge_head_file.exists() {
-        run_git(main_root, &["merge", "--abort"]);
+        map_merge::abort(main_root, branch);
     }
     outcome
 }
@@ -1485,6 +1599,19 @@ fn uat_merge_precheck(main_root: &Path, feature: Option<&str>) -> UatPrecheck {
     UatPrecheck { lane_applies, gate_approved }
 }
 
+const DEAD_HOLDER_WAIT: std::time::Duration = std::time::Duration::from_secs(40);
+
+fn acquire_admin_lock(main_root: &Path) -> MR<lock::LockGuard> {
+    let started = Instant::now();
+    loop {
+        match lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS) {
+            Ok(guard) => return Ok(guard),
+            Err(busy) if started.elapsed() >= DEAD_HOLDER_WAIT => return Err(MErr::Thrown(busy.message())),
+            Err(_) => {}
+        }
+    }
+}
+
 /// mergeFeatureWorktree — P1 / P3. D7/D8 (td-3): the former "(P2) — the lock
 /// released across the verify child" is RETIRED — `merge_stage` (P1) already
 /// checked the merging feature's D8 proof lines as a zero-mutation
@@ -1501,9 +1628,8 @@ pub(crate) fn merge_feature_worktree(
     allow_unlanded: Option<&str>,
     hooks: Option<&crate::integration_queue::Hooks<'_>>,
 ) -> MR<MergeAnswer> {
-    let mut guard = lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS)
-        .map_err(|b| MErr::Thrown(b.message()))?;
-    let staged = merge_stage(main_root, id, companion_end_command, skip_uat, allow_unlanded);
+    let mut guard = acquire_admin_lock(main_root)?;
+    let staged = merge_stage(main_root, id, companion_end_command, skip_uat, allow_unlanded, hooks);
     guard.release();
     let staged = match staged? {
         StageOut::Done(answer) => return Ok(answer),
@@ -1522,8 +1648,7 @@ pub(crate) fn merge_feature_worktree(
     // (the .mjs re-enters withStoreLock here, and this port keeps that shape
     // so a delegation never drops one `result: "acquired"` row from
     // .bee/logs/contention.jsonl).
-    let mut guard = lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS)
-        .map_err(|b| MErr::Thrown(b.message()))?;
+    let mut guard = acquire_admin_lock(main_root)?;
     let out = merge_finish(main_root, &staged, cleanup, lease_fence);
     guard.release();
     out

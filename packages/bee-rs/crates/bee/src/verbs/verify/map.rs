@@ -1,7 +1,9 @@
+use super::lifecycle::symbols::SymbolName;
 use crate::verbs::verdict::{page_items, Glob};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
+use std::ops::Range;
 
 const FENCE_INFO: &str = "json bee-map";
 
@@ -44,7 +46,7 @@ impl Start {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum CheckStage {
     #[default]
@@ -52,7 +54,7 @@ pub(crate) enum CheckStage {
     Full,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Risk {
     Low,
@@ -139,6 +141,46 @@ pub(crate) struct E2eRule {
     pub(crate) when: Option<Vec<Pattern>>,
 }
 
+pub(crate) const ENTRY_LIMIT: usize = 8;
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Entry {
+    pub(crate) file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) symbol: Option<String>,
+}
+
+impl Entry {
+    pub(crate) fn label(&self) -> String {
+        match &self.symbol {
+            Some(symbol) => format!("{}#{symbol}", self.file),
+            None => self.file.clone(),
+        }
+    }
+
+    pub(crate) fn same(&self, other: &Entry) -> bool {
+        let names = |entry: &Entry| entry.symbol.as_deref().and_then(SymbolName::parse);
+        self.file == other.file && names(self) == names(other)
+    }
+}
+
+pub(crate) fn entry_shape(entries: &[Entry]) -> Result<(), String> {
+    if entries.len() > ENTRY_LIMIT {
+        return Err(format!("entry_points holds at most {ENTRY_LIMIT} items"));
+    }
+    for entry in entries {
+        let dotted = entry.file.split('/').any(|part| part == "." || part.is_empty()) && !entry.file.starts_with('/');
+        if entry.file.trim().is_empty() || entry.file.contains(['*', '#']) || dotted {
+            return Err(format!("entry_points file \"{}\" must be one path of a file, with no glob and no `#`", entry.file));
+        }
+        if entry.symbol.as_deref().is_some_and(|symbol| SymbolName::parse(symbol).is_none()) {
+            return Err(format!("entry_points symbol \"{}\" is no name", entry.symbol.as_deref().unwrap_or_default()));
+        }
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Behavior {
     pub(crate) id: String,
@@ -151,6 +193,12 @@ pub(crate) struct Behavior {
     pub(crate) observe: Option<String>,
     pub(crate) checks: Vec<Check>,
     pub(crate) incomplete: Vec<(String, &'static str)>,
+    pub(crate) held: Vec<(String, Vec<Expect>)>,
+    pub(crate) entry_points: Vec<Entry>,
+}
+
+pub(crate) fn entry_points(behavior: &Behavior) -> &[Entry] {
+    &behavior.entry_points
 }
 
 #[derive(Debug, Clone)]
@@ -161,6 +209,10 @@ pub(crate) struct Block {
 }
 
 impl Block {
+    pub(crate) fn touched_by(&self, behavior: &Behavior, path: &str) -> bool {
+        any_match(self.paths_of(behavior), path) || behavior.entry_points.iter().any(|entry| entry.file == path)
+    }
+
     pub(crate) fn paths_of<'a>(&'a self, behavior: &'a Behavior) -> &'a [Pattern] {
         if behavior.paths.is_empty() {
             &self.paths
@@ -203,6 +255,7 @@ struct RawBehavior {
     e2e: Option<RawE2e>,
     observe: Option<String>,
     checks: Option<Vec<RawCheck>>,
+    entry_points: Option<Vec<Entry>>,
 }
 
 #[derive(Deserialize)]
@@ -288,6 +341,7 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
     let at = |why: String| format!("behavior {id}: {why}");
     let mut checks = Vec::new();
     let mut incomplete = Vec::new();
+    let mut held = Vec::new();
     let mut ids = BTreeSet::new();
     for (index, check) in raw.checks.unwrap_or_default().into_iter().enumerate() {
         let check_id = filled(check.id).unwrap_or_else(|| (index + 1).to_string());
@@ -307,15 +361,20 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
                 ready: filled(check.ready),
                 stage: check.stage.unwrap_or_default(),
             }),
-            (None, _) => incomplete.push((check_id, "method")),
-            (_, None) => incomplete.push((check_id, "run")),
+            (method, _) => {
+                held.push((check_id.clone(), expect));
+                incomplete.push((check_id, if method.is_none() { "method" } else { "run" }));
+            }
         }
     }
     let e2e = match raw.e2e {
         Some(rule) => Some(E2eRule { when: match rule.when { Some(when) => Some(patterns(Some(when)).map_err(at)?), None => None } }),
         None => None,
     };
+    let entry_points = raw.entry_points.unwrap_or_default();
+    entry_shape(&entry_points).map_err(at)?;
     Ok(Behavior {
+        entry_points,
         line: filled(raw.line),
         criteria: raw.criteria.unwrap_or_default(),
         result: filled(raw.result),
@@ -325,6 +384,7 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
         observe: filled(raw.observe),
         checks,
         incomplete,
+        held,
         id,
     })
 }
@@ -339,27 +399,25 @@ fn block(text: &str) -> Result<Block, String> {
     Ok(Block { paths: patterns(raw.paths)?, depends_on: patterns(raw.depends_on)?, behaviors })
 }
 
-fn fenced_blocks(page: &str) -> Result<Vec<String>, String> {
+pub(crate) fn fence_spans(page: &str) -> Result<Vec<Range<usize>>, String> {
     let mut blocks = Vec::new();
-    let mut open: Option<(usize, Option<String>)> = None;
-    for line in page.lines() {
+    let mut open: Option<(usize, Option<usize>)> = None;
+    let mut next = 0;
+    for line in page.split_inclusive('\n') {
+        let start = next;
+        next += line.len();
         let trimmed = line.trim_start();
         let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
-        match &mut open {
+        match open {
             None if ticks >= 3 => {
                 let ours = trimmed[ticks..].trim() == FENCE_INFO;
-                open = Some((ticks, ours.then(String::new)));
+                open = Some((ticks, ours.then_some(next)));
             }
-            None => {}
-            Some((width, body)) if ticks >= *width && trimmed[ticks..].trim().is_empty() => {
-                blocks.extend(body.take());
+            Some((width, body)) if ticks >= width && trimmed[ticks..].trim().is_empty() => {
+                blocks.extend(body.map(|from| from..start));
                 open = None;
             }
-            Some((_, Some(body))) => {
-                body.push_str(line);
-                body.push('\n');
-            }
-            Some(_) => {}
+            _ => {}
         }
     }
     match open {
@@ -369,11 +427,11 @@ fn fenced_blocks(page: &str) -> Result<Vec<String>, String> {
 }
 
 pub(crate) fn parse(text: &str) -> Page {
-    let body = match fenced_blocks(text) {
+    let body = match fence_spans(text) {
         Err(why) => Body::Invalid(why),
         Ok(blocks) => match blocks.as_slice() {
             [] => Body::NoData,
-            [one] => block(one).map_or_else(Body::Invalid, Body::Block),
+            [one] => block(&text[one.clone()]).map_or_else(Body::Invalid, Body::Block),
             _ => Body::Invalid(format!("a page has at most one `{FENCE_INFO}` fence")),
         },
     };

@@ -120,6 +120,16 @@ tail when its status or verification differs from its concept; the
 decision link stays on the concept. The templates rule and the cut area
 template: `docs/knowledge/areas/okf-profile/freshness-and-document-homes.md`.
 
+### The feature map
+
+`.bee/verify/verify-app/` is a part of the state layer, and bee writes it at the
+cap. `bee verify map` shows the open map work. Apply each supported change by
+its behavior ID with `bee verify map --proposal <file> --apply`: a technical
+value that a worker or a verifier observed, or business data from an approved
+cell or a decision. Keep the text that a person wrote. Repair the index and the
+rendered copies with `bee verify map --apply`. A weaker expectation needs a
+decision that names the printed token. Commit the pages that you changed.
+
 ## Compound — close with what you learned
 
 Deferred by design, like review: a green `bee close` records capture as

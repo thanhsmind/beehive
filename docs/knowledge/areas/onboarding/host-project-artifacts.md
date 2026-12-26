@@ -231,17 +231,20 @@ step and its skips are owned by
 
 ## A way to prove the project works
 
-A host project that declares no test command has no way to show that it works;
-its agents can only report that unit tests passed, which proves that the tests
-agree with the code and nothing more. Onboarding therefore names the gap out
-loud: when no test command is declared, the run ends by offering to build a
-project verification check, in the user's own language, and says plainly that
-the choice is theirs to accept or refuse. Onboarding only offers. It never
-builds anything, and it holds no record of a refusal — an offer declined
-returns on the next run unless the project declares itself deliberately
-test-free.
+Read when: onboarding shows `seed_feature_map`, or a new project has an empty
+feature map.
 
-Accepting produces one project verification skill: it studies the project,
+Onboarding no longer offers to build a verification skill by hand: nobody
+started it, so the map stayed empty. It seeds a scaffold and an index instead,
+and the map fills from the approved work. The seed adds only what is absent, and
+it runs after the onboarding record is written, because the render needs that
+record and compares against it; seeding earlier makes a project's own
+`verify-app` look hand-edited in its rendered copy. The scaffold is not a
+project's own skill, so it must not draw the upkeep pointer: the notice tells
+them apart by a sentence of the scaffold text, and a scaffold that loses that
+sentence is read as the project's own.
+
+A verification skill built with `bee-verifying` studies the project,
 drives the real product the way a person does, and leaves a single command
 anyone can run. That skill is authored once and belongs to the project, so it
 is kept as the project's own source and rendered into every runtime skill home
@@ -313,8 +316,9 @@ not thereby agreed that every future commit should become slower.
   and `verify_root_refusal` (`onboard/plan.rs`), applier
   `apply_copy_verify_skill` (`onboard/apply.rs`) — neither reaches
   `apply_remove_skill`, and `onboard/skills.rs` is unmodified by the feature.
-  Offer constant `NO_TEST_VERIFICATION_OFFER` (`onboard/templates.rs`) and the shared `declares_test`
-  predicate (`onboard/notices.rs`). Key test:
+  Seed: `seed_feature_map_item` (`onboard/plan.rs`) and `seed_for`
+  (`verbs/verify/lifecycle/`); notice choice `has_own_verify_app`
+  (`onboard/notices.rs`); cases in `packages/bee-rs/crates/bee/tests/feature_map_contract/onboard.rs`. Key test:
   `a_host_authored_verify_skill_is_byte_identical_after_apply` — the only test
   that went red when a prune arm was injected (removed; no automatic check covers a host-written verify skill). Provenance: cells `vsh-1`..`vsh-4`,
   commits 55b9c9ea, 4721ad4c, 25370f52, 228be6ff, eb228cf0.

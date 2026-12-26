@@ -74,11 +74,12 @@ Options:
                           bee-knowledge-upkeep, bee-verifying,
                           bee-verify-upkeep, bee-wayfinding, bee-grooming and
                           bee-deploying. Each local copy is replaced by a /<id>
-                          alias (/bee-how, /bee-verifying, ...) that keeps the
+                          alias (/bee-how, /bee-why, ...) that keeps the
                           skill's disable-model-invocation setting, so you can
-                          still start it by name. Off by default;
-                          the other /<id> alias skills are written locally
-                          either way.
+                          still start it by name. The feature map needs no start
+                          of bee-verifying: bee writes it from the approved work.
+                          Off by default; the other /<id> alias skills are
+                          written locally either way.
       --no-claude-md      Skip writing/extending CLAUDE.md with the bare
                           @AGENTS.md import. By default onboarding writes it
                           (third-belt bootstrap for Claude Code).

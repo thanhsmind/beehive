@@ -132,6 +132,7 @@ necessary. A missing field is a named gap.
 {"paths":["src/approve/**"],"depends_on":["src/permissions/**"],
  "behaviors":[
   {"id":"list","line":"Approve button in the list","criteria":["AC-01"],"result":"one approval is stored","risk":"high",
+   "entry_points":[{"file":"src/approve/list.ts","symbol":"ApproveList.approve"}],
    "e2e":{"when":["src/recover/**"],"why":"only a real crash shows the resume"},
    "checks":[
     {"id":"list-json","method":"command","run":"node bin/app.js list --json",
@@ -144,6 +145,7 @@ necessary. A missing field is a named gap.
 |---|---|
 | `paths`, `depends_on`, `e2e.when` | Globs, with the rules of `scope`. A behavior without `paths` uses those of the page. |
 | `line` | The text of an entry point below `How to get to it`. |
+| `entry_points` | At most 8 `file` items, each with an optional `symbol`: the full declaration name, never a line number. |
 | `criteria`, `result`, `risk`, `observe` | Text for the plan and the prompt. `risk` is `low`, `medium` or `high`. |
 | `method` | `command`, `request`, `ui`, `contract`, `static` or `e2e`. |
 | `cost` | `secs` and `starts`; without both the cost is unknown. `starts` words: `install`, `clone`, `build`, `stack`, `worker`, `e2e`, `full_suite`, `network`. Bee also reads the command and the scripts that it calls. |
@@ -154,6 +156,12 @@ necessary. A missing field is a named gap.
 
 - An unknown key, method, stage or `starts` word, a double id or a bad glob
   makes the page `invalid`. The result names the page and the cause.
+- A `symbol` never makes a check smaller: its whole `file` counts as a path of
+  the behavior. Bee reads declarations in TypeScript, JavaScript, Python and
+  Rust. An unclear symbol (none, two, an overload, an unreadable file) is not
+  written, and bee names why and the candidates; when the page already has a
+  symbol for that file, the action is `needs_review` and the page stays. A lost
+  declaration with no proven new place stays and opens `entry_unresolved`.
 - Quick does not run a check with the method `e2e`, an unknown cost, or a cost
   that starts an install, a clone, a stack, a worker, an end-to-end run or a
   full suite. A project rule for the stage quick, or `--check` with `--reason`,
@@ -162,8 +170,11 @@ necessary. A missing field is a named gap.
   check when a changed file matches `e2e.when`, or when `e2e.when` is absent,
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
-  (`map_weakened`). Affected then needs `--accept-map-change "<reason>"
-  --approved-by <name>`.
+  (`map_weakened`). For a weaker or lost expectation, only a decision that names
+  the token closes the gap. `--accept-map-change "<reason>" --approved-by <name>`
+  closes only technical differences.
+- A behavior that is absent at the candidate, and that the change hits, keeps its
+  duty until a decision retires it.
 
 **Project config.** `verify` in `.bee/config.json` is optional:
 `budget.quick_secs` (default 30), `budget.affected_secs` (default 180) and
@@ -172,10 +183,40 @@ with the stage `quick`, `affected` or `full`. Another key gives
 `invalid_config`. A required item without `expect` is `unjudged`. Output that
 shows zero tests is not a pass.
 
+### The life cycle of the map
+
+Bee makes and updates the map from the approved work. `bee orient`,
+`bee cells add` and `bee dispatch prepare` show the map action. A good cap of
+a code cell writes the page and the index; when the work is committed, they get
+a commit of their own. A `test` cell writes none.
+The merge combines pages by behavior ID, and close queues the open map work.
+
+| State | Meaning |
+|---|---|
+| `discovered` | A trace of an entry point or an area. No approved criterion yet. |
+| `mapped` | An ID, a criterion, a result or a criterion with text, paths and a line. |
+| `verifiable` | Mapped, and a check with `run`, an `expect` that can pass and a `cost`. |
+| `verified` | Verifiable, and the newest affected or full record passed each affected check for the present files. |
+| `stale` | A path matches no file, or a file changed after the baseline with no passed record. |
+| `deprecated` | A criterion that starts with `deprecated:`. |
+
+Bee computes the state at each read and does not store it. The business data
+(`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a
+decision. The other fields can also come from the report of a worker or a
+verifier.
+
+The token of a change is `<feature>/<behavior>@<rev>`. A changed expectation
+uses `@<old rev>><new rev>`. A `rev` is a digest of the business data. A decision that
+names it allows that one change.
+
+`feature_map.write` in `.bee/config.json` is `auto` (default) or `off`. With
+`off` bee shows the same actions and writes nothing.
+
 ### Verify commands and results
 
 | Command | Effect |
 |---|---|
+| `bee verify map [--cell <id>] [--proposal <file>] [--apply]` | Shows the map actions, states and gaps. Writes only with `--apply`. |
 | `bee verify impact [--stage quick\|affected\|full] [--base <ref>]` | Prints the plan. Runs nothing and writes nothing. |
 | `bee verify quick` | Runs the selected cheap checks in the present checkout. |
 | `bee verify affected --base <ref> [--request-id <id>]` | Runs the missing duties on the committed candidate. It runs the tests of `bee test --affected` and writes the same record. |

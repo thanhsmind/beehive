@@ -20,6 +20,10 @@ which of them still block.
 - `close-dry-run` reports the close doors and runs nothing.
 - `close-doors` names each blocking door and what settles it.
 - `close-green` reports no blocking doors once every door is settled.
+- `worktree-merge-map` bee worktree merge
+- `worktree-merge-queue` runs merges of one project one at a time, also when one of them is killed.
+- `worktree-merge-recovery` undoes a killed merge and lands the branch with the same command.
+- `close-map-work` names the open feature map work at close.
 
 ## How to get to it (user POV)
 
@@ -196,6 +200,289 @@ Preconditions:
 - **Proof.** Run `control-bee snapshot closed`. `git-log.txt` shows the merge
   commit, `cells/archive/demo-note/` holds the retired cell, and the `close`
   call's recorded `.out` file shows every door with `blocking: false`.
+
+```json bee-map
+{
+  "paths": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs"
+  ],
+  "behaviors": [
+    {
+      "id": "worktree-merge-map",
+      "line": "bee worktree merge",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/merge_upkeep.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 20,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "map-contract",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+          "expect": [
+            {
+              "contains": "test merge_upkeep::two_branches_with_different_behaviors_and_pages_merge_with_each_index_line_once ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::one_criterion_with_two_values_aborts_and_names_both ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::a_product_conflict_beside_a_map_conflict_aborts ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::an_untracked_seed_in_main_does_not_stop_the_first_merge ... ok"
+            }
+          ],
+          "observe": "the program merges feature worktrees of temporary projects that changed the map",
+          "cost": {
+            "secs": 60,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ],
+      "criteria": [
+        "H52: two branches that add different behaviors to one page merge without a loss",
+        "H53: two different values for one business field stop the merge and name both"
+      ],
+      "result": "main has the behaviors of both branches, or the merge names the conflict",
+      "risk": "high",
+      "entry_points": [
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "resolve"
+        },
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "render_clean"
+        },
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "abort"
+        }
+      ]
+    },
+    {
+      "id": "worktree-merge",
+      "line": "bee worktree merge",
+      "result": "the branch lands on main, or the refusal leaves main as it was",
+      "risk": "high",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 15,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "merge-journey",
+          "method": "command",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K2-merge --out \"${TMPDIR:-/tmp}/bee-journeys\"",
+          "expect": [
+            {
+              "contains": "ok    K2-merge  ("
+            },
+            {
+              "contains": "run-core: 1 of 1 cases pass"
+            }
+          ],
+          "observe": "one project merges worktrees: a clean branch lands and each refusal changes nothing",
+          "cost": {
+            "secs": 54,
+            "starts": [
+              "build",
+              "install"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    },
+    {
+      "id": "worktree-merge-queue",
+      "line": "bee worktree merge",
+      "result": "merges of one project run one at a time and a killed one does not block the others",
+      "risk": "high",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/integration_queue.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+        "packages/bee-rs/crates/bee/tests/integration_queue_contract.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 15,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "queue-contract",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract",
+          "expect": [
+            {
+              "contains": "test two_merges_with_the_running_one_killed_let_the_other_land ... ok"
+            },
+            {
+              "contains": "test five_merges_with_one_waiting_merge_killed_run_each_living_one_once_in_order ... ok"
+            },
+            {
+              "contains": "test a_dead_processor_keeps_its_place_while_its_git_runs_and_then_loses_the_lease_at_once ... ok"
+            }
+          ],
+          "observe": "the program queues merges of temporary projects while some of them are killed",
+          "cost": {
+            "secs": 55,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    },
+    {
+      "id": "worktree-merge-recovery",
+      "line": "bee worktree merge",
+      "result": "the next merge undoes a killed one and lands the branch, and keeps each line of a person",
+      "risk": "high",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/dead_merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/merge_upkeep.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 15,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "map-contract",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+          "expect": [
+            {
+              "contains": "test merge_upkeep::a_dead_merge_of_bee_is_undone_and_the_same_command_lands_the_branch ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::a_merge_killed_at_each_git_write_lands_by_the_named_way ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::a_kill_in_the_undo_is_recovered_by_the_next_merge ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::an_index_lock_is_removed_only_when_the_git_that_made_it_is_proved_dead ... ok"
+            },
+            {
+              "contains": "test merge_upkeep::a_line_of_a_person_in_any_changed_file_stops_the_undo ... ok"
+            }
+          ],
+          "observe": "the program recovers killed merges of temporary projects",
+          "cost": {
+            "secs": 85,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    },
+    {
+      "id": "close-map-work",
+      "line": "bee close",
+      "result": "close names the state of each map behavior of the feature and what is still open",
+      "risk": "medium",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/verbs/deferred_queue.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 15,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "map-contract",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+          "expect": [
+            {
+              "contains": "test cell_flow::close_json_names_the_state_of_each_behavior_and_a_present_page_gets_no_heading ... ok"
+            }
+          ],
+          "observe": "the program closes a feature of a temporary project that has open map work",
+          "cost": {
+            "secs": 85,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    }
+  ]
+}
+```
 
 ## Gotchas
 

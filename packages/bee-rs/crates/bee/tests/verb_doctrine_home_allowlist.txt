@@ -56,6 +56,7 @@ verdict revoke :: the withdrawal of a wrong verdict, named in the acceptance con
 verdict run :: the registered acceptance runner, named in the acceptance contract and reached through the bee help of the verdict group
 verdict submit :: the build report of a planned request, named in the acceptance contract and reached through the bee help of the verdict group
 verify impact :: the plan of the feature map, named in the verify-v33 contract and reached through the bee help of the verify group
+verify map :: the write path of the feature map, called by the harness itself and named in the verify-v34 contract
 verify upkeep :: the map check of the feature map, named in the verify-v33 contract and reached through the bee help of the verify group
 nav capabilities :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
 nav overview :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)

@@ -487,8 +487,8 @@ fn a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one() {
 #[test]
 fn an_approved_map_change_reaches_the_verdict_unless_its_author_or_worker_approves_it() {
     let shape = |word: &str| {
-        let mut one = check("list", "cat packages/ui/index.js");
-        one["expect"] = json!([{"contains": word}]);
+        let mut one = check("list", &format!("grep '{word}' packages/ui/index.js"));
+        one["expect"] = json!([{"contains": "default"}]);
         one
     };
     let (project, lines) = locked(shape("default 2"));

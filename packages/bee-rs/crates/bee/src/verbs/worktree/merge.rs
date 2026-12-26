@@ -616,7 +616,7 @@ pub(crate) fn commit_main_bookkeeping(main_root: &Path, message: &str, pathspecs
 /// residual (git becoming unlaunchable mid-merge) is the same race class
 /// verbs/workspace_store.rs documents for a record going unreadable between
 /// its probe and its in-lock read.
-pub(crate) fn main_untouched_proof(main_root: &Path, pre_merge_head: &str, merge_head_file: &Path) -> Result<(), String> {
+pub(crate) fn main_untouched_proof(main_root: &Path, pre_merge_head: &str, merge_head_file: &Path, kept: &[String]) -> Result<(), String> {
     let head_now = js_trim(
         &run_git(main_root, &["rev-parse", "HEAD"]).stdout.unwrap_or_default(),
     )
@@ -630,6 +630,7 @@ pub(crate) fn main_untouched_proof(main_root: &Path, pre_merge_head: &str, merge
     let status = run_git(main_root, &["status", "--porcelain", "--untracked-files=no"])
         .stdout
         .unwrap_or_default();
+    let status: String = status.lines().filter(|row| !row.get(3..).is_some_and(|path| kept.iter().any(|k| k == path))).map(|row| format!("{row}\n")).collect();
     if !js_trim(&status).is_empty() {
         return Err(format!(
             "\"git status --porcelain --untracked-files=no\" is not clean:\n{status}"

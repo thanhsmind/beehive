@@ -12,7 +12,7 @@
       "README.md": "1909579c938dbcdda01d2c0dac770f5e6fddc5b240b0d9684a06ac5ddbfea6b9",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
       "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
-      "behavior-acceptance.md": "c50bff9d9bbff4ebee8e16a691975b1d13c15344d6db1ffdb3c4eb3a2eb123bb",
+      "behavior-acceptance.md": "a25b07cc8c8b911a9c954056fb3a521325b51373028682de744da5fe3a856b3d",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
       "decisions.md": "47542962c99424bbcf3ff214bba46a6c5d7e2a96ed9517c3f158b7832822fa61",
@@ -42,22 +42,22 @@
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
-      "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
-      "worker-cell.md": "74f80d154b26c14834d35a4648236177483b13bbf3c769e306e00ea81fcc0b38"
+      "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
+      "worker-cell.md": "9f1fd856956bb775cc8ffd401887b07458a2b3ac5915dd3423cd6d1a61bf263d"
     },
     "leader": {
-      "LEADER.md": "0926e35f3cb29039e29ff5fcc620b75c7764f88c5a7a72508fb49b371677ac7d"
+      "LEADER.md": "c7cd2e91c1f9cfd9584193f171d439e4c5b35fea10be311b885988957d41264e"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "2df13efcb3f76f137fd7954b8f70544fba528851c50924c040612fb7ce051248",
+      "leader-detail.md": "cc4dad5eda0b63b83cbc404866402ae422ff6b7df0ec9938d3e099476064f015",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "61b4e8105cf199bc483cd5f6d25579b46ae13c68ad4bd0b3dc2143446fbcfc2e"
+      "verb-shapes.md": "1efea9b0b7e0fc2e4cef8581c197b94f10e1e73e5311b27602f278f2a63ff640"
     },
     "repo_hooks": {
       ".codex/hooks.json": "38d4bbfbd5fc8b080d5a97c56323d32572e462c1b5c60358052b937df02465e7"
@@ -67,50 +67,54 @@
     },
     "verify_skills": {
       ".claude/skills/verify-app": {
-        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "SKILL.md": "6b2cc50261a46805497f88ae9a3b3bc514af32ff9085558a85a967ab215ffb26",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
-        "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
-        "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
-        "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
+        "features/README.md": "4d627c851ed886ffc21fd7c80118a691fff4683b514d5b3a8ac1b6c4ace3c25a",
+        "features/cells-and-proof.md": "5910efe02c3ba9873950ad02dd673f756a2712fc6be20ff4eb57981337d916bd",
+        "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
+        "features/comment-guard.md": "a113299a090a04daf4c01197dda63d6251d20f8ad4322da5f40f907955076801",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
-        "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
-        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
+        "features/feature-gates.md": "7c34e4978c44b88ee22445c52d835d01a7a8df541df2d88a57f71c6388356d74",
+        "features/onboard.md": "05a49c15a1bb7a7d245ea72d443a3066e6c5e883d3254fdd5e0c14d9eeb943e9",
+        "features/orient-and-status.md": "5175f20328fc0224a19911893a6e8ea77ea1de3e27ae4fb691d1f8464a93e400",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
-        "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
+        "features/pi-runtime.md": "8ebf6a5d32d8145a5ac129cf280051ac94cc0919b7689efacb14f2ad9e1bc15a",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
+        "features/verify.md": "d13b243bebe00c553d5eb2924238d01c5c4dae23d513584e6d348a8c62ee1580",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
+        "features/worktree-and-close.md": "2958fdb2729f95daf9b221e8e0090ea1c5de07d7e7f332efef8d3d248d7e7bee",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
+        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
       },
       ".agents/skills/verify-app": {
-        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "SKILL.md": "6b2cc50261a46805497f88ae9a3b3bc514af32ff9085558a85a967ab215ffb26",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
-        "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
-        "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
-        "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
+        "features/README.md": "4d627c851ed886ffc21fd7c80118a691fff4683b514d5b3a8ac1b6c4ace3c25a",
+        "features/cells-and-proof.md": "5910efe02c3ba9873950ad02dd673f756a2712fc6be20ff4eb57981337d916bd",
+        "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
+        "features/comment-guard.md": "a113299a090a04daf4c01197dda63d6251d20f8ad4322da5f40f907955076801",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
-        "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
-        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
+        "features/feature-gates.md": "7c34e4978c44b88ee22445c52d835d01a7a8df541df2d88a57f71c6388356d74",
+        "features/onboard.md": "05a49c15a1bb7a7d245ea72d443a3066e6c5e883d3254fdd5e0c14d9eeb943e9",
+        "features/orient-and-status.md": "5175f20328fc0224a19911893a6e8ea77ea1de3e27ae4fb691d1f8464a93e400",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
-        "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
+        "features/pi-runtime.md": "8ebf6a5d32d8145a5ac129cf280051ac94cc0919b7689efacb14f2ad9e1bc15a",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
+        "features/verify.md": "d13b243bebe00c553d5eb2924238d01c5c4dae23d513584e6d348a8c62ee1580",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
+        "features/worktree-and-close.md": "2958fdb2729f95daf9b221e8e0090ea1c5de07d7e7f332efef8d3d248d7e7bee",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
+        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
       },
       ".claude/skills/formal-cell-lifecycle": {
         "CellLifecycle.cfg": "3209f713e8aa4863b20ed49df13cfd2deabbce0ce16b0ba682c99c4db14f299b",
@@ -130,14 +134,14 @@
       },
       ".claude/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
+        "RESULTS.md": "42119dac21cbee5140b0e705b282df30a5708b11d8d735b225b84a20f7ba178e",
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
         "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       },
       ".agents/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
+        "RESULTS.md": "42119dac21cbee5140b0e705b282df30a5708b11d8d735b225b84a20f7ba178e",
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
         "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
@@ -167,8 +171,8 @@
         "run-web-journey": "e28164e1f700f3dfa02dc109422c70b90f49e5e0fb97b9d59a788c321f06cb19"
       },
       ".claude/skills/core": {
-        "README-install-and-gates.md": "e9e7076c77196e39b762196838fdf3d016a04f1f7ba77b467ca9051a7cf3ac38",
-        "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
+        "README-install-and-gates.md": "50f8f1daa7451fcb486471c6c0778abfa659fb214a716ff21cecbe3fc1c76efd",
+        "README.md": "0785611885bb59cfdc0f6b9387dd1fa01dbaa204d9ce5a3152d68deee6cec37f",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -177,22 +181,23 @@
         "cases/K2-merge.py": "dc7bda7ba399c8c9c4a96093f9e20d5b5e8992e24ec20081384b82e03c6c784b",
         "cases/K3-worktree-removal.py": "e18ce2f54a0f4269d1d6ed4a7d2ed327a3ce3864c7849f4460e49aae9477f8f8",
         "cases/K4-claims-and-caps.py": "35c348500657f60d1626af2522136b8ca3c8be25b2dab26ee6497156cad2581b",
-        "cases/K5-code-nav.py": "fd3cd2b2512efa2237009ffc14ce2b40ad0612c79884a2ba1f9c0c9cfd84ac51",
+        "cases/K5-code-nav.py": "2c3fa1828dbbc1cbf5f8cb86bcd67f9c92ea43dccf1384d8db8bea77b24b405c",
         "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "56d1d2d514ff2ab23ccb2def8e5ed8f6f11e75316176e0c10cde8dfd151074de",
+        "cases/K5_host.py": "574e164d4b00c5cc1f4fa0d8106c015d34d2d4c58b8361bb0a192537f596e537",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
         "cases/K8-ci-states.py": "8e516a9b2a67867ea27af9060fa4d0774fa3f124ac80c726f5f38f2cf7c3a146",
         "cases/K9-secrets.py": "e8ef3183c67839427ad5346c6b59b2a1612b255a4029c63a038fd1b3f82ea1d7",
         "exceptions/K5-first-onboard.py": "6fe15fba494f0c265851443fae2e2a97c4b5132cb7cfb0ef8d4b6a4ccc39e8f5",
-        "lib.sh": "92b6cfd15120d85a9670712612da4cdb995abcd7aaab8b428c789f9a0b543c45",
-        "run-core": "258637a55da8cb3eec02ec5dde243789c039624662c69ed415f14f62a61b0a33"
+        "extended/K5-code-nav-full.py": "a563c4703b4bf154a21157aea0b11e0959bcd5573038dddb13a8016772a6a896",
+        "lib.sh": "aac0bb4b7d876ca87cfe14d9c263ce516d87d73ba95a262629ebba554508386b",
+        "run-core": "99fab728c4bee668ace54b933cf37ab0c37a97c4169f81de8e47cbea3c48c3d2"
       },
       ".agents/skills/core": {
-        "README-install-and-gates.md": "e9e7076c77196e39b762196838fdf3d016a04f1f7ba77b467ca9051a7cf3ac38",
-        "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
+        "README-install-and-gates.md": "50f8f1daa7451fcb486471c6c0778abfa659fb214a716ff21cecbe3fc1c76efd",
+        "README.md": "0785611885bb59cfdc0f6b9387dd1fa01dbaa204d9ce5a3152d68deee6cec37f",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -201,18 +206,19 @@
         "cases/K2-merge.py": "dc7bda7ba399c8c9c4a96093f9e20d5b5e8992e24ec20081384b82e03c6c784b",
         "cases/K3-worktree-removal.py": "e18ce2f54a0f4269d1d6ed4a7d2ed327a3ce3864c7849f4460e49aae9477f8f8",
         "cases/K4-claims-and-caps.py": "35c348500657f60d1626af2522136b8ca3c8be25b2dab26ee6497156cad2581b",
-        "cases/K5-code-nav.py": "fd3cd2b2512efa2237009ffc14ce2b40ad0612c79884a2ba1f9c0c9cfd84ac51",
+        "cases/K5-code-nav.py": "2c3fa1828dbbc1cbf5f8cb86bcd67f9c92ea43dccf1384d8db8bea77b24b405c",
         "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "56d1d2d514ff2ab23ccb2def8e5ed8f6f11e75316176e0c10cde8dfd151074de",
+        "cases/K5_host.py": "574e164d4b00c5cc1f4fa0d8106c015d34d2d4c58b8361bb0a192537f596e537",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
         "cases/K8-ci-states.py": "8e516a9b2a67867ea27af9060fa4d0774fa3f124ac80c726f5f38f2cf7c3a146",
         "cases/K9-secrets.py": "e8ef3183c67839427ad5346c6b59b2a1612b255a4029c63a038fd1b3f82ea1d7",
         "exceptions/K5-first-onboard.py": "6fe15fba494f0c265851443fae2e2a97c4b5132cb7cfb0ef8d4b6a4ccc39e8f5",
-        "lib.sh": "92b6cfd15120d85a9670712612da4cdb995abcd7aaab8b428c789f9a0b543c45",
-        "run-core": "258637a55da8cb3eec02ec5dde243789c039624662c69ed415f14f62a61b0a33"
+        "extended/K5-code-nav-full.py": "a563c4703b4bf154a21157aea0b11e0959bcd5573038dddb13a8016772a6a896",
+        "lib.sh": "aac0bb4b7d876ca87cfe14d9c263ce516d87d73ba95a262629ebba554508386b",
+        "run-core": "99fab728c4bee668ace54b933cf37ab0c37a97c4169f81de8e47cbea3c48c3d2"
       }
     }
   },
@@ -239,5 +245,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T12:44:52.770Z"
+  "updated_at": "2026-12-26T19:15:31.461Z"
 }

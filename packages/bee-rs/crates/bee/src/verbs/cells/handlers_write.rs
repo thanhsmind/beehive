@@ -292,6 +292,31 @@ pub(crate) fn add_report_rows_value(rows: &[AddReportRow]) -> Value {
     )
 }
 
+fn added_line(root: &Path, cell: &Value) -> (Value, String) {
+    let line = format!("Added {}", summarize_cell(cell));
+    let tree = commit_trailer_history_root(root, cell.get("feature").and_then(Value::as_str));
+    let files: Vec<String> = cell.get("files").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
+    let Some(action) = crate::verbs::verify::map_action(&tree, cell, &files) else { return (cell.clone(), line) };
+    let word = |key: &str| action[key].as_str().unwrap_or("").to_string();
+    let mut line = format!("{line}\nfeature map: {} page {} (rule {})", word("action"), word("page"), word("rule"));
+    let missing: Vec<&str> = action["missing"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    if !missing.is_empty() {
+        line.push_str(&format!("; missing: {}; put them in the key map of the cell", missing.join(", ")));
+    }
+    for gap in action["gaps"].as_array().into_iter().flatten() {
+        let part = |key: &str| gap[key].as_str().unwrap_or("");
+        line.push_str(&format!("\ngap {}/{}: {}", part("feature"), part("behavior"), part("detail")));
+    }
+    if let Some(reuse) = action.get("reuse") {
+        let list = |key: &str| reuse[key].as_array().into_iter().flatten().map(|b| b["id"].as_str().or_else(|| b.as_str()).unwrap_or("")).collect::<Vec<_>>().join(", ");
+        let word = |key: &str| reuse[key].as_str().unwrap_or("");
+        line.push_str(&format!("\nnew behavior id: {}; the page has: {}. {}: {}", list("new"), list("present"), word("rule"), word("fix")));
+    }
+    let mut shown = cell.clone();
+    shown["map_action"] = action;
+    (shown, line)
+}
+
 pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<ExitCode> {
     if !rsv::keys_known(&flags, &["file", "stdin", "dry-run"]) {
         return None;
@@ -380,12 +405,8 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
             emit_manifest_lint_warnings(&normalized);
             emit_design_gate_warnings(&root, &normalized);
             emit_tester_pairing_warnings(&root, &normalized);
-            let text = normalized
-                .iter()
-                .map(|c| format!("Added {}", summarize_cell(c)))
-                .collect::<Vec<_>>()
-                .join("\n");
-            return Ok(Out::Emit(Value::Array(normalized), text, 0));
+            let (shown, lines): (Vec<Value>, Vec<String>) = normalized.iter().map(|c| added_line(&root, c)).unzip();
+            return Ok(Out::Emit(Value::Array(shown), lines.join("\n"), 0));
         }
         validate_new_cell(&root, &payload)?;
         // D3: the single-cell shape is the same "cells add" door as the
@@ -405,14 +426,15 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
         emit_manifest_lint_warnings(std::slice::from_ref(&normalized));
         emit_design_gate_warnings(&root, std::slice::from_ref(&normalized));
         emit_tester_pairing_warnings(&root, std::slice::from_ref(&normalized));
-        let text = format!("Added {}", summarize_cell(&normalized));
-        Ok(Out::Emit(normalized, text, 0))
+        let (shown, text) = added_line(&root, &normalized);
+        Ok(Out::Emit(shown, text, 0))
     })
 }
 
 // ── cells update ───────────────────────────────────────────────────────────
 
-pub(crate) const UPDATE_FIELDS: [&str; 17] = [
+pub(crate) const UPDATE_FIELDS: [&str; 18] = [
+    "map",
     "title",
     "action",
     "verify",
@@ -457,6 +479,10 @@ pub(crate) fn update_field_problem(key: &str, value: &Value) -> Option<String> {
             }
         }
         "skills" => skills_problem(value),
+        "map" => match value {
+            Value::Null => None,
+            proposal => crate::verbs::verify::parse_proposal(proposal).err().map(|why| format!("is an invalid_proposal: {why}")),
+        },
         "must_haves" => {
             if matches!(value, Value::Object(_)) {
                 None

@@ -1,7 +1,9 @@
 use super::config::Stage;
+use super::decided::tokens_in;
+use super::lifecycle::tags_flag;
 use super::judge::{self, End, Execution, Line};
 use super::map::Start;
-use super::plan::{Defer, Evidence, Fault, Gone, Hit, Item, ItemCost, Spec, State, Why};
+use super::plan::{Defer, Evidence, Fault, Gap, GapKind, Gone, Hit, Item, ItemCost, Spec, State, Why};
 use super::record::{self, Passed, Past};
 use super::snapshot::{self, Snapshotter};
 use super::{Conclusion, Refusal, Report, Request, TestState};
@@ -420,7 +422,7 @@ fn settle(report: &mut Report, proven: &Proven) {
     report.reasons = proven.reasons.iter().cloned().chain(judged.reasons).collect();
 }
 
-fn next(report: &Report) -> Vec<String> {
+fn next(report: &Report, store: &Path) -> Vec<String> {
     let base = report.base.as_deref().map_or("main", |b| b.get(..12).unwrap_or(b));
     let mut out = Vec::new();
     let has = |word: &str| report.missing.iter().any(|i| i.state.words().1 == Some(word));
@@ -436,10 +438,29 @@ fn next(report: &Report) -> Vec<String> {
     if report.map.gaps.iter().any(|g| g.open) {
         out.push("close each open gap of the map; bee verify upkeep lists them".to_string());
     }
+    let open = || report.map.gaps.iter().filter(|g| g.open);
+    let repair = |g: &&Gap| (g.kind == GapKind::RequestMissing).then(|| g.detail.split('`').nth(1).map(str::to_string)).flatten();
+    let repairs: BTreeSet<String> = open().filter_map(|g| repair(&g)).collect();
+    out.extend(repairs);
+    if open().any(|g| g.kind != GapKind::MapWeakened && repair(&g).is_none()) {
+        out.push("bee verify map --apply".to_string());
+    }
+    let no_check = open().filter(|g| g.kind == GapKind::NoCheck).filter_map(|g| Some(format!("{}/{}", g.feature.as_deref()?, g.behavior.as_deref()?)));
+    let unjudged = report.missing.iter().filter(|i| matches!(i.state, State::Unjudged(_))).filter_map(|i| Some(format!("{}/{}", i.feature.as_deref()?, i.behavior)));
+    let unproven: BTreeSet<String> = no_check.chain(unjudged).collect();
+    out.extend(unproven.iter().map(|at| format!("bee verify map --proposal <file> --apply — give {at} a check with an expect that shows the value: `contains`, `json` with `equals`, or `same_as`")));
+    out.extend(report.few_checks.iter().map(|what| format!("bee verify map --proposal <file> --apply — {what}; {}", super::PROVE_EACH)));
+    let tokens: BTreeSet<String> = open().filter(|g| matches!(g.kind, GapKind::MapWeakened | GapKind::RequestMissing)).flat_map(|g| tokens_in(&g.detail)).collect();
+    let tags = tags_flag(store);
+    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none{tags}")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {
         out.push(format!("commit, then bee verify affected --base {base} proves the deferred duties"));
     }
     out
+}
+
+fn refused_run(item: &Item) -> bool {
+    item.state == State::Missing(Gone::RunRefused)
 }
 
 fn move_deferred(report: &mut Report) {
@@ -475,7 +496,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     if stage == Stage::Affected {
         let dirty = snapshot::dirty(work).map_err(usage)?;
         if !dirty.is_empty() {
-            for item in &mut report.planned {
+            for item in report.planned.iter_mut().filter(|item| !refused_run(item)) {
                 item.state = State::Missing(Gone::DirtyCandidate);
             }
             let tests = report.tests.as_ref().map(|_| TestState::Missing(Gone::DirtyCandidate));
@@ -485,7 +506,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
                 report_tests.state = tests.clone();
             }
             settle(&mut report, &Proven { tests, reasons, reclaimed: true });
-            report.next = next(&report);
+            report.next = next(&report, store);
             return Ok(report);
         }
     }
@@ -523,7 +544,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         spent: Duration::ZERO,
     };
     let by_case = |item: &Item| item.feature.as_ref().is_some_and(|f| covered.contains(&(f.clone(), item.behavior.clone())));
-    for item in &mut report.planned {
+    for item in report.planned.iter_mut().filter(|item| !refused_run(item)) {
         if by_case(item) {
             item.state = State::Missing(Gone::CaseNotPassed);
             continue;
@@ -585,7 +606,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     let mut proven = Proven { tests: tests_state, reasons, reclaimed };
     let proofs = if reclaimed { proofs } else { Vec::new() };
     settle(&mut report, &proven);
-    report.next = next(&report);
+    report.next = next(&report, store);
     record::write(store, &run_id, &report, &proofs).map_err(usage)?;
 
     if let Some(id) = &options.request_id
@@ -596,7 +617,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         let commit = report.commit.clone().ok_or_else(|| usage("the checkout has no commit"))?;
         match verdict::run_and_decide(store, work, id, &commit) {
             Ok(decision) => {
-                for item in report.planned.iter_mut().filter(|item| by_case(item)) {
+                for item in report.planned.iter_mut().filter(|item| by_case(item) && !refused_run(item)) {
                     let row = decision.verdict["entry_points"].as_array().into_iter().flatten().find(|row| {
                         row["feature"].as_str() == item.feature.as_deref() && row["entry_point"].as_str() == Some(item.behavior.as_str())
                     });
@@ -617,7 +638,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
                 report.conclusion = own.map(|ours| ours.lower("unverified"));
             }
         }
-        report.next = next(&report);
+        report.next = next(&report, store);
         record::write(store, &run_id, &report, &proofs).map_err(usage)?;
     }
     Ok(report)

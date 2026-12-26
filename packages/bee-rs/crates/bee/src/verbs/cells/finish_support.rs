@@ -73,7 +73,8 @@ pub(crate) const REPORT_KEYS: [&str; 5] = ["outcome", "commit", "files", "tests"
 /// result is read against. Optional here so callers without a baseline keep
 /// capping cleanly; validated as a non-empty string when present and stored
 /// on the cell trace.
-pub(crate) const REPORT_OPTIONAL_KEYS: [&str; 10] = [
+pub(crate) const REPORT_OPTIONAL_KEYS: [&str; 11] = [
+    "map",
     "mistakes",
     "knowledge_used",
     "principles_used",
@@ -1428,6 +1429,9 @@ pub(crate) fn report_from_job(
             "knowledge_wrong".to_string(),
             Value::Array(entries.iter().cloned().map(Value::String).collect()),
         );
+    }
+    if let Some(proposal) = &result.handback.map {
+        map.insert("map".to_string(), proposal.clone());
     }
     let handback = &result.handback;
     if let Some(reaction) = &handback.reaction {

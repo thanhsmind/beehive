@@ -489,6 +489,7 @@ Handback fields (OPTIONAL — omit any key you have nothing for):\n\n\
 Cap answers (OPTIONAL, never required):\n\
 - \"knowledge_used\": [\"<docs/knowledge path> — <the decision it changed>\", \"...\"], [] when no concept changed a decision.\n\
 - \"principles_used\": [\"<slug> — <the decision it changed>\", \"...\"], [] when none did.\n\
+- \"map\": {{\"behaviors\": [{{\"id\": \"<behavior>\", \"checks\": [...]}}]}} for each changed behavior, in the shape your brief shows; bee writes the feature map from this key, not from your answer.\n\
 - \"sync_ack\": \"<reason>\" only when the cap's sync door asks for one.\n\
 - `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit, as \"<docs/knowledge path> — <what was wrong>\"; omit the key when there is none.\n\n\
 {question_section}\
@@ -622,6 +623,7 @@ pub(crate) struct MailboxDissent {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MailboxHandback {
+    pub map: Option<Value>,
     pub reaction: Option<String>,
     pub skipped: Vec<String>,
     pub unknowns: Vec<String>,
@@ -739,6 +741,7 @@ fn parse_handback(obj: &serde_json::Map<String, Value>) -> MailboxHandback {
             .unwrap_or_default()
     };
     MailboxHandback {
+        map: obj.get("map").filter(|v| !v.is_null()).cloned(),
         reaction: text("reaction")
             .map(|r| r.to_ascii_lowercase())
             .filter(|r| REACTIONS.contains(&r.as_str())),

@@ -8,10 +8,10 @@
 
 use super::plan::verify_source_root;
 use super::templates::{
-    COMMAND_KEYS, DESIGN_PACKS_OFFER, GITIGNORE_BLOCK_PATTERNS, NO_TEST_VERIFICATION_OFFER,
+    COMMAND_KEYS, DESIGN_PACKS_OFFER, FEATURE_MAP_NOTICE, GITIGNORE_BLOCK_PATTERNS,
     RETIRED_VERIFY_KEY_NO_TEST_WARNING, RETIRED_VERIFY_KEY_WARNING, STALE_ADVISOR_KEY_WARNING,
     STATIC_CHECK_FIRST_OFFER, STATIC_CHECK_HOW_TO_OFFER, STATIC_CHECK_MISSING_OFFER,
-    TESTED_REPO_VERIFICATION_OFFER, VERIFICATION_UPKEEP_POINTER, VERIFY_APP_SKILL_NAME,
+    VERIFICATION_UPKEEP_POINTER, VERIFY_APP_SCAFFOLD_MARK, VERIFY_APP_SKILL_NAME,
 };
 use super::util::{exists, join_rel, read_dir_sorted, read_json_if_exists, read_text_if_exists, split_lines};
 use crate::verbs::protocol::{gather_facts, protocol_state, render_protocol, ProtocolState, PROTOCOL_FILE};
@@ -453,6 +453,8 @@ pub fn knowledge_notices(repo_root: &Path) -> Vec<String> {
     Vec::new()
 }
 
+const FEATURE_MAP_OFF_NOTICE: &str = "bee writes nothing into this project's feature map, because feature_map.write is \"off\" in .bee/config.json. Set feature_map.write to \"auto\" to have bee fill the map from the approved work.";
+
 /// staleAdvisorNotices (l. 2645): warn, never error.
 ///
 /// Also carries the `commands.verify` retirement notice (2.1.0). Same shape,
@@ -482,20 +484,12 @@ pub fn stale_advisor_notices(repo_root: &Path) -> Vec<String> {
         } else {
             RETIRED_VERIFY_KEY_NO_TEST_WARNING.to_string()
         });
-    } else if exists(&verify_app_skill_file(repo_root)) {
-        // Has the skill already: point at its upkeep, never re-offer it
-        // (verification-in-the-flow D3).
+    } else if has_own_verify_app(repo_root) {
         notices.push(VERIFICATION_UPKEEP_POINTER.to_string());
+    } else if matches!(crate::verbs::verify::write_mode(repo_root), Ok(crate::verbs::verify::WriteMode::Off)) {
+        notices.push(FEATURE_MAP_OFF_NOTICE.to_string());
     } else {
-        // Has no verification skill: offer to build one. The wording splits
-        // on the test command, but the ARM never does - a test command asks
-        // whether the code stayed correct, which is a different question from
-        // whether the product works, so a tested repo needs this offer too.
-        notices.push(if has_test {
-            TESTED_REPO_VERIFICATION_OFFER.to_string()
-        } else {
-            NO_TEST_VERIFICATION_OFFER.to_string()
-        });
+        notices.push(FEATURE_MAP_NOTICE.to_string());
     }
     if design_offer_due(repo_root) {
         notices.push(DESIGN_PACKS_OFFER.to_string());
@@ -581,10 +575,14 @@ fn verify_app_skill_file(repo_root: &Path) -> std::path::PathBuf {
     verify_source_root(repo_root).join(VERIFY_APP_SKILL_NAME).join("SKILL.md")
 }
 
+fn has_own_verify_app(repo_root: &Path) -> bool {
+    let file = verify_app_skill_file(repo_root);
+    std::fs::read_to_string(&file).map_or_else(|_| exists(&file), |text| !text.contains(VERIFY_APP_SCAFFOLD_MARK))
+}
+
 /// The ONE definition of "this repo declares a test command": a non-empty
 /// string, or an array (the multi-command list shape). The retired-verify
-/// warnings and the verification offer read it through this function so the
-/// two can never disagree about what "declared" means.
+/// warnings read it through this function.
 fn declares_test(commands: Option<&serde_json::Map<String, Value>>) -> bool {
     commands
         .and_then(|c| c.get("test"))

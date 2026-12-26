@@ -53,15 +53,23 @@
 use crate::fsutil::{ensure_dir, read_json, write_json_atomic, ReadJson};
 use crate::lease_store::{self, LeaseErr, LR};
 use crate::lock;
-use crate::verbs::reservations::{jget, js_numberify, now_iso, now_ms, truthy};
+use crate::verbs::reservations::{date_parse_val, jget, js_numberify, now_iso, now_ms, truthy};
 use serde_json::{json, Map, Value};
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Mutex;
+
+static OWNER_FOR_CHILDREN: Mutex<Option<File>> = Mutex::new(None);
 
 const QUEUE_LOCK_NAME: &str = "integration-queue";
 const PROCESSOR_RESOURCE_ID: &str = "integration-processor";
 /// descriptive only — see the .mjs module header, C4.
 const PROCESSOR_WORKFLOW_ID: &str = "integration-queue";
 const SEQ_WIDTH: usize = 6;
+const QUEUE_LOCK_ATTEMPTS: u32 = 700;
+const OWNER_LOCK_FIELD: &str = "owner_lock";
+const UNOWNED_RECORD_ABANDONED_AFTER_MS: f64 = 3_600_000.0;
 
 pub(crate) const DEFAULT_PROCESSOR_TTL_SECONDS: f64 = 120.0;
 pub(crate) const DEFAULT_RENEW_INTERVAL_MS: f64 = 30_000.0;
@@ -124,6 +132,19 @@ impl QueueRecord {
             Some(Value::String(s)) => Some(s.as_str()),
             _ => None,
         }
+    }
+
+    fn is_open(&self) -> bool {
+        matches!(self.status(), Some("queued") | Some("processing"))
+    }
+
+    fn has_owner_lock(&self) -> bool {
+        self.value.get(OWNER_LOCK_FIELD) == Some(&Value::Bool(true))
+    }
+
+    fn open_since_ms(&self) -> Option<f64> {
+        let at = self.value.get("processing_started_at").or_else(|| self.value.get("requested_at"));
+        date_parse_val(at).ok().flatten()
     }
 }
 
@@ -209,6 +230,86 @@ fn next_queue_seq(control_root: &Path) -> QR<f64> {
     })
 }
 
+fn lock_queue(control_root: &Path) -> QR<lock::LockGuard> {
+    lock::acquire_store_lock(control_root, QUEUE_LOCK_NAME, QUEUE_LOCK_ATTEMPTS)
+        .map_err(|b| QErr::LockBusy(b.message()))
+}
+
+fn owner_lock_path(control_root: &Path, seq: f64) -> PathBuf {
+    queue_record_path(control_root, seq).with_extension("lock")
+}
+
+fn claim_owner_lock(path: &Path) -> QR<Option<File>> {
+    let failed = |e: std::io::Error| QErr::Msg(format!("cannot lock {}: {e}", path.display()));
+    let file = File::options().write(true).create(true).truncate(false).open(path).map_err(failed)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Some(file)),
+        Err(TryLockError::WouldBlock) => Ok(None),
+        Err(TryLockError::Error(e)) => Err(failed(e)),
+    }
+}
+
+enum Owner {
+    Living,
+    Gone(Option<File>),
+}
+
+fn owner_of(control_root: &Path, record: &QueueRecord, now: f64) -> Owner {
+    if record.has_owner_lock() {
+        match File::options().write(true).open(owner_lock_path(control_root, record.seq)) {
+            Ok(file) => {
+                return match file.try_lock() {
+                    Ok(()) => Owner::Gone(Some(file)),
+                    Err(_) => Owner::Living,
+                };
+            }
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Owner::Living,
+            Err(_) => {}
+        }
+    }
+    match record.open_since_ms() {
+        Some(since) if now - since > UNOWNED_RECORD_ABANDONED_AFTER_MS => Owner::Gone(None),
+        _ => Owner::Living,
+    }
+}
+
+pub(crate) fn child_stdin() -> Stdio {
+    let held = OWNER_FOR_CHILDREN.lock().ok().and_then(|owner| owner.as_ref().and_then(|file| file.try_clone().ok()));
+    held.map_or_else(Stdio::null, Stdio::from)
+}
+
+pub(crate) fn request_is_gone(control_root: &Path, seq: f64) -> bool {
+    let records = list_queue_records(control_root).unwrap_or_default();
+    records.iter().any(|record| record.seq == seq && matches!(owner_of(control_root, record, now_ms()), Owner::Gone(Some(_))))
+}
+
+fn take_the_lease_of_the_dead(control_root: &Path) {
+    let Some(lease) = read_processor_lease_raw(control_root) else { return };
+    let holder = jget(&lease, "workspace_id").and_then(Value::as_str).and_then(|id| id.rsplit_once('#')).and_then(|(_, seq)| seq.parse::<f64>().ok());
+    if holder.is_some_and(|seq| request_is_gone(control_root, seq)) {
+        release_processor_lease(control_root, jget(&lease, "epoch").unwrap_or(&Value::Null));
+    }
+}
+
+fn abandon_dead_requests(control_root: &Path, own_seq: f64) -> QR<()> {
+    for record in list_queue_records(control_root)? {
+        if record.seq == own_seq || !record.is_open() {
+            continue;
+        }
+        let Owner::Gone(held) = owner_of(control_root, &record, now_ms()) else {
+            continue;
+        };
+        write_queue_status(
+            control_root,
+            record.seq,
+            "abandoned",
+            &[("finished_at", Value::String(now_iso()))],
+        )?;
+        drop(held);
+    }
+    Ok(())
+}
+
 /// enqueueMergeRequest — one durable record, appended under
 /// `withStoreLock(controlRoot, 'integration-queue')`.
 pub(crate) fn enqueue_merge_request(
@@ -216,7 +317,7 @@ pub(crate) fn enqueue_merge_request(
     worktree_id: &str,
     requested_by_session: &str,
     now: &str,
-) -> QR<QueueRecord> {
+) -> QR<(QueueRecord, File)> {
     let id = worktree_id.trim();
     if id.is_empty() {
         return Err(QErr::Msg(
@@ -229,10 +330,16 @@ pub(crate) fn enqueue_merge_request(
             "enqueueMergeRequest: requestedBySession is required.".to_string(),
         ));
     }
-    let mut guard = lock::acquire_store_lock(control_root, QUEUE_LOCK_NAME, lock::MAX_ATTEMPTS)
-        .map_err(|b| QErr::LockBusy(b.message()))?;
-    let out = (|| -> QR<QueueRecord> {
-        let seq = next_queue_seq(control_root)?;
+    let mut guard = lock_queue(control_root)?;
+    let out = (|| -> QR<(QueueRecord, File)> {
+        ensure_dir(&queue_dir(control_root)).map_err(|_| QErr::Ex)?;
+        let mut seq = next_queue_seq(control_root)?;
+        let owner = loop {
+            if let Some(file) = claim_owner_lock(&owner_lock_path(control_root, seq))? {
+                break file;
+            }
+            seq += 1.0;
+        };
         let mut record = Map::new();
         record.insert("seq".into(), json!(seq));
         record.insert("worktree_id".into(), Value::String(id.to_string()));
@@ -243,13 +350,13 @@ pub(crate) fn enqueue_merge_request(
         );
         record.insert("requested_at".into(), Value::String(now.to_string()));
         record.insert("status".into(), json!("queued"));
-        ensure_dir(&queue_dir(control_root)).map_err(|_| QErr::Ex)?;
+        record.insert(OWNER_LOCK_FIELD.into(), Value::Bool(true));
         write_json_atomic(
             &queue_record_path(control_root, seq),
             &Value::Object(record.clone()),
         )
         .map_err(|_| QErr::Ex)?;
-        Ok(QueueRecord { seq, value: record })
+        Ok((QueueRecord { seq, value: record }, owner))
     })();
     guard.release();
     out
@@ -263,8 +370,7 @@ fn write_queue_status(
     status: &str,
     extra: &[(&str, Value)],
 ) -> QR<()> {
-    let mut guard = lock::acquire_store_lock(control_root, QUEUE_LOCK_NAME, lock::MAX_ATTEMPTS)
-        .map_err(|b| QErr::LockBusy(b.message()))?;
+    let mut guard = lock_queue(control_root)?;
     let out = (|| -> QR<()> {
         let file = queue_record_path(control_root, seq);
         let current = match read_json(&file) {
@@ -277,6 +383,9 @@ fn write_queue_status(
             Value::Null | Value::Bool(false) => return Ok(()), // `if (!current) return null`
             _ => Map::new(),
         };
+        if !matches!(next.get("status").and_then(Value::as_str), Some("queued") | Some("processing")) {
+            return Ok(());
+        }
         // JS spread: an existing key keeps its ORIGINAL position.
         next.insert("status".into(), Value::String(status.to_string()));
         for (k, v) in extra {
@@ -311,7 +420,7 @@ struct Position {
 fn queue_position(control_root: &Path, seq: f64) -> QR<Option<Position>> {
     let open: Vec<QueueRecord> = list_queue_records(control_root)?
         .into_iter()
-        .filter(|r| matches!(r.status(), Some("queued") | Some("processing")))
+        .filter(QueueRecord::is_open)
         .collect();
     let Some(idx) = open.iter().position(|r| r.seq == seq) else {
         return Ok(None);
@@ -321,6 +430,22 @@ fn queue_position(control_root: &Path, seq: f64) -> QR<Option<Position>> {
         ahead: idx,
         total_open: open.len(),
     }))
+}
+
+fn unowned_ahead(control_root: &Path, own_seq: f64) -> QR<String> {
+    Ok(list_queue_records(control_root)?
+        .iter()
+        .filter(|r| r.seq < own_seq && r.is_open() && !r.has_owner_lock())
+        .map(|r| {
+            let text = |key: &str| r.value.get(key).and_then(Value::as_str).unwrap_or("unknown");
+            format!(
+                " Request {} of worktree {} (requested {}) comes from an older bee and has no owner lock, so bee takes it out of the way only one hour after it last changed state.",
+                r.seq as i64,
+                text("worktree_id"),
+                text("requested_at"),
+            )
+        })
+        .collect())
 }
 
 /// frontOfLine — the oldest still-'queued' record.
@@ -462,6 +587,7 @@ pub(crate) fn check_processor_lease_epoch(control_root: &Path, expected_epoch: &
 /// runs; `verify_tick_interval_ms` is how often.
 pub(crate) struct Hooks<'a> {
     pub control_root: &'a Path,
+    pub seq: f64,
     pub lease_epoch: Value,
     pub ttl_seconds: f64,
     pub verify_tick_interval_ms: f64,
@@ -509,26 +635,41 @@ pub(crate) fn run_through_queue<T>(
     renew_interval_ms: f64,
     run_merge: impl FnOnce(&Hooks<'_>) -> Result<(T, bool), String>,
 ) -> QR<Drain<T>> {
-    let record = enqueue_merge_request(control_root, worktree_id, session_id, &now_iso())?;
+    let (record, owner) = enqueue_merge_request(control_root, worktree_id, session_id, &now_iso())?;
 
     let deadline = now_ms() + wait_bound_ms;
     let mut run_merge = Some(run_merge);
     loop {
+        match abandon_dead_requests(control_root, record.seq) {
+            Ok(()) | Err(QErr::LockBusy(_)) => {}
+            Err(e) => return Err(e),
+        }
         let front = front_of_line(control_root)?;
         if front.map(|f| f.seq) == Some(record.seq) {
-            match try_become_processor(control_root, session_id, workspace_id, ttl_seconds, now_ms())?
-            {
+            take_the_lease_of_the_dead(control_root);
+            let holder = format!("{workspace_id}#{}", record.seq);
+            let asked = match try_become_processor(control_root, session_id, &holder, ttl_seconds, now_ms()) {
+                Err(QErr::LockBusy(_)) => Processor::Held,
+                other => other?,
+            };
+            match asked {
                 Processor::Acquired(lease) => {
                     let f = run_merge.take().expect("run_merge is consumed exactly once");
-                    return process_as_owner(
+                    if let Ok(mut held) = OWNER_FOR_CHILDREN.lock() {
+                        *held = owner.try_clone().ok();
+                    }
+                    let ran = process_as_owner(
                         control_root,
                         &record,
                         &lease,
                         ttl_seconds,
                         renew_interval_ms,
                         f,
-                    )
-                    .map(Drain::Ran);
+                    );
+                    if let Ok(mut held) = OWNER_FOR_CHILDREN.lock() {
+                        *held = None;
+                    }
+                    return ran.map(Drain::Ran);
                 }
                 // Lease still held by a live processor from a PRIOR era — keep
                 // waiting; a lost race alone never falls through to the
@@ -538,8 +679,15 @@ pub(crate) fn run_through_queue<T>(
         }
         if now_ms() >= deadline {
             let position = queue_position(control_root, record.seq)?;
+            let unowned = unowned_ahead(control_root, record.seq)?;
+            write_queue_status(
+                control_root,
+                record.seq,
+                "timed_out",
+                &[("finished_at", Value::String(now_iso()))],
+            )?;
             let status = queue_status_for(control_root, record.seq)?
-                .unwrap_or_else(|| "queued".to_string());
+                .unwrap_or_else(|| "timed_out".to_string());
             let mut queue = Map::new();
             queue.insert("seq".into(), json!(record.seq));
             queue.insert("status".into(), Value::String(status.clone()));
@@ -557,7 +705,7 @@ pub(crate) fn run_through_queue<T>(
                 .map(|p| p.ahead.to_string())
                 .unwrap_or_else(|| "?".to_string());
             let message = format!(
-                "the integration queue's wait bound ({}ms) elapsed before this merge request reached the front of the line — the merge did NOT run and nothing was committed. This request is still {status} at position {pos_disp} ({ahead_disp} ahead of it) — retry \"bee worktree merge\" to wait again, or check \"bee worktree list\" once the queue drains.",
+                "the integration queue's wait bound ({}ms) elapsed before this merge request reached the front of the line — the merge did NOT run and nothing was committed. This request was at position {pos_disp} ({ahead_disp} ahead of it) and is now {status}, so it blocks no later merge — retry \"bee worktree merge\" to wait again, or check \"bee worktree list\" once the queue drains.{unowned}",
                 crate::jsjson::js_f64_to_string(wait_bound_ms)
             );
             let mut result = Map::new();
@@ -595,6 +743,7 @@ fn process_as_owner<T>(
     let lease_epoch = jget(lease, "epoch").cloned().unwrap_or(Value::Null);
     let hooks = Hooks {
         control_root,
+        seq: record.seq,
         lease_epoch: lease_epoch.clone(),
         ttl_seconds,
         verify_tick_interval_ms: renew_interval_ms,
@@ -619,6 +768,7 @@ fn process_as_owner<T>(
     };
     // `finally { await releaseProcessorLease(...).catch(() => {}) }`
     release_processor_lease(control_root, &lease_epoch);
+    let _ = abandon_dead_requests(control_root, record.seq);
     terminal?;
     match outcome {
         Ok((value, _)) => Ok(value),

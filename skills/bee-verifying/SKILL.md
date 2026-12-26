@@ -33,6 +33,12 @@ source into every runtime skill home — `.claude/skills/` and `.agents/skills/`
 same way the `bee-*` skills are rendered. One
 generation serves every runtime.
 
+Onboarding seeds a scaffold there: a `SKILL.md` that says the project has no
+driver, and `features/README.md`. Bee then fills the map from the work. Start
+from that scaffold and keep its map: the index and each page that bee wrote.
+The scaffold has `disable-model-invocation: true`. When the generated
+`SKILL.md` has a driver, remove that line from it.
+
 Two rules follow from that, and both hold for the rest of this skill's life:
 
 - Write and edit only the source under `.bee/verify/verify-app/`. The rendered
@@ -69,7 +75,7 @@ as verification scaffolding, and remove it in cleanup.
 
 ## 2. Generate the skill
 
-Write `.bee/verify/verify-app/SKILL.md` with YAML frontmatter (`name:
+Replace the scaffold in `.bee/verify/verify-app/SKILL.md` with YAML frontmatter (`name:
 verify-app`, the constant, plus a `description` that names the app, the surface,
 and when to reach for it — the description carries the identity the name no
 longer does, and without frontmatter the skill never registers) and these
@@ -113,11 +119,12 @@ left):
   one written line run from either copy — the drive line a cap proof invokes
   included.
 
-## 3. Seed the feature map
+## 3. Fill the feature map
 
-Create `.bee/verify/verify-app/features/README.md` plus one file per
-user-facing feature you can identify (aim for the top 3-5 to start, from routes,
-commands, menus, or docs). Follow the shape in
+Keep `.bee/verify/verify-app/features/README.md` and each page that bee wrote.
+`bee verify map` shows the open gaps. Add one page for each user-facing feature
+that has none (aim for the top 3-5 to start, from routes, commands, menus, or
+docs). Follow the shape in
 [`references/feature-map-example/`](references/feature-map-example/), with a
 README index and one file per feature. Each file answers, from the user's point
 of view: what the feature is, how to reach it, how to drive it with the harness,
