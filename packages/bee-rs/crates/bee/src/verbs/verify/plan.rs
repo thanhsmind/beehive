@@ -1,7 +1,8 @@
 use super::config::{Config, Required, Stage};
 use super::cost::Sign;
 use super::decided::{deprecated, retires, Token};
-use super::map::{any_match, Behavior, Block, Body, Check, CheckStage, Cost, Expect, Method, Page, Pattern, Risk, Start};
+use super::lifecycle::symbols::Follow;
+use super::map::{any_match, entry_points, Behavior, Block, Body, Check, CheckStage, Cost, Entry, Expect, Method, Page, Pattern, Risk, Start};
 use super::packages::{join, Graph};
 use crate::verbs::test_impact::is_code_path;
 use serde::ser::{SerializeMap, Serializer};
@@ -23,6 +24,7 @@ pub(crate) enum GapKind {
     NoE2eCheck,
     MapWeakened,
     RequestMissing,
+    EntryUnresolved,
 }
 
 impl GapKind {
@@ -38,6 +40,7 @@ impl GapKind {
             GapKind::NoE2eCheck => "no_e2e_check",
             GapKind::MapWeakened => "map_weakened",
             GapKind::RequestMissing => "request_missing",
+            GapKind::EntryUnresolved => "entry_unresolved",
         }
     }
 }
@@ -56,7 +59,7 @@ impl Gap {
     pub(crate) fn new(kind: GapKind, feature: Option<&str>, behavior: Option<&str>, detail: String) -> Gap {
         let open = match kind {
             GapKind::NoData | GapKind::NoCost => false,
-            GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened | GapKind::RequestMissing => true,
+            GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened | GapKind::RequestMissing | GapKind::EntryUnresolved => true,
         };
         Gap { kind, feature: feature.map(str::to_string), behavior: behavior.map(str::to_string), file: None, detail, open }
     }
@@ -332,6 +335,8 @@ pub(crate) struct Input<'a> {
     pub(crate) outward: Option<&'a dyn Fn(&str) -> bool>,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
     pub(crate) content: &'a dyn Fn(Side, &str) -> Option<Vec<u8>>,
+    pub(crate) follow: &'a dyn Fn(&Entry) -> Follow,
+    pub(crate) within: &'a dyn Fn(&str) -> bool,
 }
 
 #[derive(Debug, Default)]
@@ -488,6 +493,18 @@ impl Input<'_> {
         }
     }
 
+    fn holds(&self, seen: &Seen, path: &str) -> bool {
+        seen.block.touched_by(seen.behavior, path) || entry_points(seen.behavior).iter().any(|entry| matches!((self.follow)(entry), Follow::Moved { file, .. } if file == path))
+    }
+
+    fn entry_dropped(&self, was: &Behavior, now: Home) -> bool {
+        entry_points(was).iter().any(|entry| {
+            let kept = |file: &str| now.block.touched_by(now.behavior, file);
+            let followed = || matches!((self.follow)(entry), Follow::Moved { file, .. } if kept(&file));
+            self.candidate_files.contains(&entry.file) && !kept(&entry.file) && !followed()
+        })
+    }
+
     fn narrowed(&self, old: &[Pattern], new: &[Pattern], moved: bool) -> bool {
         let gone: Vec<&Pattern> = dropped(old, new).collect();
         let strayed = || self.renames.iter().any(|(was, is)| any_match(old, was) && !any_match(new, is));
@@ -498,7 +515,7 @@ impl Input<'_> {
         let own: BTreeSet<&str> = self
             .candidate_files
             .union(self.base_files)
-            .filter(|f| sides.iter().any(|s| any_match(s.block.paths_of(s.behavior), f)))
+            .filter(|f| sides.iter().any(|s| s.block.touched_by(s.behavior, f)))
             .filter_map(|f| self.graph.package_of(f))
             .collect();
         let consumed = |file: &str| {
@@ -513,7 +530,7 @@ impl Input<'_> {
                 if sides.is_empty() {
                     return None;
                 }
-                let (hit, packages) = if sides.iter().any(|s| any_match(s.block.paths_of(s.behavior), file)) {
+                let (hit, packages) = if sides.iter().any(|s| self.holds(s, file)) {
                     (Hit::Direct, Vec::new())
                 } else if sides.iter().any(|s| any_match(&s.block.depends_on, file) || s.behavior.e2e.as_ref().and_then(|rule| rule.when.as_ref()).is_some_and(|when| any_match(when, file))) {
                     (Hit::Dependency, Vec::new())
@@ -642,6 +659,9 @@ impl Input<'_> {
         let needs: Vec<Pattern> = now.block.depends_on.iter().chain(new_paths).cloned().collect();
         if self.narrowed(was.block.paths_of(was.behavior), new_paths, moved) || self.narrowed(&was.block.depends_on, &needs, false) {
             out.push(technical("a path or a dependency of the behavior is gone".to_string()));
+        }
+        if self.entry_dropped(was.behavior, now) {
+            out.push(technical("an entry point of the behavior is gone".to_string()));
         }
         if now.behavior.risk < was.behavior.risk {
             out.push(business("the risk is lower".to_string()));
@@ -773,6 +793,10 @@ impl Input<'_> {
             }
             let now = find(candidate, id);
             let gone = now.is_none() && sides.iter().all(|s| self.retired(s.block, s.behavior));
+            for entry in now.into_iter().flat_map(entry_points).filter(|entry| !(self.within)(&entry.file)) {
+                let detail = format!("{}: the path leads outside the project, so bee does not read it", entry.label());
+                out.gaps.push(gap(GapKind::EntryUnresolved, Some(id), detail));
+            }
             let ended = match now {
                 Some(now) => self.ended(feature, find(base, id), Some(now)),
                 None => !carried.contains(id) && self.ended(feature, find(base, id), None),
@@ -802,6 +826,11 @@ impl Input<'_> {
             hit_page = true;
             self.behavior_items(changed, feature, &owing, &why, out);
             let now = first.behavior;
+            for entry in entry_points(now).iter().filter(|entry| (self.within)(&entry.file)) {
+                if let Follow::Lost(unclear) = (self.follow)(entry) {
+                    out.gaps.push(gap(GapKind::EntryUnresolved, Some(id), format!("{}: {}; the entry stays and the checks of the file run", entry.label(), unclear.detail())));
+                }
+            }
             if first.block.paths_of(now).is_empty() {
                 out.gaps.push(gap(GapKind::NoData, Some(id), "the behavior has no paths".to_string()));
             }

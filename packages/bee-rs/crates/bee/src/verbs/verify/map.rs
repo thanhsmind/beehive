@@ -1,3 +1,4 @@
+use super::lifecycle::symbols::SymbolName;
 use crate::verbs::verdict::{page_items, Glob};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -140,6 +141,46 @@ pub(crate) struct E2eRule {
     pub(crate) when: Option<Vec<Pattern>>,
 }
 
+pub(crate) const ENTRY_LIMIT: usize = 8;
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Entry {
+    pub(crate) file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) symbol: Option<String>,
+}
+
+impl Entry {
+    pub(crate) fn label(&self) -> String {
+        match &self.symbol {
+            Some(symbol) => format!("{}#{symbol}", self.file),
+            None => self.file.clone(),
+        }
+    }
+
+    pub(crate) fn same(&self, other: &Entry) -> bool {
+        let names = |entry: &Entry| entry.symbol.as_deref().and_then(SymbolName::parse);
+        self.file == other.file && names(self) == names(other)
+    }
+}
+
+pub(crate) fn entry_shape(entries: &[Entry]) -> Result<(), String> {
+    if entries.len() > ENTRY_LIMIT {
+        return Err(format!("entry_points holds at most {ENTRY_LIMIT} items"));
+    }
+    for entry in entries {
+        let dotted = entry.file.split('/').any(|part| part == "." || part.is_empty()) && !entry.file.starts_with('/');
+        if entry.file.trim().is_empty() || entry.file.contains(['*', '#']) || dotted {
+            return Err(format!("entry_points file \"{}\" must be one path of a file, with no glob and no `#`", entry.file));
+        }
+        if entry.symbol.as_deref().is_some_and(|symbol| SymbolName::parse(symbol).is_none()) {
+            return Err(format!("entry_points symbol \"{}\" is no name", entry.symbol.as_deref().unwrap_or_default()));
+        }
+    }
+    Ok(())
+}
+
 #[derive(Debug, Clone)]
 pub(crate) struct Behavior {
     pub(crate) id: String,
@@ -153,6 +194,11 @@ pub(crate) struct Behavior {
     pub(crate) checks: Vec<Check>,
     pub(crate) incomplete: Vec<(String, &'static str)>,
     pub(crate) held: Vec<(String, Vec<Expect>)>,
+    pub(crate) entry_points: Vec<Entry>,
+}
+
+pub(crate) fn entry_points(behavior: &Behavior) -> &[Entry] {
+    &behavior.entry_points
 }
 
 #[derive(Debug, Clone)]
@@ -163,6 +209,10 @@ pub(crate) struct Block {
 }
 
 impl Block {
+    pub(crate) fn touched_by(&self, behavior: &Behavior, path: &str) -> bool {
+        any_match(self.paths_of(behavior), path) || behavior.entry_points.iter().any(|entry| entry.file == path)
+    }
+
     pub(crate) fn paths_of<'a>(&'a self, behavior: &'a Behavior) -> &'a [Pattern] {
         if behavior.paths.is_empty() {
             &self.paths
@@ -205,6 +255,7 @@ struct RawBehavior {
     e2e: Option<RawE2e>,
     observe: Option<String>,
     checks: Option<Vec<RawCheck>>,
+    entry_points: Option<Vec<Entry>>,
 }
 
 #[derive(Deserialize)]
@@ -320,7 +371,10 @@ fn behavior(raw: RawBehavior) -> Result<Behavior, String> {
         Some(rule) => Some(E2eRule { when: match rule.when { Some(when) => Some(patterns(Some(when)).map_err(at)?), None => None } }),
         None => None,
     };
+    let entry_points = raw.entry_points.unwrap_or_default();
+    entry_shape(&entry_points).map_err(at)?;
     Ok(Behavior {
+        entry_points,
         line: filled(raw.line),
         criteria: raw.criteria.unwrap_or_default(),
         result: filled(raw.result),

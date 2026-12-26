@@ -1,12 +1,16 @@
-use super::super::map::{any_match, Behavior as Mapped, Block, Body};
+use super::super::map::{any_match, Behavior as Mapped, Block, Body, Entry};
 use super::super::packages::Graph;
 use super::super::plan::Pages;
 use super::proposal::{self, Behavior, CellRef, Proposal, Slug};
+use super::symbols::{self, Text};
 use crate::verbs::test_impact::is_code_path;
+use crate::verbs::verdict::{git, History};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
+const ENTRY_FILES: usize = 3;
 const SMALL_WORDS: [&str; 6] = ["the", "and", "for", "with", "from", "into"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -201,6 +205,49 @@ pub(crate) fn keys(facts: &CellFacts) -> BTreeSet<String> {
         .filter_map(|line| line.split_once(':').map(|(key, _)| key.to_string()))
         .filter(|key| facts.cell.owns(key))
         .collect()
+}
+
+fn hunks(diff: &str) -> Vec<(usize, usize)> {
+    diff.lines()
+        .filter_map(|line| {
+            let added = line.strip_prefix("@@ ")?.split(' ').find_map(|word| word.strip_prefix('+'))?;
+            let (from, count) = added.split_once(',').unwrap_or((added, "1"));
+            let (from, count): (usize, usize) = (from.parse().ok()?, count.parse().ok()?);
+            Some(if count == 0 { (from, from + 1) } else { (from, from + count - 1) })
+        })
+        .collect()
+}
+
+fn entries_of(root: &Path, id: &str, files: &[String]) -> Vec<Entry> {
+    let said = |args: &[&str]| git(root, History::AsShown, args).map(|out| String::from_utf8_lossy(&out).into_owned());
+    let trailer = format!("--grep=^cell: {id}$");
+    let worked = said(&["log", "-n", "20", "--format=%H", &trailer]).unwrap_or_default();
+    let base = worked.lines().next_back().map_or_else(|| "HEAD".to_string(), |oldest| format!("{oldest}^"));
+    files
+        .iter()
+        .filter(|file| is_code_path(file) && !file.contains(['*', '#']) && symbols::within(root, file) && root.join(file).is_file())
+        .take(ENTRY_FILES)
+        .map(|file| {
+            let lines = hunks(&said(&["diff", "-U0", "--no-color", "--no-ext-diff", &base, "--", file]).unwrap_or_default());
+            let text = match symbols::read_within(root, file) {
+                text @ Text::Read(_) => text,
+                Text::Gone | Text::Outside | Text::Unread(_) => Text::Gone,
+            };
+            Entry { file: file.clone(), symbol: symbols::holder(file, &text, &lines) }
+        })
+        .collect()
+}
+
+pub(crate) fn draft_entries(root: &Path, pages: &Pages, draft: &mut Draft, files: &[String], given: Option<&Proposal>) {
+    let present = block_of(pages, &draft.page);
+    let mut found = None;
+    for behavior in &mut draft.proposal.behaviors {
+        let exists = present.as_ref().is_some_and(|block| block.behaviors.iter().any(|b| b.id == behavior.id.as_str()));
+        let told = given.is_some_and(|given| given.behaviors.iter().any(|b| b.id == behavior.id && !b.entry_points.is_empty()));
+        if !exists && !told && behavior.entry_points.is_empty() {
+            behavior.entry_points = found.get_or_insert_with(|| entries_of(root, &draft.cell.id, files)).clone();
+        }
+    }
 }
 
 pub(crate) fn draft(facts: &CellFacts, files: &[String], ground: &Ground) -> Option<Draft> {

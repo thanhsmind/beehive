@@ -1,8 +1,9 @@
 use super::super::decided::Token;
 use super::super::judge::can_give_pass;
-use super::super::map::{self, Body};
+use super::super::map::{self, Body, Entry, ENTRY_LIMIT};
 use super::super::plan::only_adds;
 use super::proposal::{Behavior, Check, Decided, Origin, Proposal};
+use super::symbols::Unclear;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
@@ -24,6 +25,7 @@ pub(crate) enum Act {
     Deprecate,
     NeedsDecision,
     Blocked,
+    NeedsReview,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -670,6 +672,13 @@ fn sort_changes(present: &Map<String, Value>, block_paths: &[String], wanted: &B
     out
 }
 
+pub(crate) enum Settled {
+    Named(String),
+    Bare,
+    Outside,
+    Unclear(Unclear),
+}
+
 pub(crate) struct Page<'a> {
     pub(crate) name: &'a str,
     pub(crate) text: Option<&'a str>,
@@ -682,6 +691,7 @@ pub(crate) struct Offer<'a> {
     pub(crate) covered: &'a BTreeSet<String>,
     pub(crate) title: &'a str,
     pub(crate) outward: &'a dyn Fn(&str) -> Option<String>,
+    pub(crate) settle: &'a dyn Fn(&Entry) -> Settled,
 }
 
 fn skeleton(title: &str, summary: Option<&str>) -> String {
@@ -746,9 +756,52 @@ impl Merge<'_> {
         wanted
     }
 
+    fn entries(&mut self, id: &str, wanted: &[Entry], present: &[Entry]) -> Vec<Entry> {
+        let mut added: Vec<Entry> = Vec::new();
+        for entry in wanted {
+            let held = |added: &[Entry], entry: &Entry| present.iter().chain(added).any(|have| have.same(entry));
+            if held(&added, entry) {
+                continue;
+            }
+            let bare = Entry { file: entry.file.clone(), symbol: None };
+            let found = match (self.offer.settle)(entry) {
+                Settled::Named(full) => Entry { file: entry.file.clone(), symbol: Some(full) },
+                Settled::Bare => bare,
+                Settled::Outside => {
+                    let why = format!("invalid_proposal: entry_points file \"{}\" leads outside the project", entry.file);
+                    self.actions.push(Action::new(Act::Blocked, self.name, Some(id), why));
+                    continue;
+                }
+                Settled::Unclear(unclear) => {
+                    let named: Vec<&Entry> = present.iter().chain(&added).filter(|have| have.file == entry.file && have.symbol.is_some()).collect();
+                    if !named.is_empty() {
+                        let mut action = Action::new(Act::NeedsReview, self.name, Some(id), format!("{}: {}", entry.label(), unclear.detail()));
+                        action.fields = vec!["entry_points".to_string()];
+                        action.from = json!(named);
+                        action.to = json!(entry);
+                        self.actions.push(action);
+                        continue;
+                    }
+                    self.gap(id, format!("entry_points {} is written without the symbol: {}", entry.label(), unclear.detail()), Note::Plain);
+                    bare
+                }
+            };
+            if held(&added, &found) {
+                continue;
+            }
+            if present.len() + added.len() >= ENTRY_LIMIT {
+                self.gap(id, format!("entry_points {} is not written: a behavior holds at most {ENTRY_LIMIT} items", found.label()), Note::Plain);
+                continue;
+            }
+            added.push(found);
+        }
+        added
+    }
+
     fn create(&mut self, wanted: Behavior) {
         let id = wanted.id.to_string();
         let mut new = wanted.clone();
+        new.entry_points = self.entries(&id, &wanted.entry_points, &[]);
         let mut left: Vec<String> = Vec::new();
         if !matches!(self.offer.origin, Origin::Cell(_)) {
             let token = parsed(&json!(new)).map(|full| {
@@ -798,7 +851,14 @@ impl Merge<'_> {
         let id = wanted.id.to_string();
         let Some(Value::Object(present)) = self.behaviors().get(at).cloned() else { return };
         let block_paths = strings(self.block.get("paths"));
-        let sorted = sort_changes(&present, &block_paths, &wanted, self.offer.origin);
+        let mut sorted = sort_changes(&present, &block_paths, &wanted, self.offer.origin);
+        let mut held: Vec<Value> = present.get("entry_points").and_then(Value::as_array).cloned().unwrap_or_default();
+        let known: Vec<Entry> = held.iter().filter_map(|item| serde_json::from_value(item.clone()).ok()).collect();
+        let added = self.entries(&id, &wanted.entry_points, &known);
+        if !added.is_empty() {
+            held.extend(added.iter().map(|entry| json!(entry)));
+            sorted.free("entry_points", Value::Array(held));
+        }
         for note in &sorted.notes {
             self.gap(&id, note.clone(), Note::Plain);
         }
@@ -989,7 +1049,7 @@ fn three(path: &str, base: Option<&Value>, ours: Option<&Value>, theirs: Option<
                 .collect();
             Some(Value::Array(merged))
         }
-        (Some(Value::Array(a)), Some(Value::Array(b))) if matches!(key, "criteria" | "paths" | "depends_on") => {
+        (Some(Value::Array(a)), Some(Value::Array(b))) if matches!(key, "criteria" | "paths" | "depends_on" | "entry_points") => {
             let was: Vec<Value> = base.and_then(Value::as_array).cloned().unwrap_or_default();
             let keyed_line = |v: &Value| v.as_str().and_then(criterion_key).map(str::to_string);
             let added = |side: &[Value], other: &[Value]| side.iter().any(|v| !was.contains(v) && !other.contains(v));
@@ -1003,6 +1063,9 @@ fn three(path: &str, base: Option<&Value>, ours: Option<&Value>, theirs: Option<
                     return conflict(out);
                 }
                 merged.push(value.clone());
+            }
+            if key == "entry_points" && merged.len() > ENTRY_LIMIT {
+                return conflict(out);
             }
             Some(Value::Array(merged))
         }

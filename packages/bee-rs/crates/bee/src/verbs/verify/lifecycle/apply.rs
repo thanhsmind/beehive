@@ -1,8 +1,9 @@
-use super::super::map::{self, Body};
+use super::super::map::{self, Body, Entry};
 use super::super::plan::Pages;
-use super::edit::{self, Act, Action, MapGap, Offer, Page};
+use super::edit::{self, Act, Action, MapGap, Note, Offer, Page, Settled};
 use super::proposal::{Decided, End, Origin, Proposal};
 use super::survey::{self, Survey};
+use super::symbols::{self, Follow, Sides, Text};
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -253,6 +254,7 @@ struct Again {
     refused: BTreeMap<String, String>,
     skill: bool,
     index: bool,
+    follow: bool,
 }
 
 #[derive(Default)]
@@ -292,6 +294,7 @@ pub(crate) struct Scope<'a> {
     pub(crate) skill: bool,
     pub(crate) index: bool,
     pub(crate) moved: &'a BTreeMap<String, String>,
+    pub(crate) follow: bool,
 }
 
 fn linked(index: &str, name: &str) -> bool {
@@ -316,13 +319,138 @@ fn moved_paths(block: &mut Value, moved: &BTreeMap<String, String>) -> bool {
     changed
 }
 
+fn listed(root: &Path, args: &[&str]) -> Vec<String> {
+    let out = git(root, History::AsShown, args).unwrap_or_default();
+    out.split(|b| *b == 0).filter(|p| !p.is_empty()).map(|p| String::from_utf8_lossy(p).into_owned()).collect()
+}
+
+fn commit_of(root: &Path, args: &[&str]) -> Option<String> {
+    git(root, History::AsShown, args).map(|out| String::from_utf8_lossy(&out).trim().to_string()).filter(|sha| !sha.is_empty())
+}
+
+pub(crate) fn committed(root: &Path, rev: &str, file: &str) -> Text {
+    match git(root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{file}")]) {
+        None => Text::Gone,
+        Some(bytes) if bytes.len() as u64 > symbols::SOURCE_LIMIT => Text::Unread("the file is above 1 MiB"),
+        Some(bytes) => String::from_utf8(bytes).map_or(Text::Unread("the file cannot be read as text"), Text::Read),
+    }
+}
+
+struct Since {
+    changed: BTreeSet<String>,
+    renames: BTreeMap<String, String>,
+}
+
+fn since(root: &Path, rev: &str) -> Since {
+    let mut changed: BTreeSet<String> = listed(root, &["diff", "--name-only", "--no-renames", "--relative", "-z", rev, "--"]).into_iter().collect();
+    changed.extend(listed(root, &["ls-files", "-z", "--others", "--exclude-standard"]));
+    let fields = listed(root, &["diff", "-M", "-l0", "--name-status", "--diff-filter=R", "--relative", "-z", rev, "--"]);
+    let renames = fields.as_chunks::<3>().0.iter().map(|[_, old, new]| (old.clone(), new.clone())).collect();
+    Since { changed, renames }
+}
+
+fn page_commits(root: &Path, page: &str) -> Option<(String, String)> {
+    let head = commit_of(root, &["rev-parse", "--verify", "-q", "HEAD"])?;
+    let written = commit_of(root, &["log", "-n", "1", "--format=%H", "--", page]);
+    Some((written.unwrap_or_else(|| head.clone()), head))
+}
+
+fn follow_one(root: &Path, commits: Option<&(String, String)>, entry: &Entry, seen: &mut BTreeMap<String, Since>) -> Follow {
+    if !symbols::within(root, &entry.file) {
+        return Follow::Lost(symbols::Unclear { why: "the path leads outside the project".to_string(), candidates: Vec::new() });
+    }
+    let Some((first, head)) = commits.cloned() else { return Follow::Holds };
+    let gone = std::fs::symlink_metadata(root.join(&entry.file)).is_err();
+    if !gone && !seen.entry(first.clone()).or_insert_with(|| since(root, &first)).changed.contains(&entry.file) {
+        return Follow::Holds;
+    }
+    let now = |file: &str| symbols::read_within(root, file);
+    let stands = match (&entry.symbol, now(&entry.file)) {
+        (_, Text::Outside) => false,
+        (None, text) => !matches!(text, Text::Gone),
+        (Some(symbol), text) => symbols::one(&entry.file, &text, symbol).is_ok(),
+    };
+    if stands {
+        return Follow::Holds;
+    }
+    let touched = commit_of(root, &["log", "-n", "1", "--format=%H", "HEAD", "--", &entry.file]).and_then(|sha| commit_of(root, &["rev-parse", "--verify", "-q", &format!("{sha}^")]));
+    let mut lost = Follow::Holds;
+    for rev in [Some(first), Some(head), touched].into_iter().flatten() {
+        let found = seen.entry(rev.clone()).or_insert_with(|| since(root, &rev));
+        let before = |file: &str| committed(root, &rev, file);
+        let sides = Sides { before: &before, now: &now, renames: &found.renames, changed: &found.changed };
+        match symbols::follow(&entry.file, entry.symbol.as_deref(), &sides) {
+            Follow::Holds => {}
+            moved @ Follow::Moved { .. } => return moved,
+            why @ Follow::Lost(_) => lost = why,
+        }
+    }
+    lost
+}
+
+fn follow_entries(root: &Path, tree: &Tree, texts: &mut BTreeMap<String, String>, out: &mut Plan) {
+    let mut seen = BTreeMap::new();
+    for (name, text) in texts.clone() {
+        let Body::Block(parsed) = map::parse(&text).body else { continue };
+        if parsed.behaviors.iter().all(|b| map::entry_points(b).is_empty()) {
+            continue;
+        }
+        let Some(span) = map::fence_spans(&text).ok().and_then(|s| s.into_iter().next()) else { continue };
+        let Ok(mut block) = serde_json::from_str::<Value>(&text[span]) else { continue };
+        let commits = page_commits(root, &page_path(&name));
+        let mut actions = Vec::new();
+        for (at, behavior) in parsed.behaviors.iter().enumerate() {
+            let mut kept: Vec<Entry> = Vec::new();
+            let mut moved: Vec<(Entry, Entry)> = Vec::new();
+            for entry in map::entry_points(behavior) {
+                let next = match follow_one(root, commits.as_ref(), entry, &mut seen) {
+                    Follow::Holds => entry.clone(),
+                    Follow::Moved { file, symbol } => {
+                        let next = Entry { file, symbol };
+                        moved.push((entry.clone(), next.clone()));
+                        next
+                    }
+                    Follow::Lost(unclear) => {
+                        let detail = format!("entry_unresolved: {}: {}", entry.label(), unclear.detail());
+                        out.gaps.push(MapGap { feature: name.clone(), behavior: Some(behavior.id.clone()), detail, note: Note::Plain });
+                        entry.clone()
+                    }
+                };
+                if !kept.iter().any(|have| have.same(&next)) {
+                    kept.push(next);
+                }
+            }
+            if moved.is_empty() {
+                continue;
+            }
+            block["behaviors"][at]["entry_points"] = json!(kept);
+            let mut action = Action::new(Act::Update, &name, Some(&behavior.id), "the entry point moved, and the proof names the new place");
+            action.fields = vec!["entry_points".to_string()];
+            action.from = json!(moved.iter().map(|(old, _)| old).collect::<Vec<_>>());
+            action.to = json!(moved.iter().map(|(_, new)| new).collect::<Vec<_>>());
+            actions.push(action);
+        }
+        if actions.is_empty() {
+            continue;
+        }
+        let Some(new) = edit::with_block(&text, &block) else { continue };
+        if let Some(blocked) = too_large(&name, &new) {
+            out.actions.push(blocked);
+            continue;
+        }
+        out.actions.extend(actions);
+        texts.insert(name.clone(), new.clone());
+        out.change(page_path(&name), tree.texts.get(&name).cloned(), new);
+    }
+}
+
 fn too_large(name: &str, text: &str) -> Option<Action> {
     let why = super::super::over_read_limit(text.len() as u64)?;
     Some(Action::new(Act::Blocked, name, None, format!("the page would be {why}, so it is not written")))
 }
 
 pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
-    let again = Again { parts: scope.parts.to_vec(), covered: scope.covered.clone(), moved: scope.moved.clone(), refused: BTreeMap::new(), skill: scope.skill, index: scope.index };
+    let again = Again { parts: scope.parts.to_vec(), covered: scope.covered.clone(), moved: scope.moved.clone(), refused: BTreeMap::new(), skill: scope.skill, index: scope.index, follow: scope.follow };
     let mut out = Plan { again, ..Plan::default() };
     let refused = RefCell::new(BTreeMap::new());
     let outward = |command: &str| {
@@ -345,6 +473,14 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
         groups.push((part.page.clone(), part, true, own));
         groups.extend(retired.into_iter().map(|(page, list)| (page, part, false, list)));
     }
+    let settle = |entry: &Entry| match &entry.symbol {
+        None if symbols::within(root, &entry.file) => Settled::Bare,
+        None => Settled::Outside,
+        Some(symbol) => match symbols::read_within(root, &entry.file) {
+            Text::Outside => Settled::Outside,
+            text => symbols::one(&entry.file, &text, symbol).map_or_else(Settled::Unclear, Settled::Named),
+        },
+    };
     let empty = Proposal::default();
     for (name, part, offered, retire) in groups {
         let path = page_path(&name);
@@ -362,7 +498,7 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
             out.actions.push(Action::new(Act::Blocked, &name, None, "decided names a page that is not there"));
             continue;
         }
-        let offer = Offer { proposal: if offered { &part.proposal } else { &empty }, retire, origin: &part.origin, covered: scope.covered, title: &part.title, outward: &outward };
+        let offer = Offer { proposal: if offered { &part.proposal } else { &empty }, retire, origin: &part.origin, covered: scope.covered, title: &part.title, outward: &outward, settle: &settle };
         let merged = edit::merge(&Page { name: &name, text: text.as_deref() }, &offer);
         let new = merged.text.filter(|new| texts.get(&name) != Some(new));
         if let Some(blocked) = new.as_deref().and_then(|new| too_large(&name, new)) {
@@ -396,6 +532,9 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
                 out.change(page_path(&name), tree.texts.get(&name).cloned(), new);
             }
         }
+    }
+    if scope.follow {
+        follow_entries(root, tree, &mut texts, &mut out);
     }
     let skill = skill_path();
     if scope.skill && std::fs::symlink_metadata(root.join(&skill)).is_err() {
@@ -477,7 +616,7 @@ fn attempt(root: &Path, plan: &Plan, out: &mut Written, wrote: &mut Wrote) -> Re
 fn merged_again(root: &Path, plan: &Plan) -> Plan {
     let again = &plan.again;
     let refused = |command: &str| again.refused.get(command).cloned();
-    let scope = Scope { parts: &again.parts, covered: &again.covered, outward: &refused, skill: again.skill, index: again.index, moved: &again.moved };
+    let scope = Scope { parts: &again.parts, covered: &again.covered, outward: &refused, skill: again.skill, index: again.index, moved: &again.moved, follow: again.follow };
     let mut fresh = self::plan(root, &read(root), &scope);
     fresh.changes.retain(|path, _| plan.changes.contains_key(path));
     fresh

@@ -52,6 +52,10 @@ fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
         lines.push(format!("- {}/{id} — entry: {}; risk: {}", draft.page, entry.as_deref().map_or_else(|| "unknown".to_string(), one_line), risk.unwrap_or("unknown")));
         let criteria = mapped.map_or(&wanted.criteria, |b| &b.criteria);
         lines.extend(criteria.iter().map(|c| format!("  - criterion: {}", one_line(c))));
+        let points: Vec<String> = mapped.map_or(&wanted.entry_points, |b| &b.entry_points).iter().map(|entry| one_line(&entry.label())).collect();
+        if !points.is_empty() {
+            lines.push(format!("  - entry points: {}", points.join(", ")));
+        }
         let unknown = preview.unknown(wanted);
         if !unknown.is_empty() {
             lines.push(format!("  - unknown: {}", unknown.join(", ")));

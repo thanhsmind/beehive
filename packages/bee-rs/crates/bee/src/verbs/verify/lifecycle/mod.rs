@@ -4,14 +4,15 @@ mod edit;
 mod proposal;
 mod state;
 mod survey;
+pub(crate) mod symbols;
 
 pub(crate) use super::cost::outward;
-pub(crate) use apply::{restore, Saved};
+pub(crate) use apply::{committed, restore, Saved};
 #[allow(unused_imports)]
 pub(crate) use draft::{Draft, Rule};
 #[allow(unused_imports)]
 pub(crate) use edit::{merge_pages, Act, Action, Conflict, MapGap, Note};
-pub(crate) use proposal::{parse as parse_proposal, Proposal};
+pub(crate) use proposal::Proposal;
 pub(crate) use state::{Baseline, BehaviorState, State};
 pub(crate) use survey::Area;
 
@@ -131,10 +132,25 @@ fn own_ids(map: &Value, page: Option<&str>) -> Result<Value, String> {
 fn reported(map: &Value, page: Option<&str>) -> Result<Part, String> {
     own_ids(map, page)
         .and_then(|map| {
-            parse_proposal(&map).map_err(|why| proposal::blamed(&map).map_or_else(|| why.clone(), |part| format!("{part}: {why}")))
+            proposal::parse(&map).map_err(|why| proposal::blamed(&map).map_or_else(|| why.clone(), |part| format!("{part}: {why}")))
         })
         .and_then(|proposal| report_part(proposal, page))
         .map_err(|why| format!("invalid_proposal in the report: {why}. A valid map: {VALID_MAP}"))
+}
+
+fn outside_entry(root: &Path, proposal: &Proposal) -> Option<String> {
+    let mut entries = proposal.behaviors.iter().flat_map(|b| &b.entry_points);
+    let found = entries.find(|entry| !symbols::within(root, &entry.file))?;
+    Some(format!("entry_points file \"{}\" leads outside the project", found.file))
+}
+
+pub(crate) fn parse_proposal(value: &Value) -> Result<Proposal, String> {
+    let proposal = proposal::parse(value)?;
+    let here = std::env::current_dir().ok().map(|cwd| resolve_store_root_worktree(&cwd));
+    match here {
+        Some(RootsWt::Go(roots)) => outside_entry(&roots.work_root, &proposal).map_or(Ok(proposal), Err),
+        _ => Ok(proposal),
+    }
 }
 
 struct Run<'a> {
@@ -192,7 +208,7 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
     let moved = if request.moves { apply::moved(root, &tree) } else { BTreeMap::new() };
     let refused = |command: &str| outward_in(root, &tree, command);
     let index = request.index && (!tree.pages.is_empty() || !parts.is_empty() || request.skill);
-    let scope = Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved };
+    let scope = Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved, follow: request.moves };
     let mut plan = apply::plan(root, &tree, &scope);
     let written = match &held {
         Err(why) => Written { failed: Some(why.clone()), ..Written::default() },
@@ -232,7 +248,7 @@ pub(crate) fn seed_for(root: &Path, apply_it: bool) -> Result<Seed, String> {
     let none = BTreeSet::new();
     let moved = BTreeMap::new();
     let refused = |_: &str| None;
-    let mut plan = apply::plan(root, &tree, &Scope { parts: &[], covered: &none, outward: &refused, skill: true, index: true, moved: &moved });
+    let mut plan = apply::plan(root, &tree, &Scope { parts: &[], covered: &none, outward: &refused, skill: true, index: true, moved: &moved, follow: false });
     plan.changes.retain(|path, _| missing.contains(path));
     let written = apply::write(root, &plan);
     drop(guard);
@@ -256,7 +272,7 @@ fn tokens_of(root: &Path, tree: &Tree, draft: &Draft) -> Vec<(String, String)> {
     let refused = |command: &str| outward_in(root, tree, command);
     let moved = BTreeMap::new();
     let parts = [cell_part(draft)];
-    let plan = apply::plan(root, tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: false, index: false, moved: &moved });
+    let plan = apply::plan(root, tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: false, index: false, moved: &moved, follow: false });
     plan.actions
         .into_iter()
         .filter(|a| a.action == Act::NeedsDecision)
@@ -310,7 +326,7 @@ pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
     let refused = |command: &str| outward_in(root, &tree, command);
     let moved = BTreeMap::new();
     let parts = [cell_part(draft)];
-    let plan = apply::plan(root, &tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: false, index: false, moved: &moved });
+    let plan = apply::plan(root, &tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: false, index: false, moved: &moved, follow: false });
     let pages: Pages = plan.texts().map(|(name, text)| (name.to_string(), map::parse(text))).collect();
     let has = |wanted: Act| plan.actions.iter().any(|a| a.feature == draft.page && a.action == wanted);
     let action = if has(Act::Blocked) {
@@ -496,14 +512,27 @@ pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String]
     let invalid = RefCell::new(None);
     let parts = |tree: &Tree| {
         let mut parts = Vec::new();
-        let drafted = draft_in(root, tree, &facts, files_changed);
+        let mut drafted = draft_in(root, tree, &facts, files_changed);
         let page = drafted.as_ref().map(|d| d.page.clone());
-        parts.extend(drafted.as_ref().map(cell_part));
-        match report_map.filter(|_| !facts.cleanup).map(|map| reported(map, page.as_deref())) {
-            Some(Ok(part)) => parts.push(part),
-            Some(Err(why)) => *invalid.borrow_mut() = Some(why),
-            None => {}
+        let given = match report_map.filter(|_| !facts.cleanup).map(|map| reported(map, page.as_deref())) {
+            Some(Ok(part)) => match outside_entry(root, &part.proposal) {
+                Some(why) => {
+                    *invalid.borrow_mut() = Some(format!("invalid_proposal in the report: {why}"));
+                    None
+                }
+                None => Some(part),
+            },
+            Some(Err(why)) => {
+                *invalid.borrow_mut() = Some(why);
+                None
+            }
+            None => None,
+        };
+        if let Some(drafted) = &mut drafted {
+            draft::draft_entries(root, &tree.pages, drafted, files_changed, given.as_ref().map(|part| &part.proposal));
         }
+        parts.extend(drafted.as_ref().map(cell_part));
+        parts.extend(given);
         Ok(parts)
     };
     let request = Run { root, apply: facts.approved, skill: false, repair: false, moves: true, index: !facts.cleanup };
@@ -705,7 +734,10 @@ fn input(options: &Options, root: &Path, main: &Path) -> Result<Input, Failure> 
             let at = std::env::current_dir().map_or_else(|_| root.join(path), |cwd| cwd.join(path));
             let text = std::fs::read_to_string(at).map_err(|e| failure("usage")(format!("cannot read {path}: {e}")))?;
             let value: Value = serde_json::from_str(&text).map_err(|e| failure("invalid_proposal")(e.to_string()))?;
-            let proposal = parse_proposal(&value).map_err(failure("invalid_proposal"))?;
+            let proposal = proposal::parse(&value).map_err(failure("invalid_proposal"))?;
+            if let Some(why) = outside_entry(root, &proposal) {
+                return Err(failure("invalid_proposal")(why));
+            }
             if cell.is_none() && proposal.feature.is_none() {
                 return Err(failure("invalid_proposal")("the proposal names no feature, and no --cell gives one".to_string()));
             }
@@ -744,7 +776,7 @@ fn whole_points(root: &Path, main: &Path, tree: &Tree) -> Vec<String> {
     let covered = decided::named(main, root);
     let moved = apply::moved(root, tree);
     let refused = |command: &str| outward_in(root, tree, command);
-    let plan = apply::plan(root, tree, &Scope { parts: &[], covered: &covered, outward: &refused, skill: true, index: true, moved: &moved });
+    let plan = apply::plan(root, tree, &Scope { parts: &[], covered: &covered, outward: &refused, skill: true, index: true, moved: &moved, follow: true });
     let (_, behaviors) = state::states(root, main, &tree.pages, &tree.files, None);
     plan.actions
         .into_iter()

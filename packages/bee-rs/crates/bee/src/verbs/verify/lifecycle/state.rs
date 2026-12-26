@@ -1,5 +1,5 @@
 use super::super::judge::can_give_pass;
-use super::super::map::{any_match, Behavior, Block, Body, CheckStage};
+use super::super::map::{entry_points, Behavior, Block, Body, CheckStage};
 use super::super::plan::Pages;
 use super::super::snapshot::Snapshotter;
 use crate::verbs::verdict::{git, History as Read, PAGE_DIR, RUN_DIR};
@@ -176,7 +176,9 @@ impl Judge<'_> {
             .filter(|p| !self.files.iter().any(|f| p.matches(f)))
             .map(|p| format!("path {} matches no file", p.text))
             .collect();
-        let touched = changed.and_then(|changed| changed.iter().find(|f| any_match(paths, f)));
+        let gone = entry_points(behavior).iter().filter(|entry| !self.files.contains(&entry.file));
+        reasons.extend(gone.map(|entry| format!("entry point {} matches no file", entry.file)));
+        let touched = changed.and_then(|changed| changed.iter().find(|f| block.touched_by(behavior, f)));
         if let Some(file) = touched
             && !self.records.iter().any(|r| self.covered(feature, behavior, r))
         {

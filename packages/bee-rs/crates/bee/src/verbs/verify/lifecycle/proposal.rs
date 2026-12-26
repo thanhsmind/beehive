@@ -1,5 +1,5 @@
 use super::super::decided::whole;
-use super::super::map::{self, CheckStage, Method, Risk, Start};
+use super::super::map::{self, CheckStage, Entry, Method, Risk, Start};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -175,11 +175,13 @@ pub(crate) struct Behavior {
     pub(crate) observe: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) checks: Vec<Check>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) entry_points: Vec<Entry>,
 }
 
 impl Behavior {
     pub(crate) fn named(id: Slug) -> Behavior {
-        Behavior { id, line: None, criteria: Vec::new(), result: None, risk: None, paths: Vec::new(), e2e: None, observe: None, checks: Vec::new() }
+        Behavior { id, line: None, criteria: Vec::new(), result: None, risk: None, paths: Vec::new(), e2e: None, observe: None, checks: Vec::new(), entry_points: Vec::new() }
     }
 }
 
@@ -233,6 +235,11 @@ fn glob_check(texts: &[String]) -> Result<(), String> {
 fn behavior_check(behavior: &Behavior) -> Result<(), String> {
     let at = |why: String| format!("behavior {}: {why}", behavior.id);
     glob_check(&behavior.paths).map_err(at)?;
+    map::entry_shape(&behavior.entry_points).map_err(at)?;
+    let outside = |file: &str| file.starts_with('/') || file.split('/').any(|part| part == "..");
+    if let Some(entry) = behavior.entry_points.iter().find(|entry| outside(&entry.file)) {
+        return Err(at(format!("entry_points file \"{}\" leads outside the project", entry.file)));
+    }
     if let Some(when) = behavior.e2e.as_ref().and_then(|rule| rule.when.as_ref()) {
         glob_check(when).map_err(at)?;
     }

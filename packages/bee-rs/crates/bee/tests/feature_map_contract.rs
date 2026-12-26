@@ -13,6 +13,8 @@ mod core_cases;
 mod merge_upkeep;
 #[path = "feature_map_contract/onboard.rs"]
 mod onboard;
+#[path = "feature_map_contract/symbols.rs"]
+mod symbols;
 
 struct Project {
     _tmp: tempfile::TempDir,

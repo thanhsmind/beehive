@@ -13,11 +13,14 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
+pub(crate) use map::Entry;
+#[allow(unused_imports)]
 pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, open_requests, overview, owed, repair_command, STARTED, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
 
 use self::cost::Project;
+use self::lifecycle::symbols;
 pub(crate) use self::map::{Body, Risk};
 use self::map::Start;
 use self::plan::{Input, Pages, Side};
@@ -554,6 +557,21 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     };
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
+    let within = |file: &str| symbols::within(checkout.root, file);
+    let now = |file: &str| match &at.tree {
+        Tree::Worktree => symbols::read_within(checkout.root, file),
+        Tree::Commit(rev) if within(file) => lifecycle::committed(checkout.root, rev, file),
+        Tree::Commit(_) => symbols::Text::Outside,
+    };
+    let edited: BTreeSet<String> = changed.iter().cloned().collect();
+    let followed: RefCell<BTreeMap<String, symbols::Follow>> = RefCell::default();
+    let follow = |entry: &map::Entry| {
+        let touched = edited.contains(&entry.file) || renames.contains_key(&entry.file);
+        let Some(rev) = at.base.filter(|_| touched) else { return symbols::Follow::Holds };
+        let before = |file: &str| lifecycle::committed(checkout.root, rev, file);
+        let sides = symbols::Sides { before: &before, now: &now, renames: &renames, changed: &edited };
+        followed.borrow_mut().entry(entry.label()).or_insert_with(|| symbols::follow(&entry.file, entry.symbol.as_deref(), &sides)).clone()
+    };
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
@@ -571,6 +589,8 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         config,
         scan: &scan,
         content: &content,
+        follow: &follow,
+        within: &within,
     });
     planned.gaps.extend(requested.into_iter().map(|missing| {
         let mut gap = Gap::new(GapKind::RequestMissing, missing.feature.as_deref(), missing.behavior.as_deref(), missing.detail);
@@ -602,6 +622,16 @@ fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
     let mut features: BTreeSet<String> = named.filter_map(|id| crate::verbs::cells::read_cell(&main, id.trim()).ok().flatten()).filter_map(|cell| cell["feature"].as_str().map(str::to_string)).collect();
     features.extend(crate::state::read_state_brief(&main).feature.as_str().map(str::to_string));
     features.iter().flat_map(|feature| crate::verbs::cells::list_cells(&main, Some(feature), Some("capped")).unwrap_or_default()).collect()
+}
+
+#[allow(dead_code)]
+pub(crate) fn entry_points(root: &Path, feature: &str, behavior: &str) -> Vec<Entry> {
+    let checkout = Checkout { root };
+    let pages = checkout.pages(&Tree::Worktree, &checkout.files(&Tree::Worktree));
+    match pages.get(feature).map(|page| &page.body) {
+        Some(Body::Block(block)) => block.behaviors.iter().find(|b| b.id == behavior).map(|b| map::entry_points(b).to_vec()).unwrap_or_default(),
+        Some(Body::NoData | Body::Invalid(_)) | None => Vec::new(),
+    }
 }
 
 pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
