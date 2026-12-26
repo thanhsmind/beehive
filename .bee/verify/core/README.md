@@ -32,7 +32,7 @@ The runner puts the heavy part of a run in `bee storage run --feature core-journ
 
 `cargo test` runs the cases too, through `packages/bee-rs/crates/bee/tests/core_journeys.rs`. There `<dir>` is `bee-core-journeys-<process id>` in the system temp folder. Each run of the test makes one such folder and nothing deletes it, so it stays until the system clears its temp folder. A failed test prints the path.
 
-This file covers the runner and K1 to K4. K5 to K9 are in `README-install-and-gates.md`.
+This file covers the runner, K1 to K4 and K10. K5 to K9 are in `README-install-and-gates.md`.
 
 ## One project for the whole run
 
@@ -48,7 +48,7 @@ The folder of the shared project holds a `.git` file that points to nothing. It 
 
 - Add one executable file `cases/<id>-<name>.py` or `.sh`. The runner finds it by its name. A file name with `_` after the id is a helper, not a case.
 - The case gets `CORE_BEE`, `CORE_PROJECT` (the shared project), `CORE_OUT` (its own empty folder for evidence), `CORE_REPO`, `CORE_SOURCE` (the folder of links for a quick onboard) and `CORE_RESULTS`. The folder `cases/` is on the Python path, for exceptions too.
-- It makes no other project. A worktree from `bee worktree new` is allowed; let a bee command take it away again.
+- It makes no other project. Only `K10-storage` makes a second one, because its claim is about two projects at the same time. A worktree from `bee worktree new` is allowed; let a bee command take it away again.
 - Its features, cells, sessions, workers, branches and files start with its id, for example `k2-`. It reads its own rows in a store, never the last row or a total.
 - At its end it puts the config back, ends its features, releases its claims and sessions, and leaves main clean. `K1_sandbox.py` does this in `Case.leave`.
 - It takes its decisions back with `bee decisions redact`. An active decision can stop the gate of a later case, and the runner does not look for it, because new rows are allowed.
@@ -80,6 +80,7 @@ A file in `extended/` has a line `REASON = "..."` that names what only it proves
 | `K2-merge` | No test record, a red one or an old one; a dirty worktree; a dirty main; a file of the user in the way; a conflict; a wait for the user, also when the work has no lane; an objection of a worker with no answer. After each refusal both branches and all files are the same. A merge from inside the worktree changes nothing and moves the session out first. | The exact bytes of both sides are in main and committed. A finished feature may close. |
 | `K3-worktree-removal` | `prune` and the cleanup after a merge keep a worktree with a live session, unsaved, staged or unmerged work, a git operation in progress, its own notes, or a wait for the user. Each state is refused with its own reason. `bee tmp sweep` keeps the scratch files of a feature in work. | A finished worktree and its branch go. The scratch of a feature that has ended goes |
 | `K4-claims-and-caps` | Eight sessions claim one cell and one wins. A cell that is not the one of the approved plan is refused, and so is a cap with a red, unknown or empty proof. The tests door of `bee close` blocks a code cell with no tester. Eight writers at once lose no row. One file has one holder, also through a folder that holds it. The lock of a program that still runs is not taken. A write that stops in the middle leaves the old file whole. | A green proof caps the cell, and a tester opens the door. Each worker holds its own file. The lock of a program that died is taken over. |
+| `K10-storage` | Two projects at the same time stop at their own small limit, and the next start is refused. A tree of empty files and a process that leaves the group do not get past the limit. A preview, a refused removal, a config, a variable and a session start change no file of a run and no target of its links. A live run, a changed or absent owner record, `data/` that became a link, and a folder that bee did not make stay and are named. Two copies of one shared sample do not change each other. A full cache and a full log lose nothing. New scratch data above the limit stops the next write, and `bee test` at the limit is red. | A small run passes beside a full one. Ten runs in one folder pass until the limit, and then add nothing. Old scratch data blocks no project. |
 
 The drives `comment-guard`, `worker-outward-guard`, `worktree-and-close` and `cells-and-proof` of `control-bee` make their own project, so the cases hold the same checks and do not call them.
 
@@ -141,8 +142,22 @@ The shared project has one skill and no expertise files, so no case of K1 to K4 
 | `K2-merge` | Submodules, links, companion repositories, two merges at once | Needs `sh` for the test command |
 | `K3-worktree-removal` | `WORKTREE_MERGE_CLEANUP_DIRTY`, which the CLI cannot reach (gap 6). A session that stopped long ago. | Able by design |
 | `K4-claims-and-caps` | More than one machine, a loss of power in the middle of a write, a claim that is too old | The check for a stopped write needs the file size limit of Unix |
+| `K10-storage` | Each claim that needs a real removal; see the next section. No fault was seeded for this case. | Not known: it uses `/proc`, `sh` and links |
 
 No case ran on Windows or macOS.
+
+### The claims of K10 that do not run
+
+`K10-storage` removes nothing. It writes each claim to `claims.jsonl` as `passed`, `failed` or `not run`, and its result line gives the three numbers. A claim with no check is `not run`. These claims are always `not run` here, because each one needs a real removal:
+
+- a removal leaves each file outside `data/` with the same SHA-256
+- `data/` is gone after a pass, and 24 hours after a failure
+- a cache entry goes to make room for a new one
+- the oldest copy of a log goes when the host permits it
+
+The ignored tests in `storage_contract.rs`, `storage_cache.rs` and `storage_logs.rs` hold them. The owner or CI runs these tests with `BEE_STORAGE_REMOVAL_TESTS=1`. On a host that lets an agent remove, `K10-storage` fails, because its refusals are for a host that says no.
+
+`numbers.json` in the folder of the case has the limits, the charge, the entries and the repositories of the run.
 
 ## Gaps of the present program
 
