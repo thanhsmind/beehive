@@ -71,6 +71,7 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - `upkeep` reads the pages of the checkout, so an edit counts before its commit. `affected` and `full` plans read HEAD.
 - The snapshot does not hold ignored build output, so a check on a built program must build it or name `build` in `starts`.
 - bee and the worker are one system user, so a worker can write past each record.
+- Three forms of a move are known holes of the rename pairs: equal files in two packages can refuse a right build; a renamed file that the `run` of a check names gives `rejected` for a right build; and code that moves into an existing file reads as a removal, which an approval can let pass. An approved map change clears the first two.
 
 ## This repository's own map
 

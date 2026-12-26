@@ -129,7 +129,7 @@ A run uses `.bee/verdict-runs/<run_id>/` of the main store with the owner record
 
 ### Worker prompt
 
-`dispatch prepare` puts one block `verify_plan` in the worker prompt of a cell, from the `files` of the cell: the stage (`quick` for each role except `test`, `affected` for `test`, because the one tester of a feature works on the committed candidate after the implementers), each selected check with its command and what to observe, each deferred duty with its reason, and each gap. It has at most 12 items and then the number of the others with the `impact` command. With no map data it is one sentence that tells the agent to select a cheap real command and to name the gap.
+`dispatch prepare` puts one block `verify_plan` in the worker prompt of a cell, from the `files` of the cell: the stage (`quick` for each role except `test`, `affected` for `test`, because the one tester of a feature works on the committed candidate after the implementers), each selected check with its command and what to observe, each deferred duty with its reason, and each gap. It has at most 12 items and then the number of the others with the `impact` command. With no map data it is a short text: DEV selects a cheap real command, leaves the costly proof to the tester and names the gap; the tester drives the changed entry points now and names the gap.
 
 ### Limits that the report must state
 
@@ -138,6 +138,10 @@ A run uses `.bee/verdict-runs/<run_id>/` of the main store with the owner record
 - The package graph knows JavaScript and Rust manifests.
 - A project that ignores `.bee/verify/` in git has no map at the base, so bee cannot see that its map got weaker.
 - A file that a change moves and also rewrites by more than half reads as deleted and new in git, so a behavior that is lost with it gives no gap.
+- Code that a change moves into a file that was there before also reads as deleted and changed. When the page is removed with it and a viewer approves the map change, a wrong build can be `verified`. Bee cannot tell this from a real removal.
+- Git pairs files by content. Two moved packages with an equal `tsconfig.json`, or a new package that is like a deleted one, can give `map_weakened` for a right build. An approval of the map change gives `verified`.
+- When a change renames a file that the `run` of a check names, while the paths of the behavior still match, the old check of the base runs and fails: `rejected` for a right build. An approval of the map change gives `verified`.
+- After an approved removal, a wide locked scope can cover a new file that `bee verify affected` still calls `unmapped`.
 - The scan of a make file does not follow a pattern rule, `define`, a variable of one target, `$(shell)` or a value from outside the file.
 - `.bee/config.local.json` is a file of one machine that git ignores. When it changes `commands`, `test_impact` or `verify`, the result says so with the reason `local_config`, and does not stop.
 - The snapshot does not hold ignored build output. A check on a built program must build it or name `build`; `--fresh` runs it again.
