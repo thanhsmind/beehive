@@ -1041,7 +1041,7 @@ pub(crate) struct UpkeepFacts {
     pub(crate) failed: Vec<String>,
     pub(crate) missing: Vec<String>,
     pub(crate) full_passed: bool,
-    pub(crate) map: Vec<(String, Vec<u8>)>,
+    pub(crate) content: Vec<(String, Vec<u8>)>,
 }
 
 fn passed_full(store: &std::path::Path) -> bool {
@@ -1082,7 +1082,7 @@ impl super::Overview {
         let tree = super::apply::read(root);
         let store = super::main_of(root);
         let (_, behaviors) = super::state::states(root, &store, &tree.pages, &tree.files, None);
-        let gaps = super::quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
+        let gaps: Vec<(String, String)> = super::quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
         let checked = tree
             .pages
             .values()
@@ -1095,14 +1095,28 @@ impl super::Overview {
             .count();
         let dir = format!("{}/", super::apply::skill_dir());
         let full = super::super::upkeep::newest_full(&store);
-        UpkeepFacts {
-            missing: full.as_ref().map(|run| missing_in(&store, &run.run_id)).unwrap_or_default(),
-            gaps,
-            stale: behaviors.iter().filter(|b| b.state == super::State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect(),
-            checked,
-            failed: full.map(|run| run.failed).unwrap_or_default(),
-            full_passed: passed_full(&store),
-            map: tree.files.iter().filter(|f| f.starts_with(&dir)).map(|f| (f.clone(), std::fs::read(root.join(f)).unwrap_or_default())).collect(),
+        let (failed, missing) = full.map(|run| (run.failed, missing_in(&store, &run.run_id))).unwrap_or_default();
+        let stale: Vec<String> = behaviors.iter().filter(|b| b.state == super::State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect();
+        let open: Vec<(&str, Option<&str>)> = gaps
+            .iter()
+            .map(|(at, _)| at)
+            .chain(stale.iter().chain(&failed).chain(&missing))
+            .map(|at| {
+                let mut parts = at.split('/');
+                (parts.next().unwrap_or_default(), parts.next())
+            })
+            .collect();
+        let mut watched: Vec<&map::Pattern> = Vec::new();
+        for (name, page) in &tree.pages {
+            let map::Body::Block(block) = &page.body else { continue };
+            for behavior in &block.behaviors {
+                if open.iter().any(|(feature, id)| feature == name && id.is_none_or(|id| id == behavior.id)) {
+                    watched.extend(block.paths_of(behavior));
+                }
+            }
         }
+        let counted = |file: &str| file.starts_with(&dir) || (!file.starts_with(".bee/") && watched.iter().any(|p| p.matches(file)));
+        let content = tree.files.iter().filter(|f| counted(f)).map(|f| (f.clone(), std::fs::read(root.join(f)).unwrap_or_default())).collect();
+        UpkeepFacts { gaps, stale, checked, failed, missing, full_passed: passed_full(&store), content }
     }
 }

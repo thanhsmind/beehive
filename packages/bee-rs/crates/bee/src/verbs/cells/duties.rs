@@ -1,10 +1,11 @@
 use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, plan_for, restore, GapKind, Item, MapState, Request, Saved, Stage, SCHEMA};
+use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, plan_for, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, SCHEMA};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
+use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, Instant, SystemTime};
 
 const RECORD: &str = "record.json";
 const RECORD_LIMIT: u64 = 8 * 1024 * 1024;
@@ -143,6 +144,25 @@ pub(crate) fn false_record_refusal(root: &Path, id: &str, feature: Option<&str>,
 }
 
 const MAP_CAP_LOCK: &str = "feature-map-cap";
+const MAP_CAP_WAIT: Duration = Duration::from_secs(5);
+const MAP_CAP_POLL: Duration = Duration::from_millis(50);
+
+fn hold_map_cap(tree: &Path) -> Result<File, String> {
+    let dir = crate::lock::locks_dir(tree);
+    let path = dir.join(MAP_CAP_LOCK);
+    let failed = |e: std::io::Error| format!("cannot lock {}: {e}", path.display());
+    std::fs::create_dir_all(&dir).map_err(failed)?;
+    let file = File::options().write(true).create(true).truncate(false).open(&path).map_err(failed)?;
+    let start = Instant::now();
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(TryLockError::WouldBlock) if start.elapsed() < MAP_CAP_WAIT => std::thread::sleep(MAP_CAP_POLL),
+            Err(TryLockError::WouldBlock) => return Err(format!("lock \"{MAP_CAP_LOCK}\" busy: another process still holds it after {} seconds", MAP_CAP_WAIT.as_secs())),
+            Err(TryLockError::Error(e)) => return Err(failed(e)),
+        }
+    }
+}
 
 fn said(tree: &Path, args: &[&str]) -> Option<String> {
     let out = run_git(tree, args);
@@ -238,10 +258,10 @@ pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[
         .map(|f| f.trim().trim_start_matches("./").to_string())
         .filter(|f| !f.is_empty())
         .collect();
-    let held = crate::lock::acquire_store_lock(tree, MAP_CAP_LOCK, crate::lock::MAX_ATTEMPTS);
-    if let Err(busy) = &held {
-        return Some(json!({"actions": [], "files": [], "commit": null, "pending": busy.message()}));
-    }
+    let held = match hold_map_cap(tree) {
+        Ok(held) => held,
+        Err(why) => return Some(json!({"actions": [], "files": [], "commit": null, "pending": why})),
+    };
     let unlogged = log_decided(store, tree, cell, &files).err();
     let applied = apply_for_cell(tree, cell, &files, report_map);
     let mut pending = applied.pending.or(unlogged);
@@ -263,7 +283,8 @@ pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[
     }
     written.sort();
     written.dedup();
-    let actions: Vec<Value> = applied.actions.iter().map(|a| json!({"action": a.action, "feature": a.feature, "behavior": a.behavior, "written": a.written && !written.is_empty()})).collect();
+    let landed = !written.is_empty();
+    let actions: Vec<Value> = applied.actions.into_iter().map(|a| json!(Action { written: a.written && landed, ..a })).collect();
     Some(json!({"actions": actions, "files": written, "commit": commit, "pending": pending}))
 }
 

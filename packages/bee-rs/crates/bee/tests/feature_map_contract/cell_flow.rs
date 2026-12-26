@@ -1,7 +1,8 @@
 use super::Project;
 use serde_json::{json, Value};
 use std::os::unix::fs::PermissionsExt;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 const PAGE: &str = ".bee/verify/verify-app/features/fx.md";
 
@@ -24,6 +25,10 @@ fn project(config: &str) -> Project {
 }
 
 fn bee(project: &Project, args: &[&str]) -> Output {
+    command(project, args).output().unwrap()
+}
+
+fn command(project: &Project, args: &[&str]) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
     for (key, _) in std::env::vars() {
         if key.starts_with("BEE_") || key.starts_with("HERDR_") || key == "TMUX" {
@@ -34,9 +39,8 @@ fn bee(project: &Project, args: &[&str]) -> Output {
         .args(args)
         .current_dir(&project.root)
         .env("HOME", project.root.parent().unwrap())
-        .env("BEEHIVE_CONFIG_DIR", project.root.parent().unwrap().join("config"))
-        .output()
-        .unwrap()
+        .env("BEEHIVE_CONFIG_DIR", project.root.parent().unwrap().join("config"));
+    command
 }
 
 fn ok(project: &Project, args: &[&str]) -> String {
@@ -213,4 +217,69 @@ fn a_bad_map_on_a_cell_is_refused() {
     project.write(".bee/tmp/one.json", &bad.to_string());
     let out = bee(&project, &["cells", "add", "--file", ".bee/tmp/one.json"]);
     assert!(!out.status.success() && said(&out).contains("invalid_proposal"), "{}", said(&out));
+}
+
+fn checked(secs: Value, exit: Value) -> Value {
+    json!({"behaviors": [{"id": "resend", "line": "Resend link", "checks": [{"id": "run", "method": "command", "run": "node src/send.js", "expect": [{"exit": exit}], "observe": "the exit code", "cost": {"secs": secs, "starts": []}, "timeout_secs": 60}]}]})
+}
+
+#[test]
+fn whole_numbers_of_a_map_pass_and_a_changed_expectation_names_its_token_and_values() {
+    let project = project("{}");
+    let mut part = cell("one", "code", &["src/send.js"], "a mail leaves");
+    part["map"] = checked(json!(2.5), json!(0));
+    project.write(".bee/tmp/one.json", &part.to_string());
+    let out = bee(&project, &["cells", "add", "--file", ".bee/tmp/one.json"]);
+    assert!(!out.status.success() && said(&out).contains("invalid_proposal"), "{}", said(&out));
+    part["map"] = checked(json!(2), json!(0));
+    claim(&project, &part);
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let page = project.read(PAGE).replace(' ', "");
+    assert!(page.contains("\"secs\":2") && page.contains("\"exit\":0") && !page.contains("2.0") && !page.contains("0.0"), "{page}");
+    claim(&project, &cell("two", "code", &["src/send.js"], "a mail leaves twice"));
+    work(&project, "two", "src/send.js");
+    cap(&project, "two", "src/send.js", json!({"map": checked(json!(2), json!(1))}));
+    let map = trace(&project, "two")["map"].clone();
+    let waiting = map["actions"].as_array().unwrap().iter().find(|a| a["action"] == "needs_decision").unwrap_or_else(|| panic!("{map}"));
+    for key in ["feature", "behavior", "why", "fields", "from", "to", "token", "written"] {
+        assert!(waiting.get(key).is_some(), "{key}: {waiting}");
+    }
+    assert!(waiting["token"].as_str().unwrap().starts_with("fx/resend@"), "{waiting}");
+    assert!(waiting["from"].to_string().contains("\"exit\":0") && waiting["to"].to_string().contains("\"exit\":1"), "{waiting}");
+}
+
+#[test]
+fn a_killed_cap_does_not_delay_the_map_of_the_next_cap() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    project.write("../stall/git", "#!/bin/sh\nif ls \"$LOCKS\"/feature-map-cap* >/dev/null 2>&1; then : >\"$STALLED\"; exec sleep 30; fi\nPATH=\"$REAL_PATH\" exec git \"$@\"\n");
+    std::fs::set_permissions(project.root.join("../stall/git"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let stalled = project.root.join("../stalled");
+    let real = std::env::var("PATH").unwrap();
+    let report = json!({"outcome": "done", "commit": "none", "files": ["src/send.js"], "tests": "true — green:unit — the send file", "deviations": []});
+    let mut held = command(&project, &["cells", "cap", "--id", "one", "--report", &report.to_string(), "--files", "src/send.js", "--outcome", "done"])
+        .env("PATH", format!("{}:{real}", project.root.join("../stall").display()))
+        .env("REAL_PATH", &real)
+        .env("LOCKS", project.root.join(".bee/locks"))
+        .env("STALLED", &stalled)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let waiting = Instant::now();
+    while !stalled.exists() {
+        assert!(held.try_wait().unwrap().is_none() && waiting.elapsed() < Duration::from_secs(20), "the cap never stopped under the lock");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    held.kill().unwrap();
+    held.wait().unwrap();
+    claim(&project, &cell("two", "code", &["src/recv.js"], "a mail arrives"));
+    work(&project, "two", "src/recv.js");
+    let start = Instant::now();
+    cap(&project, "two", "src/recv.js", json!({}));
+    assert!(start.elapsed() < Duration::from_secs(4), "{:?}", start.elapsed());
+    let map = trace(&project, "two")["map"].clone();
+    assert!(map["commit"].is_string() && map["pending"].is_null(), "{map}");
 }

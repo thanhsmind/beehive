@@ -193,7 +193,7 @@ fn verify_state(root: &Path) -> VerifyState {
     let mut hash = Sha256::new();
     let codes: Vec<&str> = reasons.iter().map(|(code, _)| *code).collect();
     hash.update(json!([codes, facts.gaps, facts.stale, facts.failed]).to_string());
-    for (path, bytes) in &facts.map {
+    for (path, bytes) in &facts.content {
         hash.update(json!([path, bytes.len()]).to_string());
         hash.update(bytes);
     }

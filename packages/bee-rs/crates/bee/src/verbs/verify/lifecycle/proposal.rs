@@ -1,3 +1,4 @@
+use super::super::decided::whole;
 use super::super::map::{self, CheckStage, Method, Risk, Start};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -248,7 +249,7 @@ fn behavior_check(behavior: &Behavior) -> Result<(), String> {
 }
 
 pub(crate) fn parse(value: &Value) -> Result<Proposal, String> {
-    let proposal = Proposal::deserialize(value).map_err(|e| e.to_string())?;
+    let proposal = Proposal::deserialize(whole(value)).map_err(|e| e.to_string())?;
     glob_check(&proposal.paths)?;
     glob_check(&proposal.depends_on)?;
     let mut ids = BTreeSet::new();

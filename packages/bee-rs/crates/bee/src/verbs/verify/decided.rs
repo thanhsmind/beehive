@@ -58,6 +58,20 @@ impl fmt::Display for Rev {
     }
 }
 
+const EXACT: f64 = 9_007_199_254_740_992.0;
+
+pub(crate) fn whole(value: &Value) -> Value {
+    match value {
+        Value::Number(number) if number.is_f64() => match number.as_f64() {
+            Some(real) if real.fract() == 0.0 && real.abs() <= EXACT => Value::from(real as i64),
+            _ => value.clone(),
+        },
+        Value::Object(map) => Value::Object(map.iter().map(|(key, item)| (key.clone(), whole(item))).collect()),
+        Value::Array(items) => Value::Array(items.iter().map(whole).collect()),
+        other => other.clone(),
+    }
+}
+
 fn sorted(value: &Value) -> Value {
     match value {
         Value::Object(map) => {
@@ -73,7 +87,7 @@ fn sorted(value: &Value) -> Value {
 fn expect_text(expect: &Expect) -> String {
     match expect {
         Expect::Exit(code) => json!({"exit": code}),
-        Expect::Json { pointer, equals } => json!({"json": pointer, "equals": sorted(equals)}),
+        Expect::Json { pointer, equals } => json!({"json": pointer, "equals": sorted(&whole(equals))}),
         Expect::Contains(text) => json!({"contains": text}),
         Expect::Absent(text) => json!({"absent": text}),
         Expect::SameAs(path) => json!({"same_as": path}),

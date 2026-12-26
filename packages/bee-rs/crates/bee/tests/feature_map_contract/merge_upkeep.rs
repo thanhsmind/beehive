@@ -271,6 +271,25 @@ fn a_blocked_run_waits_for_a_changed_condition_and_clean_needs_a_closed_scope() 
 }
 
 #[test]
+fn after_a_blocked_run_a_file_of_an_open_behavior_makes_verify_due_and_another_file_does_not() {
+    let project = seeded();
+    apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+    project.commit();
+    let blocked = || {
+        assert!(record(&project, &["--outcome", "blocked", "--note", "no account"]).status.success());
+        assert_eq!(due(&project)["due"], false, "{}", due(&project));
+    };
+    blocked();
+    for text in ["export default 2\n", "export default 4\n"] {
+        project.write("src/send.js", text);
+        assert_eq!(due(&project)["due"], true, "{text}: {}", due(&project));
+        blocked();
+    }
+    project.write("tools/other.js", "export default 3\n");
+    assert_eq!(due(&project)["due"], false, "{}", due(&project));
+}
+
+#[test]
 fn a_scoped_clean_run_is_no_success_of_the_whole_project() {
     let project = seeded();
     let mut value = proposal("drafts", "open-draft", "the draft opens");

@@ -13,7 +13,7 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, preview, Preview, parse_proposal, restore, seed_for, write_mode, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
 
