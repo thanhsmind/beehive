@@ -29,6 +29,7 @@ tutorial skipped: docs/handbook/storage-budget.md is the page of the caller.
 - D10: see CONTEXT.md. Cells: sb-3, sb-6
 - D11: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
 - D12: see CONTEXT.md. Cells: sb-4, sb-5, sb-6
+- D13: see CONTEXT.md. Cells: sb-1, sb-6
 
 ## Load-bearing claims
 
@@ -214,7 +215,8 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "D5",
    "D6",
    "D9",
-   "D11"
+   "D11",
+   "D13"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/storage/*",
@@ -242,7 +244,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "Build the module src/storage (limits, charge, run, reclaim, audit) and the verbs `bee storage status|clean|audit|run` from D1 to D6, D9 and D11. Give limits::now a test clock through an environment variable that only makes data look older in a store that has a test marker, so a check can simulate 24 hours without a real wait. Expose a small Rust interface for sb-4: start a run, execute a command in it, end it. Record the interface in docs/handbook/storage-budget.md. Reserve the subcommand name `cache` for sb-2. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "Build the module src/storage (limits, charge, run, reclaim, audit) and the verbs `bee storage status|clean|audit|run` from D1 to D6, D9 and D11. For a simulated 24 hours, a test clock works only when the owner record of the run was made with it; status and each audit row then say test_clock. Expose a small Rust interface for sb-4: start a run, execute a command in it, end it. Record the interface in docs/handbook/storage-budget.md. Reserve the subcommand name `cache` for sb-2. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -255,7 +257,9 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
     "Two runs of one feature in two worktrees count together, and the run that passes the limit is stopped with its own exit code and the result storage_limit",
     "A pass removes data/ and keeps kept/; a failure, a stop and a crash keep data/ until 24 hours after the end",
     "A run whose lock is held is never reclaimed, also when its process id is not visible",
-    "A link, a mount, a path outside the root, a changed owner record and a foreign entry are refused and named",
+    "A link, a mount, a path outside the root, a changed owner record and a foreign entry are refused and named; a bad --feature or --keep is refused",
+    "bee tmp sweep --all cannot reach a managed run",
+    "With D13 false an agent session removes nothing, marks waits_for_owner and gives the command for the owner",
     "Many small files reach the limit through the charge of 4,096 bytes for each entry"
    ],
    "artifacts": [
@@ -265,7 +269,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
     }
    ],
    "key_links": [
-    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11"
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11, D13"
    ],
    "prohibitions": [
     "No removal outside data/ of a run that has the owner record of this store",
@@ -273,7 +277,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    ],
    "open_choices": []
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract"
  },
  {
   "id": "sb-2",
@@ -313,7 +317,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "Build `bee storage cache path|put|release|list` from D8 and D9 on the interface of sb-1. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "Build `bee storage cache path|put|release|list` from D8 and D9 on the interface of sb-1. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -370,6 +374,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "packages/bee-rs/crates/bee/src/verbs/drivers/*",
    "packages/bee-rs/crates/bee/src/herding/*",
    "packages/bee-rs/crates/bee/src/hooks/*",
+   "packages/bee-rs/crates/bee/src/verbs/blind/*",
    "packages/bee-rs/crates/bee/tests/storage_logs.rs",
    "docs/history/codex-harness-hardening/release-manifest.json"
   ],
@@ -385,7 +390,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "First list each writer and reader of .bee/logs. Then turn a log in one shared place, and give the readers one shared way to read the old copies and the current file. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "Turn only a named list of logs; test-results.json never turns. First list each writer and reader of .bee/logs. Then turn a log in one shared place, and give the readers one shared way to read the old copies and the current file. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -414,7 +419,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    ],
    "open_choices": []
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_logs"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_logs --test verdict_protocol"
  },
  {
   "id": "sb-4",
@@ -456,7 +461,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "Connect the interface of sb-1 to the entry points of D12 and build the growth check of D7. Add one short rule to the leader doctrine: a test that makes data runs through `bee storage run`. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "Connect the interface of sb-1 to the entry points of D12 and build the growth check of D7. Add one short rule to the leader doctrine: a test that makes data runs through `bee storage run`. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -486,7 +491,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    ],
    "open_choices": []
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points && bash .bee/verify/core/run-core --build --only K1-write-guard,K2-merge,K7-test-records --out .bee/tmp/storage-budget/core-4"
  },
  {
   "id": "sb-5",
@@ -520,7 +525,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "Put the heavy part of a run in the managed run of sb-1 and set GIT_TEMPLATE_DIR in lib.sh. When the program under test has no storage verb, keep the old behavior and say so in one line. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "Put the heavy part of a run in the managed run of sb-1 and set GIT_TEMPLATE_DIR in lib.sh. Set both variables after clean_environment, which removes BEE_* and GIT_*. With --build a missing storage verb is a failure. After a pass --out holds no project tree when D13 permits a removal. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -577,7 +582,8 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "D9",
    "D10",
    "D11",
-   "D12"
+   "D12",
+   "D13"
   ],
   "files": [
    ".bee/verify/core/cases/K10-storage.py",
@@ -596,7 +602,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "bee-principle-make-operations-idempotent"
   ],
   "regen_obligation_ack": "wave-barrier",
-  "action": "You did not write the code. Read CONTEXT.md, write the case from it before you read the implementation, then run it on the committed candidate and run `bee verify affected --base main`. Report each entry point as pass, fail, missing or skipped. Measure a representative set before (base e3da8979e) and after. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
+  "action": "You did not write the code. Read CONTEXT.md, write the case from it before you read the implementation, then run it on the committed candidate and run `bee verify affected --base main`. Use the link shape of lib.sh make_source and compare the SHA-256 of the link targets. Report each entry point as pass, fail, missing or skipped. Measure a representative set before (base e3da8979e) and after. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer.",
   "must_haves": {
    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
    "out_of_scope": [
@@ -617,7 +623,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
     }
    ],
    "key_links": [
-    "CONTEXT.md D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12"
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13"
    ],
    "prohibitions": [
     "No removal outside data/ of a run that has the owner record of this store",
