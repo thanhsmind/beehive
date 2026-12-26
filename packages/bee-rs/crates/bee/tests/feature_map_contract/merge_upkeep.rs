@@ -407,6 +407,9 @@ fn a_proven_behavior_beside_an_unmapped_file_stays_proven_until_its_own_file_cha
     project.commit();
     state_is(&project, "stale");
     assert!(codes(&due(&project), "reasons").contains(&"related_change".to_string()), "{}", due(&project));
+    let report = answer(&bee(&project, &project.root, &["verify", "upkeep", "--json"]));
+    assert_eq!(report["conclusion"], "clean", "{report}");
+    assert!(report["next"][0].as_str().unwrap().starts_with("run bee verify full"), "{report}");
 }
 
 #[test]

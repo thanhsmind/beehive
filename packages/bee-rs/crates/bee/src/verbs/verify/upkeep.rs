@@ -73,21 +73,30 @@ fn page_gaps(feature: &str, page: &Page) -> Vec<Gap> {
     out
 }
 
-pub(crate) fn steps(gaps: &[Gap], failed: &[String]) -> Vec<String> {
+pub(crate) fn steps(gaps: &[Gap], failed: &[String], due: bool) -> Vec<String> {
     let pages: BTreeSet<&str> = gaps
         .iter()
         .filter_map(|gap| gap.feature.as_deref())
         .chain(failed.iter().filter_map(|what| what.split_once('/').map(|(page, _)| page)))
         .collect();
     let scope = if pages.is_empty() { "<pages>".to_string() } else { pages.into_iter().collect::<Vec<_>>().join(",") };
+    let product = "if a check fails because the product is wrong, report that failure apart and leave the expected result".to_string();
     if gaps.is_empty() && failed.is_empty() {
-        return Vec::new();
+        if !due {
+            return Vec::new();
+        }
+        return vec![
+            "run bee verify full, which proves the behaviors again and shows a driver that no longer works".to_string(),
+            "if the driver or a page is wrong, correct it below .bee/verify/verify-app/, keep each criterion and expected result, and run bee verify upkeep again".to_string(),
+            product,
+            "run bee upkeep record --kind verify --outcome <clean|changed|blocked>".to_string(),
+        ];
     }
     [
         "correct the driver or the page below .bee/verify/verify-app/, and keep each criterion and expected result".to_string(),
         "run bee verify map --apply, or bee verify map --proposal <file> --apply for a changed behavior, path or check".to_string(),
         "commit the repair, then run bee verify full, which shows it".to_string(),
-        "if a check fails because the product is wrong, report that failure apart and leave the expected result".to_string(),
+        product,
         format!("run bee upkeep record --kind verify --outcome <changed|blocked> --scope {scope}"),
     ]
     .into()

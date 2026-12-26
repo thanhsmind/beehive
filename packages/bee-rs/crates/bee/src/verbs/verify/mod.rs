@@ -747,7 +747,8 @@ fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report,
     }
     let full = upkeep::newest_full(store);
     let failed = full.as_ref().map(|run| run.failed.clone()).unwrap_or_default();
-    report.next = upkeep::steps(&report.map.gaps, &failed);
+    let due = crate::verbs::upkeep_group::verify_due_codes(store);
+    report.next = upkeep::steps(&report.map.gaps, &failed, !due.is_empty());
     report.conclusion = Some(if !failed.is_empty() {
         Conclusion::Regression
     } else if !report.map.gaps.is_empty() {
@@ -762,7 +763,7 @@ fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report,
         }
         None => report.reasons.push("no full result is recorded".to_string()),
     }
-    report.reasons.extend(crate::verbs::upkeep_group::verify_due_codes(store).into_iter().map(|code| format!("upkeep due: {code}")));
+    report.reasons.extend(due.into_iter().map(|code| format!("upkeep due: {code}")));
     Ok(report)
 }
 
