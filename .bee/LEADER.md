@@ -152,16 +152,19 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 <!-- rule: agents-proof-at-cap -->
 - The agent owns test scope: pick the proof your change type needs
   (code → related tests green; docs → parity/pointer checks; behavior
-  → judge verdict; a user-facing surface → its mapped feature driven,
-  evidence attached — `green:live`), run it yourself, and record it on
+  → judge verdict; a user-facing surface → its changed part shown by the
+  quick check, `bee verify quick` or the real command, evidence attached —
+  `green:live`), run it yourself, and record it on
   the cap as a proof line `<command> — <result> — <scope reason>`.
   `bee close` and `bee worktree merge` check that recorded proof; they
   run nothing themselves.
-  A cell proves itself with its related tests only. Before a merge and a
-  release, local tests cover the affected code: once per feature, run
-  `bee test --affected --base <ref>` in the worktree. It runs the full
-  `commands.test` when the project has no `test_impact` map, a code file
-  matches no rule, a shared path changed or the base cannot be read. CI
+  A cell proves itself with cheap checks of what it changed. Hand a worker
+  the result to prove, not a required diff in `tests/*`. Before a merge and
+  a release, once per feature, run or dispatch `bee verify affected --base
+  <ref>` on the candidate; it includes `bee test --affected` and writes the
+  record that the merge door reads. When the project has no test map, read
+  `bee verify impact` first: the full suite starts only by a stated choice
+  (`--with-full-tests <reason>`) or a project rule. CI
   keeps the full suite, so set `test_impact` only when the CI of the
   project runs it. Never run the full suite per cell, and never re-run a
   worker's recorded proof. No deep check runs before a release by default:
@@ -233,9 +236,9 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
   both halves: a dispatched implementer writes the code, and a separate
-  dispatched tester, sharing no context with it, proves the result: with
-  checks that exist first, and it extends a journey or adds a contract only
-  for a material gap. A project rule that requires tests is binding. One
+  dispatched tester, sharing no context with it, proves the result on the
+  candidate with `bee verify affected`: checks that exist come first, and it
+  extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. One
   light tester serves one feature: a `role: test` cell that depends on each
   code cell, also when no file changes. It tests the affected code only,
   does not break the code on purpose and never runs the full suite. A code

@@ -347,10 +347,11 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
   head, scope, base, files, full_reason, commands: [{command, exit,
   duration_ms, failure_excerpt, failure_log}]}`. The runner is a program; an agent's word is never the
   record.
-- **Once per feature:** a cell proves itself with its related tests; the
-  affected tests run at the feature's end, as `bee test --affected --base
-  <ref>` in the worktree, which takes the full suite when the project has no
-  `test_impact` map or the map cannot bound the change. A code-touching
+- **Once per feature:** a cell proves itself with cheap checks; the
+  affected tests run at the feature's end, inside `bee verify affected
+  --base <ref>`. When the project has no `test_impact` map or the map cannot
+  bound the change, it starts the full suite only with `--with-full-tests
+  <reason>`. A code-touching
   feature merges only on a fresh green record at the current head — `bee
   worktree merge` reads it and spawns nothing; a refusal ends with a `FIX:`
   line, and `--full-suite-waiver "<reason>"` is the audited escape.
@@ -521,8 +522,8 @@ The orchestrator's loop for one herding cell:
    so a legacy worker stays legal. Read the file at `report_path` yourself
    when you want the digest; `summary` and `proof` stay one line each.
 4. **Do the bookkeeping the worker never could:** verify the work.
-   Re-run the declared test or parity check against the `files_changed` diff.
-   Check the work.
+   When the result carries no proof, run the cell `verify` or the parity
+   check against the `files_changed` diff.
    `bee herding run` caps a done cell itself when the result's `proof`
    parses as a proof line with a green result (`green:unit`,
    `green:static`, `green:live`) and a commit carrying `cell: <id>` is in

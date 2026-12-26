@@ -27,8 +27,10 @@
 | A bug shipped despite a green suite | Every escaped bug is a gap in the proof |
 
 Start from the proof that exists. A new test is not owed when a command,
-journey, contract or test that exists already proves the behavior. A project
-rule or a user request for unit tests or a TDD flow is binding. Which cases
+journey, contract or test that exists already proves the behavior. When to run
+which check: [behavior-acceptance.md](behavior-acceptance.md) ("Three times to
+verify"). A project rule or a user request for unit tests or a TDD flow is
+binding. Which cases
 deserve a check: [behavior-acceptance.md](behavior-acceptance.md) ("Which
 risks count").
 
@@ -194,8 +196,9 @@ No level substitutes for another. A suite of only unit tests never sees the
 seams; a suite of only end-to-end tests is slow, and its failures point at
 "something in the pipeline."
 
-When the config sets `acceptance.mode` to `observe` or `enforce`, prove new
-behavior by a journey first: [behavior-acceptance.md](behavior-acceptance.md).
+When the config sets `acceptance.mode` to `observe` or `enforce`, a journey is
+the proof before the merge for a criterion that needs it:
+[behavior-acceptance.md](behavior-acceptance.md) ("Three times to verify").
 
 ## Fakes over stubs over mocks
 
@@ -532,11 +535,11 @@ run` gives both. If a test only passes when the suite is serialized, that
 test shares state it should own — fix the test rather than serializing
 everyone else.
 
-**Run the whole suite after a cross-cutting change.** When a change touches
+**Cover a cross-cutting change before the merge.** When a change touches
 something several components read — a shared schema, generated output, a
 path convention, a store format — the suite nearest the edited file stays
-green while a sibling suite quietly accumulates the breakage. Pay the
-wall-clock cost when the change shape warrants it.
+green while a sibling suite quietly accumulates the breakage. Name those
+suites as open in DEV; the affected run before the merge runs them.
 
 **An environment limit is not a failure.** When the host genuinely cannot
 run a case — no symlink privilege, no shell, no network — the case skips

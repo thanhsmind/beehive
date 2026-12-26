@@ -72,7 +72,8 @@ Start from CONTEXT.md's `## Read set`: a cell's `read_first` cites paths from
 it first, and the plan's `## Discovery` extends it with what planning read.
 When `.bee/verify/verify-app/features/` maps the ask, read the ONE matching
 feature file: its "How to get to it" seeds the cell file lists, its
-"Gotchas" seed the risk map. Note its last-modified date — a stale map is
+"Gotchas" seed the risk map, and its `json bee-map` block names the behaviors,
+checks and costs. Note its last-modified date — a stale map is
 judged against the code, never trusted blind.
 
 **One reality touch per novel surface, every lane, before the gate.** A
@@ -163,7 +164,10 @@ and `docs/history/<feature>/delivery.md`, and whose verify is
 `.bee/bin/bee knowledge check` (`references/plan-artifact.md` ("Consolidation cell shape (role: writer)")).
 
 For each acceptance criterion, name the outcome that the user sees, the
-feature and entry points, the evidence and the forbidden side effect. Start
+feature and entry points, the behavior id, what quick shows, what waits for
+affected and the forbidden side effect. A cell `verify` is a cheap check, never
+an end-to-end run or a full suite by default
+(`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). Start
 from the matching feature page and include the affected consumers of shared
 code. Identify the existing checks first: what each proves and what stays
 open. A project rule that asks for unit tests or a TDD flow is binding.
@@ -179,7 +183,7 @@ module to a source file it already touches (`docs/knowledge/areas/workflow-state
 Each feature with code gets one light tester cell: a `role: test` cell that
 depends on each code cell, dispatched after the implementers cap, to a worker
 that shares no context with them (the Tester contract in `bee-swarming`). It
-tests the affected code only, does not break the code on purpose and never
+runs the affected duties on the committed candidate, tests the affected code only, does not break the code on purpose and never
 runs the full suite. The implementer owns only the existing test edits its
 change forces. The tester proves the result: it names the existing checks
 first, what each proves and what stays open, and adds only for a material

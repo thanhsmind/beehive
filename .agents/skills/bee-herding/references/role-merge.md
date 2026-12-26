@@ -81,7 +81,8 @@ over the feature's capped cells (D7/D8): every capped cell must carry a
 recorded proof line, or the merge refuses (`WORKTREE_MERGE_PROOF_DEBT`) before
 touching main at all. No `commands.test` spawn happens here. For a feature
 whose diff touches code, the merge also reads the worktree's fresh green
-`bee test` record — the affected tests (`bee test --affected`), or the full
+`bee test` record — the affected tests (`bee test --affected`, which
+`bee verify affected` runs), or the full
 suite where the selection falls back, run once per feature at its end (rule
 `agents-proof-at-cap`) — and refuses without it
 (`WORKTREE_MERGE_FULL_SUITE_MISSING|RED|STALE`). This role never runs those

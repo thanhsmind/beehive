@@ -47,6 +47,63 @@ Preconditions:
   `next.skill` is `bee-shaping`.
 - **Proof.** Run `control-bee snapshot orient`. `state.json` in the snapshot
   carries the same phase, feature and gate values the two verbs reported.
+- **Map check.** Run `bash .bee/verify/verify-app/map-check orient-and-status`. It builds
+  the program, onboards a new sandbox under `TMPDIR`, drives this page and
+  prints each payload. It removes nothing. The block below states what must
+  be in that output.
+
+```json bee-map
+{
+ "paths": ["packages/bee-rs/crates/bee/src/verbs/status_full/**", "packages/bee-rs/crates/bee/src/verbs/status_brief.rs", "packages/bee-rs/crates/bee/src/verbs/config.rs"],
+ "behaviors": [
+  {
+   "id": "orient-idle",
+   "line": "bee orient --json",
+   "criteria": ["orient-idle"],
+   "result": "an unstarted project is reported and the next skill is named",
+   "risk": "low",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "\"skill\": \"bee-hive\""}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "orient-active",
+   "line": "bee orient --json",
+   "criteria": ["orient-active"],
+   "result": "the started feature and its phase are reported",
+   "risk": "low",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "\"skill\": \"bee-shaping\""}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "status-full",
+   "line": "bee status",
+   "criteria": ["status-full"],
+   "result": "onboarding and drift are reported",
+   "risk": "low",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "\"installed\": true"}, {"contains": "\"drift\": false"}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "version-rootless",
+   "line": "bee version",
+   "criteria": ["version-rootless"],
+   "result": "the version is the one of the plugin manifest",
+   "risk": "low",
+   "paths": ["packages/bee-rs/crates/bee/src/router.rs", "packages/bee-rs/crates/bee/src/version.rs"],
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "version matches the plugin manifest"}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  }
+ ]
+}
+```
 
 ## Gotchas
 

@@ -11,8 +11,8 @@ age, an output that looks fresh, a cached screenshot, or an agent's account of
 what it did.
 
 For code, building it is necessary and never sufficient. Run it, exercise the
-actual feature path, and follow the data from input to output; for an
-integration, test the whole path end to end. When a check fails, suspect the
+actual feature path, and follow the data from input to output, by the
+cheapest real operation that shows it; a wider run is proof before the merge. When a check fails, suspect the
 way you observed before you suspect the system. When you delegated the work,
 open the artifact — the diff, the file, the running behavior — not the
 delegate's summary.

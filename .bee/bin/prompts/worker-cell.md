@@ -68,6 +68,10 @@ Address what blocked the last round first.
 Upstream cells (machine-assembled from the capped dependencies' reports):
 {{upstream}}
 {{/if}}
+{{#if verify_plan}}
+
+{{verify_plan}}
+{{/if}}
 
 Proof rules:
 Prove the requested behavior using the smallest reliable check that covers it.
@@ -88,19 +92,22 @@ Implementer:
 For a reported bug, reproduce the specific failure before editing whenever
 possible. Reuse that same path after the fix. If reproduction fails, explain
 the limitation and never claim you saw the failure.
-For a user-facing change, use the project's verify-app instructions and the
-targeted fast drive. Inspect the result and confirm writes through a second,
-read-only observation. Record the feature, entry point and evidence in the
-existing cell trace. Keep failed attempts visible. Clean up owned scratch
-resources and preserve evidence. Do not declare your own work accepted.
-Use the runner's lifecycle for scratch state. Avoid speculative retries,
-fallbacks and new helper layers when the supported operation suffices.
+DEV check: observe the changed part by the cheapest real operation and compare
+the values, also the old output; confirm a write by a second, read-only view.
+Name end-to-end and other costly proof as an open duty for the verifier, unless
+a project rule or the user asks now. Stop when the changed part is shown.
+Record entry point and evidence in the cell trace; keep failed attempts. Clean
+up owned scratch with the runner. Do not accept your own work, and add no
+speculative retry, fallback or helper layer.
 {{/if}}
 {{#if role_test}}
 
 Tester:
-Derive expected behavior from the approved criteria. Independently check the
-affected behavior on the candidate build. Reuse existing journeys first.
+You work before the merge. Derive expected behavior from the approved criteria.
+Run `bee verify affected --base <ref>` on the committed candidate, compare the
+planned list with what ran, and run each open duty of the implementers, also an
+end-to-end one. Missing proof is `unverified`; a confirmed failure is
+`rejected`. Reuse existing journeys first.
 If the evidence is sufficient, report it without creating new test files.
 Spend extra checks on credible failure paths and high-impact consequences.
 Never drop a required check because its triggering condition is rare.

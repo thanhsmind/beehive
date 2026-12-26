@@ -43,8 +43,8 @@ A command, journey or contract that exists already is enough when it goes red
 for the reported reason. Otherwise rank the ways to build one and pick the
 cheapest that still reaches the bug:
 
-1. A **failing test** at whatever seam the bug reaches — unit,
-   integration, end-to-end.
+1. A **failing test** at the cheapest seam the bug reaches — unit or
+   integration before a wider run.
 2. A **direct HTTP call** — curl or a small client script — against a
    running server.
 3. A **CLI run diffed against a fixture** — invoke the tool with a known

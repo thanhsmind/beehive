@@ -164,20 +164,28 @@ merge or a release, or take a fault from a deep run.
 
 - The agent owns test scope: pick the proof your change type needs
   (code → related tests green; docs → parity/pointer checks; behavior
-  → judge verdict; a user-facing surface → its mapped feature driven,
-  evidence attached — `green:live`), run it yourself, and record it on
+  → judge verdict; a user-facing surface → its changed part shown by the
+  quick check, `bee verify quick` or the real command, evidence attached —
+  `green:live`), run it yourself, and record it on
   the cap as a proof line `<command> — <result> — <scope reason>`.
   `bee close` and `bee worktree merge` check that recorded proof; they
   run nothing themselves — CI runs the full declared command on every
   push, the one deterministic net.
-  A cell proves itself with its related tests only. Never run the full
-  suite per cell, and never re-run a worker's recorded proof.
+  A cell proves itself with cheap checks of what it changed. Never run the
+  full suite per cell, and never re-run a worker's recorded proof. Give the
+  worker the result to prove, not a required diff in `tests/*`. The three
+  times are in `.bee/expertise/behavior-acceptance.md` ("Three times to
+  verify").
 
-**Before a merge.** Run `bee test --affected --base <ref>` one time in the
-worktree, then `bee worktree merge`. `<ref>` is the branch that takes the
-merge. The merge refuses a code-touching feature without a fresh green record.
+**Before a merge.** Run or dispatch `bee verify affected --base <ref>` on the
+candidate, then `bee worktree merge`. `<ref>` is the branch that takes the
+merge. It includes `bee test --affected` and writes the test record; the merge
+refuses a code-touching feature without a fresh green record. When the full
+suite is only the fallback, affected reports `full_suite_not_requested` and
+writes no record: read `bee verify impact`, then choose `--with-full-tests
+<reason>`.
 
-**The map.** Config `test_impact` in the main checkout picks the commands for
+**The test map.** Config `test_impact` in the main checkout picks the commands for
 the changed files: `{"always": ["<cmd>"], "shared": ["<glob>"], "rules":
 [{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`. The run takes the full
 `commands.test` and records why when there is no map, the map is malformed, a
@@ -315,9 +323,9 @@ Read when: you plan which workers run a code cell or a docs-only cell.
 - Every code cell runs through dispatched workers in every lane, `tiny`
   included — never zero *execution* workers, and never one worker for
   both halves: a dispatched implementer writes the code, and a separate
-  dispatched tester, sharing no context with it, proves the result: with
-  checks that exist first, and it extends a journey or adds a contract only
-  for a material gap. A project rule that requires tests is binding. A code
+  dispatched tester, sharing no context with it, proves the result on the
+  candidate with `bee verify affected`: checks that exist come first, and it
+  extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. A code
   cell never certifies itself, and nothing runs inline. A docs-only cell
   needs no tester; a second worker runs its
   parity and pointer checks. The owner prefers team delegation because

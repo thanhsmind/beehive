@@ -881,6 +881,10 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 - A test-role cell caps with an empty file list and no commit, in every lane, because a tester whose proof suffices has nothing to write and had to make a file to finish. When a commit carries the cell's trailer, the empty list is refused and the commit is named. Every other role still needs a file from lane `small` up. Decision D14.
 - For that tester, nothing is read from git on its behalf: `--from-job` records commit `none` and no files instead of the branch diff and the dirty tree, `bee herding run` caps without a trailer commit, and the sync door skips the files of the HEAD commit. In a shared worktree those belong to other workers.
 
+## The cap is a local result (feature-map-dev D11, 2026-12-26)
+
+A cap or a finish of a cell with code files stores `trace.verify`: the acceptance `unverified`, the open duties of the feature map and the newest quick run. It prints one line with their number. It never refuses because a plan is missing. The words are in `docs/knowledge/areas/verify-pipeline/feature-map-plan.md`.
+
 ## One combined refusal and the judge override write order (leader-call-thrift D1)
 
 Read when: a cap refused for several missing answers at once, or a needs-revision cap with an override left no audit row.

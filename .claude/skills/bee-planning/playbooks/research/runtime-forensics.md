@@ -8,9 +8,8 @@ is a cited diagnosis, not a fix, so the outcome is an account and the work
 stays read-only.
 
 1. Capture the live signal on the matching surface, because the symptom lives
-   there and not in a unit. Drive that surface through the project's
-   `verify-app` skill when it has one, otherwise through the real interface
-   itself. Capture a real artifact, not a guess: a CPU profile for a spinning
+   there and not in a unit. Take the cheapest path that reaches it. Capture a
+   real artifact, not a guess: a CPU profile for a spinning
    process, a heap snapshot for a leak, a trace for a visual glitch. A
    diagnosis with no artifact behind it is an opinion.
 2. Reduce the artifact to the smoking gun: the function on the hot path, the
