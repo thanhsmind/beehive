@@ -1,0 +1,99 @@
+---
+type: bee.area
+title: "Code navigation — bee nav, the contract code-nav-v35 and why an answer says what it does not know"
+description: "Why bee nav is off until an owner turns it on, why only the global config of the user names the backend programs, why an empty references answer is rare, and why partial coverage, unsupported, stale, ambiguous or timeout needs a text search."
+tags: [code-navigation, language-server, trust-boundary, contract]
+timestamp: 2026-12-26
+bee:
+  id: code-navigation-overview
+  lifecycle: active
+  areas: [code-navigation]
+  required_context: []
+  decisions: [swelsp-navigation D1-D12 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
+  sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
+  authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.skills: []
+  owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
+---
+
+# Code navigation — bee nav
+
+Read when: you change `bee nav`, you turn it on or off, or an answer surprises
+you with `unsupported`, `partial`, `ambiguous`, `stale` or `timeout`.
+
+`bee nav` gives an agent the outline of one file, one definition with its exact
+text, or the places that use a symbol, so it reads less code. The contract is
+`code-nav-v35` in `docs/history/swelsp-navigation/CONTEXT.md`; this page holds
+the reasons. The page for the owner is `docs/handbook/code-navigation.md`.
+
+The mode is `off` until an owner sets it. This page claims no saving in tokens
+or money: the evidence of the feature holds no A/B run.
+
+## Trust boundary
+
+- Only the global config of the user names the programs of the backend. A
+  project file must not choose a program that runs. A backend key in a project
+  file is ignored and reported.
+- Bee never installs or downloads. Upstream runs a package install when its
+  server is absent and can run the `tsserver` of the project; Bee replaces the
+  first and requires a trusted `tsserver` path for the second.
+- A program path inside the project root is refused, so a commit cannot ship
+  the program that Bee then runs.
+- A file outside the real root is never read or named, in a question or in an
+  answer.
+- The privacy of the log is a rule: no path, no symbol, no code and no shell
+  text goes into it.
+
+## What an answer proves
+
+- A use is not a proof of behavior. Dynamic names, templates, events and
+  dependency injection are not seen.
+- `empty` is rare on purpose. It needs a completed query and no other use of the
+  name in the text of the project. On this repository the language server said
+  that a symbol had no use while the text had 17 uses.
+- `partial` means that the answer did not cover something that the page or the
+  reason names. A text search is the next step, and the answer gives the
+  commands.
+- More than one declaration gives `ambiguous`. Bee selects none, because a
+  wrong pick reads as a fact.
+- Bee keeps no result cache. Each answer is made from the present bytes and each
+  location is checked against the file on disk. Rejected: a cache with
+  invalidation; a warm query of the language server took milliseconds, so it
+  buys little and can serve stale data.
+- A failure is never a reason to drop a check. References can only add duties
+  to a verification plan. The link from references to the feature map is the
+  second slice and waits for the v3.4 map writer; until it ships, `bee nav`
+  has no write path.
+
+## The backend
+
+- One backend serves one real worktree root, one set of programs, one config and
+  one user, because two worktrees have the same relative paths and different
+  bytes.
+- It ends after the idle time, at `bee nav stop`, when the mode is `off`, or
+  when the branch or a TypeScript config changes. One server holds some hundreds
+  of megabytes on this repository.
+- Two failures in a row in one session pause the backend for that session, so a
+  broken install costs two waits and not one for each question.
+- The hook `nav-annotate` never starts a backend, never runs the command again
+  and never changes its output. A hook that starts a server makes each search
+  pay for a start.
+
+## Rejected ways to reach SWELSP
+
+- A call of `swelsp call`: its text has no positions, no versions and no states.
+- The unchanged bridge of SWELSP: it installs packages, writes in the project
+  and selects one language by the number of files.
+- An MCP server: each host then needs a registration and each session loads the
+  tool schemas.
+
+## Known limits
+
+- TypeScript and JavaScript only. Vue, Svelte and other languages give
+  `unsupported`.
+- Linux and macOS only.
+- The runtime folder of one sandbox is not visible in another, so two sandboxes
+  on one worktree have two backends.
+- Bee and the agent are one system user.
