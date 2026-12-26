@@ -37,7 +37,7 @@ A `read` row quotes the line at its anchor.
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | A file lock proves life across sandboxes; the code has it. | read | packages/bee-rs/crates/bee/src/storage/shared.rs:9 | file.try_lock()?; |
+| 1 | A file lock proves life across sandboxes; the code has it. | read | docs/knowledge/areas/workflow-state/verdict-protocol.md:104 | The kernel says who is alive: a run holds an exclusive lock on `alive.lock` in its run folder |
 | 2 | The test runner starts a command with no limit. | read | packages/bee-rs/crates/bee/src/verbs/test_runner.rs:656 | .output(); |
 | 3 | The old sweep skips a folder with no feature record. | read | packages/bee-rs/crates/bee/src/verbs/tmp_group.rs:408 | (false, Some("absent_no_before")) |
 
