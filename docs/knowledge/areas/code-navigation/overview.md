@@ -118,7 +118,7 @@ or money: the evidence of the feature holds no A/B run.
 Each claim was seen with rust-analyzer 0.3.3162 and cargo 1.100.1 on a machine
 without rustup.
 
-- The environment beats `.cargo/config.toml` for `rustc`, the wrappers and the
+- The environment beats `config.toml` of cargo for `rustc`, the wrappers and the
   rustflags. Empty rustflags matter: rust-analyzer sets `RUSTC_BOOTSTRAP` for
   some cargo calls, so a rustflag of the project could load a codegen backend.
   The cost is that code behind a `cfg` from rustflags is inactive.

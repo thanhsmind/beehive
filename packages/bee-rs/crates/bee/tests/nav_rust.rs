@@ -384,6 +384,9 @@ fn measure_a_copy_of_this_workspace() {
     let listed = Command::new("git").current_dir(&source).args(["ls-files", "-z"]).output().unwrap();
     for name in listed.stdout.split(|b| *b == 0).filter(|name| !name.is_empty()) {
         let name = std::str::from_utf8(name).unwrap();
+        if !source.join(name).is_file() {
+            continue;
+        }
         let target = root.join("x/y").join(name);
         std::fs::create_dir_all(target.parent().unwrap()).unwrap();
         std::fs::copy(source.join(name), target).unwrap();
