@@ -5,10 +5,15 @@ use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 const FEATURES: &str = ".bee/verify/verify-app/features";
+const HOST_ENV: [&str; 2] = ["PASEO_AGENT_ID", "PASEO_CLI"];
 
 fn bee(project: &Project, dir: &std::path::Path, args: &[&str]) -> Output {
     let home = project.root.parent().unwrap();
-    Command::new(env!("CARGO_BIN_EXE_bee")).args(args).current_dir(dir).env("HOME", home).env("BEEHIVE_CONFIG_DIR", home.join("config")).output().unwrap()
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    HOST_ENV.iter().for_each(|name| {
+        command.env_remove(name);
+    });
+    command.args(args).current_dir(dir).env("HOME", home).env("BEEHIVE_CONFIG_DIR", home.join("config")).output().unwrap()
 }
 
 fn said(out: &Output) -> String {
@@ -444,6 +449,7 @@ fn a_record_inside_the_window_gives_a_baseline_also_across_a_parent_outside_it()
 
 const ABORT: &str = "`git merge --abort`";
 const APPLY: &str = "`bee verify map --apply`";
+const COMMIT: &str = "commit the map files that stay changed";
 
 fn merged_project(main_adds_a_page: bool) -> (Project, String) {
     let project = seeded();
@@ -478,6 +484,7 @@ fn lands_by_the_named_way(project: &Project, id: &str, at: &str) {
         }
         let out = bee(project, &project.root, &["verify", "map", "--apply"]);
         assert!(matches!(out.status.code(), Some(0 | 3)), "{at}: {}", said(&out));
+        commit_changed_map_files(project, &message, at);
         (ok, value) = merge(project, id);
     }
     assert!(ok, "{at}: {value}");
@@ -492,8 +499,41 @@ fn lands_by_the_named_way(project: &Project, id: &str, at: &str) {
     assert_eq!(clean(project), "", "{at}");
 }
 
+fn commit_changed_map_files(project: &Project, message: &str, at: &str) {
+    let status = git(&project.root, &["status", "--porcelain", "-z", "-uall", "--", ".bee/verify", ".claude", ".agents"]);
+    let changed: Vec<&str> = status.split('\0').filter_map(|row| row.get(3..)).collect();
+    if changed.is_empty() {
+        return;
+    }
+    let order: Vec<Option<usize>> = [APPLY, COMMIT, "the same merge"].iter().map(|part| message.find(part)).collect();
+    assert!(order.iter().all(Option::is_some) && order.is_sorted(), "{at}: {changed:?} stay changed: {message}");
+    git(&project.root, &[&["add", "-A", "--"], changed.as_slice()].concat());
+    git(&project.root, &["commit", "-q", "-m", "map files"]);
+}
+
+#[test]
+fn the_named_way_lands_when_the_index_of_main_lacked_a_page() {
+    let (project, id) = merged_project(false);
+    project.write(&format!("{FEATURES}/search.md"), "# Search\n");
+    project.commit();
+    git(&project.root, &["merge", "--no-ff", "--no-commit", "wt/one"]);
+    lands_by_the_named_way(&project, &id, "unlinked page");
+}
+
+#[test]
+fn a_merge_whose_output_file_cannot_be_made_names_the_cause_and_leaves_main() {
+    let (project, id) = merged_project(true);
+    std::fs::create_dir(project.root.join(".git/bee-merge.out")).unwrap();
+    let head = git(&project.root, &["rev-parse", "HEAD"]);
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok, "{value}");
+    let message = value["error"].as_str().unwrap_or_else(|| panic!("{value}"));
+    assert!(message.starts_with("[WORKTREE_MERGE_OUTPUT_UNWRITABLE]") && message.contains("bee-merge.out"), "{message}");
+    assert_eq!((git(&project.root, &["rev-parse", "HEAD"]), clean(&project)), (head, String::new()));
+}
+
 #[cfg(target_os = "linux")]
-fn kill_bee_from_git(project: &Project) {
+fn kill_script(at: &std::path::Path) {
     use std::os::unix::fs::PermissionsExt;
     let script = r#"#!/bin/sh
 case "$0" in *clean-filter) cat ;; esac
@@ -514,11 +554,16 @@ while [ "$p" -gt 1 ]; do
 done
 exit 0
 "#;
+    std::fs::write(at, script).unwrap();
+    std::fs::set_permissions(at, std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+fn kill_bee_from_git(project: &Project, script: &std::path::Path) {
     for name in ["hooks/post-index-change", "hooks/reference-transaction", "hooks/commit-msg", "clean-filter"] {
         let path = project.root.join(".git").join(name);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(&path, script).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::os::unix::fs::symlink(script, &path).unwrap();
     }
     std::fs::create_dir_all(project.root.join(".git/info")).unwrap();
     std::fs::write(project.root.join(".git/info/attributes"), ".claude/** filter=kill\n.agents/** filter=kill\n").unwrap();
@@ -531,7 +576,11 @@ fn killed_at(project: &Project, id: &str, point: u32) -> bool {
     use std::os::unix::process::ExitStatusExt;
     let home = project.root.parent().unwrap();
     let count = home.join("kill-count");
-    let status = Command::new(env!("CARGO_BIN_EXE_bee"))
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    HOST_ENV.iter().for_each(|name| {
+        command.env_remove(name);
+    });
+    let status = command
         .args(["worktree", "merge", "--id", id, "--json"])
         .current_dir(&project.root)
         .env("HOME", home)
@@ -577,18 +626,32 @@ fn expire_leases(dir: &std::path::Path) {
 #[cfg(target_os = "linux")]
 #[test]
 fn a_merge_killed_at_each_git_write_lands_by_the_named_way() {
+    use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+    let scripts = tempfile::tempdir().unwrap();
+    let script = scripts.path().join("kill");
+    kill_script(&script);
     for main_adds_a_page in [true, false] {
-        let mut points = 0;
-        for point in 1..200 {
-            let (project, id) = merged_project(main_adds_a_page);
-            kill_bee_from_git(&project);
-            if !killed_at(&project, &id, point) {
-                break;
+        let (next, end) = (AtomicU32::new(1), AtomicU32::new(200));
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| loop {
+                    let point = next.fetch_add(1, SeqCst);
+                    if point >= end.load(SeqCst) {
+                        break;
+                    }
+                    let (project, id) = merged_project(main_adds_a_page);
+                    kill_bee_from_git(&project, &script);
+                    if !killed_at(&project, &id, point) {
+                        end.fetch_min(point, SeqCst);
+                        break;
+                    }
+                    lands_by_the_named_way(&project, &id, &format!("kill point {point}, main adds a page: {main_adds_a_page}"));
+                });
             }
-            points += 1;
-            lands_by_the_named_way(&project, &id, &format!("kill point {point}, main adds a page: {main_adds_a_page}"));
-        }
+        });
+        let points = end.load(SeqCst) - 1;
         assert!((5..199).contains(&points), "{points} kill points");
+        eprintln!("{points} kill points, main adds a page: {main_adds_a_page}");
     }
 }
 

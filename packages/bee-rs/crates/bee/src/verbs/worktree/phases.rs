@@ -279,10 +279,32 @@ fn capped_cells_for_landing(
         .collect()
 }
 
-fn merge_into_files(main_root: &Path, branch: &str) -> GitOut {
-    let unrun = GitOut { status: None, stdout: None, stderr: None };
-    let logs = ["bee-merge.out", "bee-merge.err"].map(|name| main_root.join(".git").join(name));
-    let [Ok(out), Ok(err)] = logs.each_ref().map(std::fs::File::create) else { return unrun };
+type MergeLog = (std::path::PathBuf, std::fs::File);
+
+fn absolute_git_dir(main_root: &Path) -> Result<std::path::PathBuf, String> {
+    let out = run_git(main_root, &["rev-parse", "--absolute-git-dir"]);
+    match (out.status, out.stdout.as_deref().map(js_trim)) {
+        (Some(0), Some(dir)) if !dir.is_empty() => Ok(dir.into()),
+        _ => Err(format!("git does not name its folder: {}", out.fail_text())),
+    }
+}
+
+fn merge_log(git_dir: &Path, name: &str) -> Result<MergeLog, String> {
+    let path = git_dir.join(name);
+    match std::fs::File::create(&path) {
+        Ok(file) => Ok((path, file)),
+        Err(e) => Err(format!("cannot make {}: {e}", p(&path))),
+    }
+}
+
+fn refuse_merge_output(main_root: &Path, why: String) -> MErr {
+    refuse_merge(
+        "WORKTREE_MERGE_OUTPUT_UNWRITABLE",
+        format!("bee cannot keep the output of \"git merge\" for the MAIN checkout at {}, so no merge was started \u{2014} {why}", p(main_root)),
+    )
+}
+
+fn merge_into_files(main_root: &Path, branch: &str, [(out_path, out), (err_path, err)]: [MergeLog; 2]) -> GitOut {
     let status = std::process::Command::new("git")
         .args(["merge", "--no-ff", "--no-commit", "--", branch])
         .current_dir(main_root)
@@ -290,8 +312,8 @@ fn merge_into_files(main_root: &Path, branch: &str) -> GitOut {
         .stdout(out)
         .stderr(err)
         .status();
-    let [stdout, stderr] = logs.map(|log| std::fs::read(log).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned()));
-    status.map_or(unrun, |status| GitOut { status: status.code(), stdout, stderr })
+    let [stdout, stderr] = [out_path, err_path].map(|log| std::fs::read(log).ok().map(|bytes| String::from_utf8_lossy(&bytes).into_owned()));
+    status.map_or(GitOut { status: None, stdout: None, stderr: None }, |status| GitOut { status: status.code(), stdout, stderr })
 }
 
 pub(crate) fn merge_stage(
@@ -552,7 +574,9 @@ pub(crate) fn merge_stage(
         .as_deref()
         .and_then(|b| merge_base_with_head(main_root, b));
     let mut bookkeeping_commit: Option<Value> = None;
-    if main_root.join(".git").join("MERGE_HEAD").exists() {
+    let git_dir = absolute_git_dir(main_root).map_err(|why| refuse_merge_output(main_root, why))?;
+    let merge_head_file = git_dir.join("MERGE_HEAD");
+    if merge_head_file.exists() {
         return Err(refuse_merge(
             "WORKTREE_MERGE_MAIN_DIRTY",
             format!(
@@ -860,6 +884,9 @@ pub(crate) fn merge_stage(
         }
     }
 
+    let [out_log, err_log] = ["bee-merge.out", "bee-merge.err"].map(|name| merge_log(&git_dir, name));
+    let merge_logs = out_log.and_then(|out| Ok([out, err_log?])).map_err(|why| refuse_merge_output(main_root, why))?;
+
     // worktree-companion-hook: every zero-mutation refusal above (both
     // dirty-tree checks, detached-HEAD, branch-mismatch) has now cleared, so
     // it is safe to tear the companion down. It cannot run any earlier (that
@@ -879,7 +906,6 @@ pub(crate) fn merge_stage(
     // first write to MAIN. ────────────────────────────────────────────────
     let pre_merge_head =
         js_trim(&run_git(main_root, &["rev-parse", "HEAD"]).stdout.unwrap_or_default()).to_string();
-    let merge_head_file = main_root.join(".git").join("MERGE_HEAD");
     let merge_message = format!("Merge worktree {id} (branch {branch}) via bee worktree merge");
 
     let staged_store = run_git(main_root, &["diff", "--cached", "--name-only", "--", ".bee"]);
@@ -887,7 +913,7 @@ pub(crate) fn merge_stage(
         run_git(main_root, &["reset", "--", ".bee"]);
     }
 
-    let merge_result = merge_into_files(main_root, &branch);
+    let merge_result = merge_into_files(main_root, &branch, merge_logs);
     let unresolved = match merge_result.status {
         Some(0) => {
             if merge_head_file.exists() {

@@ -25,7 +25,7 @@ pub(crate) fn is_map_file(root: &Path, path: &str) -> bool {
 
 pub(crate) fn way_out(id: &str, in_merge: bool) -> String {
     let abort = if in_merge { "`git merge --abort`, " } else { "" };
-    format!("Run in the MAIN checkout, in this order: {abort}`bee verify map --apply`, then the same merge (`bee worktree merge --id {id}`).")
+    format!("Run in the MAIN checkout, in this order: {abort}`bee verify map --apply`, commit the map files that stay changed, then the same merge (`bee worktree merge --id {id}`).")
 }
 
 pub(crate) fn only_map_dirt<'a>(root: &Path, paths: impl IntoIterator<Item = &'a str>) -> bool {
