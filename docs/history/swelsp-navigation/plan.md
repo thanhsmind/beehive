@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -231,6 +231,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-14 | Give the storage guard a fresh measurement on a large repository and correct two small faults of bee nav | packages/bee-rs/crates/bee/src/storage/*, packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs, packages/bee-rs/crates/bee/src/verbs/storage_group.rs | snav-13 | After a guard that passed its time limit, a later command is judged by a measurement that was made after the first command | contract cases and matrix run |
 | snav-15 | A self-given name approves no change of the feature map | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/router.rs | snav-14 | A name in --approved-by leaves each gap open, keeps each duty of the base and never makes a result verified | contract cases and matrix run |
 | snav-16 | Trust no stored conclusion that rests on a self-given name, and say that the name is a claim | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/verdict/* | snav-15 | No reader of a stored verify record takes a conclusion that rests on a self-given name as verified | contract cases and matrix run |
+| snav-17 | Read each verify record that a proof names, at the cap and at the close | packages/bee-rs/crates/bee/src/verbs/cells/*, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/drivers/proof_pointers.rs | snav-16 | A green:live proof that names a rejected, unverified or self-approved verify record is refused at the cap, however the proof names it | contract cases and matrix run |
 
 ```json
 [
@@ -664,7 +665,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-13",
    "snav-14",
    "snav-15",
-   "snav-16"
+   "snav-16",
+   "snav-17"
   ],
   "decisions": [
    "D12"
@@ -1442,6 +1444,93 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-17",
+  "feature": "swelsp-navigation",
+  "title": "Read each verify record that a proof names, at the cap and at the close",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-16"
+  ],
+  "decisions": [
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/cells/*",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/proof_pointers.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+   "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+   "packages/bee-rs/crates/bee/tests/close_contract.rs",
+   "docs/config-reference.md",
+   "docs/knowledge/areas/verify-pipeline/*",
+   "docs/knowledge/areas/workflow-state/*",
+   "expertise/behavior-acceptance.md",
+   ".bee/expertise/behavior-acceptance.md"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/evidence/verification.md",
+   "docs/history/proof-strength-and-expiry/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Two older faults that the rests round of the page proved. (a) The cap. `false_record_refusal` in cells/duties.rs reads only a labelled path and names that end in record.json, so a green:live proof with no label `feature@entry` passes with a `rejected` record when it names the absolute run folder or a copy such as evidence/run.json. Repair: one function finds each record that the scope reason names, by what stands at the path and not by the file name: relative to the worktree or the main checkout, absolute, a run folder, a copy with another name, a link, with a label or without, also with a sign around it or a `:line` after it. A file is a record when its schema is the verify schema. The rules for its conclusion stay as snav-16 made them: only `local_pass` and `verified` that rest on no self-given approval pass. A thing that looks like a record of bee and cannot be read is refused with the reason: a path in .bee/verdict-runs that is gone, broken or over the size limit, or a file elsewhere that holds the verify schema name but does not parse. Find out what a run folder of `bee verdict run` holds (run.json, no record.json); a green:live proof that names such a folder is accepted today and stays accepted. Each other proof (a picture, a log, a text, a URL, a plain JSON file, a folder with evidence) passes as before, and a large file is not read whole only to look for a schema. The refusal names the path, the reason and a FIX; for a record with a self-given approval the FIX also says that when the map change is not in the base yet, a new run cannot help, and that the worker then states the result that the proof really supports. `proof_reason_names_evidence` keeps what it accepts. (b) The close. `feature_proof_check` in cells/proof.rs counts a capped cell as proven from the form of its proof line. Let it read the record that a `green:live` proof line names, with the same function: when the record stands there and says rejected, unverified, or rests on a self-given approval, or is broken, the cell is not proven, the door `tests` of `bee close` blocks and names the cell, the path, the reason and the way to do it again (reopen the cell, prove it, cap it). `bee worktree merge` uses the same check, so it says the same. A record or folder that is gone at the close blocks NOT, because the owner may remove old runs by `bee storage clean`; it gives one warning line with the cell and the path, and the existing `dead_proof_pointers` may serve for it. Do not change a stored record or a capped cell, reopen nothing by yourself, run nothing. The locked rules of docs/history/proof-strength-and-expiry D1 to D6 stay: an old bare `green`, an old cap with no report, and a proof line of green:unit or green:static pass as before. When (b) cannot be done without a change of a locked rule, stop (b), finish (a) and write the question in the report. Do not touch: the choice of the base, a base check that passed for another base, D6 and tokens, D7, gates, UAT, guards, acceptance_door.rs, scripts/release-blocks.txt, q-52. When close_contract.rs is not the test file of the close, use the file that is, and say so. Tests, red before the repair and narrow: each way to name a rejected record is refused at the cap; the good record in the same ways and each other kind of proof is accepted; the close blocks for a cell that was capped before and names a bad record, warns for a record that is gone, and passes for a good one and for the old forms. Correct the knowledge pages and the guide where they say how the cap or the close reads a record; copy the guide to .bee/expertise byte-equal. Scratch only in a new folder of /tmp or the temp folder of the tests, a few MB; no `bee test`, `bee verify affected`, matrix or full suite: the storage area of this feature is over its limit. Run cargo by scripts/own-profile.sh: the narrow tests, then one time each the whole test files that you changed, repository_text_rules, clippy with -D warnings and a release build. What did not run is missing, not passed. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "A cell could be capped and a feature closed with a run record that says rejected, only because the proof named it in another way.",
+   "out_of_scope": [
+    "the choice of the base and a base check of another base",
+    "tokens and D6",
+    "a change of old cells or records",
+    "gates, UAT and guards"
+   ],
+   "truths": [
+    "A green:live proof that names a rejected, unverified or self-approved verify record is refused at the cap, however the proof names it",
+    "The close and the merge count no capped cell as proven when the record that it names is of that kind, and say which cell and how to do it again",
+    "A good record, each other kind of proof, an old cap and a record that is gone at the close pass as before"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/cells/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No stored record or cell changes",
+    "No cell is reopened by the program",
+    "D1 to D6 of proof-strength-and-expiry stay",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract",
   "trace": {
    "worker": null,
    "outcome": null,
