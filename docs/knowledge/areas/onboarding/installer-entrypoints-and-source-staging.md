@@ -164,7 +164,7 @@ each call site.
 - `scripts/code-nav/setup.py` — the whole backend step; the pins beside it are
   `build.txt`, `requirements.txt`, `package-lock.json`, `gopls-modules.txt` and
   `rust-analyzer.txt`. A pin of the runtime changes there and in
-  `verbs/nav/model.rs` together.
+  `packages/bee-rs/crates/bee/src/verbs/nav/model.rs` together.
 - `packages/bee/` — the vendored payload's single standard layout (`bee`,
   `lib/`, `packages/bee-rs/crates/bee/tests/` (formerly tests/), `agents/`, `statusline/`, `AGENTS.block.md`), with
   `packages/bee/hooks/` as its hook-catalog subtree (hook modules, `catalog.mjs`,

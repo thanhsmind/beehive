@@ -803,7 +803,7 @@ case "$CODE_NAV_DIR" in
 esac
 
 code_nav_dir_of() {
-  ( cd "$1" 2>/dev/null && pwd -P ) || true
+  ( cd "$1" 2>/dev/null && pwd -P && printf x ) || true
 }
 
 code_nav_outside_target() {
@@ -838,7 +838,9 @@ code_nav_trusted() {
     [ -L "$current" ] || continue
     count=$((count + 1))
     [ "$count" -le 40 ] || return 1
-    link="$(code_nav_readlink "$current" 2>/dev/null)" || return 1
+    link="$(code_nav_readlink "$current" 2>/dev/null && printf x)" || return 1
+    link="${link%x}"
+    link=${link%$'\n'}
     case "$link" in
       /*) current="" ;;
       *) current="${current%/*}" ;;
@@ -853,7 +855,9 @@ code_nav_python_ok() {
   code_nav_trusted "$1" || return 1
   answer="$(cd / && "$1" -I -c 'import sys, venv, ensurepip
 if (3, 12) <= sys.version_info[:2] < (3, 15) and sys.prefix == sys.base_prefix:
-    print(sys.executable)' </dev/null 2>/dev/null)" || return 1
+    print(sys.executable)' </dev/null 2>/dev/null && printf x)" || return 1
+  answer="${answer%x}"
+  answer=${answer%$'\n'}
   [ -n "$answer" ] && code_nav_trusted "$answer" || return 1
   CODE_NAV_PYTHON="$answer"
 }
@@ -889,8 +893,11 @@ code_nav_find_python() {
   found="$(command -v uv 2>/dev/null || true)"
   case "$found" in /*) ;; *) return 1 ;; esac
   code_nav_trusted "$found" || return 1
-  clean="$(code_nav_clean_path)"
-  found="$(cd / && PATH="$clean" /usr/bin/env -u UV_PYTHON -u UV_PROJECT "$found" python find --no-project --no-config --no-python-downloads '>=3.12,<3.15' </dev/null 2>/dev/null)" || return 1
+  clean="$(code_nav_clean_path && printf x)"
+  clean="${clean%x}"
+  found="$(cd / && PATH="$clean" /usr/bin/env -u UV_PYTHON -u UV_PROJECT "$found" python find --no-project --no-config --no-python-downloads '>=3.12,<3.15' </dev/null 2>/dev/null && printf x)" || return 1
+  found="${found%x}"
+  found=${found%$'\n'}
   [ -n "$found" ] && code_nav_python_ok "$found"
 }
 
@@ -911,6 +918,8 @@ code_nav_not_set_up() {
 code_nav_step() {
   local program="$BEE_SRC/scripts/code-nav/setup.py" work
   CODE_NAV_REAL_TARGET="$(code_nav_dir_of "$TARGET_DIR")"
+  CODE_NAV_REAL_TARGET="${CODE_NAV_REAL_TARGET%x}"
+  CODE_NAV_REAL_TARGET=${CODE_NAV_REAL_TARGET%$'\n'}
   log ""
   if [ "$CODE_NAV" -eq 0 ]; then
     log "code-nav skipped (--no-code-nav). To set it up, run the same install command without it."
