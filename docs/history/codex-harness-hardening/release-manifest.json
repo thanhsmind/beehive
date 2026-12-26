@@ -5096,7 +5096,7 @@
     },
     {
       "path": "packages/bee/playbooks/verb-shapes.md",
-      "sha256": "550a23ba63578037e1f0942dd7899984b64eb10ff48d999ebaaad68127630f4a",
+      "sha256": "1efea9b0b7e0fc2e4cef8581c197b94f10e1e73e5311b27602f278f2a63ff640",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/verb-shapes.md"
@@ -5131,7 +5131,7 @@
     },
     {
       "path": "packages/bee/prompts/worker-cell.md",
-      "sha256": "6f8a2f802227ed81fcbf2c98344ff04e089e59c06125ad6ec0cf2d9986adb6ce",
+      "sha256": "720d54d4602f50c01ae467801784fed59fa40c0e645726959dc37cb12d4ab2f6",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/prompts/worker-cell.md"
