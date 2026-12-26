@@ -205,7 +205,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and 
 | ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-5 | Refuse a repeated sentence and a dead pointer in the leader text | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, scripts/tests/own-profile-guards.sh | ata-4 | A sentence that is in both leader files turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
 | ata-6 | Delete two pointer stubs that only their own target names | docs/specs/porcelain.md, docs/specs/prompt-files.md, docs/knowledge/areas/rust-runtime/command-surface.md | ata-2 | The two pointer stubs are gone and no live file points at them | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet |
-| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
+| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5, ata-6 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
 [
@@ -514,7 +514,8 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and 
    "ata-1",
    "ata-2",
    "ata-4",
-   "ata-5"
+   "ata-5",
+   "ata-6"
   ],
   "decisions": [
    "D2",
