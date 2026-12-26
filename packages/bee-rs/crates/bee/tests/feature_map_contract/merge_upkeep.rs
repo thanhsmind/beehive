@@ -68,7 +68,7 @@ fn merge(project: &Project, id: &str) -> (bool, Value) {
 }
 
 fn clean(project: &Project) -> String {
-    git(&project.root, &["status", "--porcelain", "--", ".bee/verify", ".claude", ".agents", "src"])
+    git(&project.root, &["status", "--porcelain", "--", ".bee/verify", ".claude", ".agents", "shared", "src"])
 }
 
 fn once(text: &str, needle: &str) {
@@ -1015,4 +1015,85 @@ fn an_index_lock_is_removed_only_when_the_git_that_made_it_is_proved_dead() {
     assert_eq!(project.read("src/send.js"), "export", "{value}");
     std::fs::write(&lock, "").unwrap();
     lands_by_itself(&project, &id, "git died with the lock", true);
+}
+
+#[cfg(unix)]
+const LINKED: [(&str, &str); 2] = [("../.agents/skills", ".agents/skills"), ("../shared/skills", "shared/skills")];
+
+#[cfg(unix)]
+fn link_the_skills(project: &Project, to: &str, real: &str) {
+    let skills = project.root.join(".claude/skills");
+    if real.starts_with("shared") {
+        std::fs::create_dir_all(project.root.join("shared")).unwrap();
+        std::fs::rename(&skills, project.root.join(real)).unwrap();
+    } else {
+        std::fs::rename(&skills, project.root.parent().unwrap().join("moved")).unwrap();
+    }
+    std::os::unix::fs::symlink(to, &skills).unwrap();
+    project.commit();
+}
+
+#[cfg(unix)]
+fn link_stands(project: &Project, to: &str, real: &str, pages: &[&str]) {
+    assert_eq!(std::fs::read_link(project.root.join(".claude/skills")).ok(), Some(PathBuf::from(to)), "{real}");
+    let entry = git(&project.root, &["ls-tree", "HEAD", ".claude/skills"]);
+    assert!(entry.starts_with("120000 "), "{real}: {entry}");
+    for page in pages {
+        let source = git(&project.root, &["show", &format!("HEAD:{FEATURES}/{page}.md")]);
+        assert_eq!(git(&project.root, &["show", &format!("HEAD:{real}/verify-app/features/{page}.md")]), source, "{real}");
+    }
+    assert_eq!(clean(project), "", "{real}");
+}
+
+#[cfg(unix)]
+#[test]
+fn two_merges_with_a_linked_skills_folder_keep_the_link_and_commit_the_copy_behind_it() {
+    for (to, real) in LINKED {
+        let project = seeded();
+        apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+        project.commit();
+        link_the_skills(&project, to, real);
+        let (first, one) = branch(&project, "one");
+        let (second, two) = branch(&project, "two");
+        let (third, three) = branch(&project, "three");
+        for (at, text) in [(&one, "export default 'one'\n"), (&three, "export default 'three'\n")] {
+            std::fs::write(at.join("src/send.js"), text).unwrap();
+            git(at, &["commit", "-q", "-am", "code"]);
+        }
+        work(&project, &one, "one", &proposal("export", "export-csv", "the file arrives"));
+        work(&project, &two, "two", &proposal("search", "find-draft", "the draft is found"));
+        work(&project, &three, "three", &proposal("share", "share-draft", "the draft is shared"));
+        for (id, pages) in [(first, ["drafts", "export"]), (second, ["export", "search"])] {
+            let (ok, value) = merge(&project, &id);
+            assert!(ok, "{real}: {value}");
+            link_stands(&project, to, real, &pages);
+        }
+        let (ok, value) = merge(&project, &third);
+        assert!(!ok && !project.root.join(".git/MERGE_HEAD").exists(), "{real}: {value}");
+        link_stands(&project, to, real, &["drafts", "export", "search"]);
+        let index = git(&project.root, &["show", &format!("HEAD:{real}/verify-app/features/README.md")]);
+        for name in ["drafts", "export", "search"] {
+            once(&index, &format!("({name}.md)"));
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_dead_merge_with_a_linked_skills_folder_is_undone_and_keeps_the_link() {
+    for (to, real) in LINKED {
+        let project = seeded();
+        apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+        project.commit();
+        link_the_skills(&project, to, real);
+        let (id, at) = branch(&project, "one");
+        std::fs::write(at.join("src/send.js"), "export default 'one'\n").unwrap();
+        git(&at, &["commit", "-q", "-am", "code"]);
+        work(&project, &at, "one", &proposal("export", "export-csv", "the file arrives"));
+        apply(&project, &project.root, "main-moves", &proposal("search", "find-draft", "the draft is found"));
+        project.commit();
+        killed_by_git(&project, &id, "merge --no-ff", true);
+        lands_by_itself(&project, &id, real, true);
+        link_stands(&project, to, real, &["drafts", "export", "search"]);
+    }
 }

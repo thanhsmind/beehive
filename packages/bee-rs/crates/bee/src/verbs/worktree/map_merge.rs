@@ -8,8 +8,77 @@ const SKILL_NAME: &str = "verify-app";
 pub(super) const MAP_DIR: &str = ".bee/verify/verify-app";
 pub(super) const ONBOARDING: &str = ".bee/onboarding.json";
 
-pub(super) fn copy_roots(root: &Path) -> Vec<String> {
+fn declared_dirs(root: &Path) -> Vec<String> {
     crate::onboard::verify_copy_dirs(root).into_iter().map(|dir| format!("{dir}/{SKILL_NAME}")).collect()
+}
+
+fn real_dir(root: &Path, dir: &str) -> String {
+    let found = || {
+        let (parent, name) = dir.rsplit_once('/')?;
+        let mut at = root.join(parent);
+        let mut missing = Vec::new();
+        while !at.exists() {
+            missing.push(at.file_name()?.to_owned());
+            at.pop();
+        }
+        let mut inside = crate::path_identity::relative_to(&at.canonicalize().ok()?, root)?;
+        inside.extend(missing.into_iter().rev());
+        inside.push(name);
+        let parts: Option<Vec<&str>> = inside.components().map(|part| part.as_os_str().to_str()).collect();
+        parts.filter(|parts| parts.first() != Some(&".bee")).map(|parts| parts.join("/"))
+    };
+    found().unwrap_or_else(|| dir.to_string())
+}
+
+fn moved(path: &str, from: &str, to: &str) -> Option<String> {
+    under(path, from).then(|| format!("{to}{}", &path[from.len()..]))
+}
+
+fn real_path(root: &Path, path: &str) -> String {
+    declared_dirs(root).iter().find_map(|dir| moved(path, dir, &real_dir(root, dir))).unwrap_or_else(|| path.to_string())
+}
+
+pub(super) fn linked(root: &Path, path: &str) -> bool {
+    let mut at = root.to_path_buf();
+    Path::new(path).components().any(|part| {
+        at.push(part);
+        std::fs::symlink_metadata(&at).is_ok_and(|meta| meta.is_symlink())
+    })
+}
+
+pub(super) fn real_dirs(root: &Path) -> Vec<String> {
+    let mut dirs: Vec<String> = declared_dirs(root).iter().map(|dir| real_dir(root, dir)).collect();
+    dirs.sort();
+    dirs.dedup();
+    dirs
+}
+
+pub(super) fn copy_roots(root: &Path) -> Vec<String> {
+    let declared = declared_dirs(root);
+    let tracked = |dir: &String| {
+        let parent = dir.rsplit_once('/').map_or(".", |(parent, _)| parent);
+        listed(root, &["--literal-pathspecs", "ls-files", "-z", "--", parent]).is_ok_and(|files| !files.is_empty())
+    };
+    real_dirs(root).into_iter().filter(|dir| declared.contains(dir) || tracked(dir)).collect()
+}
+
+pub(super) fn copy_texts(root: &Path, path: &str, source: &[u8]) -> Vec<Vec<u8>> {
+    let mut texts: Vec<Vec<u8>> = declared_dirs(root)
+        .iter()
+        .filter_map(|dir| moved(path, &real_dir(root, dir), dir))
+        .map(|shown| crate::onboard::verify_copy_bytes(root, &shown, source))
+        .collect();
+    if texts.is_empty() {
+        texts.push(crate::onboard::verify_copy_bytes(root, path, source));
+    }
+    texts
+}
+
+pub(super) fn ledger_dirs(root: &Path) -> Vec<(String, String)> {
+    declared_dirs(root).into_iter().map(|dir| {
+        let real = real_dir(root, &dir);
+        (dir, real)
+    }).collect()
 }
 
 pub(super) fn under(path: &str, dir: &str) -> bool {
@@ -155,6 +224,9 @@ impl Ours {
     }
 
     fn take_main(&mut self, view: &View<'_>, path: &str) -> Result<(), String> {
+        if linked(view.root, path) {
+            return Ok(());
+        }
         let now = present(view.root, path)?;
         let head = view.head_text(path);
         if now == head {
@@ -237,9 +309,12 @@ pub(super) fn merged_page(root: &Path, path: &str, stages: &[Option<String>; 3])
 
 fn render(view: &View<'_>, ours: &mut Ours) -> Result<(), String> {
     let onboarding = present(view.root, ONBOARDING)?;
-    let rendered = crate::onboard::render_verify(view.root, Some(SKILL_NAME), &|path, now| !view.tracked(path) || view.head_text(path).as_deref() == Some(now));
+    let rendered = crate::onboard::render_verify(view.root, Some(SKILL_NAME), &|path, now| {
+        let path = real_path(view.root, path);
+        !view.tracked(&path) || view.head_text(&path).as_deref() == Some(now)
+    });
     for (file, bytes) in rendered.wrote {
-        ours.note(&file.path, file.before, Some(bytes));
+        ours.note(&real_path(view.root, &file.path), file.before, Some(bytes));
     }
     let after = present(view.root, ONBOARDING)?;
     if after != onboarding {
@@ -315,12 +390,20 @@ fn staged_text(view: &View<'_>, path: &str, pages: &BTreeMap<String, String>, ou
     let Some(source) = source_of(&view.roots, path).and_then(committed) else {
         return Ok(Staged::Main);
     };
-    let want = crate::onboard::verify_copy_bytes(view.root, path, &source);
+    let mut wants = copy_texts(view.root, path, &source);
     let written = ours.wrote.get(path);
-    if written.is_some_and(|bytes| *bytes != want) {
+    if written.is_some_and(|bytes| !wants.contains(bytes)) {
         eprintln!("warning: {path} was rendered from text that is not committed; that text stays in the file and is not in the merge commit");
     }
-    Ok(if written.is_some() || present(view.root, path)?.as_ref() == Some(&want) { Staged::Text(want) } else { Staged::Main })
+    let shown = match written {
+        Some(bytes) => Some(bytes.clone()),
+        None => present(view.root, path)?,
+    };
+    let held = wants.iter().position(|want| Some(want) == shown.as_ref());
+    Ok(match held.or(written.map(|_| 0)) {
+        Some(at) => Staged::Text(wants.swap_remove(at)),
+        None => Staged::Main,
+    })
 }
 
 fn stage(view: &View<'_>, pages: &BTreeMap<String, String>, conflicted: &BTreeSet<String>, renders: bool, ours: &Ours) -> Result<(), String> {
@@ -338,6 +421,9 @@ fn stage(view: &View<'_>, pages: &BTreeMap<String, String>, conflicted: &BTreeSe
     }
     let mut changes = Changes::new();
     for path in &files {
+        if linked(view.root, path) {
+            continue;
+        }
         if !view.tracked(path) && !conflicted.contains(path) && run_git(view.root, &["check-ignore", "-q", "--", path]).status == Some(0) {
             continue;
         }

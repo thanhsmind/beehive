@@ -1,4 +1,4 @@
-use super::map_merge::{self, checked_out, copy_roots, is_copy, source_of, under, Entry, MAP_DIR, ONBOARDING};
+use super::map_merge::{self, checked_out, copy_roots, copy_texts, is_copy, ledger_dirs, real_dirs, source_of, under, Entry, MAP_DIR, ONBOARDING};
 use super::git::run_git;
 use crate::verbs::verify::{complete_writes, swap_put, swap_take, swap_unopened, Put};
 use serde_json::{json, Value};
@@ -172,7 +172,7 @@ impl Proof<'_> {
         let mut out: Vec<Vec<u8>> = [self.head_text(path), self.git_text(path), self.bee_page(path)].into_iter().flatten().collect();
         if let Some(source) = source_of(&self.roots, path) {
             let pages = [self.head_text(&source), self.git_text(&source), self.bee_page(&source)];
-            out.extend(pages.into_iter().flatten().map(|page| crate::onboard::verify_copy_bytes(self.root, path, &page)));
+            out.extend(pages.into_iter().flatten().flat_map(|page| copy_texts(self.root, path, &page)));
         }
         out
     }
@@ -180,7 +180,7 @@ impl Proof<'_> {
     fn before(&self, path: &str) -> Option<Vec<u8>> {
         self.head_text(path).or_else(|| {
             let page = self.head_text(&source_of(&self.roots, path)?)?;
-            Some(crate::onboard::verify_copy_bytes(self.root, path, &page))
+            copy_texts(self.root, path, &page).into_iter().next()
         })
     }
 
@@ -195,10 +195,10 @@ impl Proof<'_> {
         [self.head_text(ONBOARDING), self.git_text(ONBOARDING)].into_iter().flatten().any(|base| {
             let Ok(mut base) = serde_json::from_slice::<Value>(&base) else { return false };
             let mut now = now.clone();
-            self.roots.iter().all(|dir| {
+            ledger_dirs(self.root).iter().all(|(dir, real)| {
                 let theirs = take_ledger(&mut base, dir);
                 take_ledger(&mut now, dir).iter().all(|(file, hash)| {
-                    let copy = format!("{dir}/{file}");
+                    let copy = format!("{real}/{file}");
                     theirs.get(file) == Some(hash) || self.texts(&copy).iter().any(|text| hash.as_str() == Some(format!("{:x}", Sha256::digest(text)).as_str()))
                 })
             }) && without_empty(now) == without_empty(base)
@@ -298,7 +298,7 @@ fn plan(root: &Path, roots: Vec<String>, record: &Record, own_roots: &[String], 
     let head = listing(root, &["ls-tree", "-r", "-z", "HEAD"], &paths)?;
     let theirs = listing(root, &["ls-tree", "-r", "-z", &merged.tree], &paths)?;
     let index = listing(root, &["ls-files", "-s", "-z"], &paths)?;
-    let proof = Proof { root, roots, merged, head, theirs };
+    let proof = Proof { root, roots: real_dirs(root), merged, head, theirs };
     let mut plan = Plan { steps: Vec::new(), index: Vec::new() };
     for path in &paths {
         let entries = [proof.head.get(path), proof.theirs.get(path), index.get(path)];
