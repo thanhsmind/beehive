@@ -36,11 +36,18 @@ Pick one, and say which:
 ## When a run is due
 
 `bee upkeep due --kind verify --json` says whether a run is due and exits 10 when
-it is. The run is due only on `never_run` (the verification skill exists and no
-run was ever recorded).
+it is. The reasons are:
 
-A newer release tag shows as `release_since_last_run` under `info`. It does not
-make the run due. The owner schedules runs.
+- `never_run`: a behavior with a check exists and nothing has passed.
+- `map_gaps`: the map has an open gap.
+- `related_change`: a behavior is `stale`.
+- `driver_failed`: the newest full record has a failure.
+- `owner_request`: the owner asks for a run.
+
+A passed full record counts as a success. After a `blocked` run, `verify` is not
+due while the condition is the same; `info` shows `blocked_pending`. A newer
+release tag shows as `release_since_last_run` under `info`. It does not make the
+run due. The owner schedules runs.
 
 ## Edit scope
 
@@ -52,8 +59,8 @@ are bee's render output: never hand-edit them, and run
 changes so every runtime sees the fix.
 
 Never edit product code during a run: a behavior the map describes that the app
-no longer does is either doc drift (fix the map) or a product regression (report
-it, don't paper over it in docs).
+no longer does is either technical drift (correct the map) or a product fault
+(send it to the bug flow and keep the expectation).
 
 Never edit the project's declared test command either. A repo whose
 `commands.test` still contains a drive path was composed under older guidance;
@@ -64,13 +71,14 @@ call, not yours.
 
 ## Pass
 
-0. **Skill present.** With no `.bee/verify/verify-app/SKILL.md`, stop and route
-   to `bee-verifying` — there is nothing to keep up yet. Then start with
-   `bee verify upkeep`: it names the map gaps and the regressions of the newest
-   full result. It corrects no verdict of a build.
+0. **Map and driver.** Start with `bee verify map` and `bee verify upkeep`: they
+   name the map actions, the gaps and the regressions of the newest full result.
+   They correct no verdict of a build. When `SKILL.md` has no driver, no live
+   pass can run: correct the map, record `blocked` and name the missing driver.
 
-1. **Index hygiene.** Read the feature map README and glob its sibling files. Fix
-   missing, extra, duplicate, or dead entries. Lightweight; no generated
+1. **Index hygiene.** Read the feature map README and glob its sibling files.
+   `bee verify map --apply` makes a missing index, links each page and renders.
+   Fix extra, duplicate, or dead entries by hand. Lightweight; no generated
    inventory.
 
 2. **Source wave.** One read-only subagent per feature file, launched
@@ -114,9 +122,11 @@ call, not yours.
    the same helpers rule as generation (scripts executable in the source tree,
    invocation documented in the skill body as `bash <path> …`, because the
    rendered copies carry no executable bit). App behavior that's actually broken
-   → product gap; put the regression in the report, keep it out of this change,
-   and never change an expected result to make it pass. Missing `json bee-map`
-   data → fill it step by step from what this run observed.
+   → product fault; send it to the bug flow, keep it out of this change, and
+   never change an expected result to make it pass. Missing `json bee-map` data →
+   write it with `bee verify map --proposal <file> --apply` from what this run
+   observed; `criteria`, `result`, `risk` and `expect` come only from an approved
+   cell or a decision.
 
 6. **Entry points.** Read the control script and check that it answers
    `drive --fast` and `drive --full`, and that each prints one `ok` or `FAIL`
@@ -128,14 +138,16 @@ call, not yours.
 
 7. **Ship or stop.** For changed: one worktree and one cell of proven
    corrections, proven by the re-driven features' `green:live` lines. Re-read
-   every changed file first, re-render with `bee onboard --verify-only --apply` (no bee checkout needed) so
+   every changed file first, add the dated line under Upkeep log in the feature
+   map, re-render with `bee onboard --verify-only --apply` (no bee checkout needed) so
    the runtime copies ship in the same change, and land it with `bee worktree merge`. For
    clean or blocked: no worktree, report the outcome and the coverage honestly.
 
 8. **Record the run.** Last, on every outcome — clean, changed or blocked:
-   `bee audit log --kind verify-upkeep --feature <feature or upkeep> --note "<outcome> — <one line>"`.
-   The newest row of this kind is the run's last-run mark. Without it the run
-   stays due. Keep the dated line under Upkeep log in the feature map as well.
+   `bee upkeep record --kind verify --outcome <clean|changed|blocked>`, with
+   `--note "<one line>"`. Add `--scope <a,b>` when the run covered only a part;
+   that run is no success of the whole project. Bee refuses `clean` while its
+   scope has open gaps.
 
 Keep concise run notes (features covered, unreachable prerequisites, confirmed
 drift, outcome) in a scratch location; don't commit them.

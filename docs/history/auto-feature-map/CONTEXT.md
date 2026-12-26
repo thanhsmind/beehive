@@ -103,6 +103,8 @@ Bee takes the lock `feature-map` of the tree, a lock of the kernel on a file tha
 
 Before the first byte of a copy is written, bee stores the hashes that it is about to write in an untracked journal below `.bee/cache`. A stop between the copies and the record in `.bee/onboarding.json` would else make each copy look like an edit of the owner, which bee never overwrites, so the copy would stay old for ever. A copy whose hash is in the journal is the work of bee. The journal is emptied after the record is written. An edit of the owner is in neither place and stays.
 
+A merge can keep an old `.bee/onboarding.json` beside newer copies. So before bee calls a copy an edit of the owner, it looks at the history of the source: a copy whose bytes are the render of a committed version of the same source file is the work of bee. When a copy is equal to its source and the record is not, the next apply corrects the record.
+
 ### Onboarding
 
 A preview lists `seed_feature_map` and writes nothing. The apply makes, when absent: `.bee/verify/verify-app/SKILL.md` and `features/README.md`. The index has a list `Discovered areas` with the packages and entry points of manifests: at most 40 areas, 16 KB and 2 seconds; a cut names the number that it left out in a line that is no list item. A project with no manifest gets an empty list. No page, no install, no start, no network. The scaffold `SKILL.md` says that the project has no driver, and has `disable-model-invocation: true`, so it costs no start tokens. A verify-app of the project stays as it is; only a missing index is added. A second apply changes nothing. The notice that offers `bee-verifying` is replaced by one line that says bee fills the map from the work.

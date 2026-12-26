@@ -121,6 +121,9 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - The tester adds only for a material gap: it extends an existing journey, or
   adds a focused contract at a critical public boundary inside its scope. A
   project rule that asks for unit tests or a TDD flow is binding.
+- A check that the feature map misses: the tester writes it with
+  `bee verify map --proposal <file> --apply` and commits it before
+  `bee verify affected`. The cap of a `test` cell writes no map page.
 - Which risks deserve a check: `.bee/expertise/behavior-acceptance.md`
   ("Which risks count").
 - A tester never edits product code. It caps at or above the proof floor of

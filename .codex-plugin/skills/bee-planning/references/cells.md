@@ -132,6 +132,15 @@ history.
     `bee-principle-` must name a principle that bee holds. A skill that bee
     cannot read does not stop the dispatch: the prompt and the record name it.
     How to choose the ids: `bee-planning/SKILL.md` ("Shape").
+13. **Optional `map`.** What the cell knows about the feature map: `feature`
+    (the page), `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with
+    the keys of the map block. Put it in a code cell when you know the page, the
+    behaviors, their entry lines (`line`) and the cheapest check. A field that
+    you do not know stays out. `decided[]` (`behavior`, `change` `retire` or
+    `expectation`, `why`) holds a change that removes or weakens an expectation;
+    the cap logs it as a decision when the execution gate is approved.
+    `bee cells add` prints the map action of the cell, and refuses an unknown
+    key, a bad glob or a bad id (`invalid_proposal`).
 
 ## Example cell JSON
 
