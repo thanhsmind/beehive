@@ -53,7 +53,7 @@
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "1c7f66116c8b3c7767cb15e18be4234dcaa36a29e987594e8f15a1cad7195d0e",
+      "leader-detail.md": "2df13efcb3f76f137fd7954b8f70544fba528851c50924c040612fb7ce051248",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T03:16:31.212Z"
+  "updated_at": "2026-12-26T03:22:40.651Z"
 }

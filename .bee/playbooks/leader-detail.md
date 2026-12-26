@@ -96,13 +96,17 @@ The three times to verify are in `.bee/expertise/behavior-acceptance.md`
 ("Three times to verify").
 
 **Before a merge.** The `<ref>` of `bee verify affected --base <ref>` is the
-branch that takes the merge. The merge refuses a code-touching feature without a
-fresh green record. When the full suite is only the fallback, affected reports
-`full_suite_not_requested` and writes no record.
+branch that takes the merge; before a release it is the last release tag. The
+merge refuses a code-touching feature without a fresh green record. When the full
+suite is only the fallback, affected reports `full_suite_not_requested` and
+writes no record.
 
 **The test map.** Config `test_impact` in the main checkout picks the commands for
 the changed files: `{"always": ["<cmd>"], "shared": ["<glob>"], "rules":
-[{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`.
+[{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`. The full suite is the fallback
+when there is no map, the map is malformed, a code file matches no rule, a shared
+path changed or the base cannot be read. A selected command that runs zero tests
+is red.
 
 **Deep verification** is a separate job: the skill `bee-deep-verify`, on the
 schedule of the owner or by hand.

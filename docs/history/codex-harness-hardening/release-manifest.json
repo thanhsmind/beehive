@@ -5068,7 +5068,7 @@
     },
     {
       "path": "packages/bee/playbooks/leader-detail.md",
-      "sha256": "1c7f66116c8b3c7767cb15e18be4234dcaa36a29e987594e8f15a1cad7195d0e",
+      "sha256": "2df13efcb3f76f137fd7954b8f70544fba528851c50924c040612fb7ce051248",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/leader-detail.md"
