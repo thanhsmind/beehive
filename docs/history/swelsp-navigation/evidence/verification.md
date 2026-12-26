@@ -1,18 +1,106 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**Result of the closing round, commit 5168f621d: `bee nav` and the four test repairs are accepted.** The final round rejected 2820bfa76 for four red tests, none a fault of `bee nav`. All four are repaired and pass. This does not say that the merged branch is ready for a release: **no full run exists on 5168f621d**, and N10 did not run in full.
+**Result of the repair round, commit 7a60ff1a1: accepted.** A real agent in a project that is not Beehive now runs `.bee/bin/bee nav` from its instructions and gets the right answer. With the mode off, the compared texts keep their bytes. This does not say that the branch is ready for a release: no full run exists on 7a60ff1a1, and N10 did not run in full.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| repair | 7a60ff1a1, the command and the permission for a worker | `5c2614c6…bbb8` | accepted |
 | closing | 5168f621d, the four repairs | no product code changed; not hashed again | accepted: `bee nav` and the four repairs only |
 | final | 2820bfa76, all four branches merged | `e44a80b9…0482` | rejected, 4 red tests in the merged tree; no fault in `bee nav` |
 | 3 | 5f2823459 (code of 9b9e3f6ac) | `a22f4311…b8de` | rejected, faults 10 to 12 |
 | 2 | e22f45be4 | `abacd8af…e8dd` | rejected, faults 7 to 9 |
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
-All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final and the closing round are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final, the closing and the repair round are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Repair round, commit 7a60ff1a1
+
+Program: `bee.7a60ff1a1`, SHA-256 `5c2614c6770b5d7618f97db19d7bc2e6f517dbafbe35d6f20f06003b6ca6bbb8`. The program before the repair is `bee.merged1`. The writer of this round did not write the repair. Each check ran one time.
+
+### What changed, and what still stands
+
+The product code changes in three files. No code that asks a backend or reads an answer changed.
+
+| File | Change |
+|---|---|
+| `nav/agent.md` | the text of the session start names `.bee/bin/bee nav`, not `bee nav` |
+| `nav/mod.rs`, `offers` | the ready commands of the worker prompt name `.bee/bin/bee nav` |
+| `herding/mailbox.rs` | the brief allows `.bee/bin/bee nav` for reading when `agent_text` gives a text and the job is not read-only |
+
+- **L01 to L11 stand.** They ask the backend, and that code is the same.
+- **N01 to N11 stand, N10 as before.** Only `entry_from_old_map` of N01 reads a changed text. `dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process` covers it: it runs the offered commands with no `bee` on `PATH`. It passes.
+- **The matrix must be corrected before its next run.** `matrix/cases.py` looks for `from the project root: bee nav` and for the first word `bee`, so N01 would now fail falsely. This was not changed here.
+- A linked worktree has `.bee/bin/bee` as a link to the main checkout, so the command exists there too.
+
+### Checks
+
+| Check | Result | What it shows |
+|---|---|---|
+| Real agent, sonnet, mode auto, one zustand copy with its own git | pass | see below |
+| Mode off, old against new program: the whole brief, the read-only brief, the session start of a worker and of the leader | pass | equal bytes, `cmp` |
+| Mode off, `dispatch prepare --kind gather` | pass | only the random `dispatch_id` differs |
+| Mode auto, old against new brief | pass | one line differs, the one with the permission |
+| Three tests for the new texts | pass, 3 of 3 | the whole files `nav_contract` and `nav_map` (55 and 5) were run by the writer only, and no log of that run was found |
+
+**The real agent.** The task asked who uses `isPromiseLike` and did not name the command. The session start named it, and the brief allowed it. The agent ran `.bee/bin/bee nav references --file src/middleware/persist.ts --symbol isPromiseLike` one time, with exit 0. It found the lines 51, 164 and 271, the same as a text search. `.bee/logs/nav.jsonl` has the query under the session of the agent.
+
+**A limit seen in this run.** The answer was `partial` with the reason `text_only_matches`. The only such match was `.bee/wave-ledger.jsonl`, where bee keeps the text of the task. The copy does not ignore this file. So a herded task that names its symbol can get `partial` and make one more text search. This can lower the gain that the A/B test measures for arm B.
+
+### A read-only job in the mode auto
+
+| Part | What it does |
+|---|---|
+| Session start | names `.bee/bin/bee nav`, four times |
+| Brief | does not allow it, and lists the permitted commands without it |
+| Guard, asked on the hook | refuses `nav references` and `nav overview` with exit 2; permits `rg` and `.bee/bin/bee status`; permits `nav` for a job that may write |
+
+- **The refusal is right.** PRD.md part 3 shares the commands inside the rights of each session, and this session does not have the right.
+- **That a read-only job has no `bee nav` is a limit.** Only a change of rights helps. It is a decision of the owner and was not made here. A Verifier that runs as a tester is not read-only and has the commands.
+- **The text of the session start is a small fault.** It names a command that the guard then refuses, and that costs a turn. The text can be left out for a read-only job with no change of rights. It does not reject this commit: nothing wrong is read or written, and the older text had the same fault.
+
+### The A/B runner with one linked program
+
+**The change is sound: it treats both arms the same.** `copies.py` compares the program of the copy with `cmp`, and only then puts a hard link in its place. The bytes and the SHA-256 are the same, and both arms get the link.
+
+A fresh copy of each arm was compared:
+
+- The only setting that differs is `.bee/config.local.json` with the mode `auto`, which git ignores.
+- The start commits differ in `.bee/onboarding.json`, only in its two times. The trees of `src` and `tests` are the same.
+- By plan, a warm task of arm B also gets one query before the clock starts.
+
+Two things to know:
+
+- One file now serves all copies, so a write into it would change them all. The onboarding of bee writes a new file and renames it, which does not do this. The runner checks the SHA-256 before a pair, not after it.
+- The kept trial pair used the program of 2820bfa76, before the repair, and arm B asked `bee nav` nothing. It is not one of the twelve tasks and says nothing about 7a60ff1a1.
+
+### The five languages of the installer
+
+| Language | `real install` | `faked download` |
+|---|---|---|
+| TypeScript | yes. `merged.log`, `1-new`, a new home: Python packages, both clones and the npm packages were fetched, then `ready`; overview and references answer | yes, `ready` |
+| JavaScript | yes, by the same fetch as TypeScript. The install asks its question on a `.ts` file only; a `.js` file was asked in `five-final.log`, on the kept folder | yes, `ready`, as one group with TypeScript |
+| Python | yes. `merged.log`, `1-new`: pyright 1.1.403 was downloaded, then `ready` | yes, `ready` |
+| Rust | in two steps. `merged.log`: rust-analyzer 2026-12-21 was downloaded, but that bee did not read Rust yet, so `absent`. `five-rust.log`: `ready` on the kept folder. **Fresh download and `ready` in one install: missing** | yes, `ready` |
+| Go | in two steps. `merged.log`: gopls v0.25.0 was fetched and built in 19 s, but `absent` for the same reason. `five-final.log`: `ready` on the kept folder, no build. **Fresh download and `ready` in one install: missing** | yes, `ready` |
+
+- `five-final.log` is **not** a fresh install: TypeScript, JavaScript, Python and Rust are `already there` from its first install on. It does show that all five languages answer, each with the number of uses that a count by hand gives.
+- `langs.log`, `langs2.log` and the step `3-upgrade-five` of `merged.log` also say `ready` for Rust and Go. They used a stand-in for `bee`, so they do not count as proof.
+- node, npm, cargo, rustc and go come from the machine. The installer does not install them.
+- `scripts/code-nav` is the same in `five-final.log` and in 7a60ff1a1. `merged.log` ran one changed line before that, in `setup.py`. `install.sh` differs only in help text.
+
+### Missing
+
+- No full suite, no `core_journeys`, no matrix, no `bee verify affected` and no Clippy on 7a60ff1a1. The branch has about 210 MB left of 1 GB. They are missing, not passed.
+- N10 `live_application`, the A/B run, `K5-code-nav-full`, macOS and Windows.
+- One fresh install that ends with `ready` for Rust and Go.
+- A real read-only agent: the refusal was shown on the hook.
+- An agent run outside zustand, in another language than TypeScript, or from another harness than Claude.
+
+Evidence: `.bee/tmp/nav/live/r8/` (`real.json`, `transcript.jsonl`, `nav.jsonl`, `off/`, `readonly/`, `three-tests.out`); the copies `r-bb8a410225` (auto) and `r-f8f91eca42` (off) below `.bee/tmp/nav/ab/runs/`; the install logs below `.bee/tmp/cni/` of the worktree `code-nav-installer`, with `live/out/` for the two `langs` logs; the faked downloads in `.bee/tmp/nav-plan/k5/`.
 
 ## Closing round, commit 5168f621d
+
+**Result of the closing round, commit 5168f621d: `bee nav` and the four test repairs are accepted.** The final round rejected 2820bfa76 for four red tests, none a fault of `bee nav`. All four are repaired and pass. This does not say that the merged branch is ready for a release: **no full run exists on 5168f621d**, and N10 did not run in full.
 
 Rule of the owner: run only what failed or what changed, each one time. Everything else of the final round stands. The writer of this round did not write the repairs.
 
