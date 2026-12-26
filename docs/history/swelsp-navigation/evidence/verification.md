@@ -1,13 +1,183 @@
 # Verification of bee nav: matrix N01 to N11, break attempts and numbers
 
-**Result of round 2, commit e22f45be4: rejected.** All six faults of round 1 are repaired. Own cases found three other faults against the contract. Fault 7 alone is enough to reject: it gives `empty` with the coverage `complete` for a symbol that has a use.
+**Result of round 3, commit 5f2823459: rejected.** Faults 8 and 9 are repaired. Fault 7 is repaired for a default export that has a name, but not for one without a name: `bee nav references` still gives `empty` with the coverage `complete` for a symbol that a listed file uses. That is a wrong answer in normal use.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| 3 | 5f2823459 (code of 9b9e3f6ac) | `a22f4311…b8de` | rejected, faults 10 to 12 |
 | 2 | e22f45be4 | `abacd8af…e8dd` | rejected, faults 7 to 9 |
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
-Both rounds: 2026-12-26, Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. The writer of this page did not write the product code. Each number in the part "Round 2" is from e22f45be4, unless the line names e7770d5f6.
+All rounds: 2026-12-26, Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Round 3, commit 5f2823459
+
+Full SHA-256: `a22f431140bb147f27adcb16017c3cea8822b41e6151cd449524d4e4ffa8b8de`. After 9b9e3f6ac only documents changed, and a forced second build gave the same bytes.
+
+### Faults that remain
+
+All three are in e22f45be4 too, so the repair did not bring them in.
+
+#### 10. `empty` for a default export without a name (N06): this rejects
+
+`src/next.ts` has `export default (n: number) => n + 1`. `tests/next.test.ts` imports and calls it. `tsconfig.json` has `include: ["src"]`.
+
+| Step | Result |
+|---|---|
+| `bee nav overview --file src/next.ts` | names the symbol `default` |
+| `bee nav references --file src/next.ts --symbol default` | **`empty no_reference`, `coverage=complete`**, total 0, exit 0 |
+| Expected | the two uses, or `ok` with `partial` |
+
+| Project | Function, arrow function and class, each without a name |
+|---|---|
+| The config leaves the importing file out | **`empty`, `complete`**, 3 of 3 |
+| No config | **`empty`**, `partial` with `no_project_config`, 3 of 3 |
+| The config covers the importing file | `ok`, `partial` with `position_mismatch`, total 0, 3 of 3: no false `empty`, but Bee drops the uses that the server gives |
+
+- The contract says of a default export: the answer is then never `empty`.
+- Cause, from the code: `default_export` in `text.rs` wants the words `export default` before the name. Here the name is the word `default` itself, and only `export` is before it. So the search for importers does not start.
+- The fallback searches for the word `default`. It does not search for the name of the module.
+- Reproduction: `third.py seen` shows the text that an agent gets, `third.py confirm` has the nine cases.
+
+#### 11. `empty` and `complete` when TypeScript finds the module by another rule (N06)
+
+| Case | Expected | Actual |
+|---|---|---|
+| `src/a.d.ts` has the default export, a file outside the config imports `../src/a` | the use, or `partial` | **`empty`, `complete`** |
+| `moduleSuffixes: [".ios", ".android", ""]`, question on `Button.android.ts`, `App.ts` imports `./Button` | `partial` | **`empty`, `complete`** |
+
+The second case is the usual form of a React Native project. An agent can read the answer as "the Android file is not used". Cause: `Module::is` in `references.rs` compares the import with the path without its last ending only. Reproduction: `third.py confirm`.
+
+#### 12. `complete` although a use under a changed name is absent (N06)
+
+| Case | Actual |
+|---|---|
+| `export { makeThing as build }`, a test outside the config imports and calls `build` | `ok`, **`complete`**, total 2, both in the own file |
+| `exports.default = makeThing`, a script outside the config uses `require("../src/a").default` | `ok`, **`complete`**, total 1, in the own file |
+
+The contract says that a use under a changed name is a use. The search for importers starts only for a default export, and it does not know the second form.
+
+### The repairs of faults 7 to 9
+
+| Fault | Probe | Result |
+|---|---|---|
+| 7, a default export with a name | `attack.py exports` | 11 of 11 |
+| 8, a frozen backend with a full line | `queue`, `queuemore`, `filled` | 10 of 10; 40 callers and 40 searches end, a query after at most 16.2 s, a search after 0.40 s |
+| 9, a backend without a record | `stopped`, `halted` | 20 of 20 |
+
+### The known limit of the first record: accepted
+
+`third.py gap` stopped the caller directly after the new process appeared, then killed it.
+
+| Backend | Record | Result |
+|---|---|---|
+| runs | not yet written | ends by itself after 0.12 to 0.14 s, 4 of 4 |
+| runs | written | goes on as a normal backend with its idle time, and the next query is `ok`, 4 of 4 |
+| frozen by hand | written | the next query gives `timeout/start` and ends it, 4 of 4 |
+| frozen by hand | not yet written | each query gives `timeout/start` after 8 s and `stop` finds nothing, 4 of 4 |
+
+Only the last line is the limit. It needs a freeze by hand and a dead caller in the same few milliseconds. The text in `CONTEXT.md` is right and a little too strict: when the frozen process runs again, it ends by itself in less than 0.2 s.
+
+### The matrix
+
+The matrix with the ruling of the leader has no failed part (exit 3, 45 s). With three new parts for faults 10 to 12, N06 fails (exit 1, 71 s).
+
+| Case | Result | Parts that pass | What does not pass |
+|---|---|---|---|
+| N01 | not_run | 3 of 4 | `entry_from_old_map` needs the map of v3.4 |
+| N02 | pass | 4 of 4 | |
+| N03 | not_run | 4 of 5 | `same_id_one_write` needs the map of v3.4 |
+| N04 | pass | 7 of 7 | |
+| N05 | pass | 18 of 18 | |
+| N06 | **fail** | 7 of 11 | `default_export_without_a_name` (fault 10), `importer_by_a_rule_of_typescript` (fault 11), `renamed_export_outside_the_config` (fault 12); `old_checks_stay` is not_run, it needs slice 2 |
+| N07 | pass | 6 of 6 | |
+| N08 | pass | 6 of 6 | |
+| N09 | pass | 7 of 7 | |
+| N10 | not_run | 1 of 2 | `live_application` needs an application with permitted test data |
+| N11 | not_run | 7 of 8 | `map_is_readable` needs the map of v3.4 |
+
+- `default_export_outside_the_config` now needs both uses of the importing file in the answer, or `partial`. Without a config it still needs `partial`. It never takes `empty`.
+- The list of reasons in the matrix has `default_export` now, as the contract does.
+- The stand-in passes the new parts. `prove-matrix`: all 39 deliberate faults are caught, all 11 controls are right, 0 wrong verdicts.
+
+### Attacks on the new code
+
+| Attack | Runs | Result |
+|---|---|---|
+| An import only in a comment, a string or a template; the same name in another module | 2 | no false use, `empty` is right |
+| Comments and line ends in an import, the ending `.js`, `import()`, `import =`, a type import, chains of re-exports, `imports` of `package.json`, an index folder, a file name with `[id]` | 13 | each use is there, `complete` |
+| A path alias of the config, also from an extended config | 4 | the use, or `partial` with `default_export` |
+| `React.lazy`, `require().default`, `.vue`, an importer that is not UTF-8, a re-export with `*`, a package of a workspace | 6 | `partial`, never `empty` |
+| The hook after 3 s and 25 s without a query, after a frozen backend runs again, and without its beat file | 40 | speaks each time, at most 0.02 s |
+| The hook after the end of the idle time, or while the backend is frozen | 11 | silent, starts nothing |
+| The folder of the backend is moved away | 1 | all processes end in 0.5 s, the next query is `ok` |
+| The caller is frozen for 2 or 12 s during a start | 7 | its own answer is `ok`, another caller gets an answer after at most 8.1 s, one backend |
+| First query after a branch change: one caller, eight at once, detached, four changes, a search first | 5 | the bytes of the new branch each time, one backend, 1.9 to 3.0 s |
+| `git` hangs at one of four calls | 4 | the command ends after 10.0, 20.0, 10.1 and 22.2 s, never `ok` or `empty` |
+| `annotate` with a stdin that is silent, slow or closed | 5 | ends 10 s after the last input |
+| The groups `hook`, `halt`, `reclaim`, `overtaken`, `late`, `line`, `part`, `fallback`, `skipped`, `stoppedline` of round 2 | 127 | all good |
+| Kills of the caller: `client`, `early`, `abandoned` | 73 | all good, nothing stays |
+| A folder that becomes a link: forced, and 43865 swaps with 1524 queries | 2 | no outside text or digest in an answer |
+
+Large projects, all five at the same time, `references` on a default export:
+
+| Project | Cold | Warm | Answer |
+|---|---|---|---|
+| 1651 files, 150 components behind one index | 2.5 s | 0.16 s | `partial`, 2 uses, `open_limit` |
+| 3002 files, the module is named `a` | 1.8 s | 0.15 s | `partial`, 0 uses, `open_limit` |
+| 120 re-exports in a chain | 2.9 s | 1.4 s | `partial`, 242 uses |
+| 2000 pages, one file with 2000 `import()` | 2.0 s | 0.09 s | `partial`, 0 uses, `default_export` |
+| A bundle of 1.9 MB in one line | 2.1 s | 0.3 s | `complete`, 2 of 2 uses |
+
+### Smaller points, none rejects alone
+
+- When `git` hangs, the reason names a wrong cause: `no_git` for a project with git, `not_listed` for a file that is listed.
+- When `git grep` hangs, the second search process stays until it ends by itself. A `git` that works always ends.
+- `annotate` gives `complete` when it stopped reading after 10 s of silence. A slow first line even gives `empty/no_location`. Only a line in `notes` tells it. `partial` would be right.
+- A regular expression directly after `)` that holds a backtick hides a later `import()` from the search for importers. Without a config that covers the file this gives a false `empty`. It is rare.
+- For a module with a common name, the first 500 files by path are searched. A use in a later file is not found, but the coverage says `open_limit`.
+
+### Question for the contract
+
+An alias that only a bundler knows, such as `app/lib/make` for `src/lib/make.ts` in Vite or webpack, gives `empty` with `complete`. No file that TypeScript reads explains the alias. The contract does not say if such an import names the module. A safe rule: when the last part of an import that nothing resolves is the name of the module, the coverage is `partial`.
+
+### Numbers
+
+Wall time of the `bee` command, one caller, one run for each project, nothing else from this verification at the same time. 16 cores, load 2.4 to 5.7. No query failed.
+
+| Milliseconds | Runs | beehive snapshot, p50 / p95 / max | zustand, p50 / p95 / max |
+|---|---|---|---|
+| First query with the start | 10 | 1511 / 1634 / 1634 | 1692 / 1756 / 1756 |
+| Warm `overview` | 100 | 14 / 16 / 19 | 16 / 18 / 89 |
+| Warm `definition` | 100 | 16 / 17 / 20 | 18 / 19 / 22 |
+| Warm `references` | 100 | 325 / 344 / 391 | 45 / 48 / 86 |
+
+With 10 starts, p95 is the slowest one. The load was lower than in round 2, so do not compare the two tables.
+
+| Memory after 310 queries, RSS | beehive | zustand |
+|---|---|---|
+| `bee nav status`, 4 processes | 719 MB | 464 MB |
+| `tsserver` | 459 MB | 254 MB |
+| language server | 138 MB | 90 MB |
+| Python and its watcher | 119 MB | 118 MB |
+
+### The other checks
+
+| Check | Result |
+|---|---|
+| `bee verify affected --base main` | `unverified`, exit 3: all 8 planned duties passed, none was deferred; the reason is 39 gaps of the feature map, 10 pages without a `bee-map` block and 29 changed files without a behavior |
+| Full test suite on this commit | 241 passed, 0 failed, 1 ignored; 43 of them are the contract tests of `bee nav` |
+| Fresh onboard, and upgrade from the older program, mode off | no text, no process, no log, nothing in the runtime folder |
+| One real query through the backend of the global config | `ok`, 194 uses, 66 shown, no wrong position, 2.6 s with the start; `stop` ended it |
+
+### Not run
+
+- The map of v3.4, the duties of slice 2, a live application and the A/B run: none is available in this base.
+- macOS: no machine. The connect without a wait has its own code there, and nothing has run it.
+
+### Where the evidence is
+
+`.bee/tmp/nav/live/out/r3-*.txt` has the results. The new probes are `third.py <group>` in `.bee/tmp/nav/live/`: `imports`, `confirm`, `seen`, `gap`, `beats`, `callers`, `branches`, `hanging`, `stdin`, `scale-*`. `PROBE_BEE=bee.e22f45be4` runs an older program from `bin/`. The matrix before this round is in `.bee/tmp/nav/matrix/before-round-3/`.
 
 ## Round 2, commit e22f45be4
 
