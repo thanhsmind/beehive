@@ -107,6 +107,10 @@ pub const PORTED: &[&str] = &[
     "verify affected --base <ref> [--request-id <id>] [--with-full-tests <reason>] [--accept-map-change <reason> --approved-by <name>] [--fresh] [--json]",
     "verify full [--base <ref>] [--fresh] [--json]",
     "verify upkeep [--base <ref>] [--json]",
+    "nav capabilities [--file <f>] [--json]",
+    "nav overview --file <f> [--cursor <c>] [--json]",
+    "nav status [--json]",
+    "nav stop [--all] [--json]",
     "design gate [--write] [--json]",
     // R3 wave 3
     "close (incl. --dry-run; lane and non-lane features alike)",

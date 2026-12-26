@@ -427,6 +427,27 @@ fn holder_session_of(v: &Option<Value>) -> Option<Value> {
     }
 }
 
+pub(crate) fn acquire_kernel_lock(path: &Path, wait: Duration) -> Option<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(path).ok()?;
+    let until = std::time::Instant::now() + wait;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Some(file),
+            Err(std::fs::TryLockError::WouldBlock) if std::time::Instant::now() < until => {
+                std::thread::sleep(Duration::from_millis(RETRY_DELAY_MS))
+            }
+            Err(_) => return None,
+        }
+    }
+}
+
 // ── public entry points ────────────────────────────────────────────────────
 
 pub struct LockGuard {
