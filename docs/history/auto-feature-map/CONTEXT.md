@@ -92,7 +92,7 @@ Result `bee-map/1`: `{schema, event, project, write, baseline:{commit,source,lim
 - `action`: `create`, `update`, `keep`, `mark_stale`, `deprecate`, `needs_decision`, `blocked`.
 - `state`: `discovered`, `mapped`, `verifiable`, `verified`, `stale`, `deprecated`.
   - `mapped`: an id, a criterion, a result or a criterion text, paths and a line.
-  - `verifiable`: mapped, and one check or more with `run`, an `expect` that can pass and a `cost`. An exit code alone can never pass, by the rule of the judge; a new check of that kind gets a gap with the fix.
+  - `verifiable`: mapped, and one check or more with `run` and an `expect` that can pass. A check with no `cost` runs in affected and full; only quick leaves it out. The missing `cost` is advice, never the reason that a behavior is not proven. An exit code alone can never pass, by the rule of the judge; a new check of that kind gets a gap with the fix.
   - `verified`: verifiable, and the newest affected or full record of this checkout has each affected check of the behavior `passed` for the present snapshot.
   - `stale`: a path matches no file, or a file of the behavior changed after the baseline and no passed record covers the present content.
 - **Baseline.** The commit of the newest passed affected or full record that is an ancestor of HEAD; with no record, for each page the commit that made it. A later commit that only changes the page does not move it. With no such commit, or in a shallow clone, or with no git, `limit` says so and no behavior is called unchanged.
