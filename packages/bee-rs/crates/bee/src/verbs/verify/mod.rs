@@ -208,18 +208,37 @@ impl Checkout<'_> {
     }
 
     fn read(&self, tree: &Tree, path: &str) -> Option<String> {
-        let bytes = match tree {
+        String::from_utf8(self.bytes(tree, path)?).ok()
+    }
+
+    fn bytes(&self, tree: &Tree, path: &str) -> Option<Vec<u8>> {
+        match tree {
             Tree::Worktree => {
                 let full = self.root.join(path);
                 let meta = std::fs::metadata(&full).ok()?;
                 if !meta.is_file() || meta.len() > READ_LIMIT {
                     return None;
                 }
-                std::fs::read(full).ok()?
+                std::fs::read(full).ok()
             }
-            Tree::Commit(rev) => git(self.root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{path}")])?,
-        };
-        String::from_utf8(bytes).ok()
+            Tree::Commit(rev) => git(self.root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{path}")]),
+        }
+    }
+
+    fn renames(&self, base: &str, tree: &Tree) -> BTreeMap<String, String> {
+        let mut args = vec!["diff", "-M", "-l0", "--name-status", "--diff-filter=R", "--no-relative", "-z", base];
+        if let Tree::Commit(rev) = tree {
+            args.push(rev);
+        }
+        args.push("--");
+        let out = git(self.root, History::AsShown, &args).unwrap_or_default();
+        let fields: Vec<String> = out.split(|b| *b == 0).map(|p| String::from_utf8_lossy(p).into_owned()).collect();
+        let prefix = self.prefix();
+        fields.as_chunks::<3>().0.iter().map(|pair| (in_project(&prefix, &pair[1]), in_project(&prefix, &pair[2]))).collect()
+    }
+
+    fn prefix(&self) -> String {
+        self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default()
     }
 
     fn page_paths(&self, tree: &Tree, files: &BTreeSet<String>) -> Vec<String> {
@@ -251,20 +270,13 @@ impl Checkout<'_> {
 
     fn changed(&self, base: &str, committed: bool) -> Result<(String, Vec<String>), String> {
         let change = test_impact::changed_files(self.root, base, committed)?;
-        let prefix = self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default();
-        let files = change
-            .files
-            .into_iter()
-            .map(|f| match f.strip_prefix(&prefix) {
-                Some(own) => own.to_string(),
-                None => format!("../{f}"),
-            })
-            .collect();
+        let prefix = self.prefix();
+        let files = change.files.iter().map(|f| in_project(&prefix, f)).collect();
         Ok((change.base, files))
     }
 
     fn repository_paths(&self, files: &[String]) -> Vec<String> {
-        let prefix = self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default();
+        let prefix = self.prefix();
         let paths: BTreeSet<String> = files.iter().map(|f| f.strip_prefix("../").map_or_else(|| format!("{prefix}{f}"), str::to_string)).collect();
         paths.into_iter().collect()
     }
@@ -285,6 +297,10 @@ impl Checkout<'_> {
             (None, None) => Err(Refusal::usage("no main branch to compare with: give --base <ref> or --files <a,b>".to_string())),
         }
     }
+}
+
+fn in_project(prefix: &str, path: &str) -> String {
+    path.strip_prefix(prefix).map_or_else(|| format!("../{path}"), str::to_string)
 }
 
 #[derive(Debug)]
@@ -429,9 +445,10 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
             .clone()
     };
     let content = |side: Side, path: &str| match side {
-        Side::Candidate => checkout.read(&at.tree, path),
-        Side::Base => at.base.and_then(|rev| checkout.read(&Tree::Commit(rev.to_string()), path)),
+        Side::Candidate => checkout.bytes(&at.tree, path),
+        Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
     };
+    let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
@@ -443,6 +460,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         graph: &graph,
         candidate_files: &candidate_files,
         base_files: &base_files,
+        renames: &renames,
         config,
         scan: &scan,
         content: &content,

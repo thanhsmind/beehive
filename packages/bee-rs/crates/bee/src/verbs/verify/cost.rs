@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const DEPTH: usize = 5;
 const EXPANSION_LIMIT: usize = 65536;
+const COMBINATION_LIMIT: usize = 64;
 const CONDITIONALS: [&str; 6] = ["ifdef", "ifndef", "ifeq", "ifneq", "else", "endif"];
 const VALUE_FLAGS: [&str; 22] = [
     "-C", "-c", "-f", "-p", "--prefix", "--cwd", "--project-directory", "--file", "--dir", "--filter", "-w", "--workspace", "--env-file", "--profile",
@@ -510,33 +511,75 @@ impl MakeBook {
     }
 
     fn expand(&self, text: &str) -> BTreeSet<String> {
-        let choices = self.values.values().map(Vec::len).max().unwrap_or(1);
-        (0..choices)
-            .map(|choice| {
-                let mut out = text.to_string();
-                for _ in 0..DEPTH {
-                    let before = out.clone();
-                    for (name, values) in &self.values {
-                        let Some(value) = values.get(choice).or_else(|| values.last()) else { continue };
-                        for form in [format!("$({name})"), format!("${{{name}}}")] {
-                            if out.len() < EXPANSION_LIMIT {
-                                out = out.replace(&form, value);
-                            }
-                        }
-                    }
-                    if out == before {
-                        break;
-                    }
+        let used = self.used(text);
+        let total = used.iter().try_fold(1usize, |total, (_, values)| total.checked_mul(values.len()));
+        let first: Vec<usize> = vec![0; used.len()];
+        match total.filter(|total| *total <= COMBINATION_LIMIT) {
+            Some(total) => (0..total)
+                .map(|mut number| {
+                    let picks: Vec<usize> = used
+                        .iter()
+                        .map(|(_, values)| {
+                            let pick = number % values.len();
+                            number /= values.len();
+                            pick
+                        })
+                        .collect();
+                    substitute(text, &used, &picks)
+                })
+                .collect(),
+            None => used
+                .iter()
+                .enumerate()
+                .flat_map(|(at, (_, values))| (0..values.len()).map(move |pick| (at, pick)))
+                .flat_map(|(at, pick)| {
+                    let mut picks = first.clone();
+                    picks[at] = pick;
+                    [substitute(text, &used, &picks), substitute(&used[at].1[pick], &used, &first)]
+                })
+                .collect(),
+        }
+    }
+
+    fn used(&self, text: &str) -> Vec<(&str, &[String])> {
+        let mut used: BTreeMap<&str, &[String]> = BTreeMap::new();
+        let mut open = vec![text];
+        while let Some(text) = open.pop() {
+            for (name, values) in &self.values {
+                if forms(name).iter().any(|form| text.contains(form)) && used.insert(name, values).is_none() {
+                    open.extend(values.iter().map(String::as_str));
                 }
-                out
-            })
-            .collect()
+            }
+        }
+        used.into_iter().collect()
     }
 
     fn words(&self, text: &str) -> Vec<String> {
         let words: BTreeSet<String> = self.expand(text).iter().flat_map(|t| t.split_whitespace().map(str::to_string)).collect();
         words.into_iter().collect()
     }
+}
+
+fn forms(name: &str) -> [String; 2] {
+    [format!("$({name})"), format!("${{{name}}}")]
+}
+
+fn substitute(text: &str, used: &[(&str, &[String])], picks: &[usize]) -> String {
+    let mut out = text.to_string();
+    for _ in 0..DEPTH {
+        let before = out.clone();
+        for ((name, values), pick) in used.iter().zip(picks) {
+            for form in forms(name) {
+                if out.len() < EXPANSION_LIMIT {
+                    out = out.replace(&form, &values[*pick]);
+                }
+            }
+        }
+        if out == before {
+            break;
+        }
+    }
+    out
 }
 
 struct MakeRule {
