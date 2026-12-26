@@ -5131,7 +5131,7 @@
     },
     {
       "path": "packages/bee/prompts/worker-cell.md",
-      "sha256": "720d54d4602f50c01ae467801784fed59fa40c0e645726959dc37cb12d4ab2f6",
+      "sha256": "709f942367eec835f78ca36cc1fc2c19800c3adf5a255ed08660002afb5eb2fe",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/prompts/worker-cell.md"

@@ -43,7 +43,7 @@
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
-      "worker-cell.md": "720d54d4602f50c01ae467801784fed59fa40c0e645726959dc37cb12d4ab2f6"
+      "worker-cell.md": "709f942367eec835f78ca36cc1fc2c19800c3adf5a255ed08660002afb5eb2fe"
     },
     "leader": {
       "LEADER.md": "2f52d5e6e24cc443f5fa5bb82b908d990aaf46d4c445ba309fa2a467855242cc"
@@ -241,5 +241,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T15:39:03.593Z"
+  "updated_at": "2026-12-26T16:17:09.012Z"
 }
