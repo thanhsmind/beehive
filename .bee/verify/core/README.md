@@ -23,7 +23,7 @@ Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names 
 
 ## The managed run
 
-The runner puts the heavy part of a run in `bee storage run --feature core-journeys` of the program that it tests. The repository, the home folder and the folders of the cases are then in `data/` below `.bee/test-runs/core-journeys/` of this checkout. `<dir>` keeps the results, the logs and the files at the top level of each case folder. `docs/handbook/storage-budget.md` says when bee frees `data/`.
+The runner puts the heavy part of a run in `bee storage run --feature <name>` of the program that it tests. `<name>` is the last part of the branch name, so each feature has its own limit; it is `core-journeys` on `main`, with no branch, and for a name with other characters. The repository, the home folder and the folders of the cases are then in `data/` below `.bee/test-runs/<name>/` of this checkout. `<dir>` keeps the results, the logs and the files at the top level of each case folder. `docs/handbook/storage-budget.md` says when bee frees `data/`.
 
 - A failed case, and a case that did not run, keep `data/` for 24 hours.
 - On a host where bee may not remove, a passed run also keeps `data/`, and it counts against the limit. At the limit the run does not start and the exit code is 90. `bee storage status` names the command for the owner.

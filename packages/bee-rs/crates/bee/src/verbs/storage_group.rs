@@ -119,7 +119,8 @@ fn say(value: &Value, use_json: bool, text: impl FnOnce() -> String) {
 }
 
 fn refuse(refusal: &Refusal, use_json: bool) -> u8 {
-    let message = format!("bee storage: {}: {}", refusal.kind, refusal.message);
+    let kind = format!("{}: ", refusal.kind);
+    let message = format!("bee storage: {kind}{}", refusal.message.strip_prefix(&kind).unwrap_or(&refusal.message));
     if use_json {
         println!("{}", jsjson::stringify(&json!({"error": message, "kind": refusal.kind})));
     } else {

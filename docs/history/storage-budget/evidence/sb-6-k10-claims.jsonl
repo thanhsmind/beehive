@@ -1,0 +1,24 @@
+{"claim": "D1: the program holds the defaults and a config can only lower them", "state": "passed", "checks": 6, "wrong": 0}
+{"claim": "D7: old scratch data above the limit does not block a project", "state": "passed", "checks": 2, "wrong": 0}
+{"claim": "D4: two projects at the same time stop at their own limit", "state": "passed", "checks": 17, "wrong": 0}
+{"claim": "D2: small files and links count, and a process that leaves the group stops too", "state": "passed", "checks": 4, "wrong": 0}
+{"claim": "D3: a run has its own folder, and a kept path or a feature name cannot leave it", "state": "passed", "checks": 18, "wrong": 0}
+{"claim": "D5: a pass, a failure, 24 hours, a crash, a signal and a live run each have their state", "state": "passed", "checks": 17, "wrong": 0}
+{"claim": "D6 and D13: a preview, a refusal, a config and a variable change no file", "state": "passed", "checks": 7, "wrong": 0}
+{"claim": "D6: what bee cannot explain stays and is named", "state": "passed", "checks": 13, "wrong": 0}
+{"claim": "D4 and D6: all worktrees of a repository share one limit and one store", "state": "passed", "checks": 3, "wrong": 0}
+{"claim": "D8: two cases that copy one shared sample do not change each other", "state": "passed", "checks": 7, "wrong": 0}
+{"claim": "D8: the cache stops at its limit and loses nothing", "state": "passed", "checks": 6, "wrong": 0}
+{"claim": "D9: the status names the scope of the cache", "state": "passed", "checks": 3, "wrong": 0}
+{"claim": "D10: a log turns at the limit, and no old copy is lost without a permission", "state": "passed", "checks": 6, "wrong": 0}
+{"claim": "D7: growth above the limit stops new writes, and smaller data lowers the baseline", "state": "passed", "checks": 15, "wrong": 0}
+{"claim": "D12: bee test runs inside the limit, and a stop is red", "state": "passed", "checks": 6, "wrong": 0}
+{"claim": "D12: a session start removes nothing where the host says no", "state": "passed", "checks": 2, "wrong": 0}
+{"claim": "D5 and D15: ten runs in one folder stop at the limit", "state": "passed", "checks": 4, "wrong": 0}
+{"claim": "D14: a check that did not run is never a pass", "state": "passed", "checks": 3, "wrong": 0}
+{"claim": "D6: the audit has each stop and each refusal, and no removal", "state": "passed", "checks": 8, "wrong": 0}
+{"claim": "a real removal leaves each file outside data/ with the same SHA-256", "state": "not run", "reason": "needs a real removal: tests/storage_contract.rs, ignored"}
+{"claim": "data/ is gone after a pass", "state": "not run", "reason": "needs a real removal: tests/storage_contract.rs, ignored"}
+{"claim": "data/ is gone 24 hours after a failure", "state": "not run", "reason": "needs a real removal: tests/storage_contract.rs, ignored"}
+{"claim": "a cache entry goes to make room for a new one", "state": "not run", "reason": "needs a real removal: tests/storage_cache.rs, ignored"}
+{"claim": "the oldest copy of a log goes when the host permits it", "state": "not run", "reason": "needs a real removal: tests/storage_logs.rs, ignored"}

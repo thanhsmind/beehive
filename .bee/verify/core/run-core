@@ -72,7 +72,7 @@ if [ -z "$in_run" ]; then
     [ "$reverse" -eq 0 ] || again+=(--reverse)
     [ "$without_exceptions" -eq 0 ] || again+=(--without-exceptions)
     cd "$repo" || die "cannot enter $repo"
-    exec "$bee" storage run --feature core-journeys -- "${again[@]}"
+    exec "$bee" storage run --feature "$(run_feature "$repo")" -- "${again[@]}"
   fi
   [ "$build" -eq 0 ] || die "the built program cannot run \`bee storage\` in $repo"
   say "this program cannot run \`bee storage\`; the run is not managed"

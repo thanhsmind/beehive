@@ -36,6 +36,16 @@ build_bee() {
   printf '%s/bee\n' "$folder"
 }
 
+run_feature() {
+  local name
+  name="$(git -C "$1" symbolic-ref --quiet --short HEAD 2>/dev/null)"
+  name="${name##*/}"
+  if [ "$name" = main ] || [ "$name" = master ] || ! [[ "$name" =~ ^[a-z0-9][a-z0-9-]{0,60}$ ]]; then
+    name="core-journeys"
+  fi
+  printf '%s\n' "$name"
+}
+
 has_storage() {
   (cd "$2" && "$1" storage audit > /dev/null 2>&1)
 }
