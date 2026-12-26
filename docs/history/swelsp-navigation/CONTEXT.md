@@ -180,9 +180,12 @@ PostToolUse for `Bash` and `Grep`. It acts only in the mode `auto`, when a backe
 
 ### Slice 2: the map (after v3.4)
 
-- When `dispatch prepare` renders the block of the feature map and the mode is `auto`, each entry point has one ready command: `definition` when it has a symbol, else `overview`. A cell with no code file gets none.
-- `bee verify impact` and `affected` add the reason `reference` for a behavior whose paths hold a file from saved evidence of this root and branch, or from a live reference query on the changed declarations, before and after the change. The item names the source, the location and the coverage. A result that is not complete adds a gap, and removes nothing.
-- A rename or a move gives a proposal in the form of v3.4 with the same behavior id. `bee nav` has no write path.
+Interface of v3.4: `verify::entry_points(root, feature, behavior)` gives the entry points of a behavior, each a `file` and an optional `symbol`, at most 8. The worker prompt already names them as `<file>` or `<file>#<symbol>`. Its scanner reads TypeScript, JavaScript, Python and Rust, and not Go, so a Go entry has no symbol. This slice adds; it changes no key, no id and no rule of the map.
+
+- When `dispatch prepare` renders the block of the feature map, the mode is `auto` and the group of the file is available, each entry point has one ready command: `bee nav definition` when it has a symbol, else `bee nav overview`. The text is quoted for a shell. Preparing starts no backend. A cell with no code file, or any other mode, gets the text of v3.4 byte for byte.
+- `bee verify impact` and `affected` add the reason `reference` for a behavior whose paths hold a file from a reference answer on the changed declarations. The answer comes from saved evidence of this root, branch and program version, or from a live query, before and after the change. The item names the source, the location and the coverage. An answer that is not `complete` adds a gap. A duty is never removed, and a problem of `bee nav` never makes the command fail. With the mode `off` or `shadow` the output is that of v3.4 byte for byte.
+- All live queries of one command together have one limit, `query_secs`; the rest becomes a gap.
+- A rename or a move gives a proposal in the form of v3.4 with the same behavior id. `bee nav` has no write path. Where v3.4 already follows a move by its own proof, nothing is added.
 
 ### Limits that the report must state
 
