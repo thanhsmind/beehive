@@ -1,17 +1,65 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**Result of the final round, merged commit 2820bfa76: rejected, because the test suite of the merged commit is red.** Four tests fail and `bee verify affected` ends with `rejected`. No failure is a fault of `bee nav`: each case that ran passes, N03 is met, and L01 to L11 pass. N10 did not run in full and is not a pass.
+**Result of the closing round, commit 5168f621d: `bee nav` and the four test repairs are accepted.** The final round rejected 2820bfa76 for four red tests, none a fault of `bee nav`. All four are repaired and pass. This does not say that the merged branch is ready for a release: **no full run exists on 5168f621d**, and N10 did not run in full.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| closing | 5168f621d, the four repairs | no product code changed; not hashed again | accepted: `bee nav` and the four repairs only |
 | final | 2820bfa76, all four branches merged | `e44a80b9…0482` | rejected, 4 red tests in the merged tree; no fault in `bee nav` |
 | 3 | 5f2823459 (code of 9b9e3f6ac) | `a22f4311…b8de` | rejected, faults 10 to 12 |
 | 2 | e22f45be4 | `abacd8af…e8dd` | rejected, faults 7 to 9 |
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
-All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final round is of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final and the closing round are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Closing round, commit 5168f621d
+
+Rule of the owner: run only what failed or what changed, each one time. Everything else of the final round stands. The writer of this round did not write the repairs.
+
+**The change holds no product code.** `git diff 2820bfa76 5168f621d` has six files: one case program, two test files, one pattern, this page, and `.bee/onboarding.json`, where only the hash of the case program and the time changed. Nothing in `packages/bee-rs/crates/bee/src`, `scripts/`, `packages/bee/` or the hook files changed. So no case of N01 to N11 or L01 to L11 must run again.
+
+### The four repairs
+
+| Red test | Repair | Weaker? | Result |
+|---|---|---|---|
+| `critical_signatures`, the quote in the pattern of 20260818 | the pattern quotes line 29 of the same file: "plus a silent tripwire is the proof; a green outcome alone is not." | no: the test is not changed, the sentence is there, and it says what the pattern says | pass, 15 of 15, in the run of the leader and in the repeat |
+| `core_journeys`, case `K5-code-nav` | the fake `git` looks for `swelsp` or `serena` only in an argument that starts with `https://`, not in a folder name | no: no check changed. The fake still takes both backend clones, and the installer's clone of bee now makes a real copy. An address of another form would go to the real `git` | pass, 74 of 74 checks, run of the leader, in this worktree with `swelsp` in its path |
+| `verdict_acceptance_contract`, the lock | the test compares with the full path of the lock of its own run, not with each file named `alive.lock` | no for what the test names, the lock of this run. It no longer sees a lock of another run, and that was the fault: a storage run lends its own lock to each child. The path must exist, or the test fails | pass, 31 of 31, both runs |
+| `storage_contract`, the short temp path | this one test gives `bee` the temp folder of the test process, not a folder below its fixture | no: each assertion stays, also the one that the long path is too long for a socket. One cost: each run leaves one small link `bee-…` in the system temp folder | pass, 14 of 14 and 3 ignored, both runs |
+
+### What ran
+
+| Run | By | Result |
+|---|---|---|
+| The three test files inside `bee storage run`, the condition that made two of them red | leader, `t17.out` | 60 passed, 0 failed, 3 ignored |
+| The same three files by plain cargo, one time | this round, `three-tests.out` | 60 passed, 0 failed, 3 ignored |
+| `K5-code-nav`, one time, inside a storage run | leader, `k5/` | pass, all 74 checks |
+
+- The leader ran before the commit. The three changed programs and the pattern were last written before both runs, and the tree is clean at the commit, so the runs used the committed files.
+- The two causes that the final round called "likely" are now confirmed: in the same condition the tests were red before the repairs and are green after them.
+
+### The open points of the final round are closed
+
+The kept results of `K5-code-nav` answer all three, so the case was not repeated. The programs that the setup downloads are stand-ins in this case.
+
+| Setup of the backend by `scripts/install.sh` | Checks that hold |
+|---|---|
+| after a network fault | bee is installed with exit 0; the text names the fault and the retry; no config is written. The later install in the same home sets up all four languages |
+| at a second install | the text says that all is there; nothing is built, downloaded or asked; no file changes |
+| at an upgrade from the four TypeScript keys | the four keys and each other key of the owner stay; the absent keys are added; the mode stays `off`; only the absent parts are built; no file of the old backend changes |
+
+### Not verified
+
+- **No fresh full run exists on 5168f621d.** The last full run is the rejected one on 2820bfa76. The full suite, `core_journeys` as a whole and `bee verify affected` did not run here, because this branch has about 210 MB left of its limit of 1 GB. The owner must free space first; an agent may not remove test data on this machine.
+- So the result of `bee verify affected` on this commit is not known. The reasons for `unverified` in the final round are not repaired.
+- `bee verify impact` plans the full suite for this change, because no rule covers `verdict_acceptance_contract.rs`. It also plans the storage group and Clippy. Of these, only the three test files ran.
+- N10 `live_application`, the A/B run, `K5-code-nav-full`, the ignored tests, macOS and Windows: as in the final round. `K5-code-nav-full` uses the repaired fake `git` too.
+
+Evidence: `.bee/tmp/nav-plan/t17.out`, `.bee/tmp/nav-plan/k5/`, `.bee/tmp/nav/live/closing/three-tests.out`.
 
 ## Final round, commit 2820bfa76
+
+**Result: rejected, because the test suite of the merged commit is red.** Four tests fail and `bee verify affected` ends with `rejected`. No failure is a fault of `bee nav`: each case that ran passes, N03 is met, and L01 to L11 pass. N10 did not run in full and is not a pass.
 
 Full SHA-256: `e44a80b92f256d2e80cbbacdcfdaae4efe35a831412088a0414c43575fc30482`. The commit holds v3.4 7cb99efae, smallest-proof-orders de01c04a3, the installer d525afc57 and storage-budget 6fcad196f. Each case ran one time. No case was repeated.
 
