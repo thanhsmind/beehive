@@ -18,11 +18,11 @@ tutorial skipped: docs/handbook/storage-budget.md is the page of the caller.
 ## Requirements (from CONTEXT.md)
 
 - D1: see CONTEXT.md. Cells: sb-1, sb-2, sb-3, sb-6
-- D2: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
-- D3: see CONTEXT.md. Cells: sb-1, sb-5, sb-6
+- D2: see CONTEXT.md. Cells: sb-1, sb-2, sb-6, sb-7
+- D3: see CONTEXT.md. Cells: sb-1, sb-5, sb-6, sb-7
 - D4: see CONTEXT.md. Cells: sb-1, sb-4, sb-6
-- D5: see CONTEXT.md. Cells: sb-1, sb-5, sb-6
-- D6: see CONTEXT.md. Cells: sb-1, sb-6
+- D5: see CONTEXT.md. Cells: sb-1, sb-5, sb-6, sb-7
+- D6: see CONTEXT.md. Cells: sb-1, sb-6, sb-7
 - D7: see CONTEXT.md. Cells: sb-4, sb-6
 - D8: see CONTEXT.md. Cells: sb-2, sb-6
 - D9: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
@@ -47,7 +47,7 @@ One module holds limits, charge, run and reclaim, and each entry point calls it.
 
 ## Waves
 
-sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
+sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
 
 ## Role assignments
 
@@ -61,7 +61,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "sb-1 to sb-5"
+   "reason": "sb-1 to sb-5 and sb-7"
   },
   {
    "stage": "independent-test",
@@ -208,6 +208,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
   "status": "open",
   "deps": [],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D1",
    "D2",
    "D3",
@@ -227,7 +228,6 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "packages/bee-rs/crates/bee/src/registry.rs",
    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
-   "docs/history/codex-harness-hardening/release-manifest.json",
    "packages/bee-rs/crates/bee/tests/storage_contract.rs",
    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
    "docs/handbook/storage-budget.md"
@@ -287,9 +287,11 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
   "role": "code",
   "status": "open",
   "deps": [
-   "sb-1"
+   "sb-1",
+   "sb-7"
   ],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D1",
    "D2",
    "D8",
@@ -301,7 +303,6 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "packages/bee-rs/crates/bee/src/storage/mod.rs",
    "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
-   "docs/history/codex-harness-hardening/release-manifest.json",
    "packages/bee-rs/crates/bee/tests/storage_cache.rs",
    "docs/handbook/storage-budget.md"
   ],
@@ -361,6 +362,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "sb-1"
   ],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D1",
    "D10"
   ],
@@ -375,8 +377,7 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "packages/bee-rs/crates/bee/src/herding/*",
    "packages/bee-rs/crates/bee/src/hooks/*",
    "packages/bee-rs/crates/bee/src/verbs/blind/*",
-   "packages/bee-rs/crates/bee/tests/storage_logs.rs",
-   "docs/history/codex-harness-hardening/release-manifest.json"
+   "packages/bee-rs/crates/bee/tests/storage_logs.rs"
   ],
   "read_first": [
    "docs/history/storage-budget/CONTEXT.md",
@@ -429,9 +430,11 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
   "role": "code",
   "status": "open",
   "deps": [
-   "sb-1"
+   "sb-1",
+   "sb-7"
   ],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D4",
    "D7",
    "D12"
@@ -445,7 +448,6 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "packages/bee-rs/crates/bee/src/storage/growth.rs",
    "packages/bee-rs/crates/bee/src/storage/mod.rs",
    "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
-   "docs/history/codex-harness-hardening/release-manifest.json",
    "packages/bee/LEADER.md",
    ".bee/LEADER.md"
   ],
@@ -501,9 +503,11 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
   "role": "code",
   "status": "open",
   "deps": [
-   "sb-1"
+   "sb-1",
+   "sb-7"
   ],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D3",
    "D5",
    "D12"
@@ -568,9 +572,11 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "sb-2",
    "sb-3",
    "sb-4",
-   "sb-5"
+   "sb-5",
+   "sb-7"
   ],
   "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
    "D1",
    "D2",
    "D3",
@@ -633,6 +639,79 @@ sb-1. Then sb-2, sb-3 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
    "open_choices": []
   },
   "verify": "bash .bee/verify/core/run-core --build --only K10-storage --out .bee/tmp/storage-budget/core"
+ },
+ {
+  "id": "sb-7",
+  "feature": "storage-budget",
+  "title": "Remove by folder handle, see a process that left the group, and give a short temp path",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-1"
+  ],
+  "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+   "D2",
+   "D3",
+   "D5",
+   "D6"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+   "packages/bee-rs/crates/bee/src/storage/run.rs",
+   "packages/bee-rs/crates/bee/src/storage/record.rs",
+   "packages/bee-rs/crates/bee/src/storage/shared.rs",
+   "packages/bee-rs/crates/bee/src/storage/status.rs",
+   "packages/bee-rs/crates/bee/src/storage/charge.rs",
+   "packages/bee-rs/crates/bee/src/storage/audit.rs",
+   "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+   "docs/handbook/storage-budget.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+   "packages/bee-rs/crates/bee/src/storage/run.rs",
+   "packages/bee-rs/crates/bee/src/storage/record.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Repair four points that the leader found in commit d3cc62441. (1) reclaim.rs remove_entry_by_entry works by path, so a parent folder that becomes a link during the walk leads outside. On unix open data/ and each folder with openat, O_DIRECTORY and O_NOFOLLOW, compare device and inode of the handle with what was checked, and remove with unlinkat relative to that handle. On another system keep the path walk and check each parent again before each removal. (2) A process that calls setsid leaves the group, so a pass can free data/ while it still works there. Let the child inherit the lock file handle, so each descendant that keeps it holds the lock also in another sandbox; after the end of the group, free data/ only when a new handle can take the lock. On Linux also look in /proc for a visible process with its working folder, root, an open file or BEE_RUN_DIR in this data/. When one is found, keep data/ for 24 hours, name the process id, and never stop it. (3) data/tmp is longer than the 108 bytes that a unix socket path permits in a normal checkout. Set TMPDIR, TMP and TEMP to a short link that bee makes in the system temp folder with an exclusive create and that points to data/tmp; when it cannot be made, use the long path and say so in the record. Remove only that one link at the end, after a check that it still points there; the record names it, so a later command can remove it after a crash. Set GIT_CEILING_DIRECTORIES to the real data/ folder, so a test does not find the repository around it. (4) `bee storage status --physical` gives Exclusive plus Set shared from `btrfs filesystem du -s --raw` when that program and file system are present, else `not measured`. The audit row of a removal has the free bytes of the file system before and after, and says that other programs change this number too. Keep each present test and add a test for each point; the swap of a parent folder and the free after a descendant can be proved without a removal by a refusal. Another worker changes fsutil.rs, lock.rs and storage/logs.rs at the same time: a compile error there is not yours; wait and try again. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "A parent folder that becomes a link during a removal never leads outside data/",
+    "A pass with a live descendant outside the group keeps data/ and names the process",
+    "A test can make a unix socket below TMPDIR in a checkout with a long path",
+    "A git command in data/ does not find the repository around it",
+    "status --physical gives a number on btrfs and not measured elsewhere"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+     "substantive": "removal by handle, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11, D13"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract"
  }
 ]
 ```
