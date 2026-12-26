@@ -2,7 +2,7 @@ use super::record::{stamp, DATA, KEPT, LOCK_FILE, OWNER_FILE, STATE_FILE, TEMPLA
 use super::reclaim::{self, Actor, Found};
 use super::run::measure_feature;
 use super::store::{children, plain_folder};
-use super::{limits, shared, Feature, Limits, Store};
+use super::{cache, limits, logs, shared, Feature, Limits, Store};
 use serde_json::{json, Value};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -16,12 +16,13 @@ fn writable(dir: &Path) -> Result<(), String> {
     })
 }
 
-fn scope(store: &Store) -> (&'static str, Option<String>) {
+pub(crate) fn scope(store: &Store) -> (&'static str, Option<String>) {
     let shared_dir = limits::shared_cache_dir();
     let checked = Store::prepare(&store.checkout)
         .map_err(|why| why.message)
         .and_then(|runs| writable(&runs))
-        .and_then(|()| shared_dir.as_deref().map_or(Ok(()), writable));
+        .and_then(|()| shared_dir.as_deref().map_or(Ok(()), writable))
+        .and_then(|()| cache::dir().filter(|dir| shared_dir.is_none() && dir.is_dir()).map_or(Ok(()), |dir| writable(&dir)));
     match checked {
         Err(reason) => ("degraded", Some(reason)),
         Ok(()) => (if shared_dir.is_some() { "machine" } else { "account" }, None),
@@ -131,7 +132,22 @@ pub(crate) fn report(store: &Store, with_physical: bool) -> Value {
             "runs": runs,
         }));
     }
+    let waiting_logs: Vec<Value> = store
+        .checkouts()
+        .iter()
+        .flat_map(|checkout| logs::dropping(checkout).into_iter().map(move |log| (checkout, log)))
+        .map(|(checkout, log)| {
+            json!({
+                "path": log.file.to_string_lossy(),
+                "bytes": log.bytes,
+                "limit": log.limit,
+                "waits_for_owner": !actor.may_remove(),
+                "command": logs::owner_command(checkout),
+            })
+        })
+        .collect();
     json!({
+        "logs": waiting_logs,
         "scope": scope,
         "degraded_reason": degraded,
         "limits": limits.json(),

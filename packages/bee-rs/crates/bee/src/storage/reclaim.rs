@@ -169,10 +169,17 @@ pub(crate) fn has_data(record: &Record) -> bool {
 }
 
 #[derive(Debug, Default)]
-struct Removal {
-    files: u64,
-    logical_bytes: u64,
-    left: Vec<String>,
+pub(crate) struct Removal {
+    pub(crate) files: u64,
+    pub(crate) logical_bytes: u64,
+    pub(crate) left: Vec<String>,
+}
+
+pub(crate) fn remove_folder(folder: &Path) -> std::io::Result<Removal> {
+    plain_folder(folder).map_err(|why| std::io::Error::other(why.message))?;
+    let above = folder.parent().ok_or_else(|| std::io::Error::other("the folder has no parent"))?;
+    let (top, parent) = (std::fs::symlink_metadata(folder)?, std::fs::symlink_metadata(above)?);
+    Ok(remove_entry_by_entry(folder, &top, &parent))
 }
 
 fn mount_points() -> Vec<PathBuf> {

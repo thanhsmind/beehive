@@ -1,4 +1,5 @@
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -135,6 +136,42 @@ fn a_second_turn_keeps_two_old_copies() {
     assert_eq!(fixture.get("logs/tools.jsonl.1"), newer);
     assert_eq!(fixture.get("logs/tools.jsonl").lines().count(), 1);
     assert!(!fixture.has("logs/tools.jsonl.3"));
+}
+
+#[test]
+fn with_no_permission_a_full_log_drops_no_old_copy_and_status_names_it() {
+    assert!(!host_permits_agents(), "this check needs a host that refuses a removal by an agent");
+    let fixture = Fixture::new(json!({"log_bytes": 500}));
+    let newer = filler("newer", 600);
+    fixture.put("logs/tools.jsonl.2", &filler("oldest", 600));
+    fixture.put("logs/tools.jsonl.1", &filler("older", 600));
+    fixture.put("logs/tools.jsonl", &newer);
+    let sums = || ["logs/tools.jsonl.1", "logs/tools.jsonl.2"].map(|name| format!("{:x}", Sha256::digest(fixture.get(name).as_bytes())));
+    let before = sums();
+    let agent = |args: &[&str]| fixture.command(args).env("CLAUDECODE", "1").output().unwrap();
+
+    fixture.log_tool("First");
+    fixture.log_tool("Second");
+
+    assert_eq!(sums(), before);
+    let current = fixture.get("logs/tools.jsonl");
+    assert!(current.starts_with(&newer) && current.contains("\"First\"") && current.contains("\"Second\""), "{current}");
+    assert_eq!(current.lines().count(), 3);
+    assert!(!fixture.has("logs/tools.jsonl.3"));
+    let status: Value = serde_json::from_slice(&agent(&["storage", "status", "--json"]).stdout).unwrap();
+    let log = &status["logs"][0];
+    assert!(log["path"].as_str().unwrap().ends_with("tools.jsonl"), "{status}");
+    assert_eq!((log["bytes"].as_u64(), &log["waits_for_owner"]), (Some(current.len() as u64), &json!(true)), "{status}");
+    assert!(log["command"].as_str().unwrap().ends_with("bee storage clean --apply"), "{status}");
+    let applied = agent(&["storage", "clean", "--apply", "--json"]);
+    let out: Value = serde_json::from_slice(&applied.stdout).unwrap();
+    assert_eq!((applied.status.code(), &out["logs"][0]["decision"]), (Some(1), &json!("waits_for_owner")), "{out}");
+    assert_eq!(sums(), before);
+
+    std::fs::write(fixture.file("config.json"), json!({"storage": {"log_bytes": 500, "log_copies": 0}}).to_string()).unwrap();
+    fixture.log_tool("NoCopies");
+    assert_eq!(fixture.get("logs/tools.jsonl").lines().count(), 4);
+    assert_eq!(sums(), before);
 }
 
 #[test]

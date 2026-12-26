@@ -1,4 +1,5 @@
 pub(crate) mod audit;
+pub(crate) mod cache;
 pub(crate) mod charge;
 pub(crate) mod limits;
 pub(crate) mod logs;

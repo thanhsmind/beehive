@@ -61,3 +61,7 @@ storage status :: read of the storage budget, documented in docs/handbook/storag
 storage clean :: preview and removal of run data that the owner runs, named by the output of the commands that need it
 storage audit :: read of the removal rows for the owner, outside agent doctrine
 storage run :: managed test folder that test entry points call, documented in docs/handbook/storage-budget.md
+storage cache put :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
+storage cache path :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
+storage cache release :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
+storage cache list :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md

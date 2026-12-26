@@ -3,17 +3,19 @@ use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::storage::reclaim::{self, Actor};
 use crate::storage::record::Outcome;
 use crate::storage::run::{self, Data, Ended, EXIT_STOPPED, EXIT_STORAGE_LIMIT};
-use crate::storage::{audit, status, Feature, KeepPath, Refusal, Store};
+use crate::storage::cache::{self, Key, Source};
+use crate::storage::{audit, logs, status, Feature, KeepPath, Refusal, Store};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{json, Value};
 use std::ffi::OsString;
+use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
 enum Asked {
     Status { physical: bool },
     Audit,
-    Cache,
+    Cache(CacheAsked),
     Clean { run: Option<String>, apply: bool },
     Run { feature: String, keep: Vec<String>, command: Vec<OsString> },
 }
@@ -23,11 +25,46 @@ impl Asked {
         match self {
             Asked::Status { .. } => "storage status",
             Asked::Audit => "storage audit",
-            Asked::Cache => "storage cache",
+            Asked::Cache(_) => "storage cache",
             Asked::Clean { .. } => "storage clean",
             Asked::Run { .. } => "storage run",
         }
     }
+}
+
+enum CacheAsked {
+    Put { key: String, from: Option<PathBuf>, command: Vec<OsString> },
+    Path { key: String, copy: Option<String> },
+    Release { key: String },
+    List,
+}
+
+fn parse_cache(args: &[OsString]) -> Option<(Asked, bool)> {
+    let verb = args.first()?.to_str()?;
+    let split = args.iter().position(|a| a == "--");
+    let (flags, command) = match split {
+        Some(at) => (&args[1..at], args[at + 1..].to_vec()),
+        None => (&args[1..], Vec::new()),
+    };
+    let (mut json, mut key, mut from, mut copy) = (false, None, None, None);
+    let mut tokens = flags.iter();
+    while let Some(token) = tokens.next() {
+        match (verb, token.to_str()?) {
+            (_, "--json") => json = true,
+            ("put" | "path" | "release", "--key") => key = Some(tokens.next()?.to_str()?.to_string()),
+            ("put", "--from") => from = Some(PathBuf::from(tokens.next()?)),
+            ("path", "--copy") => copy = Some(tokens.next()?.to_str()?.to_string()),
+            _ => return None,
+        }
+    }
+    let asked = match verb {
+        "put" if from.is_some() == command.is_empty() => CacheAsked::Put { key: key?, from, command },
+        "path" if split.is_none() => CacheAsked::Path { key: key?, copy },
+        "release" if split.is_none() => CacheAsked::Release { key: key? },
+        "list" if split.is_none() => CacheAsked::List,
+        _ => return None,
+    };
+    Some((Asked::Cache(asked), json))
 }
 
 fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
@@ -36,7 +73,7 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
     }
     let verb = args.get(1)?.to_str()?;
     if verb == "cache" {
-        return Some((Asked::Cache, args.iter().any(|a| a == "--json")));
+        return parse_cache(&args[2..]);
     }
     let rest = &args[2..];
     let split = rest.iter().position(|a| a == "--");
@@ -108,6 +145,10 @@ fn status_text(report: &Value) -> String {
         lines.push(format!("degraded: {reason}"));
     }
     lines.extend(rows(&report["ignored"]).map(|note| format!("ignored: {}", word(note))));
+    for log in rows(&report["logs"]) {
+        let state = if log["waits_for_owner"] == true { "waits_for_owner" } else { "full" };
+        lines.push(format!("log {}: {} of {} bytes; {state}: {}", word(&log["path"]), log["bytes"], log["limit"], word(&log["command"])));
+    }
     for feature in rows(&report["features"]) {
         let usage = &feature["usage"];
         lines.push(format!(
@@ -146,9 +187,27 @@ fn clean(store: &Store, only: Option<&str>, apply: bool, use_json: bool) -> u8 {
     {
         return refuse(&Refusal::new("unknown_run", format!("no run {run} of this repository has data/")), use_json);
     }
-    let report = json!({"apply": apply, "actor": actor.name(), "runs": sweep.runs, "waits_for_owner": sweep.waits});
+    let mut waits = sweep.waits;
+    let mut turned = Vec::new();
+    for checkout in store.checkouts().iter().filter(|_| only.is_none()) {
+        for log in logs::dropping(checkout) {
+            let mut row = json!({"path": log.file.to_string_lossy(), "bytes": log.bytes});
+            if !actor.may_remove() {
+                waits += 1;
+                row["decision"] = json!("waits_for_owner");
+                row["command"] = json!(logs::owner_command(checkout));
+            } else if !apply {
+                row["decision"] = json!("would turn");
+            } else {
+                row["decision"] = json!(if logs::turn_dropping(checkout, &log.file, &actor) { "turned" } else { "kept" });
+            }
+            turned.push(row);
+        }
+    }
+    let report = json!({"apply": apply, "actor": actor.name(), "runs": sweep.runs, "logs": turned, "waits_for_owner": waits});
     say(&report, use_json, || {
         let mut lines: Vec<String> = rows(&report["runs"])
+            .chain(rows(&report["logs"]))
             .map(|row| {
                 let why = row["command"].as_str().or_else(|| row["reason"].as_str()).unwrap_or("");
                 format!("{} {} {why}", word(&row["decision"]), word(&row["path"]))
@@ -162,7 +221,79 @@ fn clean(store: &Store, only: Option<&str>, apply: bool, use_json: bool) -> u8 {
         }
         lines.join("\n")
     });
-    u8::from(apply && (sweep.waits > 0 || (only.is_some() && sweep.refused > 0)))
+    u8::from(apply && (waits > 0 || (only.is_some() && sweep.refused > 0)))
+}
+
+fn shell_word(word: &str) -> String {
+    format!("'{}'", word.replace('\'', "'\\''"))
+}
+
+fn put_command(store: &Store, key: &Key, source: &Source) -> String {
+    let cwd = std::env::current_dir().unwrap_or_else(|_| store.checkout.clone());
+    let rest = match source {
+        Source::Folder(from) => format!("--from {}", shell_word(&from.to_string_lossy())),
+        Source::Build(argv) => {
+            let words: Vec<String> = argv.iter().map(|a| shell_word(&a.to_string_lossy())).collect();
+            format!("-- {}", words.join(" "))
+        }
+    };
+    format!("cd {} && bee storage cache put --key {} {rest}", shell_word(&cwd.to_string_lossy()), key.as_str())
+}
+
+fn cache_answer(store: &Store, asked: &CacheAsked, use_json: bool) -> Result<Value, Refusal> {
+    match asked {
+        CacheAsked::Put { key, from, command } => {
+            let key = Key::parse(key)?;
+            let source = match from {
+                Some(from) => Source::Folder(
+                    dunce::canonicalize(from).map_err(|e| Refusal::new("unreadable", format!("bee cannot read {}: {e}", from.display())))?,
+                ),
+                None => Source::Build(command.clone()),
+            };
+            cache::put(store, &key, &source, use_json, &put_command(store, &key, &source))
+        }
+        CacheAsked::Path { key, copy } => {
+            let key = Key::parse(key)?;
+            let copy = copy.as_deref().map(KeepPath::parse).transpose()?;
+            let owner = put_command(store, &key, &Source::Build(vec![OsString::from("true")]));
+            cache::path(store, &key, copy.as_ref(), &owner)
+        }
+        CacheAsked::Release { key } => cache::release(store, &Key::parse(key)?),
+        CacheAsked::List => {
+            let (scope, degraded) = status::scope(store);
+            let mut listed = cache::list(store)?;
+            listed["scope"] = json!(scope);
+            listed["degraded_reason"] = json!(degraded);
+            Ok(listed)
+        }
+    }
+}
+
+fn cache_text(asked: &CacheAsked, report: &Value) -> String {
+    match asked {
+        CacheAsked::Put { .. } | CacheAsked::Path { .. } => word(&report["path"]).to_string(),
+        CacheAsked::Release { key } => format!("{} {key}", if report["released"] == true { "released" } else { "not held" }),
+        CacheAsked::List => {
+            let mut lines = vec![format!(
+                "scope: {}; cache {}: {} of {} bytes; this project {} of {} bytes",
+                word(&report["scope"]),
+                word(&report["cache_dir"]),
+                report["charge"],
+                report["limit"],
+                report["project_charge"],
+                report["project_limit"],
+            )];
+            if let Some(reason) = report["degraded_reason"].as_str() {
+                lines.push(format!("degraded: {reason}"));
+            }
+            for entry in rows(&report["entries"]) {
+                let users = rows(&entry["users"]).map(word).collect::<Vec<_>>().join(", ");
+                lines.push(format!("{} {} bytes; used {}; users: {}", word(&entry["key"]), entry["charge"], word(&entry["used"]), if users.is_empty() { "none" } else { &users }));
+            }
+            lines.extend(rows(&report["stopped_builds"]).map(|path| format!("stopped build: {}", word(path))));
+            lines.join("\n")
+        }
+    }
 }
 
 fn exit_code(ended: &Ended, child: i32) -> u8 {
@@ -249,7 +380,13 @@ fn serve(store: &Store, asked: &Asked, use_json: bool) -> u8 {
             }
             Err(e) => refuse(&Refusal::new("unreadable", format!("{} cannot be read: {e}", store.audit_file().display())), use_json),
         },
-        Asked::Cache => refuse(&Refusal::new("not_available", "`bee storage cache` is a reserved name; this build has no shared cache"), use_json),
+        Asked::Cache(asked) => match cache_answer(store, asked, use_json) {
+            Ok(report) => {
+                say(&report, use_json, || cache_text(asked, &report));
+                0
+            }
+            Err(why) => refuse(&why, use_json),
+        },
         Asked::Clean { run, apply } => clean(store, run.as_deref(), *apply, use_json),
         Asked::Run { feature, keep, command } => managed_run(store, feature, keep, command, use_json).unwrap_or_else(|why| refuse(&why, use_json)),
     }

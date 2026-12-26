@@ -10,7 +10,11 @@ Bee gives each test run its own folder, stops the run at a limit, and gives the 
 | `bee storage status [--physical] [--json]` | Show the limits, the charge of each feature and each run. It removes nothing. |
 | `bee storage clean [--run <id>] [--apply] [--json]` | Show what bee can remove. `--apply` removes it. |
 | `bee storage audit [--json]` | Show each removal, each refusal and each stopped run. |
-| `bee storage cache` | Reserved name. It is not available. |
+| `bee storage cache put --key <k> --from <folder>` | Publish a copy of a folder as an entry of the shared cache. |
+| `bee storage cache put --key <k> -- <command>` | Publish what the command writes into `BEE_CACHE_BUILD_DIR`. |
+| `bee storage cache path --key <k> [--copy <name>]` | In a managed run: give the entry, or a writable copy of it. |
+| `bee storage cache release --key <k>` | In a managed run: end the hold of the run on the entry. |
+| `bee storage cache list` | Show the scope, the charges, each entry and its live users. |
 
 ## Limits
 
@@ -26,13 +30,60 @@ The program holds the defaults. 1 MB is 1,000,000 bytes.
 
 A config can only make a limit lower. A higher value has no effect, and `bee storage status` names it.
 The 24 hours of a failed run are fixed. A `failed_run_hours` value has no effect.
-This version applies `test_data_bytes`, `log_bytes` and `log_copies`. It only shows the cache limits.
+
+## The shared cache
+
+The cache holds content that does not change: a runtime, a dependency, or a sample Git repository.
+It lives one time for the machine. Writable data stays in the run.
+
+- A key is a name, `-` and the SHA-256 of what decides the content, for example of a lock file or of the script
+  that makes a sample. Bee checks the form. It cannot check that the digest is right.
+- Two callers that ask for one key at the same time get one build and one entry. The second caller waits.
+- Bee builds in `staging/` and publishes with one rename. A build that stops leaves no entry.
+- An entry is read-only. Its content must work at any path, because bee moves it after the build.
+- A link in an entry must not lead out of the entry. An absolute link to a place outside the cache stays.
+- A user of an entry is a managed run. `path` records the run. The entry is in use while the lock of the run
+  is held, until `release` or the end of the run. A lock that bee cannot open counts as held.
+- `path --copy <name>` copies the entry to `data/<name>`. Every file and folder of the copy is writable.
+  The copy shares blocks where the file system permits it, and is a plain copy elsewhere.
+  Each case takes its own name. A name that is there already is refused.
+
+A check keeps its own real repository when it needs a branch, a worktree, tracked or ignored files,
+or a move of `HEAD` that the sample does not give. Else it takes a copy of the sample.
+
+```sh
+key=sample-$(sha256sum make-sample.sh | cut -d' ' -f1)
+bee storage cache put --key "$key" -- sh make-sample.sh
+bee storage run --feature my-feature -- sh -c 'bee storage cache path --key "$1" --copy case-1' sh "$key"
+```
+
+### The folder, the scope and the limits
+
+The cache folder is `storage-cache/` in the global config folder of the account. The scope is then `account`.
+The global config key `storage.cache_dir` names one shared folder that is there already. The scope is then `machine`.
+When bee cannot write or lock, the scope is `degraded`, with the reason.
+Bee changes rights only inside entries that it made. It changes no other cache.
+
+The machine limit counts the whole cache folder, with stopped builds. The project limit counts the entries
+that this repository asked for. Both use the charge. A worktree or an agent does not count a second time.
+
+When a new entry does not fit, bee removes the least recently used free entry first. An entry with a live user
+is never removed. When the free entries are not enough, bee removes nothing and refuses with `storage_limit`.
+A caller that may not remove gets `storage_limit` with `waits_for_owner`, the entries that would go, and the
+command for a person. On such a host a stopped or refused build stays in `staging/` and counts.
+`list` names it. The next `put` of a caller that may remove takes it away.
 
 ## Logs
 
 These logs in `.bee/logs` turn at the limit: `compaction.jsonl`, `contention.jsonl`, `dispatch.jsonl`,
 `errors.jsonl`, `hooks.jsonl`, `timings.jsonl` and `tools.jsonl`. An old copy has the suffix `.1` or `.2`.
 `.1` is the newer copy. A turn after the second copy drops the oldest copy.
+With `log_copies` 0, a turn drops the log itself.
+
+A turn that drops a copy is a removal. It needs the permission of "Who can remove".
+Without it the log does not turn and grows, and no old copy is lost. `status` names the log with its bytes,
+`waits_for_owner` and the command `bee storage clean --apply`. A person can run that command.
+A turn that drops nothing needs no permission.
 `test-results.json`, `scribing-runs.jsonl` and the stores of decisions, cells, backlog and audit never turn.
 
 ## The charge
@@ -147,6 +198,9 @@ let ended = run.end()?;
 
 `BEE_STORAGE_TEST_CLOCK=<RFC 3339 time>` gives a test clock. It works only for a run that started with it.
 `status` and each audit row of that run say `test_clock`.
+
+The checks of the cache are in `tests/storage_cache.rs`, and of the logs in `tests/storage_logs.rs`.
+No check removes a cache entry: the order of removal is proved by what a refusal names.
 
 The checks in `tests/storage_contract.rs` that need a real removal, or a host that refuses one,
 are marked `ignored`. A normal test run reports them as ignored, which means not run.
