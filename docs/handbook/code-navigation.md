@@ -251,7 +251,8 @@ The log holds no path, no symbol name, no code and no shell text.
 
 With the mode `auto` and a usable backend, each new session starts with a short
 text that names the commands of step 4. A session that already runs does not get
-it. With another mode no session gets more text.
+it. With another mode no session gets more text, and a read-only herded job gets
+none, because its guard refuses the command.
 
 There is also a note after a search. With the mode `auto` and a running backend, Claude Code and Codex agents get one
 extra note after a `Bash` or `Grep` search that prints `path:line:`. It names the
@@ -346,6 +347,9 @@ interpreter, and neither cargo nor Go downloads anything. That costs some uses.
   match in a string. In Python, Rust and Go a match in a plain comment does not.
   A Rust doc comment, a Go directive (`//go:`, `//export`) and a Python type
   comment are not plain comments.
+- The records that bee writes itself (the logs that merge by union, such as
+  `.bee/wave-ledger.jsonl`, and `.bee/cells/*.json`) are not searched for text
+  matches.
 - More than `max_open` files with the name can give `partial` with `open_limit`.
 - A use under another name (`import x as y`, `use x as y`) is followed. When Bee
   cannot follow it, the reason is `renamed`. An assignment that copies a value to

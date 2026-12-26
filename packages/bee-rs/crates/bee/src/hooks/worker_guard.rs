@@ -294,7 +294,7 @@ fn prefix_blocked(tokens: &[String], allowed_prefixes: &[String]) -> Option<Stri
     None
 }
 
-fn read_only_job() -> Option<String> {
+pub(crate) fn read_only_job() -> Option<String> {
     let flag = std::env::var("BEE_HERDING_READ_ONLY").unwrap_or_default();
     let job = std::env::var("BEE_HERDING_JOB_ID").unwrap_or_default();
     let job = job.trim();

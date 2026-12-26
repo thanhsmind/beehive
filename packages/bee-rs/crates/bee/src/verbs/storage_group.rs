@@ -14,6 +14,7 @@ use std::time::Instant;
 
 enum Asked {
     Status { physical: bool },
+    MeasureScratch,
     Audit,
     Cache(CacheAsked),
     Clean { run: Option<String>, apply: bool },
@@ -24,7 +25,7 @@ enum Asked {
 impl Asked {
     fn name(&self) -> &'static str {
         match self {
-            Asked::Status { .. } => "storage status",
+            Asked::Status { .. } | Asked::MeasureScratch => "storage status",
             Asked::Audit => "storage audit",
             Asked::Cache(_) => "storage cache",
             Asked::Clean { .. } | Asked::NewBaseline { .. } => "storage clean",
@@ -82,6 +83,9 @@ fn parse(args: &[OsString]) -> Option<(Asked, bool)> {
         Some(at) => (&rest[..at], rest[at + 1..].to_vec()),
         None => (rest, Vec::new()),
     };
+    if verb == "status" && args[2..] == [growth::BACKGROUND_FLAG] {
+        return Some((Asked::MeasureScratch, false));
+    }
     let (mut json, mut apply, mut physical, mut baseline, mut run, mut feature, mut keep) = (false, false, false, false, None, None, Vec::new());
     let mut tokens = flags.iter().map(|a| a.to_str());
     while let Some(token) = tokens.next() {
@@ -413,6 +417,10 @@ fn serve(store: &Store, asked: &Asked, use_json: bool) -> u8 {
         Asked::Status { physical } => {
             let report = status::report(store, *physical);
             say(&report, use_json, || status_text(&report));
+            0
+        }
+        Asked::MeasureScratch => {
+            growth::measure_alone(store);
             0
         }
         Asked::Audit => match audit::rows(store) {

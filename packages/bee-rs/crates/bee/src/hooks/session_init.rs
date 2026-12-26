@@ -106,7 +106,7 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
 
     reclaim_finished_runs(&root);
 
-    let navigation = crate::verbs::nav::agent_text(&root);
+    let navigation = crate::verbs::nav::agent_text(&root).filter(|_| crate::hooks::worker_guard::read_only_job().is_none());
     if crate::hooks::thin_peer_boot(&root) {
         use std::io::Write;
         let extra = navigation.map(|text| format!("\n{text}\n")).unwrap_or_default();

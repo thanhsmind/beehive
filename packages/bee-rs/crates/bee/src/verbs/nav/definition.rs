@@ -1,4 +1,5 @@
 use super::backend::Client;
+use crate::onboard::templates::GITATTRIBUTES_BLOCK_PATTERNS;
 use super::cursor::{self, Cursor};
 use super::model::{Answer, Gap, Reason, Verdict};
 use super::overview::{Outline, Symbol};
@@ -144,9 +145,14 @@ pub(crate) fn matching(root: &Root, how: &[&str], patterns: &[&str]) -> Result<V
         if !matches!(code, Some(0 | 1)) {
             return Err(Reason::BackendFailed);
         }
-        found.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| String::from_utf8(p.to_vec()).ok()));
+        found.extend(out.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| String::from_utf8(p.to_vec()).ok()).filter(|name| !written_by_bee(name)));
     }
     Ok(found.into_iter().collect())
+}
+
+fn written_by_bee(name: &str) -> bool {
+    let appended = GITATTRIBUTES_BLOCK_PATTERNS.iter().any(|line| line.split(' ').next() == Some(name));
+    appended || (name.starts_with(".bee/cells/") && name.ends_with(".json"))
 }
 
 pub(crate) fn ordered(mut names: Vec<String>, first: &str, group: Group) -> Vec<String> {

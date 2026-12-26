@@ -1,12 +1,13 @@
 use super::charge::{measure, Usage};
 use super::reclaim::Actor;
 use super::record::stamp;
-use super::{audit, Limits, Refusal, Store};
+use super::{audit, shared, Limits, Refusal, Store};
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::path::PathBuf;
+use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::time::Duration;
 
@@ -14,6 +15,7 @@ pub(crate) const SCRATCH: [&str; 2] = ["tmp", "spikes"];
 const MEASURE_TIME: Duration = Duration::from_millis(1500);
 const REUSE_MILLIS: i64 = 60_000;
 const BASELINE: &str = "baseline";
+pub(crate) const BACKGROUND_FLAG: &str = "--background-measure";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Growth {
@@ -168,7 +170,41 @@ fn check_with(store: &Store, measure: impl FnOnce() -> Option<Usage>) -> Growth 
 
 pub(crate) fn check(store: &Store) -> Growth {
     let measured = store.clone();
-    check_with(store, || within_time(MEASURE_TIME, move || scratch_usage(measured)))
+    let mut timed_out = false;
+    let judged = check_with(store, || {
+        let usage = within_time(MEASURE_TIME, move || scratch_usage(measured));
+        timed_out = usage.is_none();
+        usage
+    });
+    if timed_out {
+        start_background_measurement(store);
+    }
+    judged
+}
+
+fn start_background_measurement(store: &Store) {
+    let Ok(program) = std::env::current_exe() else { return };
+    if program.file_stem().is_none_or(|name| name != "bee") {
+        return;
+    }
+    let mut command = Command::new(program);
+    command
+        .args(["storage", "status", BACKGROUND_FLAG])
+        .current_dir(&store.checkout)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let _ = command.spawn();
+}
+
+pub(crate) fn measure_alone(store: &Store) {
+    if Store::prepare(&store.main).is_err() {
+        return;
+    }
+    let Ok(_only_one) = shared::lock(&Store::runs_of(&store.main).join("growth.lock"), true) else { return };
+    measure_now(store);
 }
 
 fn view(store: &Store, usage: &Usage, stored: Option<Stored>, not_stored: Option<String>) -> Value {

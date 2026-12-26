@@ -167,6 +167,62 @@ fn defaults_apply_and_a_config_only_lowers() {
 }
 
 #[test]
+fn a_guard_past_its_time_has_one_measurement_made_for_the_next_command() {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+
+    let fixture = Fixture::new(8_000);
+    fixture.json(&["storage", "status"]);
+    let stored = fixture.repo.join(".bee/test-runs/growth.json");
+    let read = || serde_json::from_slice::<Value>(&std::fs::read(&stored).unwrap()).unwrap();
+    let mut old = read();
+    old["seen_at_millis"] = json!(old["seen_at_millis"].as_i64().unwrap() - 3_600_000);
+    std::fs::write(&stored, old.to_string()).unwrap();
+    std::fs::create_dir_all(fixture.repo.join(".bee/tmp")).unwrap();
+    std::fs::write(fixture.repo.join(".bee/tmp/grown"), vec![1u8; 20_000]).unwrap();
+    let held_back = fixture.repo.join(".git/worktrees/slow/gitdir");
+    std::fs::create_dir_all(held_back.parent().unwrap()).unwrap();
+    assert!(Command::new("mkfifo").arg(&held_back).status().unwrap().success());
+
+    let guard = || {
+        let mut child = fixture.command(&fixture.repo, &["hook", "write-guard"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        let payload = json!({"cwd": fixture.repo, "hook_event_name": "PreToolUse", "tool_name": "Bash", "session_id": "guard", "tool_input": {"command": "touch .bee/tmp/more"}});
+        child.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+    };
+    let first = guard();
+    assert!(first.contains("passed its time limit") && !first.contains("storage_limit"), "{first}");
+
+    let began = Instant::now();
+    let mut release = loop {
+        match std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(&held_back) {
+            Ok(file) => break file,
+            Err(e) => assert!(began.elapsed() < Duration::from_secs(20), "no measurement went on after the guard: {e}"),
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let mut second = fixture.command(&fixture.repo, &["storage", "status", "--background-measure"]).spawn().unwrap();
+    let began = Instant::now();
+    while second.try_wait().unwrap().is_none() {
+        assert!(began.elapsed() < Duration::from_secs(20), "a second measurement runs beside the first");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    std::fs::remove_file(&held_back).unwrap();
+    release.write_all(b"nowhere").unwrap();
+    drop(release);
+
+    let began = Instant::now();
+    while read()["charge"].as_u64() == old["charge"].as_u64() {
+        assert!(began.elapsed() < Duration::from_secs(20), "the measurement stored nothing: {}", read());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert_eq!(read()["baseline"], old["baseline"]);
+    let later = guard();
+    assert!(later.contains("storage_limit"), "{later}");
+}
+
+#[test]
 fn a_bad_feature_or_keep_path_starts_nothing() {
     let fixture = Fixture::new(500_000);
     let marker = fixture.base.join("ran");

@@ -171,8 +171,12 @@ is always measured again. When a measurement passes its time, the guard does not
 It judges the last stored measurement and says how old it is. With no stored measurement it allows the
 command and says `unmeasured`.
 
+When the guard passes its time, one measurement for the repository goes on as a process of its own
+(`bee storage status --background-measure`). It stores its value, so a later command is judged by it. It removes
+nothing.
+
 `bee storage status` and `bee storage clean` (without `--run`) measure with no time limit. They store the
-measurement and, the first time, the baseline. A large area needs one of them before the guard can judge it.
+measurement and, the first time, the baseline. A large area gets its first value from one of them, or from the measurement that goes on after the guard.
 The session start runs `bee storage clean` when the repository has a managed run or one of these folders.
 
 `bee storage status` shows the state (`within`, `over` or `baseline_lost`), the baseline, the charge, the growth,

@@ -1226,6 +1226,47 @@ fn each_session_hears_of_the_commands_only_in_auto_with_a_usable_backend() {
 }
 
 #[test]
+fn a_read_only_herded_job_hears_nothing_of_bee_nav_at_its_start() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join(".bee/onboarding.json"), "{}");
+    let told = |read_only: &str, job: &str| {
+        use std::io::Write;
+        let mut child = bench
+            .command(&root, &["hook", "session-init"])
+            .env("BEE_HERDING_WORKER", "1")
+            .env("BEE_HERDING_READ_ONLY", read_only)
+            .env("BEE_HERDING_JOB_ID", job)
+            .env("BEE_NAV", "")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let payload = json!({"cwd": root, "hook_event_name": "SessionStart", "source": "startup", "session_id": "start"});
+        child.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+        String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap().contains(".bee/bin/bee nav")
+    };
+    assert!(!told("1", "job-1"), "the guard of this job refuses the command");
+    assert!(told("", "job-1") && told("1", ""), "a session that is not a read-only job lost the text");
+}
+
+#[test]
+fn the_records_that_bee_writes_are_no_text_use() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/app.ts"), "");
+    write(&root.join(".bee/wave-ledger.jsonl"), "{\"task\":\"rename beltEnv\"}\n");
+    write(&root.join(".bee/cells/one-1.json"), "{\"action\":\"rename beltEnv\"}\n");
+    let (_, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!((value["coverage"]["state"].as_str(), &value["data"]["unconfirmed"]), (Some("complete"), &json!([])), "{value}");
+
+    write(&root.join("docs/wave-ledger.jsonl"), "beltEnv\n");
+    let (_, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!(gaps(&value), ["text_only_matches"], "{value}");
+    assert_eq!(value["data"]["unconfirmed"][0]["file"], "docs/wave-ledger.jsonl", "{value}");
+}
+
+#[test]
 fn a_herded_brief_allows_bee_nav_only_in_auto() {
     let bench = Bench::new();
     let root = bench.sources();
