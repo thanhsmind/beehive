@@ -4,7 +4,7 @@ Read when: you need to know how each critical pattern is guarded, or why one is 
 
 Rule (D8): a signature is a Rust regex over text printed when the failure recurs, and its sample is verbatim at `signature_source`. A pattern with no printed text is `behavioral` and names an existing cargo test, or `core:<case>` for a core case file. A pattern with neither is `unguarded`.
 
-Totals of the table rows: 7 signature, 2 behavioral, 2 doctrine, 44 unguarded (55 rows).
+Totals of the table rows: 8 signature, 2 behavioral, 2 doctrine, 43 unguarded (55 rows).
 
 Method: for each of the 60 I extracted the quoted strings of the body and searched `packages/bee-rs/crates/bee/{src,tests}` and `scripts/` for the printed refusal or log line and for a guarding cargo test (`rg` on the symptom words and the keywords of the title). The unguarded rows of that search found neither; a row that names a removed test lost its guard on 2026-12-25. That is a keyword search, not a per-pattern code audit, so an `unguarded` row means no guard was found, not that none exists.
 
@@ -55,7 +55,7 @@ Method: for each of the 60 I extracted the quoted strings of the body and search
 | 20260827-a-dead-worker-has-the-code-and-is-missing-the-last-mechanical-step | unguarded | - | the test that compared dispatcher namespaces with the registry was removed, and no core case lists them |
 | 20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has | unguarded | - | the test of the supervisor tool allowlist on both transports was removed, and the core role case drives only shell commands |
 | 20260920-an-exit-code-several-paths-produce-cannot-prove-a-side-effect-did-not-happen | unguarded | - | the replay test that counted started processes was removed, and no core case or contract test counts them |
-| 20261224-a-shared-cargo-target-dir-runs-another-checkouts-program | unguarded | - | the test with two checkouts and one target folder was removed, and no core case builds a second checkout |
+| 20261224-a-shared-cargo-target-dir-runs-another-checkouts-program | signature | packages/bee-rs/crates/bee/build.rs | the build step of the bee crate prints this refusal for a shared target folder |
 | 20260724-scheduler-blind-to-regen-side-effects | unguarded | - | the schedule test for cells sharing a regeneration root was removed, and no core case computes a schedule |
 | 20260728-one-membership-hand-copied-six-times-has-no-owner-and-no-alarm | unguarded | - | the test that compared the copies of the terminal phase list was removed, and no kept rule reads them |
 | 20260805-source-that-ships-without-reinstalling-the-binary-the-hooks-call-is-inert | unguarded | - | the test of a newer source than the installed program was removed, and no core case changes the source |

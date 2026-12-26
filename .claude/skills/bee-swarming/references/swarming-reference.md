@@ -380,8 +380,8 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
   A flake gets one re-run; red again, it is not a flake. A stale base —
   main moved under the merge — gets a sync with main and a fresh proof. A
   failure in the diff's own code is a fix-first cell, plus the captured
-  learning on why the proof scope missed it (`AGENTS.md`, "Prove, then say
-  so").
+  learning on why the proof scope missed it (`.bee/playbooks/leader-detail.md`
+  § agents-never-build-on-red).
 
 ## Native worktree integration
 

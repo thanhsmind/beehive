@@ -10,7 +10,7 @@ bee:
   areas: [rust-runtime]
   required_context: [areas/rust-runtime/overview.md]
   decisions: [prompt-files, "knowledge-useful-rules CONTEXT.md D2, D6 (learned-context line shows Read-when line; worker brief renders consolidate rule list)"]
-  sources: [docs/specs/prompt-files.md, packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
+  sources: [packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "rust-runtime: prompt file rendering and the worker learned-context block"
   anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/devtools/prompts.rs]
   verified_at: 2026-11-10
@@ -168,8 +168,6 @@ the vendored tree now, so compare the two folders after a prompt change.
 
 ## Sources and provenance
 
-- `docs/specs/prompt-files.md` — the migrated source; it survives as a pointer
-  stub and is superseded by this concept (2026-08-03).
 - `packages/bee/prompts/` — the templates themselves.
 - `packages/bee-rs/crates/bee/src/devtools/prompts.rs` — the renderer and
   `bee dev render-prompt`.

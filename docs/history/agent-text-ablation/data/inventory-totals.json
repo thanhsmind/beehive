@@ -1,0 +1,110 @@
+{
+ "files": 5444,
+ "bytes": 42256620,
+ "surfaces": {
+  "bee-store": {
+   "files": 18,
+   "bytes": 24627
+  },
+  "copy-expertise": {
+   "files": 29,
+   "bytes": 368415
+  },
+  "copy-skill:agents": {
+   "files": 326,
+   "bytes": 2300141
+  },
+  "copy-skill:claude": {
+   "files": 172,
+   "bytes": 1121409
+  },
+  "copy-skill:claude-plugin": {
+   "files": 205,
+   "bytes": 1185000
+  },
+  "copy-skill:codex-plugin": {
+   "files": 193,
+   "bytes": 1179539
+  },
+  "docs": {
+   "files": 247,
+   "bytes": 2138127
+  },
+  "human-root": {
+   "files": 2,
+   "bytes": 97845
+  },
+  "knowledge": {
+   "files": 368,
+   "bytes": 3553263
+  },
+  "leader": {
+   "files": 13,
+   "bytes": 99788
+  },
+  "other": {
+   "files": 3,
+   "bytes": 6628
+  },
+  "record": {
+   "files": 3429,
+   "bytes": 26841588
+  },
+  "root": {
+   "files": 2,
+   "bytes": 3660
+  },
+  "runtime-agent": {
+   "files": 12,
+   "bytes": 24066
+  },
+  "source-design": {
+   "files": 126,
+   "bytes": 1272100
+  },
+  "source-doctrine": {
+   "files": 23,
+   "bytes": 109374
+  },
+  "source-expertise": {
+   "files": 29,
+   "bytes": 368415
+  },
+  "source-skill": {
+   "files": 205,
+   "bytes": 1193146
+  },
+  "spec": {
+   "files": 17,
+   "bytes": 155305
+  },
+  "verify-skill": {
+   "files": 25,
+   "bytes": 214184
+  }
+ },
+ "claims": {
+  "J": 8472,
+  "J_bytes": 2102573,
+  "E": 9510,
+  "E_bytes": 2903728,
+  "R": 11586,
+  "R_bytes": 2749364
+ },
+ "second_model_check": {
+  "sample": 400,
+  "agreement": 0.693,
+  "kappa": 0.537,
+  "pairs_first_second": {
+   "RR": 117,
+   "RE": 18,
+   "RJ": 21,
+   "ER": 32,
+   "EE": 78,
+   "EJ": 30,
+   "JR": 14,
+   "JE": 8,
+   "JJ": 82
+  }
+ }
+}

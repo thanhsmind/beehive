@@ -130,7 +130,7 @@ rule there. A second copy of a rule is the copy that goes stale.
 | Happy path | Is the representative, intended use covered at its smallest demonstrating size? | [tests.md](tests.md) ("Choosing cases") |
 | Failure edge | Empty, boundary, arrives twice, dependency dies halfway — which of these does the change meet? | [tests.md](tests.md) ("Choosing cases"); on `high-risk` work, `skills/bee-planning/references/edge-dimensions.md` ("The 12 Edge-Case Dimensions") |
 | NFR | Speed, exposure, failure handling — the qualities no request names out loud | [performance.md](performance.md), [security.md](security.md), and the triggers in `skills/bee-reviewing/references/reviewing-reference.md` ("Conditional lenses — spawned by diff triggers") |
-| Definition of done | What proof exists that this works, and who checked it? | `AGENTS.md` ("Done means done", "Prove, then say so"), and the cell's own `must_haves` |
+| Definition of done | What proof exists that this works, and who checked it? | `.bee/LEADER.md` ("Prove, then say so"; "done means done" under "Work in parallel, coordinate through the store"), and the cell's own `must_haves` |
 
 The rubric earns its keep by finding the layer you skipped, never by
 producing five sections of write-up. A layer the change does not touch

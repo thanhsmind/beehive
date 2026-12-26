@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deep-verify",
-      "sha256": "a0a14b8674e3a2544358a546b9b1c297309bdddff3e8268c9d3c771c968c2b6f"
+      "sha256": "7ec663a91312be335b16c1e4193a5047eacd0ee15abcc6b1999f29cfc9d1e747"
     },
     {
       "name": "bee-eval-upkeep",
@@ -36,7 +36,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "642301eeb66f4cdc3d8b44389fe893004b849762c4c728abb2e9663fbf89abff"
+      "sha256": "97964b83480eae692bc032bed8323f17573d58431a1106b1ce47390940dc2654"
     },
     {
       "name": "bee-fanout",
@@ -60,11 +60,11 @@
     },
     {
       "name": "bee-herdr",
-      "sha256": "de1b84eb4acac2de7228bf2b75aa3458e258329adcddebb5fdc6a4c5207b0cf1"
+      "sha256": "c7a74093acccdb17909efdb4909866d36f025615fb4a4bfa91470da47dd3f737"
     },
     {
       "name": "bee-hive",
-      "sha256": "848d2b037369bbe308ac3eaba5f9bb31c7f8be1228e28bf59739d4c3410497b7"
+      "sha256": "c5a1539f864c826a6bf3acd7a6e20680d6b8c3a67d462b319ae2078bb005aa25"
     },
     {
       "name": "bee-interrogate",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "040d8c0d4b65f4c13e80052a1a608d6afe520c34c1027e998f88e9ea6c0aa84a"
+      "sha256": "451433197df516dd18f22bb1b68a6f943fe0a181ccddbbbb7319ea5867087923"
     },
     {
       "name": "bee-recall",
@@ -80,7 +80,7 @@
     },
     {
       "name": "bee-reflect",
-      "sha256": "81b4400264ebf517d70f4d23686ecf2f4fc1fb681d88a95e6c30155019fafbf3"
+      "sha256": "2f864f532d0cc28020e7f4b952e97992f22ade1c1d4cf9f43115474233d82401"
     },
     {
       "name": "bee-reviewing",
@@ -88,7 +88,7 @@
     },
     {
       "name": "bee-shaping",
-      "sha256": "4add6891e4412720fe6adc50fa1a0dbe48dc8aa461b178918953e2fb06a12c55"
+      "sha256": "fcb5794f100a0dde25091ad69b0a829da0d966de407e113aff3aa30caf1e16c5"
     },
     {
       "name": "bee-show-me-your-work",
@@ -96,7 +96,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "1361c32ba6bfb4b53876669b4b542d7cb43ee7c9619480d9b3481e533aa9640d"
+      "sha256": "f740cede428142ba60dcf8b0778a8b1bc765d225122f55c078c12042e5a0483e"
     },
     {
       "name": "bee-tdd",

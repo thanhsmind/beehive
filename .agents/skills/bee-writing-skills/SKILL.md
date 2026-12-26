@@ -26,11 +26,11 @@ too — no exceptions, not for "simple additions," "just a section," or
 | RED | 3-5 pressure scenarios, ≥3 combined pressures, run WITHOUT the skill; record exact verbatim rationalizations, not paraphrases | HARD-GATE: no skill content written before this completes |
 | GREEN | Minimal SKILL.md addressing only the RED rationalizations (hypothetical content bloats and gets skipped); re-run the same scenarios WITH the skill | Still failing → the skill is unclear; revise, do not proceed |
 | REFACTOR | Any new rationalization → explicit negation + a rationalization-table row + a red-flag entry; re-run ALL scenarios | An agent violating a rule with the skill present is a skill bug, not agent error |
-| VALIDATE | Manual checklist below, end to end; `node --check` on any shipped scripts; write CREATION-LOG.md | Automated checks cover only marker grammar (`validate_skill_markers`, run by the skill-tree render) and `description` budget plus trigger-fixture coverage (`tests/skill_triggers.rs`); the checklist covers the rest |
+| VALIDATE | Manual checklist below, end to end; `node --check` on any shipped scripts; write the creation log | Automated checks cover only marker grammar (`validate_skill_markers`, run by the skill-tree render) and `description` budget plus trigger-fixture coverage (`tests/skill_triggers.rs`); the checklist covers the rest |
 
 Scenario templates, the 7 pressure types, and the meta-test:
 `references/pressure-test-template.md` ("The 7 Pressure Types").
-CREATION-LOG.md template: `references/creation-log-template.md`.
+The creation log is a human record at `docs/history/skill-creation-logs/<name>.md`, never a file in a skill folder; template: `references/creation-log-template.md`.
 
 ## SKILL.md checklist (bee conventions)
 
@@ -78,7 +78,7 @@ Skill pressure-tested, validated, and logged. Invoke bee-hive skill.
 |---|---|
 | `references/prompt-style.md` | the seven prompt-style laws and the edit guardrails, load before writing any skill prose |
 | `references/pressure-test-template.md` | the 7 pressure types, ready-to-use scenario templates, the meta-test |
-| `references/creation-log-template.md` | CREATION-LOG.md template documenting the TDD process |
+| `references/creation-log-template.md` | Creation log template documenting the TDD process |
 | `references/checklist-examples.md` | description trap, dependency-metadata YAML, persuasion-principle table |
 | `references/rationalization-table.md` | common violation excuses and their reality, extended during REFACTOR |
 | `references/provenance.md` | decision IDs + rationale behind each body rule |

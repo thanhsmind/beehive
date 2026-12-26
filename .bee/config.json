@@ -123,7 +123,6 @@
           "LEADER.md",
           "WORKSPACE_PROTOCOL.md",
           "INSTALL.md",
-          "LLM.md",
           "expertise/**",
           ".bee/expertise/**",
           ".claude/skills/**",

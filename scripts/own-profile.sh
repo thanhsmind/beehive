@@ -6,7 +6,7 @@ die() {
   exit 2
 }
 
-usage='usage: own-profile.sh <cargo> test|build|run|clippy [args...] | own-profile.sh --dir [--manifest-path <Cargo.toml>]'
+usage='usage: own-profile.sh <cargo> test|build|check|run|clippy [args...] | own-profile.sh --dir [--manifest-path <Cargo.toml>]'
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
@@ -57,7 +57,7 @@ esac
 
 verb="${1:-}"
 case "$verb" in
-  test | build | run | clippy) shift ;;
+  test | build | check | run | clippy) shift ;;
   *) die "$usage" ;;
 esac
 
@@ -65,7 +65,24 @@ args=()
 manifest=()
 past_separator=0
 manifest_next=0
+value_next=0
+named_filter=0
+runs_tests=1
 for arg in "$@"; do
+  if [ "$value_next" -eq 1 ]; then
+    value_next=0
+  else
+    case "$past_separator:$arg" in
+      0:-p | 0:--package | 0:--exclude | 0:--manifest-path | 0:--test | 0:--bin | 0:--example | 0:--bench) value_next=1 ;;
+      0:-F | 0:--features | 0:-j | 0:--jobs | 0:--target | 0:--target-dir | 0:--config | 0:--message-format) value_next=1 ;;
+      0:--color | 0:-Z | 0:--lockfile-path | 0:--artifact-dir) value_next=1 ;;
+      1:--test-threads | 1:--format | 1:--color | 1:--logfile | 1:--shuffle-seed | 1:-Z) value_next=1 ;;
+      0:--no-run | 1:--list) runs_tests=0 ;;
+      0:--) ;;
+      ?:-*) ;;
+      *) named_filter=1 ;;
+    esac
+  fi
   if [ "$past_separator" -eq 0 ]; then
     if [ "$manifest_next" -eq 1 ]; then
       manifest=(--manifest-path "$arg")
@@ -82,10 +99,28 @@ for arg in "$@"; do
   args+=("$arg")
 done
 
+run_cargo() {
+  "$cargo" ${toolchain[@]+"${toolchain[@]}"} "$verb" \
+    --config "profile.$profile.inherits=\"release\"" --profile "$profile" \
+    ${args[@]+"${args[@]}"}
+}
+
 status=0
-"$cargo" ${toolchain[@]+"${toolchain[@]}"} "$verb" \
-  --config "profile.$profile.inherits=\"release\"" --profile "$profile" \
-  ${args[@]+"${args[@]}"} || status=$?
+if [ "$verb" = test ] && [ "$named_filter" -eq 1 ] && [ "$runs_tests" -eq 1 ]; then
+  exec 3>&1
+  ran="$(run_cargo | awk '
+    { print | "cat >&3"; fflush("cat >&3") }
+    /^test result:/ { for (i = 2; i <= NF; i++) if ($i ~ /^(passed|failed|measured);/) total += $(i - 1) }
+    END { print total + 0 }
+  ')" || status=$?
+  exec 3>&-
+  if [ "$status" -eq 0 ] && [ "$ran" -eq 0 ]; then
+    printf 'own-profile: the test filter ran zero tests, so nothing was proved\n' >&2
+    status=1
+  fi
+else
+  run_cargo || status=$?
+fi
 
 if target="$(target_directory "$cargo" ${manifest[@]+"${manifest[@]}"} 2> /dev/null)" && [ -d "$target/$profile" ]; then
   printf '%s\n' "$root" > "$target/$profile/checkout-path" || printf 'own-profile: could not write %s\n' "$target/$profile/checkout-path" >&2

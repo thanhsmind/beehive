@@ -2,6 +2,7 @@
 name: bee-reflect
 description: >-
   Mine the session transcript with three lens reviewers, synthesize the learnings and route each to a recorded edit. Use when the user types /bee-reflect or says reflect or retrospective. Not for a mistake noticed mid-task (bee mailbox reflect) or a rule just settled (bee-capturing).
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

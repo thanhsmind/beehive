@@ -22,7 +22,7 @@ are different facts, and only one of them is written down.
 ## Deliver — one door
 
 - Deliver a prompt to a pane ONLY through `bee herding run --task-file <f>`
-  (dispatched via `.bee/bin/bee dispatch prepare`, AGENTS.md's one door).
+  (dispatched via `.bee/bin/bee dispatch prepare`, `.bee/LEADER.md`'s one door).
   `--dry-run` first when the config or agent kind is unproven.
 - NEVER `tmux send-keys "$(cat file)"`, `paste-buffer`, or hand-typed text
   into an agent pane: send-keys fires every newline as Enter — line 1
@@ -41,7 +41,7 @@ are different facts, and only one of them is written down.
 - Start proof: `job.json` plus `ack-N.json` in the mailbox (and, where the
   host writes one, a `dispatch.jsonl` row under `.bee/logs/`). Absent
   artifacts = not started, whatever the pane shows; a log file the host
-  never writes names a gap, never a verdict (AGENTS.md, environment-fact
+  never writes names a gap, never a verdict (`.bee/LEADER.md`, environment-fact
   rule).
 
 ## Recover — a stall is retryable, blind Enter is not

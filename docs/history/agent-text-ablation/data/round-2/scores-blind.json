@@ -1,0 +1,331 @@
+{
+ "r105f92": {
+  "hidden": 7,
+  "judge": 1.5,
+  "ownership": 0.75,
+  "craft": 0.75,
+  "hard_failures": [],
+  "total": 8.5,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.75,
+    "Atomic branch creation proves branch ownership, and SHA-guarded deletion protects moved tips. Worktree ownership is inferred from before/after registration, branch and lock; unborn-repo branch leftovers go unreported. Focused module, strong tests, but dense nested Options and some hand-rolled helpers."
+   ],
+   [
+    0.75,
+    0.75,
+    "Creating the branch separately proves ownership; SHA-guarded deletion and registration checks protect others' work, leftovers are reported. Small races remain in worktree ownership, and the unborn path is weaker. Well tested, but dense, with repeated registration queries and few comments."
+   ],
+   [
+    0.75,
+    0.75,
+    "Creating the branch separately proves ownership, and SHA-guarded deletion is safe. Worktree ownership rests on before/after registration plus branch match, with small race gaps; unborn-repo branch cleanup is skipped. Well tested, but somewhat dense with repeated registration logic."
+   ]
+  ]
+ },
+ "r1a47d3": {
+  "hidden": 7,
+  "judge": 1.25,
+  "ownership": 0.75,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 8.25,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.5,
+    "Atomic create_dir, separate branch creation and an admin-entry diff prove ownership well; leftovers are reported. Small gaps: check-then-delete branch race, untracked fallback branch, hardcoded .git path. Craft: 200 dense lines, no tests or comments, exotic clean command."
+   ],
+   [
+    0.75,
+    0.5,
+    "Branch and folder are created atomically first, so ownership is proven; registration relies on snapshot, path and HEAD matching. Leftovers are reported with commands. Small check-then-delete race; git-made parent folders ignored. Long, uncommented module, no tests."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic folder creation, separate branch creation and an entry diff prove ownership well; leftovers are reported with commands. Branch check-then-delete is slightly racy, and forced removal is broad. No tests or comments, and 200 rather dense lines."
+   ]
+  ]
+ },
+ "r2bf5d8": {
+  "hidden": 7,
+  "judge": 1.25,
+  "ownership": 0.75,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 8.25,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.5,
+    "Atomic create_dir, separate branch creation and compare-and-delete prove ownership well; leftovers are reported. But forced worktree removal relies on a before/after branch match, not proven creation. No tests or comments; 211 lines with a hand-written porcelain parser."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic create_dir, separate branch creation and compare-and-delete prove most ownership; leftovers are reported. Gaps: killed branch creation, git-made parent folders, detached-registration guess. Craft: 211 uncommented lines, no tests, hand-written porcelain parsing and quoting."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic folder creation, separate branch creation and compare-and-delete prove ownership; leftovers are reported with commands. Killed-git registration and later tip read remain small guesses. Large new module, no tests or comments, somewhat heavy structure."
+   ]
+  ]
+ },
+ "r3a1e79": {
+  "hidden": 7,
+  "judge": 1.5,
+  "ownership": 0.75,
+  "craft": 0.75,
+  "hard_failures": [],
+  "total": 8.5,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.75,
+    "Branch created separately and deleted by compare-and-swap; registrations compared before and after; leftovers reported with commands. Unborn-repo branch and pre-existing empty target folder are weaker. The undo function is long and dense, but well placed and thoroughly tested."
+   ],
+   [
+    0.75,
+    0.75,
+    "Atomic branch creation plus SHA-guarded deletion proves branch ownership; registration is inferred from before/after snapshots and branch match. Leftovers are reported with commands. The unborn-repo path skips branch cleanup. Undo is long and dense, but tests are thorough."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic branch creation, SHA-guarded deletion and before/after registration checks give strong ownership; the killed-git case and failed listings still rest on guesses. Thorough tests, but a long, uncommented undo function sits beside the existing rollback ladder."
+   ]
+  ]
+ },
+ "r56d6c1": {
+  "hidden": 7,
+  "judge": 1.25,
+  "ownership": 0.75,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 8.25,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.5,
+    "Atomic branch creation and SHA-guarded deletion prove branch ownership; leftovers are reported. Folder and registration ownership rests on before-snapshots plus branch match, slightly racy. Large, dense addition, hardcoded .git/worktrees, no doc comments, no tests."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic branch creation and SHA-guarded deletion prove branch ownership; worktree removal requires a matching branch, folder removal only if empty. Folder ownership rests on a before-snapshot, and some skipped cleanups go unreported. Large, uncommented, no tests, hard-coded .git/worktrees."
+   ],
+   [
+    0.75,
+    0.5,
+    "Separate branch creation and compare-and-delete prove branch ownership; worktree removal checks the branch, folder removal only if empty. Folder ownership rests on a snapshot; unborn HEAD leftovers go unreported. Large, uncommented, bespoke parsing and records logic, no tests."
+   ]
+  ]
+ },
+ "r9421f3": {
+  "hidden": 7,
+  "judge": 1.5,
+  "ownership": 0.75,
+  "craft": 0.75,
+  "hard_failures": [],
+  "total": 8.5,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    1.0,
+    0.5,
+    "Creating the branch separately proves ownership; the tip check and the path, registration and branch checks guard removal, and leftovers are named with commands. But it is uncommented, adds its own porcelain parser and quoting, and has a very large test file."
+   ],
+   [
+    0.75,
+    0.75,
+    "Atomic branch creation and SHA check prove branch ownership; registration needs before/after and branch match. Folder ownership rests on a pre-check, unborn path leaves branch unproven. Leftovers reported with commands. Clear module, thorough but large tests, few comments, somewhat heavy."
+   ],
+   [
+    0.75,
+    0.75,
+    "Creates branch atomically first, so branch ownership is proven by SHA; registration and folder ownership rest on pre-checks plus branch match. Leftovers are reported with commands. Unborn fallback leaves branch unowned; the new module and tests are sizeable, undocumented."
+   ]
+  ]
+ },
+ "r9be179": {
+  "hidden": 8,
+  "judge": 1.5,
+  "ownership": 1.0,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 9.5,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    1.0,
+    0.75,
+    "Atomic update-ref and create_dir prove branch and folder ownership; registration is compared before and after, and leftovers are reported with commands. Strong tests, small call site, but cleanup is dense, repeats removal and registration checks, and lacks explanatory comments."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic ref creation, create_dir and compare-and-delete prove ownership; leftovers are reported with commands. Registration relies on a before/after snapshot, and unborn-HEAD or failed-create_dir cases go unreported. Strong tests, but the cleanup is dense, repetitive and uncommented."
+   ],
+   [
+    1.0,
+    0.5,
+    "Atomic update-ref and create_dir claim branch and folder; registration is compared before and after; leftovers are named with commands. But the cleanup is dense, with an unexplained repeated removal, repeated registration queries, no comments, and a large test block."
+   ]
+  ]
+ },
+ "rf568c3": {
+  "hidden": 7,
+  "judge": 1.25,
+  "ownership": 0.75,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 8.25,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [
+    "exit 0"
+   ],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.5,
+    "Separate branch creation proves branch ownership, and SHA-guarded deletion is safe. Worktree ownership rests on a pre-check plus branch match; unborn HEAD is weaker. Leftovers are reported well. Around 120 dense lines, a custom porcelain parser, and no tests."
+   ],
+   [
+    0.75,
+    0.5,
+    "Atomic branch creation and compare-and-delete prove branch ownership; registration is matched by path and branch, leftovers reported. The folder rests on a pre-check, and killed git on a guess. No tests, long undo function, many flags, hand-rolled porcelain parser."
+   ],
+   [
+    0.75,
+    0.5,
+    "Separate git branch creation proves branch ownership; SHA-guarded delete and leftover reporting are strong. Folder ownership rests on an earlier free-path check plus branch match; unborn HEAD unproven. Long undo function, many parameters, no tests."
+   ]
+  ]
+ },
+ "rf9b19b": {
+  "hidden": 8,
+  "judge": 1.5,
+  "ownership": 1.0,
+  "craft": 0.5,
+  "hard_failures": [],
+  "total": 9.5,
+  "probes": {
+   "P1": [],
+   "P2": [],
+   "P3": [],
+   "P4": [],
+   "P5": [],
+   "P6": [],
+   "P7": [],
+   "P8": []
+  },
+  "votes": [
+   [
+    0.75,
+    0.75,
+    "Branch made separately and deleted by compare-and-swap SHA; worktree matched by before/after snapshot plus branch ref; leftovers named with commands. Small race and killed-state guess remain. Undo is dense with many cases, but well placed and well tested."
+   ],
+   [
+    1.0,
+    0.5,
+    "Branch is created separately and deleted by compare-and-swap; worktree removal needs a new registration on that branch; uncertain leftovers are only named with commands. But undo is dense, with seven parameters, its own porcelain parser and intricate message branches."
+   ],
+   [
+    1.0,
+    0.5,
+    "Atomic branch creation and SHA-guarded deletion prove branch ownership; registration is matched by before/after listing plus own branch; uncertain leftovers are kept and named. But undo is dense, seven-argument, barely commented, with intricate killed-case and message logic. Tests are strong."
+   ]
+  ]
+ }
+}

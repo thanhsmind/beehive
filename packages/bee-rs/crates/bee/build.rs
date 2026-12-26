@@ -3,6 +3,8 @@ use std::fs;
 use std::path::PathBuf;
 
 fn main() {
+    refuse_shared_target();
+
     println!("cargo:rerun-if-changed=../../../../.claude-plugin/plugin.json");
     println!("cargo:rerun-if-changed=../../../../.pi/extensions/bee-guard");
     println!("cargo:rerun-if-changed=../../../../skills");
@@ -47,6 +49,30 @@ fn main() {
     fs::write(&dest_path, code).unwrap();
 
     write_principle_texts(&manifest_dir, &out_dir);
+}
+
+fn refuse_shared_target() {
+    println!("cargo:rerun-if-env-changed=CARGO_TARGET_DIR");
+    if env::var_os("CARGO_TARGET_DIR").is_none() {
+        return;
+    }
+    let canonical = |name: &str| {
+        let path = PathBuf::from(env::var(name).unwrap());
+        path.canonicalize().unwrap_or(path)
+    };
+    let manifest_dir = canonical("CARGO_MANIFEST_DIR");
+    let root = manifest_dir.ancestors().nth(4).unwrap();
+    let out_dir = canonical("OUT_DIR");
+    let own_profile = out_dir
+        .components()
+        .any(|part| part.as_os_str().to_string_lossy().starts_with("wt-"));
+    if own_profile || out_dir.starts_with(root) {
+        return;
+    }
+    eprintln!(
+        "bee refuses to build in a shared CARGO_TARGET_DIR: another checkout can leave its program there. Run `bash scripts/own-profile.sh cargo <verb>` from the repository root."
+    );
+    std::process::exit(1);
 }
 
 fn write_principle_texts(manifest_dir: &std::path::Path, out_dir: &std::path::Path) {

@@ -137,7 +137,7 @@ Two mechanisms surface results where humans already look — bee otherwise works
 invisibly in `docs/history/` and `.bee/` state. No gate, proof, or evidence rule
 moves; never auto-merge; code-touching feature work runs in its worktree,
 never on `main` directly (rule: agents-worktree-first — the docs-lane and
-solo-`tiny` exemptions are AGENTS.md's).
+solo-`tiny` exemptions are `.bee/LEADER.md`'s).
 
 **Draft PR, push per cap.** Config key `ship_visibility` in `.bee/config.json`:
 `"draft-pr" | "push-only" | "off"`. Default by lane: `tiny` defaults to

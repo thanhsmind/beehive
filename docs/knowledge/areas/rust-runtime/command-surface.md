@@ -10,7 +10,7 @@ bee:
   areas: [rust-runtime]
   required_context: [areas/rust-runtime/overview.md]
   decisions: [pi-slp-next-ops D1-D4 (orient reads the session record; one runnable next operation; the per-turn run line; no open-your-session text), harness-refocus-P2, 412e9b3a, harness-refocus-P4, tool-call-thrift D2-D4 (brief help card, refusals carry the card, preamble line)]
-  sources: [docs/specs/porcelain.md, docs/handbook/register.md, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json]
+  sources: [docs/handbook/register.md, packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json]
   authoritative_for: "rust-runtime: the porcelain/plumbing command surface and the teach-at-point-of-contact contract"
   anchors: [packages/bee-rs/crates/bee/src/router.rs, packages/bee-rs/crates/bee/src/verbs/config.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/hooks/cli_shape.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/tests/skill_command_refs.rs]
   verified_at: 2026-11-10
@@ -321,8 +321,6 @@ byte-identical. No automatic check pins that since 2026-12-25.
 
 ## Sources and provenance
 
-- `docs/specs/porcelain.md` — the migrated source; it survives as a pointer stub
-  and is superseded by this concept (2026-08-03).
 - `docs/handbook/register.md` — the flow-verb alias table, human-facing.
 - `packages/bee-rs/crates/bee/src/router.rs` — where argv rewriting actually happens.
 - `packages/bee-rs/crates/bee/src/generated/registry_payload.json` — the `surface`

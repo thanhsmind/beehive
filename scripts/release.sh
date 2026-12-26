@@ -23,7 +23,7 @@
 #      Tagging first is how a red build becomes a tag that never moves.
 #   5. the release commit, path-scoped to the files this script itself wrote
 #   6. push main, tag vX.Y.Z at HEAD (idempotent if already there), push the tag
-#      — no CI read stands before the tag
+#      — with --wait-ci the tag waits until CI and Windows are green
 #   7. wait for the publish job of release-binaries on that tag; the macOS jobs
 #      run after it and are not waited for
 #   8. verify the GitHub release is public with the Linux and Windows files +
@@ -120,6 +120,7 @@ BEE_BIN=".bee/bin/bee"
 ARG_VERSION=""
 RUN_TESTS=1
 CONFIRM=0
+WAIT_CI=0
 COMMIT_SUBJECT=""
 LAST_TAG=""
 DEEP_WARNING=""
@@ -130,11 +131,13 @@ while [ $# -gt 0 ]; do
       RUN_TESTS=0; shift ;;
     --confirm)
       CONFIRM=1; shift ;;
+    --wait-ci)
+      WAIT_CI=1; shift ;;
     -m|--message)
       [ $# -ge 2 ] || fail "$1 needs a commit subject — e.g. -m \"Release 2.23.0\""
       COMMIT_SUBJECT="$2"; shift 2 ;;
     -*)
-      fail "unknown option $1 — usage: scripts/release.sh [VERSION] [--no-test] [--confirm] [-m SUBJECT]" ;;
+      fail "unknown option $1 — usage: scripts/release.sh [VERSION] [--no-test] [--confirm] [--wait-ci] [-m SUBJECT]" ;;
     *)
       [ -z "$ARG_VERSION" ] \
         || fail "two versions given ($ARG_VERSION and $1) — one release at a time"
@@ -169,6 +172,15 @@ AUTH_VERSION="${ARG_VERSION:-$VERSION}"
   || fail "release authorization required — BEE_DISPATCH_ID is unset (dispatch with deployment stage under deploy role required); nothing was changed"
 [ -x "$BEE_BIN" ] \
   || fail "$BEE_BIN not found or not executable — cannot verify release authorization; nothing was changed"
+
+RELEASE_BLOCKS="scripts/release-blocks.txt"
+[ -f "$RELEASE_BLOCKS" ] && [ -r "$RELEASE_BLOCKS" ] \
+  || fail "$RELEASE_BLOCKS not found or not readable — cannot tell whether a release block is open; nothing was changed"
+OPEN_BLOCKS="$(grep . "$RELEASE_BLOCKS" || true)"
+[ -z "$OPEN_BLOCKS" ] \
+  || fail "open release blocks in $RELEASE_BLOCKS:
+$OPEN_BLOCKS
+nothing was changed"
 
 AUTHORIZED=0
 authorize_release() {
@@ -386,10 +398,53 @@ fi
 
 authorize_release
 
+CI_WAIT_SECS="${BEE_RELEASE_CI_WAIT_SECS:-5400}"
+CI_POLL_SECS="${BEE_RELEASE_CI_POLL_SECS:-30}"
+CI_ERROR_LIMIT=10
+wait_for_ci() {
+  local sha="$1" deadline out status line row broken errors=0 stop
+  stop="main is pushed, the tag $TAG is not made and nothing is tagged — repair on main, then run scripts/release.sh $VERSION --wait-ci again"
+  deadline=$(( $(date +%s) + CI_WAIT_SECS ))
+  log "ci       waiting for the required workflows on ${sha:0:8} before $TAG (limit ${CI_WAIT_SECS}s)"
+  while :; do
+    status=0
+    out="$("$BEE_BIN" ci check --sha "$sha" 2>&1 </dev/null)" || status=$?
+    broken=""
+    while IFS= read -r line; do
+      [[ "$line" == "  "* ]] || continue
+      row="${line#  }"
+      row="${row% run *}"
+      case "${row##* }" in
+        red | cancelled) broken="${broken:+$broken, }$row" ;;
+      esac
+    done <<<"$out"
+    case "$status" in
+      0)
+        log "ci       green on ${sha:0:8}"
+        return 0
+        ;;
+      1 | 3)
+        [ -z "$broken" ] || fail "CI is not green: $broken — $stop"
+        if [[ "$out" == "ci check "* ]]; then errors=0; else errors=$((errors + 1)); fi
+        ;;
+      *) errors=$((errors + 1)) ;;
+    esac
+    [ "$errors" -lt "$CI_ERROR_LIMIT" ] \
+      || fail "bee ci check failed $errors times in a row, last exit $status: $out — $stop"
+    [ "$(date +%s)" -lt "$deadline" ] \
+      || fail "CI did not turn green within ${CI_WAIT_SECS}s: $(printf '%s' "$out" | tr '\n' ' ') — $stop"
+    sleep "$CI_POLL_SECS"
+  done
+}
+
 # ---------- 4. push main ----------
 HEAD_SHA="$(git rev-parse HEAD)"
 git push origin main
 log "push     main ${HEAD_SHA:0:8}"
+
+if [ "$WAIT_CI" -eq 1 ] && ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+  wait_for_ci "$HEAD_SHA"
+fi
 
 # ---------- 5. tag (idempotent), then push the tag ----------
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then

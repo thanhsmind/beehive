@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "bee_version": "2.139.0",
   "managed": {
-    "agents_block": "90f6f6e911eb9c9b34db3ad051fbe1359084f43aa799b299ad10d25f767ef815",
+    "agents_block": "1751e331b06e5b52f6460899aff08db45f1639f0481273903125a163ad964f76",
     "gitignore_block": "c5efd7e81989bcc2c0d1c44855d6c6c08d32ef94330fe1ffe6b21aead19d744b",
     "gitattributes_block": "fa8225074440b32beb1e4876ec40b0d3b7c0bc09ed04e98a9c344b3bc9e8414d",
     "helpers": {},
@@ -26,7 +26,7 @@
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
       "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
       "review-author.md": "4af04796719780264c7df35ac3e884090ec6262329a581f4f1e2e68d40665bd1",
-      "review.md": "c42d5fd7745d6bff5e283b3698c86dea120dea232c890ce70f3bc8342fd85861",
+      "review.md": "adfd9ef7522179b12502dd659c54863409678e5d7e98eef8c096f8cc6a4f384a",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
       "tests.md": "c787dd74cabadf1354410c7a62ed3cce3a82ca3cac83cbce51b57f1c9df0df20",
@@ -41,19 +41,19 @@
     "prompts": {
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
-      "peer-boot.md": "3bb4c67c0c358f699d7fb09593bba877a135961bd5dac0185a74a3d5d5d3dcd3",
+      "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
       "worker-cell.md": "74f80d154b26c14834d35a4648236177483b13bbf3c769e306e00ea81fcc0b38"
     },
     "leader": {
-      "LEADER.md": "00784259b207f0c36912017ab51f5b3dbfc5052b778a6a822dd98258d4b412af"
+      "LEADER.md": "0926e35f3cb29039e29ff5fcc620b75c7764f88c5a7a72508fb49b371677ac7d"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "5ee804b9c39d69f74ee0934ca0b6ee7d5a26bc7c52efa9c9bc02306c9459e3f1",
+      "leader-detail.md": "2df13efcb3f76f137fd7954b8f70544fba528851c50924c040612fb7ce051248",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T01:48:37.063Z"
+  "updated_at": "2026-12-26T03:22:40.651Z"
 }

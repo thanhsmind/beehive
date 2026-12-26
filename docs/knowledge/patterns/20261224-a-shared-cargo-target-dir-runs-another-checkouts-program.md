@@ -3,7 +3,7 @@ type: bee.pattern
 title: A shared CARGO_TARGET_DIR runs the test program of another checkout and passes
 description: "Two checkouts of one Rust workspace with one target folder reuse each other's build: cargo test is green on stale code and cargo build leaves the other program in place"
 tags: [failure, tests, cargo, worktree, false-green]
-timestamp: 2026-12-24
+timestamp: 2026-12-26
 bee:
   id: pattern-20261224-a-shared-cargo-target-dir-runs-another-checkouts-program
   lifecycle: active
@@ -12,11 +12,13 @@ bee:
   sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
   polarity: pitfall
   critical: true
-  anchors: [scripts/own-profile.sh, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
+  anchors: [scripts/own-profile.sh, scripts/tests/own-profile-guards.sh, packages/bee-rs/crates/bee/build.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
   evidence: wired
-  evidence_ref: "scripts/own-profile.sh, used by commands.test in .bee/config.json and by scripts/release.sh; the test with two checkouts and one target folder was removed on 2026-12-25"
-  signature_kind: unguarded
-  unguarded_reason: "the test with two checkouts and one target folder was removed, and no core case builds a second checkout"
+  evidence_ref: packages/bee-rs/crates/bee/build.rs refuses the plain build; scripts/tests/own-profile-guards.sh drives the refusal and the clean cases
+  signature: bee refuses to build in a shared CARGO_TARGET_DIR
+  signature_kind: signature
+  signature_sample: bee refuses to build in a shared CARGO_TARGET_DIR
+  signature_source: "packages/bee-rs/crates/bee/build.rs:73"
 ---
 
 # A shared CARGO_TARGET_DIR runs the test program of another checkout and passes
@@ -30,7 +32,14 @@ judges freshness by file time. So when the sources of checkout B are older
 than the build of checkout A, cargo reuses the build of A. Nothing warns.
 
 Run each local cargo call through `scripts/own-profile.sh`, which gives the
-checkout its own build profile.
+checkout its own build profile. The build step of the `bee` crate refuses a
+plain call when `CARGO_TARGET_DIR` is set and the build folder is outside the
+repository and has no `wt-` part. It does not refuse a folder that is shared
+through a cargo config file, because the variable is all that it reads.
+
+A second false green has the same cure: a test filter that matches nothing
+passes in cargo, so `scripts/own-profile.sh` fails a filtered run that ran
+zero tests.
 
 Rejected:
 
