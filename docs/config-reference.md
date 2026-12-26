@@ -485,7 +485,9 @@ same change: `bee verify` keeps the item of the base and reports
 ## `code_nav` — code navigation with `bee nav`
 
 `bee nav` gives an agent the outline of a file, one definition and the uses of a
-symbol. The owner page is [handbook/code-navigation.md](handbook/code-navigation.md).
+symbol, in TypeScript, JavaScript, Python, Rust and Go. The owner page is
+[handbook/code-navigation.md](handbook/code-navigation.md), with the limits of
+each language.
 
 ```json
 { "code_nav": { "mode": "off", "idle_secs": 300 } }
@@ -502,11 +504,28 @@ All keys are optional.
 | `code_nav.page_bytes` | bytes in one page, 512 to 65536 | `8192` |
 | `code_nav.idle_secs` | idle time before the backend ends, 1 to 3600 | `300` |
 | `code_nav.max_open` | files that Bee opens for one reference query, 1 to 500 | `40` |
+| `code_nav.load_secs` | time limit for the load of a project by the language server, 1 to 3600 | `180` |
 | `code_nav.backend.kind` | the backend. Only `swelsp`. **Global config only** | none |
 | `code_nav.backend.python` | absolute path of the Python of the SWELSP environment. **Global config only** | none |
-| `code_nav.backend.node` | absolute path of `node`. **Global config only** | none |
-| `code_nav.backend.typescript_language_server` | absolute path of `lib/cli.mjs` of `typescript-language-server` 5.1.3. **Global config only** | none |
-| `code_nav.backend.tsserver` | absolute path of `lib/tsserver.js` of `typescript` 5.9.3. **Global config only** | none |
+| `code_nav.backend.node` | absolute path of `node`, for the groups `script` and `python`. **Global config only** | none |
+| `code_nav.backend.typescript_language_server` | group `script`: absolute path of `lib/cli.mjs` of `typescript-language-server` 5.1.3. **Global config only** | none |
+| `code_nav.backend.tsserver` | group `script`: absolute path of `lib/tsserver.js` of `typescript` 5.9.3. **Global config only** | none |
+| `code_nav.backend.pyright` | group `python`: absolute path of `pyright/dist/langserver.index.js` of Pyright 1.1.403. **Global config only** | none |
+| `code_nav.backend.rust_analyzer` | group `rust`: absolute path of `rust-analyzer` `0.3.3162-standalone`. **Global config only** | none |
+| `code_nav.backend.cargo` | group `rust`: absolute path of `cargo`. **Global config only** | none |
+| `code_nav.backend.rustc` | group `rust`: absolute path of `rustc`. **Global config only** | none |
+| `code_nav.backend.gopls` | group `go`: absolute path of `gopls` `v0.25.0`. **Global config only** | none |
+| `code_nav.backend.go` | group `go`: absolute path of `go`. **Global config only** | none |
+
+There are four language groups: `script` (TypeScript and JavaScript), `python`,
+`rust` and `go`. Each group has its own backend in each worktree. A group works
+when `kind`, `python` and its own keys pass. An absent key makes a question on a
+file of that group `unsupported` with `backend_not_configured`; a refused path or
+a wrong version gives its own reason. Where `kind` is set, a note names the key.
+The other groups still answer, and `bee nav capabilities` lists the missing keys
+of each language.
+`rust_analyzer`, `cargo` and `rustc` are the real programs: a rustup proxy is
+refused with `backend_untrusted`.
 
 A `code_nav.backend` in `.bee/config.json`, `.bee/team.json` or
 `.bee/config.local.json` is ignored, and `bee config validate` reports it: a file

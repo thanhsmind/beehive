@@ -15,7 +15,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs, packages/bee-rs/crates/bee/tests/nav_rust.rs, packages/bee-rs/crates/bee/tests/nav_go.rs, packages/bee-rs/crates/bee/src/verbs/nav/overview.rs, packages/bee-rs/crates/bee/src/verbs/nav/agent.md]
 ---
 
 # Code navigation — bee nav
@@ -112,6 +112,13 @@ or money: the evidence of the feature holds no A/B run.
   a setup that names only the four first keys answers as before.
 - `annotate` starts a `script` backend as before, and attaches to the others
   only when one runs.
+- An absent key, a refused path or a wrong version stops only the group that
+  names it, so a machine with no Go toolchain still answers on TypeScript. The
+  note names the key, because `backend_not_configured` alone does not say which
+  one to add. With no `code_nav.backend` of kind `swelsp` there is no note.
+- Only `references` compares its answer with what the server loaded. A
+  `definition` or an `overview` can say `complete` where `references` says
+  `partial` (seen for a Go file behind a build tag).
 
 ## Rust: why a repository cannot run code through the server
 
@@ -204,8 +211,10 @@ Seen with gopls v0.25.0 and go 1.27.4.
 The session-start hook adds the file agent.md of the nav module. It is
 the one place that a leader and a herded worker both pass. A line in a prompt or
 a skill was rejected: each session loads it, also with the mode `off`. The text
-goes out only when the programs pass the checks, because a command that cannot
-run costs the agent a turn.
+goes out only when the programs of at least one language group pass the checks,
+because a command that cannot run costs the agent a turn. It names all the
+languages also where only one group is set up, so it says what `unsupported`
+means for the others. It has a limit of 90 words.
 
 ## Rejected ways to reach SWELSP
 
@@ -219,10 +228,16 @@ run costs the agent a turn.
 
 - TypeScript, JavaScript, Python, Rust and Go. Vue, Svelte and other languages
   give `unsupported`.
-- Go files behind an inactive build tag or with `import "C"` are not loaded.
-- Rust names that a macro or a build script makes are not seen.
+- Go files behind an inactive build tag or with `import "C"` are not loaded. A
+  required module that is not cached, or a second `go.work`, makes `references`
+  `partial`.
+- Rust names that a macro or a build script makes are not seen. Without
+  `rust-src` or `Cargo.lock`, or with a loader variable in a cargo config,
+  `references` can be `partial`; the reasons are above.
 - Python names that `getattr`, `importlib` or an assignment makes are not
   followed. A string that holds the name gives `partial`.
+- Python packages that are not in the project stay unresolved. An interpreter of
+  the project could run code of the project (D15), so none starts.
 - Linux and macOS only.
 - The runtime folder of one sandbox is not visible in another, so two sandboxes
   on one worktree have two backends.

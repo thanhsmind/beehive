@@ -4,8 +4,9 @@
 text, or the places that use a symbol. The agent then reads less code.
 
 - It is **off** until you set it on.
-- It reads TypeScript and JavaScript only. A `.vue` or `.svelte` file gives
-  `unsupported`.
+- It reads TypeScript, JavaScript, Python, Rust and Go. A `.vue` or `.svelte`
+  file, and each other language, gives `unsupported`. [Languages](#languages)
+  says what each one needs and where it stops.
 - It runs on Linux and macOS, in a project with git.
 - A use that it lists is not a proof of behavior. Dynamic names, templates,
   events and dependency injection are not seen.
@@ -151,8 +152,8 @@ interface BeltState 3-29
 ```
 
 A question with no running backend starts one, so it takes some seconds.
-The backend stays for `idle_secs` seconds after the last question. It uses some
-hundreds of megabytes while it runs.
+Each language group has its own backend. It stays for `idle_secs` seconds after
+its last question and uses some hundreds of megabytes while it runs.
 
 ## 4. The questions
 
@@ -167,7 +168,8 @@ hundreds of megabytes while it runs.
 | Stop it now | `bee nav stop` |
 | Counts of past questions | `bee nav report` |
 
-A `<s>` is a path of names, such as `ReviewService.requestRework`.
+A `<s>` is a path of names, such as `ReviewService.requestRework`. `.`, `/`
+and `::` separate the names.
 `definition` and `references` also take `--line <n> --column <n>` to select one
 of two declarations. A long answer has a `cursor`; give it back with
 `--cursor <c>`. `references --save` writes the answer under `.bee/tmp/nav/` so
@@ -196,13 +198,16 @@ the text too. The answer prints the `rg` and read commands for that under
 |---|---|
 | `mode_off` | Set the mode, or remove `BEE_NAV=off` |
 | `shadow` | The mode is `shadow`, see below |
-| `backend_not_configured` | Add the key of step 2 |
+| `backend_not_configured` | Add the key that the note names, see [Languages](#languages) |
 | `backend_missing` | A path of step 2 names nothing |
-| `backend_untrusted` | A path is relative, inside the project or not a file |
+| `backend_untrusted` | A path is relative, inside the project, not a file or a rustup proxy |
 | `backend_version` | Install the pins of step 1 |
 | `backend_incompatible` | The installed code lacks a function that Bee needs |
 | `backend_paused` | Two failures in a row. A new session asks again |
 | `runtime_unusable` | The runtime folder is not yours, is a link, or its path is too long |
+| `loading` | The server still loads the project. Ask again |
+| `renamed` (coverage) | The symbol has another name somewhere, and Bee could not follow it. Search for that name too |
+| `not_loaded` (coverage) | The server did not load a file or a package that can hold a use. See [Languages](#languages) |
 | `no_git`, `platform`, `language`, `file_too_large`, `encoding` | This file or project has no support. Read the file |
 | `default_export` (coverage) | The symbol can have a second name, and either a TypeScript or JavaScript file of the project was not loaded by the server, the project sets `moduleSuffixes`, or a file imports the module and no use in it is confirmed. Search for the module name too |
 
@@ -222,8 +227,8 @@ bee config set --key code_nav.mode --value off --local
 ```
 
 With the mode off, each question is `unsupported` with `mode_off`, starts nothing
-and writes nothing in the project. The next `bee nav` call of this checkout also
-stops a backend that still runs.
+and writes nothing in the project. The next question in this checkout also stops
+the backends that still run. `status` does not stop them.
 
 For one session only, start it with `BEE_NAV=off` in its environment. That stops
 no backend, because another session can use it. No variable turns the function
@@ -231,8 +236,9 @@ on.
 
 ## 8. Status, stop and report
 
-`bee nav status` shows the process, the memory (`rss_mb`), the start time and the
-count of queries. `bee nav stop` stops the backend of this worktree, and
+`bee nav status` shows whether a backend runs, with its processes, memory
+(`rss_mb`), start time and count of queries, and one `backends` row for each
+language group. `bee nav stop` stops the backends of this worktree, and
 `bee nav stop --all` stops each of your backends. Neither `status`, `stop` nor
 `report` starts one.
 
@@ -269,9 +275,109 @@ the search. Pi and agy agents do not get it.
 The log and the saved answers stay under `.bee/`. No source file of your project
 was changed.
 
+## Languages
+
+The ending of the file in the question selects one language group. Each group
+has its own server and its own backend in each worktree. A question starts only
+the backend of its group. A fault, a config change or a stop of one backend does
+not touch another.
+
+| Group | Files | Keys in `code_nav.backend`, besides `kind` and `python` | Pin |
+|---|---|---|---|
+| `script` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | `node`, `typescript_language_server`, `tsserver` | `typescript-language-server` 5.1.3, `typescript` 5.9.3 |
+| `python` | `.py .pyi` | `node`, `pyright` | Pyright 1.1.403 |
+| `rust` | `.rs` | `rust_analyzer`, `cargo`, `rustc` | `0.3.3162-standalone` |
+| `go` | `.go` | `gopls`, `go` | gopls `v0.25.0` |
+
+`pyright` is the file `pyright/dist/langserver.index.js`. `rust_analyzer`,
+`cargo` and `rustc` are the real programs. Bee refuses a rustup proxy, because it
+can install a toolchain. The path rules of step 2 hold for each key.
+
+`annotate` and the note after a search start no `python`, `rust` or `go`
+backend. They use one that already runs. `annotate` starts a `script` backend.
+
+### A group that is not set up
+
+It stops only its own language. `capabilities` shows `available=false` for it,
+with the missing keys. A question on one of its files starts nothing and has the
+exit code 5:
+
+```
+nav overview unsupported backend_not_configured mode=auto coverage=partial
+shape.py @758a3df30cf940dd
+note: python: code_nav.backend.pyright is not set in the global config
+fallback:
+  rg -n '^\s*(async\s+)?(def|class)\b' -- 'shape.py'
+  sed -n '1,200p' -- 'shape.py'
+```
+
+A refused path or a wrong version also stops only that language. The reason is
+then `backend_untrusted`, `backend_missing` or `backend_version`, and the note
+names the key.
+
+### What no server does
+
+No server runs code of your project or writes into it. Rust build scripts,
+procedural macros and check-on-save are off, Pyright starts no Python
+interpreter, and neither cargo nor Go downloads anything. That costs some uses.
+
+### Limits of all languages
+
+- A text match of the name that the server cannot explain gives `partial`, also a
+  match in a string. In Python, Rust and Go a match in a plain comment does not.
+  A Rust doc comment, a Go directive (`//go:`, `//export`) and a Python type
+  comment are not plain comments.
+- More than `max_open` files with the name can give `partial` with `open_limit`.
+- A use under another name (`import x as y`, `use x as y`) is followed. When Bee
+  cannot follow it, the reason is `renamed`. An assignment that copies a value to
+  a new name is not followed.
+- A Python, Rust or Go answer lists no text match in a file of another of these
+  languages or of TypeScript or JavaScript. A TypeScript or JavaScript answer
+  lists them all, so in a mixed repository it is often `partial`.
+- Only `references` checks what the server loaded. A `definition` or an
+  `overview` can say `complete` where `references` says `partial`.
+
+### Python
+
+- A package that is not in the project stays unresolved. A use or a declaration
+  behind it gives `partial`.
+- Names that `getattr`, `importlib` or an assignment makes are not followed. A
+  string that holds the name gives `partial`.
+
+### Rust
+
+- Without the `rust-src` component the standard library is not resolved. A use
+  inside `println!` or `assert!`, or behind a type of the standard library, stays
+  a text match, so the answer is `partial`.
+- A project without `Cargo.lock` is `partial` with `not_loaded`, because `cargo`
+  runs with `--locked --offline`.
+- A use that the server cannot resolve through a macro stays a text match, so the
+  answer is `partial`. Names that a macro or a build script makes are not seen.
+- A file or a module behind an inactive `cfg` or feature is not loaded. Bee
+  clears `rustflags`, so a `cfg` that only they set is inactive.
+- A cargo config that sets `LD_*`, `DYLD_*` or `GCONV_PATH` in `[env]`, or that
+  cannot be read, can load a library of the project. Bee then does not give that
+  workspace to the server, and `references` is `partial` with `not_loaded`.
+- A workspace whose root is outside the project gives `not_loaded`. A project
+  with `rust-project.json` and no `Cargo.toml` is `unsupported` with `language`.
+- Two trait implementations can give two declarations with one path. The answer
+  is then `ambiguous`; select one with `--line` and `--column`. A use of a method
+  of a trait can lead to another declaration, and the answer is then `partial`.
+
+### Go
+
+- A required module that is not in your module cache makes the `references`
+  answers of that module graph `partial` with `not_loaded`. Fill the cache, run
+  `bee nav stop`, and ask again.
+- A file behind an inactive build tag, or with `import "C"`, is not loaded.
+- Bee uses the `go.work` at the root, else the only listed one. With more than
+  one `go.work` the answer is `partial`. A `go.work` that is above the root or
+  that git does not list is not read.
+- A method is written with its receiver: `Circle.Area`.
+
 ## Settings
 
-All keys are optional. The first seven go in any config layer.
+All keys are optional. Each goes in any config layer, except `code_nav.backend`.
 
 | Key | What it sets | Default | Range |
 |---|---|---|---|
@@ -282,12 +388,14 @@ All keys are optional. The first seven go in any config layer.
 | `code_nav.page_bytes` | Bytes in one page | `8192` | 512 to 65536 |
 | `code_nav.idle_secs` | Idle time before the backend ends | `300` | 1 to 3600 |
 | `code_nav.max_open` | Files that Bee opens for one reference query | `40` | 1 to 500 |
-| `code_nav.backend` | `kind` (`swelsp`), `python`, `node`, `typescript_language_server`, `tsserver`. Global config only | none | four absolute paths |
+| `code_nav.load_secs` | Time limit for the load of a project by the server | `180` | 1 to 3600 |
+| `code_nav.backend` | `kind` (`swelsp`), `python` and the keys of [Languages](#languages). Global config only | none | absolute paths |
 
 A value outside its range is reported by `bee config validate`. `bee nav` then
 uses the default and says so in a note.
 
 Where a timeout repeats on a large project, raise `start_secs` or `query_secs`.
+A `loading` timeout stops nothing: ask again, and the load goes on.
 
 ## Read more
 
