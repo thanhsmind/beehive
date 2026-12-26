@@ -7,6 +7,7 @@ use super::runner::{self, Commit, RUN_DIR};
 use super::{evidence, review, scope, store, Decided};
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::ci_group;
+use crate::verbs::verify::{self, Gap, GapKind};
 use chrono::{DateTime, Utc};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -579,6 +580,145 @@ fn drop_lost_evidence(root: &Path, verdict: &mut Value) {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DutyState {
+    Cases,
+    Passed,
+    Failed,
+    Missing,
+}
+
+impl DutyState {
+    fn word(self) -> &'static str {
+        match self {
+            DutyState::Cases => "cases",
+            DutyState::Passed => "passed",
+            DutyState::Failed => "failed",
+            DutyState::Missing => "missing",
+        }
+    }
+
+    fn reason(self) -> Option<&'static str> {
+        match self {
+            DutyState::Cases | DutyState::Passed => None,
+            DutyState::Failed => Some(f::R_DUTY_FAILED),
+            DutyState::Missing => Some(f::R_DUTY_MISSING),
+        }
+    }
+}
+
+struct Duty {
+    feature: Option<String>,
+    behavior: String,
+    check: String,
+    state: DutyState,
+}
+
+impl Duty {
+    fn name(&self) -> String {
+        match &self.feature {
+            Some(feature) => format!("{feature}/{}/{}", self.behavior, self.check),
+            None => format!("required/{}", self.check),
+        }
+    }
+
+    fn row(&self) -> Value {
+        json!({(f::FEATURE): self.feature, (f::BEHAVIOR): self.behavior, (f::CHECK): self.check, (f::STATE): self.state.word(), (f::REASON): self.state.reason()})
+    }
+}
+
+fn duties_of(store: &Path, commit: &str, items: &[verify::Item], cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
+    let seen = verify::affected_outcomes(store, commit);
+    let failed = |feature: &Option<String>, behavior: &str, check: &str| seen.iter().any(|s| s.outcome == verify::Outcome::Failed && s.feature == *feature && s.behavior == behavior && s.check == check);
+    let mut duties: Vec<Duty> = items
+        .iter()
+        .map(|item| {
+            let same = || seen.iter().filter(|s| s.feature == item.feature && s.behavior == item.behavior && s.check == item.check);
+            let state = if failed(&item.feature, &item.behavior, &item.check) {
+                DutyState::Failed
+            } else if item.feature.as_deref().is_some_and(|feature| cased.contains(&(feature, item.behavior.as_str()))) {
+                DutyState::Cases
+            } else if same().any(|s| s.outcome == verify::Outcome::Passed) {
+                DutyState::Passed
+            } else {
+                DutyState::Missing
+            };
+            Duty { feature: item.feature.clone(), behavior: item.behavior.clone(), check: item.check.clone(), state }
+        })
+        .collect();
+    for other in seen.iter().filter(|s| s.outcome == verify::Outcome::Failed) {
+        if !duties.iter().any(|d| d.feature == other.feature && d.behavior == other.behavior && d.check == other.check) {
+            duties.push(Duty { feature: other.feature.clone(), behavior: other.behavior.clone(), check: other.check.clone(), state: DutyState::Failed });
+        }
+    }
+    duties
+}
+
+struct MapHold {
+    reasons: BTreeSet<&'static str>,
+    duties: Vec<Duty>,
+    gaps: Vec<Value>,
+}
+
+fn gap_row(gap: &Gap) -> Value {
+    json!({(f::KIND): gap.kind.word(), (f::FEATURE): gap.feature, (f::BEHAVIOR): gap.behavior, (f::FILE): gap.file, (f::DETAIL): gap.detail})
+}
+
+fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
+    let locked = &ledger.locked;
+    let base = locked.base.as_deref();
+    if !verify::has_map(ledger.root, base, commit) {
+        return None;
+    }
+    let held = |reason: &'static str, gaps: Vec<Value>| Some(MapHold { reasons: BTreeSet::from([reason]), duties: Vec::new(), gaps });
+    let Some(changed) = base.and_then(|base| scope::changed_files(ledger.root, base, commit)) else { return held(f::R_SCOPE_UNREADABLE, Vec::new()) };
+    let found = match verify::duties_at(ledger.root, base, commit, &changed) {
+        Ok(found) => found,
+        Err(why) => return held(f::R_MAP_GAP, vec![json!({(f::KIND): f::R_MAP_GAP, (f::DETAIL): why})]),
+    };
+    let mut cased = BTreeSet::new();
+    for item in &locked.plan.scope {
+        if let scope::Item::Feature { feature, entry_points, .. } = item {
+            let proven = entry_points.iter().filter(|e| matches!(e.proof, scope::EntryProof::Cases(_)));
+            cased.extend(proven.map(|e| (feature.as_str(), e.id.as_str())));
+        }
+    }
+    let duties = duties_of(ledger.root, commit, &found.items, &cased);
+    let scoped = |gap: &Gap| gap.kind == GapKind::Unmapped && gap.file.as_deref().is_some_and(|file| scope::planned(&locked.plan.scope, file));
+    let gaps: Vec<Value> = found.gaps.iter().filter(|gap| gap.open && !scoped(gap)).map(gap_row).collect();
+    let mut reasons: BTreeSet<&'static str> = duties.iter().filter_map(|d| d.state.reason()).collect();
+    if !gaps.is_empty() {
+        reasons.insert(f::R_MAP_GAP);
+    }
+    Some(MapHold { reasons, duties, gaps })
+}
+
+fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
+    let Some(commit) = verdict[f::EXPECTED_REVISION].as_str().map(str::to_string) else { return };
+    let Some(found) = map_hold(ledger, &commit) else { return };
+    let mut reasons: BTreeSet<String> = strings(&verdict[f::REASONS]).into_iter().collect();
+    let newly_failed = found.reasons.contains(f::R_DUTY_FAILED) && !reasons.contains(f::R_DUTY_FAILED);
+    reasons.extend(found.reasons.iter().map(|r| r.to_string()));
+    verdict[f::REASONS] = json!(reasons);
+    if newly_failed && !gated {
+        verdict[f::VERIFICATION] = json!(decide::Verification::Rejected.as_str());
+    } else if !found.reasons.is_empty() && verdict[f::VERIFICATION] == decide::Verification::Verified.as_str() {
+        verdict[f::VERIFICATION] = json!(decide::Verification::Unverified.as_str());
+    }
+    verdict[f::DUTIES] = json!(found.duties.iter().map(Duty::row).collect::<Vec<_>>());
+    verdict[f::MAP_GAPS] = json!(found.gaps);
+}
+
+pub(crate) fn open_duties(store: &Path, base: &str, commit: &str) -> Vec<String> {
+    if !verify::has_map(store, Some(base), commit) {
+        return Vec::new();
+    }
+    let Some(changed) = scope::changed_files(store, base, commit) else { return Vec::new() };
+    let Ok(found) = verify::duties_at(store, Some(base), commit, &changed) else { return Vec::new() };
+    let duties = duties_of(store, commit, &found.items, &BTreeSet::new());
+    duties.iter().filter(|d| d.state.reason().is_some()).map(Duty::name).collect()
+}
+
 fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&Value>, ci: Ci) -> Assessed {
     let locked = &ledger.locked;
     let target = req.expected_revision.as_deref();
@@ -666,6 +806,7 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     let acceptance = decide::acceptance(rule, approval.as_ref(), &req.request_id, &scope);
 
     let shown = Request { approval, profile: locked.plan.profile, ..req.clone() };
+    let gated = !gate.is_empty();
     let mut verdict = super::verdict_json(&Decided { req: &shown, results, gate, lock_revision: None, late: false, acceptance });
     let mut reasons: BTreeSet<String> = strings(&verdict[f::REASONS]).into_iter().collect();
     let mut refused: Vec<Value> = Vec::new();
@@ -707,6 +848,7 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     let replaced: BTreeSet<&String> = ledger.runs.iter().filter(|r| used.contains(&r.id)).filter_map(|r| r.record.as_ref().ok()).flat_map(|r| &r.replaced).collect();
     verdict[f::HARNESS_REPLACED] = json!(replaced);
     drop_lost_evidence(ledger.root, &mut verdict);
+    hold_to_map(ledger, &mut verdict, gated);
     if let Some(report) = ci_checks {
         verdict[f::CI_CHECKS] = report.to_json()["workflows"].clone();
     }
@@ -751,6 +893,7 @@ fn verdict_rows(root: &Path, request_id: &str) -> Vec<Value> {
 fn view(ledger: &Ledger, mut verdict: Value) -> Value {
     let candidate = ledger.candidate();
     let revision = verdict[f::EXPECTED_REVISION].as_str().map(str::to_string);
+    hold_to_map(ledger, &mut verdict, false);
     if let (Some(revision), Some(candidate)) = (revision.as_deref(), candidate)
         && !same_sha(revision, candidate)
     {
@@ -892,7 +1035,10 @@ fn request_of(ledger: &Ledger, event_id: String, target: Option<&str>) -> Reques
 
 fn derived_id(req: &Request, verdict: &Value) -> String {
     let results: Vec<Value> = verdict[f::CRITERIA].as_array().into_iter().flatten().map(|c| json!([c[f::CRITERION_ID], c[f::OUTCOME], c[f::REASONS], c[f::REASON], c[f::EVIDENCE_REF].as_str()])).collect();
-    let state = json!([req.expected_revision, verdict[f::CRITERIA_REVISION], results, verdict[f::REASONS], verdict[f::ACCEPTANCE][f::STATE], verdict[f::POLICY], verdict[f::ENTRY_POINTS], verdict[f::UNPLANNED_FILES]]);
+    let mut state = json!([req.expected_revision, verdict[f::CRITERIA_REVISION], results, verdict[f::REASONS], verdict[f::ACCEPTANCE][f::STATE], verdict[f::POLICY], verdict[f::ENTRY_POINTS], verdict[f::UNPLANNED_FILES]]);
+    if let (Some(state), Some(duties)) = (state.as_array_mut(), verdict.get(f::DUTIES)) {
+        state.extend([duties.clone(), verdict[f::MAP_GAPS].clone()]);
+    }
     let hash = digest(state.to_string().as_bytes());
     format!("decide-{}", &hash[..16])
 }

@@ -166,7 +166,7 @@ impl Gone {
             Gone::Signal => "signal",
             Gone::StartError => "start_error",
             Gone::ProgramMissing => "program_missing",
-            Gone::LimitHit => "limit_hit",
+            Gone::LimitHit => "limit_reached",
             Gone::CostExceeded => "cost_exceeded",
             Gone::NotReady => "not_ready",
             Gone::CandidateChanged => "candidate_changed",
@@ -562,6 +562,10 @@ impl Input<'_> {
             }
             if now.checks.is_empty() && now.incomplete.is_empty() {
                 out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("the behavior has no check; hit {}", why.text())));
+            }
+            let mut checks = sides.iter().flat_map(|side| &side.behavior.checks).peekable();
+            if self.stage != Stage::Full && checks.peek().is_some() && checks.all(|c| c.stage == CheckStage::Full) {
+                out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("each check of the behavior waits for full; hit {}", why.text())));
             }
             for (check, field) in &now.incomplete {
                 out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("check {check} has no {field}; hit {}", why.text())));

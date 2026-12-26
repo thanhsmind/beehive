@@ -1,6 +1,6 @@
 use super::{evidence_bases, live_proof_path, proof_path_is_url};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{plan_for, GapKind, MapState, Request, Stage, SCHEMA};
+use crate::verbs::verify::{plan_for, GapKind, Item, MapState, Request, Stage, SCHEMA};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -74,10 +74,16 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
             (Vec::new(), Some(gap))
         }
         Ok(report) => {
+            let quickly = Request { stage: Stage::Quick, base: None, files: Some(files.clone()) };
+            let deferred = plan_for(tree, &quickly).map(|plan| plan.deferred).unwrap_or_default();
+            let reason = |duty: &Item| {
+                let same = deferred.iter().find(|d| d.feature == duty.feature && d.behavior == duty.behavior && d.check == duty.check);
+                same.and_then(|d| d.state.words().1).unwrap_or("not_run")
+            };
             let duties = report
                 .planned
                 .iter()
-                .map(|item| json!({"feature": item.feature, "behavior": item.behavior, "check": item.check, "reason": item.why.text()}))
+                .map(|item| json!({"feature": item.feature, "behavior": item.behavior, "check": item.check, "reason": reason(item)}))
                 .collect();
             (duties, None)
         }

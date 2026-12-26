@@ -363,7 +363,7 @@ fn within(path: &str, folder: &str) -> bool {
     path.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-fn planned(scope: &[Item], path: &str) -> bool {
+pub(super) fn planned(scope: &[Item], path: &str) -> bool {
     scope.iter().any(|item| item.paths().iter().any(|glob| glob.matches(path)))
 }
 

@@ -1,6 +1,6 @@
 use super::config::{Budget, Stage};
 use super::map::Risk;
-use super::plan::{Evidence, Item};
+use super::plan::{Evidence, Fault, Item};
 use crate::verbs::verdict::{digest, RUN_DIR};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -93,6 +93,48 @@ impl Past {
         let wider_only = item.spec.risk == Some(Risk::High) && Ran::of(stage) == Ran::Wider;
         self.0.iter().find(|p| p.key == key && !(wider_only && p.ran == Ran::Quick) && intact(store, p))
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Outcome {
+    Passed,
+    Failed,
+}
+
+pub(crate) struct Seen {
+    pub(crate) feature: Option<String>,
+    pub(crate) behavior: String,
+    pub(crate) check: String,
+    pub(crate) outcome: Outcome,
+}
+
+fn kept(store: &Path, evidence: &Value) -> bool {
+    let stored = serde_json::from_value::<Vec<Stored>>(evidence.clone()).unwrap_or_default();
+    !stored.is_empty() && stored.iter().all(|e| std::fs::read(store.join(&e.path)).is_ok_and(|bytes| digest(&bytes) == e.sha256))
+}
+
+fn seen(store: &Path, item: &Value, reclaimed: bool) -> Option<Seen> {
+    let outcome = match item["state"].as_str()? {
+        "failed" if item["reason"] != Fault::CaseFailed.word() => Outcome::Failed,
+        "passed" if reclaimed && kept(store, &item["evidence"]) => Outcome::Passed,
+        _ => return None,
+    };
+    Some(Seen { feature: item["feature"].as_str().map(str::to_string), behavior: item["behavior"].as_str()?.to_string(), check: item["check"].as_str()?.to_string(), outcome })
+}
+
+pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
+    let runs = std::fs::read_dir(store.join(".bee").join(RUN_DIR)).into_iter().flatten().flatten();
+    let records = runs.filter_map(|run| serde_json::from_slice::<Value>(&std::fs::read(run.path().join(RECORD)).ok()?).ok());
+    let mine = records.filter(|r| r["schema"] == super::SCHEMA && r["stage"] == Stage::Affected.word() && r["commit"] == commit);
+    let mut out = Vec::new();
+    for record in mine {
+        let reclaimed = record["resources"]["not_reclaimed"] != true;
+        out.extend(record["planned"].as_array().into_iter().flatten().filter_map(|item| seen(store, item, reclaimed)));
+        if record["tests"]["state"] == "red" {
+            out.push(Seen { feature: None, behavior: "tests".to_string(), check: "tests".to_string(), outcome: Outcome::Failed });
+        }
+    }
+    out
 }
 
 pub(super) fn write(store: &Path, run_id: &str, report: &super::Report, proofs: &[Passed]) -> Result<(), String> {

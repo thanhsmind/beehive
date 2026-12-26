@@ -407,10 +407,11 @@ fn force(report: &mut Report, name: &str, reason: &str) -> Result<BTreeSet<Strin
 struct Proven {
     tests: Option<TestState>,
     reasons: Vec<String>,
+    reclaimed: bool,
 }
 
 fn settle(report: &mut Report, proven: &Proven) {
-    let judged = judge::conclude(judge::Proof { stage: report.kind, planned: &mut report.planned, tests: proven.tests.as_ref(), gaps: &report.map.gaps });
+    let judged = judge::conclude(judge::Proof { stage: report.kind, planned: &mut report.planned, tests: proven.tests.as_ref(), gaps: &report.map.gaps, reclaimed: proven.reclaimed });
     report.conclusion = Some(judged.conclusion);
     report.missing = judged.missing;
     if let (Some(TestState::Missing(why)), Some(tests)) = (&proven.tests, &report.tests) {
@@ -492,7 +493,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
             if let Some(report_tests) = &mut report.tests {
                 report_tests.state = tests.clone();
             }
-            settle(&mut report, &Proven { tests, reasons });
+            settle(&mut report, &Proven { tests, reasons, reclaimed: true });
             report.next = next(&report);
             return Ok(report);
         }
@@ -590,7 +591,8 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     }));
     report.cost.environments = environments;
     report.cost.actual_ms = Some(began.elapsed().as_millis() as u64);
-    let mut proven = Proven { tests: tests_state, reasons };
+    let mut proven = Proven { tests: tests_state, reasons, reclaimed };
+    let proofs = if reclaimed { proofs } else { Vec::new() };
     settle(&mut report, &proven);
     report.next = next(&report);
     record::write(store, &run_id, &report, &proofs).map_err(usage)?;

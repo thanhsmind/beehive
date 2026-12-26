@@ -142,6 +142,9 @@ reason_codes! {
     R_SCOPE_UNREADABLE => ScopeUnreadable "scope_unreadable",
     R_LIMIT_REACHED => LimitReached "limit_reached",
     R_NOT_RECLAIMED => NotReclaimed "not_reclaimed",
+    R_DUTY_MISSING => DutyMissing "duty_missing",
+    R_DUTY_FAILED => DutyFailed "duty_failed",
+    R_MAP_GAP => MapGap "map_gap",
 }
 
 pub const REF_RUN: &str = "acceptance-run:";
@@ -173,3 +176,10 @@ pub const LIMIT_HIT: &str = "limit_hit";
 pub const LIMIT_STOPPED: &str = "limit_stopped";
 pub const NOT_RECLAIMED: &str = "not_reclaimed";
 pub const NEXT: &str = "next";
+pub const DUTIES: &str = "duties";
+pub const MAP_GAPS: &str = "map_gaps";
+pub const FEATURE: &str = "feature";
+pub const BEHAVIOR: &str = "behavior";
+pub const CHECK: &str = "check";
+pub const DETAIL: &str = "detail";
+pub const FILE: &str = "file";

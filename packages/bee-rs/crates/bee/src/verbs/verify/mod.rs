@@ -11,6 +11,7 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 pub(crate) use plan::{Gap, GapKind, Item};
+pub(crate) use record::{affected_outcomes, Outcome};
 
 use self::cost::Project;
 use self::map::{Body, Start};
@@ -364,24 +365,27 @@ fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
     value.and_then(|value| config::parse(value.get("verify")).ok()).map(|config| config.required).unwrap_or_default()
 }
 
-fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
-    let config = config_of(root)?;
-    let checkout = Checkout { root };
-    let (base, changed) = checkout.base_and_changes(request)?;
-    let commit = checkout.commit("HEAD");
-    let tree = candidate.unwrap_or_else(|| match (&request.stage, &commit) {
-        (Stage::Affected | Stage::Full, Some(head)) => Tree::Commit(head.clone()),
-        _ => Tree::Worktree,
-    });
-    let candidate_files = checkout.files(&tree);
-    let candidate = checkout.pages(&tree, &candidate_files);
-    let (candidate_graph, mut unreadable) = checkout.graph(&tree, &candidate_files);
-    let (base_files, base_pages, base_graph) = match &base {
+struct At<'a> {
+    tree: Tree,
+    base: Option<&'a str>,
+}
+
+struct Assembled {
+    planned: plan::Plan,
+    candidate: Pages,
+    candidate_files: BTreeSet<String>,
+}
+
+fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, accepted: bool) -> Assembled {
+    let candidate_files = checkout.files(&at.tree);
+    let candidate = checkout.pages(&at.tree, &candidate_files);
+    let (candidate_graph, mut unreadable) = checkout.graph(&at.tree, &candidate_files);
+    let (base_files, base_pages, base_graph) = match at.base {
         Some(rev) => {
-            let at = Tree::Commit(rev.clone());
-            let files = checkout.files(&at);
-            let pages = checkout.pages(&at, &files);
-            let (graph, broken) = checkout.graph(&at, &files);
+            let was = Tree::Commit(rev.to_string());
+            let files = checkout.files(&was);
+            let pages = checkout.pages(&was, &files);
+            let (graph, broken) = checkout.graph(&was, &files);
             unreadable.extend(broken);
             (files, pages, graph)
         }
@@ -389,7 +393,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
     };
     let graph = candidate_graph.union(base_graph);
     let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
-    let read = |path: &str| checkout.read(&tree, path);
+    let read = |path: &str| checkout.read(&at.tree, path);
     let seen: RefCell<BTreeMap<String, Vec<cost::Sign>>> = RefCell::default();
     let scan = |command: &str| {
         seen.borrow_mut()
@@ -397,18 +401,18 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
             .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir }))
             .clone()
     };
-    let was_required = base.as_deref().map(|rev| base_required(&checkout, rev)).unwrap_or_default();
+    let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
         accepted,
-        stage: request.stage,
-        changed: &changed,
+        stage,
+        changed,
         base: &base_pages,
         candidate: &candidate,
         graph: &graph,
         candidate_files: &candidate_files,
         base_files: &base_files,
-        config: &config,
+        config,
         scan: &scan,
     });
     unreadable.sort();
@@ -418,6 +422,47 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
         gap.open = true;
         gap
     }));
+    Assembled { planned, candidate, candidate_files }
+}
+
+pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
+    let checkout = Checkout { root };
+    [Some(commit), base].into_iter().flatten().any(|rev| {
+        let tree = Tree::Commit(rev.to_string());
+        let pages = checkout.pages(&tree, &checkout.files(&tree));
+        pages.values().any(|page| !matches!(page.body, Body::NoData))
+    })
+}
+
+pub(crate) struct Duties {
+    pub(crate) items: Vec<Item>,
+    pub(crate) gaps: Vec<Gap>,
+}
+
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
+    let checkout = Checkout { root };
+    let mut settings = crate::state::read_config_value(root);
+    let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
+    if let Some(committed) = committed.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
+        settings = crate::state::merge_config_overlay(&settings, &committed);
+    }
+    let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
+    let at = At { tree: Tree::Commit(commit.to_string()), base };
+    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, false).planned;
+    Ok(Duties { items: planned.planned, gaps: planned.gaps })
+}
+
+fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
+    let config = config_of(root)?;
+    let checkout = Checkout { root };
+    let (base, changed) = checkout.base_and_changes(request)?;
+    let commit = checkout.commit("HEAD");
+    let tree = candidate.unwrap_or_else(|| match (&request.stage, &commit) {
+        (Stage::Affected | Stage::Full, Some(head)) => Tree::Commit(head.clone()),
+        _ => Tree::Worktree,
+    });
+    let at = At { tree, base: base.as_deref() };
+    let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, accepted);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files));
     }
@@ -430,6 +475,8 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
     let mut runs = BTreeSet::new();
     let planned_secs = planned.planned.iter().filter(|i| runs.insert(i.run.clone())).filter_map(|i| i.cost.secs).sum();
     let tests = (request.stage == Stage::Affected).then(|| tests(root, base.as_deref(), &changed));
+    let over = (request.stage == Stage::Affected && planned_secs > config.budget.affected_secs)
+        .then(|| format!("over_affected_budget: the planned checks take {planned_secs}s, the budget is {}s", config.budget.affected_secs));
     Ok(Report {
         schema: SCHEMA,
         stage: request.stage.word(),
@@ -447,7 +494,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bo
         missing: Vec::new(),
         cost: CostReport { planned_secs, actual_ms: None, environments: BTreeMap::new() },
         conclusion: None,
-        reasons: Vec::new(),
+        reasons: over.into_iter().collect(),
         next: Vec::new(),
         resources: None,
         limits: &LIMITS,

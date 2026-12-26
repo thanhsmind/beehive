@@ -117,6 +117,7 @@ pub(super) struct Proof<'a> {
     pub(super) planned: &'a mut [Item],
     pub(super) tests: Option<&'a TestState>,
     pub(super) gaps: &'a [Gap],
+    pub(super) reclaimed: bool,
 }
 
 pub(super) struct Judged {
@@ -162,6 +163,10 @@ pub(super) fn conclude(proof: Proof) -> Judged {
             unproven = true;
             reasons.push(format!("missing: tests ({})", why.word()));
         }
+    }
+    if !proof.reclaimed {
+        unproven = true;
+        reasons.push("not_reclaimed".to_string());
     }
     let open: Vec<&Gap> = proof.gaps.iter().filter(|g| g.open).collect();
     let conclusion = match proof.stage {
