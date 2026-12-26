@@ -12,6 +12,8 @@ says what was not run. A check that did not run is never a pass.
 - `verify-affected` runs the missing duties on the committed candidate.
 - `verify-full` runs each check of each page and drives the pages with no block.
 - `verify-upkeep` reports the gaps of the map and the newest full result.
+- `verify-map` bee verify map
+- `upkeep-record` bee upkeep record --kind verify
 
 ## How to get to it (user POV)
 
@@ -21,6 +23,8 @@ says what was not run. A check that did not run is never a pass.
 - Run `bee verify affected --base <ref>` on a committed candidate.
 - Run `bee verify full` before a release.
 - Run `bee verify upkeep` to see what the map still misses.
+- bee verify map
+- bee upkeep record --kind verify
 
 ## Driving it with control-bee
 
@@ -62,6 +66,12 @@ Preconditions:
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "impact-here", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- verify impact --files packages/bee-rs/crates/bee/src/verbs/cells/duties.rs --json", "expect": [{"contains": "\"schema\": \"bee-verify/1\""}, {"contains": "\"feature\": \"cells-and-proof\""}, {"contains": "\"behavior\": \"cell-cap\""}], "observe": "a cells file selects the behaviors of the cells page", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test each_hit_names_its_reason_and_each_check_is_selected_or_deferred ... ok"}, {"contains": "test a_missing_map_an_invalid_block_and_an_unmapped_file_are_named_gaps ... ok"}, {"contains": "test a_weaker_map_in_the_same_change_keeps_the_duty_of_the_base ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+     "symbol": "plan_for"
+    }
    ]
   },
   {
@@ -73,6 +83,12 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test quick_judges_the_expectation_and_reuses_only_the_same_content ... ok"}, {"contains": "test a_cheap_name_that_starts_a_stack_two_levels_down_is_not_selected ... ok"}, {"contains": "test a_stack_that_only_shows_while_it_runs_ends_the_quick_check ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+     "symbol": "run"
+    }
    ]
   },
   {
@@ -84,6 +100,12 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test affected_names_what_did_not_run_and_does_not_start_a_fallback_suite ... ok"}, {"contains": "test a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+     "symbol": "run"
+    }
    ]
   },
   {
@@ -95,6 +117,12 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test full_drives_the_pages_with_no_block_and_upkeep_reads_its_failure ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+     "symbol": "run"
+    }
    ]
   },
   {
@@ -106,7 +134,123 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test impact_and_upkeep_write_nothing ... ok"}, {"contains": "test full_drives_the_pages_with_no_block_and_upkeep_reads_its_failure ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+     "symbol": "upkeep_for"
+    }
    ]
+  },
+  {
+   "id": "verify-map",
+   "line": "bee verify map",
+   "checks": [
+    {
+     "id": "lint",
+     "method": "static",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+     "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+     "cost": {
+      "secs": 20,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 600
+    },
+    {
+     "id": "map-contract",
+     "method": "contract",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+     "expect": [
+      {
+       "contains": "test core_cases::a_preview_writes_nothing_also_in_a_read_only_project ... ok"
+      },
+      {
+       "contains": "test core_cases::a_proposal_makes_one_page_one_link_and_the_copy_and_a_second_run_changes_no_byte ... ok"
+      },
+      {
+       "contains": "test core_cases::a_changed_business_value_waits_for_a_decision_that_names_the_token ... ok"
+      },
+      {
+       "contains": "test core_cases::a_check_that_pushes_through_a_script_is_not_written ... ok"
+      }
+     ],
+     "observe": "the program previews and writes the map of temporary projects",
+     "cost": {
+      "secs": 60,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 900
+    }
+   ],
+   "criteria": [
+    "H48: a second task finds the page and the ids of the first one and adds to them",
+    "H49: an old page keeps each of its bytes when it gets data",
+    "H56: a second run changes no byte"
+   ],
+   "result": "the map of the project follows the approved work and no business value changes without a decision",
+   "risk": "high",
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+     "symbol": "try_native"
+    }
+   ]
+  },
+  {
+   "id": "upkeep-record",
+   "line": "bee upkeep record --kind verify",
+   "paths": [
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+   ],
+   "checks": [
+    {
+     "id": "lint",
+     "method": "static",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+     "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+     "cost": {
+      "secs": 20,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 600
+    },
+    {
+     "id": "map-contract",
+     "method": "contract",
+     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract",
+     "expect": [
+      {
+       "contains": "test merge_upkeep::a_blocked_run_waits_for_a_changed_condition_and_clean_needs_a_closed_scope ... ok"
+      },
+      {
+       "contains": "test merge_upkeep::clean_is_refused_on_a_failed_or_missing_check_of_the_scope ... ok"
+      },
+      {
+       "contains": "test merge_upkeep::a_scoped_clean_run_is_no_success_of_the_whole_project ... ok"
+      }
+     ],
+     "observe": "the program records verify upkeep runs of temporary projects and reads when upkeep is due",
+     "cost": {
+      "secs": 60,
+      "starts": [
+       "build"
+      ]
+     },
+     "timeout_secs": 900
+    }
+   ],
+   "criteria": [
+    "H64: an upkeep run is recorded with its outcome and commit, and is not due again while nothing changed"
+   ],
+   "result": "bee upkeep due says why the verification needs work, or that it does not",
+   "risk": "medium"
   }
  ]
 }

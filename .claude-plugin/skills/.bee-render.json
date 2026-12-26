@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "6e174e524186d4b9f2245aeadd833041402c27158687b92ae64c1ea60b177671"
+      "sha256": "f9874882bb47c2f135573f66ea29148b374085efdf762609c4caf40100da03c6"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -292,7 +292,7 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "c45395b2b30c64d22e380cf1598d81d142bfda0f9df13d21c648c38e565d10a0"
+      "sha256": "5f751d8289a5fece877b15dc54f81e47817b93996819b60ee1e63f42e1402030"
     },
     {
       "name": "bee-verifying",

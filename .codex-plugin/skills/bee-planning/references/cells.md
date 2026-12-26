@@ -134,7 +134,8 @@ history.
     How to choose the ids: `bee-planning/SKILL.md` ("Shape").
 13. **Optional `map`.** What the cell knows about the feature map: `feature`
     (the page), `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with
-    the keys of the map block. Put it in a code cell when you know the page, the
+    the keys of the map block, also `entry_points` (`file`, optional `symbol`).
+    Put it in a code cell when you know the page, the
     behaviors, their entry lines (`line`) and the cheapest check. A field that
     you do not know stays out. `decided[]` (`behavior`, `change` `retire` or
     `expectation`, `why`) holds a change that removes or weakens an expectation;

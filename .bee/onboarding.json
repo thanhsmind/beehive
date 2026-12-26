@@ -12,7 +12,7 @@
       "README.md": "1909579c938dbcdda01d2c0dac770f5e6fddc5b240b0d9684a06ac5ddbfea6b9",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
       "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
-      "behavior-acceptance.md": "766e796632b2645724b96f792c0c1913a0a2b98124fa645bff3b12d4c03cbea3",
+      "behavior-acceptance.md": "a25b07cc8c8b911a9c954056fb3a521325b51373028682de744da5fe3a856b3d",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
       "decisions.md": "47542962c99424bbcf3ff214bba46a6c5d7e2a96ed9517c3f158b7832822fa61",
@@ -43,7 +43,7 @@
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
-      "worker-cell.md": "c18be8f36e9f7ca982494a025c09a1e1f7859f312f7e941f4cd9d3b467c64d72"
+      "worker-cell.md": "6f8a2f802227ed81fcbf2c98344ff04e089e59c06125ad6ec0cf2d9986adb6ce"
     },
     "leader": {
       "LEADER.md": "2f52d5e6e24cc443f5fa5bb82b908d990aaf46d4c445ba309fa2a467855242cc"
@@ -57,7 +57,7 @@
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "23d1f82851d5a22266b0e4870bae7879ef39952a76d770b8cc3caa3c26adbd44"
+      "verb-shapes.md": "550a23ba63578037e1f0942dd7899984b64eb10ff48d999ebaaad68127630f4a"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -67,50 +67,54 @@
     },
     "verify_skills": {
       ".claude/skills/verify-app": {
-        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "SKILL.md": "6b2cc50261a46805497f88ae9a3b3bc514af32ff9085558a85a967ab215ffb26",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
-        "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
-        "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
-        "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
+        "features/README.md": "4d627c851ed886ffc21fd7c80118a691fff4683b514d5b3a8ac1b6c4ace3c25a",
+        "features/cells-and-proof.md": "4e9e17bb8368a827eb86be5ce1041b17e7139653382406c2f798b8fc721f66cf",
+        "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
+        "features/comment-guard.md": "a113299a090a04daf4c01197dda63d6251d20f8ad4322da5f40f907955076801",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
+        "features/feature-gates.md": "7c34e4978c44b88ee22445c52d835d01a7a8df541df2d88a57f71c6388356d74",
         "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
-        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
+        "features/orient-and-status.md": "5175f20328fc0224a19911893a6e8ea77ea1de3e27ae4fb691d1f8464a93e400",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
-        "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
+        "features/pi-runtime.md": "8ebf6a5d32d8145a5ac129cf280051ac94cc0919b7689efacb14f2ad9e1bc15a",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
+        "features/verify.md": "088775b94fbe43ba3d49e3b60b4ed450b8c4e1bd4848a8139b798dfce5766767",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
+        "features/worktree-and-close.md": "d7e8461ee00f37c15502083df5ec6e7306e94e788cb70ddcb6bd80d61ebdf56f",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
+        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
       },
       ".agents/skills/verify-app": {
-        "SKILL.md": "a47516a1d23746d5b12f3fc8ff7c959c584151f33055ee6c532991d9a14574b4",
+        "SKILL.md": "6b2cc50261a46805497f88ae9a3b3bc514af32ff9085558a85a967ab215ffb26",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "2649abe27aaace0c2778687d9fa3ace85bc3812ee4f80a2af3e29e8ba4b4ecab",
-        "features/cells-and-proof.md": "d4c2daa2f7fd483d0dc5b1d0a228ab22c5d346d47057cb81c92a00e8a3cd6ff8",
-        "features/codex-runtime.md": "8179d0be60bcb2d5c86c6778d7105db4487b6ddd730a144a1617b11967f25eb2",
-        "features/comment-guard.md": "094ade9d518c1011b445d705e08642e16cac6d36bb9442c7af387078489da268",
+        "features/README.md": "4d627c851ed886ffc21fd7c80118a691fff4683b514d5b3a8ac1b6c4ace3c25a",
+        "features/cells-and-proof.md": "4e9e17bb8368a827eb86be5ce1041b17e7139653382406c2f798b8fc721f66cf",
+        "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
+        "features/comment-guard.md": "a113299a090a04daf4c01197dda63d6251d20f8ad4322da5f40f907955076801",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "182eaf829987e5bf5e898ea11f0cd9488579405233a7c6dfcaf229e0409369cf",
+        "features/feature-gates.md": "7c34e4978c44b88ee22445c52d835d01a7a8df541df2d88a57f71c6388356d74",
         "features/onboard.md": "ac6ccac2822d5d4934fb8420ebfe0f031eaaebce15f7c3b816a2a92cef600407",
-        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
+        "features/orient-and-status.md": "5175f20328fc0224a19911893a6e8ea77ea1de3e27ae4fb691d1f8464a93e400",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
-        "features/pi-runtime.md": "e1996360951af97cb864452cb409eb736996db05f015551df379df093e2426cc",
+        "features/pi-runtime.md": "8ebf6a5d32d8145a5ac129cf280051ac94cc0919b7689efacb14f2ad9e1bc15a",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
+        "features/verify.md": "088775b94fbe43ba3d49e3b60b4ed450b8c4e1bd4848a8139b798dfce5766767",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "bf64eb95078565eb70d7f4b224090839fbd06461ee4238936ecd1038ac68907f",
+        "features/worktree-and-close.md": "d7e8461ee00f37c15502083df5ec6e7306e94e788cb70ddcb6bd80d61ebdf56f",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
+        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
       },
       ".claude/skills/formal-cell-lifecycle": {
         "CellLifecycle.cfg": "3209f713e8aa4863b20ed49df13cfd2deabbce0ce16b0ba682c99c4db14f299b",
@@ -130,14 +134,14 @@
       },
       ".claude/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
+        "RESULTS.md": "42119dac21cbee5140b0e705b282df30a5708b11d8d735b225b84a20f7ba178e",
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
         "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
       },
       ".agents/skills/supervisor-haiku": {
         "README.md": "2e4bca23ed6fd938f6226e719169e5cbaa871d32ff70364b8401d15d79ca8825",
-        "RESULTS.md": "0d8fdcba8c67060577432269edb2143645ba239d392d6c4738ce7ea480c798f9",
+        "RESULTS.md": "42119dac21cbee5140b0e705b282df30a5708b11d8d735b225b84a20f7ba178e",
         "SKILL.md": "2bc76c005a8b34f8da9b0803dc1e698d4a111696d17404b21a63b01744dcc62b",
         "fake-waggledance.sh": "a02e29d63a5bf102fe541b9cc98c302eee4d8ce002a100804dd7b3b2784229c3",
         "run.sh": "1b1c855b11877aa57ec05581a86c035481af87491bb3d53217894da7d16f4d1e"
@@ -237,5 +241,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T06:38:39.234Z"
+  "updated_at": "2026-12-26T14:55:25.661Z"
 }

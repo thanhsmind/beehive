@@ -101,7 +101,9 @@ up owned scratch with the runner. Do not accept your own work, and add no
 speculative retry, fallback or helper layer.
 Feature map: check each changed behavior at the lowest reliable cost. Return
 what you observed, and each check that still has to run, in the key `map` of
-your report (`behaviors[]` with `id`, `line`, `paths`, `checks`). Keep the
+your report (`behaviors[]` with `id`, `line`, `paths`, `checks`,
+`entry_points`: `file` and, if known, `symbol`, the full declaration name; never
+a line number; bee drops an unclear symbol). Keep the
 approved expectation; bee writes the pages at the cap.
 A check needs an `expect` that shows the value (`contains`, `json`,
 `same_as`), because an exit code alone proves nothing.
@@ -149,7 +151,7 @@ Contract:
 
 Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed):
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>", "map": {"behaviors": [{"id": "<behavior>", "line": "<entry line>", "checks": []}]}}
+{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>", "map": {"behaviors": [{"id": "<behavior>", "line": "<entry line>", "entry_points": [{"file": "<path>", "symbol": "<if known>"}], "checks": []}]}}
 ```
 An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit; omit it when none did.
 

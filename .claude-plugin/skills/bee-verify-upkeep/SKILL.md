@@ -126,7 +126,9 @@ call, not yours.
    never change an expected result to make it pass. Missing `json bee-map` data →
    write it with `bee verify map --proposal <file> --apply` from what this run
    observed; `criteria`, `result`, `risk` and `expect` come only from an approved
-   cell or a decision.
+   cell or a decision. Gap `entry_unresolved` or action `needs_review` → read
+   each named candidate, then propose the right one; do not delete the entry.
+   When none is named or right, report it.
 
 6. **Entry points.** Read the control script and check that it answers
    `drive --fast` and `drive --full`, and that each prints one `ok` or `FAIL`
