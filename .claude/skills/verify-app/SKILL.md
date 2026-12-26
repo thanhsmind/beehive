@@ -293,6 +293,8 @@ Subcommands: `build`, `bin`, `paths`, `launch`, `doctor`, `cli`, `sh`, `put`,
 
 ## Keeping this honest
 
-The feature map rots as bee changes. Load the `bee-verify-upkeep` skill to audit
-it: it reads each feature from source, drives every feature live, and ships one
-PR of proven corrections.
+Bee writes the feature map from the approved work: at the cap, at the merge and
+with `bee verify map --apply`. Nobody has to start a skill for that. Load the
+`bee-verify-upkeep` skill only when `bee upkeep due --kind verify` names open
+work, or when the owner asks for an audit: it reads each feature from source,
+drives every feature live, and ships one PR of proven corrections.

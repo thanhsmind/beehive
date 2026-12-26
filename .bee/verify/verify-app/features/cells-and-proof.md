@@ -166,6 +166,7 @@ Preconditions:
   {
    "id": "cell-cap",
    "line": "bee cells cap",
+   "paths": ["packages/bee-rs/crates/bee/src/verbs/cells/**", "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"],
    "criteria": ["cell-cap-red", "cell-cap-green", "cell-cap-live-evidence"],
    "result": "a red proof is refused, a green proof caps the cell and the open duties are stored",
    "risk": "high",
@@ -198,7 +199,7 @@ Preconditions:
    "criteria": ["cell-self-cap"],
    "result": "the worker prompt carries the verify plan of the files of the cell",
    "risk": "high",
-   "paths": ["packages/bee-rs/crates/bee/src/verbs/drivers/**", "packages/bee-rs/crates/bee/src/herding/mailbox.rs", "packages/bee/prompts/worker-cell.md"],
+   "paths": ["packages/bee-rs/crates/bee/src/verbs/drivers/**", "packages/bee-rs/crates/bee/src/herding/mailbox.rs", "packages/bee/prompts/worker-cell.md", "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"],
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-cap-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract", "expect": [{"contains": "test the_prompt_has_the_stage_of_the_role_and_the_checks_of_the_cell_files ... ok"}, {"contains": "test a_deferred_duty_is_named_and_the_block_stops_at_twelve_items ... ok"}, {"contains": "test a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role ... ok"}], "observe": "the program prepares and caps cells of a temporary project", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
@@ -216,7 +217,8 @@ Preconditions:
    "paths": [
     "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
     "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
-    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/**"
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/**",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
    ],
    "checks": [
     {
