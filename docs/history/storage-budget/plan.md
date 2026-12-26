@@ -23,7 +23,7 @@ tutorial skipped: docs/handbook/storage-budget.md is the page of the caller.
 - D4: see CONTEXT.md. Cells: sb-1, sb-4, sb-6, sb-8
 - D5: see CONTEXT.md. Cells: sb-1, sb-5, sb-6, sb-7
 - D6: see CONTEXT.md. Cells: sb-1, sb-6, sb-7
-- D7: see CONTEXT.md. Cells: sb-4, sb-6
+- D7: see CONTEXT.md. Cells: sb-4, sb-6, sb-9
 - D8: see CONTEXT.md. Cells: sb-2, sb-6, sb-8
 - D9: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
 - D10: see CONTEXT.md. Cells: sb-3, sb-6
@@ -47,7 +47,7 @@ One module holds limits, charge, run and reclaim, and each entry point calls it.
 
 ## Waves
 
-sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on the committed candidate.
+sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-9. Then sb-6 on the committed candidate.
 
 ## Role assignments
 
@@ -61,7 +61,7 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on t
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "sb-1 to sb-5, sb-7 and sb-8"
+   "reason": "sb-1 to sb-5 and sb-7 to sb-9"
   },
   {
    "stage": "independent-test",
@@ -574,7 +574,8 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on t
    "sb-4",
    "sb-5",
    "sb-7",
-   "sb-8"
+   "sb-8",
+   "sb-9"
   ],
   "decisions": [
    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
@@ -785,6 +786,78 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on t
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test storage_cache"
+ },
+ {
+  "id": "sb-9",
+  "feature": "storage-budget",
+  "title": "Show the growth of the scratch areas, keep the growth check alive for a large area, and make the knowledge checks green",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-4",
+   "sb-8"
+  ],
+  "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+   "D7",
+   "D11",
+   "D13",
+   "D15"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/growth.rs",
+   "packages/bee-rs/crates/bee/src/storage/status.rs",
+   "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
+   "docs/handbook/storage-budget.md",
+   "docs/knowledge/*"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/storage/growth.rs",
+   "packages/bee-rs/crates/bee/src/storage/status.rs",
+   "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Finish D7, which sb-4 left open. (1) `bee storage status` measures .bee/tmp and .bee/spikes again with no time limit and shows baseline, charge, growth, limit, the time of the measurement, `unmeasured`, `baseline_lost`, and that a write through a hidden target is not seen by the guard. (2) An area that takes more than 1.5 s to measure never gets a baseline, so the guard never works for the large areas that this feature is about. Let `bee storage status` and `bee storage clean` (the session start already runs clean as its own process) store the measurement and the first baseline with no time limit. When the guard cannot measure in its time, it judges the last stored charge and says how old it is; with no stored charge it stays unmeasured and says so. (3) Give a person a way to set a new baseline after baseline_lost or after the owner removed old data: one flag on `bee storage clean`, with a preview, one audit row, and the D13 rule that an agent session is refused, because an agent that sets its own baseline has no limit. (4) Update registry_payload.json, the usage list, the handbook and R17d. (5) The test knowledge_ratchet is red: the generated indexes are stale and not_canonical is 62 against 60. Run `bee knowledge index` of the built program (this brief permits it), and repair the two concepts of this feature, rust-runtime/shared-cache.md and workflow-state/log-turning.md, so that the count goes back; do not raise the baseline and do not mark something as proven that is not. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration. SMALLEST TEST (order of the owner, 2026-12-26, before any older text here): use the fewest throwaway folders that prove the claim, use them again in place, and make no repository for each case. Run again only the step that failed or that a change touches. Do not run the whole core set or K5 for numbers. A check that needs one more isolated place gives its reason first. Keep each check that protects data from loss.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "status shows the growth of the scratch areas and names unmeasured and baseline_lost",
+    "The guard refuses growth above the limit also when the area is too large to measure in its time",
+    "An agent session cannot set a new baseline",
+    "knowledge_ratchet passes with its present baseline"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/growth.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11, D13"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points --test storage_contract --test knowledge_ratchet"
  }
 ]
 ```
