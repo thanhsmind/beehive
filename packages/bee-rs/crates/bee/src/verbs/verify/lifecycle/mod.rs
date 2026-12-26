@@ -928,8 +928,12 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     let mut next: Vec<String> = asked
         .chain(held)
         .filter(|token| named.insert(*token))
-        .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<who asked for it>\"{tags} --relation none"))
+        .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<the words of the owner in their answer>\"{tags} --relation none"))
         .collect();
+    if !next.is_empty() {
+        next.push(super::OWNER_ANSWER.to_string());
+        next.push(super::OPEN_END.to_string());
+    }
     let waiting = plan.actions.iter().any(|a| !a.written && matches!(a.action, Act::Create | Act::Update | Act::Deprecate));
     if waiting && !options.apply {
         next.push(again(options));

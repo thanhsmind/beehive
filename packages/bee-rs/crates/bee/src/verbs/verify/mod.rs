@@ -44,6 +44,8 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
 pub(crate) const SCHEMA: &str = "bee-verify/1";
+pub(crate) const OWNER_ANSWER: &str = "only the owner can confirm a changed expectation: show them the exact difference and record it only after their own answer";
+pub(crate) const OPEN_END: &str = "you may repair the code, add a missing check or take a weaker map back; only the owner can confirm a changed expectation; you may end with unverified and the list of what is missing";
 const EXIT_USAGE: u8 = 2;
 const EXIT_REGRESSION: u8 = 1;
 const EXIT_CHANGES_NEEDED: u8 = 3;

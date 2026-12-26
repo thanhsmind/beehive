@@ -121,6 +121,10 @@ Run `bee verify affected --base <ref>` on the committed candidate, compare the
 planned list with what ran, and run each open duty of the implementers, also an
 end-to-end one. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
+`unverified` with the list of what is missing is a full result, and you may
+end there. To change that word, you may repair a check or add a missing one.
+Only the owner confirms a changed expectation: show them the exact
+difference, and never write an approval or a decision for them.
 Write a check that the feature map misses with
 `bee verify map --proposal <file> --apply`, and commit it before affected.
 In a check, `expect` is a list that shows the value (`contains`, `json`,
@@ -154,7 +158,7 @@ Contract:
 {{#if native_bookkeeping}}
 - Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
-Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed):
+Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
 ```json
 {"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>", "map": {"behaviors": [{"id": "<behavior>", "line": "<entry line>", "entry_points": [{"file": "<path>", "symbol": "<if known>"}], "checks": [{"id": "c1", "method": "command", "run": "<command>", "expect": [{"contains": "<value>"}]}]}]}}
 ```
@@ -163,5 +167,5 @@ An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong`
 Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
 {{/if}}
 {{#if herding}}
-- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used` and `map`. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
+- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used` and `map`. Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
 {{/if}}

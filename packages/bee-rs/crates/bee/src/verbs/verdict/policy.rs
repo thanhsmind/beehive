@@ -51,6 +51,8 @@ pub(crate) fn limits_from_config(config: &Value) -> Result<Limits, String> {
     Ok(limits)
 }
 
+pub(crate) const OWNER_LOCK: &str = "Only the owner can confirm this lock: show them the exact difference. After their own answer, --reason carries the words of the owner and --approved-by the name of the owner; write neither for them, and the name is recorded as a claim and is no approval. You may take the change back, or end with unverified and the list of what is missing.";
+
 pub(crate) fn next_step(kind: &str) -> &'static str {
     match kind {
         "acceptance_off" => "Set config acceptance.mode to observe or enforce.",
@@ -62,8 +64,8 @@ pub(crate) fn next_step(kind: &str) -> &'static str {
         "no_plan" => "Lock a plan with bee verdict plan lock --file <plan>.",
         "no_shell" => "Install a POSIX shell, then run the command again.",
         "planned_request" => "Change the criteria with bee verdict plan lock.",
-        "plan_change_needs_approval" => "Lock it again with --reason <text> and --approved-by <name>; the name is recorded as a claim and is no approval.",
-        "scope_needs_base" => "Lock again with --base <commit>, --reason <text> and --approved-by <name>; the name is recorded as a claim and is no approval.",
+        "plan_change_needs_approval" => OWNER_LOCK,
+        "scope_needs_base" => OWNER_LOCK,
         "unknown_revision" => "Name a commit that this repository has.",
         "unreadable_file" => "Name a file that exists and can be read with --file.",
         "too_many_runs" => "Wait until a live run ends, or raise config acceptance.limits.max_runs.",

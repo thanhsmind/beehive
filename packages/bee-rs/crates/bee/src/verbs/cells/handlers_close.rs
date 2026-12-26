@@ -364,7 +364,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         Some(tuple) => tuple,
         None => {
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\". FIX: use result green:unit, green:static, green:live, or green:red-first."
+                "capCell: cell \"{id}\" refused — --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\". FIX: use the result that the check that ran shows: green:unit, green:static, green:live, or green:red-first. When no check ran and passed, do not cap: leave the cell open and report unverified with what is missing."
             )));
         }
     };
@@ -537,7 +537,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                     ""
                 };
                 problems.push(format!(
-                    "capCell: cell \"{id}\" refused — its proof result \"{proof_result}\" is weaker than this cell's floor {floor}. Re-run the proof so it shows {floor}, or say why in a deviation and ask the leader.{live_way}"
+                    "capCell: cell \"{id}\" refused — its proof result \"{proof_result}\" is weaker than this cell's floor {floor}. Run the proof that {floor} asks for, or say why in a deviation and ask the leader. Never write a result that no run showed: the cell may stay open as unverified with the list of what is missing.{live_way}"
                 ));
             }
         if principles_used_answer == PrinciplesUsedAnswer::Silent && prepare_put_in_principles_arm(root, id) {

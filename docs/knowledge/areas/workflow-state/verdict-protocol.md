@@ -2,7 +2,7 @@
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
 description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the plan scope and the lock that only adds (scope_not_planned, scope_unreadable, case_no_evidence, read_back_missing, state_not_reset, policy_changed), the runner scratch folder and bee verdict reclaim (run_active, not_owner, outside_scratch, not_reclaimed, limit_reached, too_many_runs), the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
-timestamp: 2026-12-26
+timestamp: 2026-12-27
 bee:
   id: workflow-state-verdict-protocol
   lifecycle: active
@@ -188,6 +188,12 @@ Read this part when `bee worktree merge` refuses with `WORKTREE_MERGE_ACCEPTANCE
 - The harness-v32 case matrix is not part of the repository and no check runs it; only narrow cases went into `verdict_acceptance_contract.rs` (harness-v32 D12).
 - The kept checks read CI from a stored list or a fake `gh`, so they prove what bee decides from a CI answer and not that GitHub gives it.
 - The web journey under `.bee/verify/acceptance-web/` drives a sample application. It is no proof about a real application project (D13).
+
+## No text asks an agent for a green word
+
+A hint that said to close each open gap, beside a guide that gave `--approved-by <name>`, led an agent to write its own approval (session h64-4, 2026-12). Each hint for an open result therefore says what the agent may do, what only the owner can confirm, and that the run may end as `unverified` with the list of what is missing. Rejected: removing the flags, because an old command would then break. A text rule in `packages/bee-rs/crates/bee/tests/repository_text_rules.rs` refuses a shipped sentence that names `--approved-by` outside a usage line without naming the owner. It reads words only, so it does not prove that a new text presses on nobody.
+
+A judge record has `PASS` and `FAIL` checks only (`bee cells judge-record`). A judge that cannot run a check has no `unverified` value there.
 
 ## Not done, and guesses
 

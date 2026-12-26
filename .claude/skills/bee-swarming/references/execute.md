@@ -115,7 +115,9 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
   the approved criteria, runs `bee verify affected --base <ref>` on the
   committed candidate, compares the planned list with what ran, and runs each
   open duty of the implementers, also an end-to-end one. Missing proof is
-  `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`.
+  `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`. `unverified`
+  with the list of what is missing is a full result: when the cell cannot cap,
+  return it with `[BLOCKED]`. Never write an approval or a decision for the owner.
 - Existing journeys and checks come first. When that evidence is sufficient,
   the tester reports it and finishes with no new file.
 - The tester adds only for a material gap: it extends an existing journey, or

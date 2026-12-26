@@ -45,7 +45,7 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::RecordChanged => ("A stored run record is not what the runner wrote.", "Keep the file for a check, then submit a build with a change to its files."),
         Reason::RecordMissing => ("A run record is not on this machine.", "Run bee verdict run again here."),
         Reason::Revoked => ("The verdict of this build was withdrawn.", "Run bee verdict run again, then bee verdict decide."),
-        Reason::NotVerified => ("The build is not verified, so it may not be released.", "Clear the points above first."),
+        Reason::NotVerified => ("The build is not verified, so it may not be released.", "The points above say what lacks proof. The build may stay unverified."),
         Reason::UatPending => ("The user has not accepted this build yet.", "Try the build, then the user approves the acceptance gate."),
         Reason::UatDeclined => ("The user declined this build.", "Repair what the user named and submit the new build."),
         Reason::CaseNoEvidence => ("A case passed and kept no evidence that shows the result.", "Make the journey write a non-empty evidence file and name it, then run bee verdict run."),
@@ -57,9 +57,9 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::NotReclaimed => ("The scratch folder of the run could not be removed.", "Run bee verdict reclaim, repair what keeps the folder, then run bee verdict run."),
         Reason::DutyMissing => ("A duty of the feature map has no proof for this build.", "Run bee verify affected on this build, then bee verdict decide."),
         Reason::DutyFailed => ("A verify run of this build showed the wrong result.", "Repair the fault, submit the new build and run bee verify affected."),
-        Reason::MapGap => ("The feature map has an open gap for this change.", "Close each gap that the map names, submit the new build and run bee verdict decide."),
+        Reason::MapGap => ("The feature map has an open gap for this change.", "Repair the code, add a missing check or take a weaker map back, then submit the new build and run bee verdict decide. Only the owner can confirm a changed expectation."),
         Reason::TargetUnreadable => ("Bee has no base of the target branch that the build cannot choose, so it cannot say what main asked of this build.", "Commit the build on a branch that is not the default branch of the repository, in this checkout or in its own worktree, then submit and decide again. Work on the default branch itself needs a remote-tracking branch of it that lacks the build. In a shallow clone run git fetch --unshallow. A project that works directly on main with no remote gets this answer."),
-        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>. The name is recorded as a claim and is no approval: after a submit the user approves the context gate again."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit needs a lock with --base <commit> that only the owner can confirm: --reason carries the words of the owner and --approved-by the name of the owner, after their own answer. The name is recorded as a claim and is no approval: after a submit the user approves the context gate again."),
     }
 }
 
@@ -265,6 +265,8 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     }
     if left == 0 {
         out.push("- Nothing is left.".to_string());
+    } else if verdict[f::VERIFICATION] == Verification::Unverified.as_str() {
+        out.push(format!("- For the agent: {}.", crate::verbs::verify::OPEN_END));
     }
 
     out.extend([

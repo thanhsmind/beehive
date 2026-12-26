@@ -611,6 +611,8 @@ fn a_removed_permission_check_stays_until_a_decision_names_its_exact_token() {
     let (name, rev) = token.split_once('@').unwrap();
     assert_eq!((name, rev.len()), ("perm/guard", 12), "{held}");
     assert!(held["next"].to_string().contains(&format!("bee decisions log --decision \\\"{token}")), "{held}");
+    let said = held["next"].to_string();
+    assert!(said.contains("record it only after their own answer") && !said.contains("close each"), "{held}");
 
     let old: String = rev.chars().map(|c| if c == '0' { '1' } else { '0' }).collect();
     for wrong in [format!("{name}@{old}"), format!("perm/other@{rev}")] {

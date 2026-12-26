@@ -458,8 +458,8 @@ merge base of the build and HEAD of the main checkout, which is the branch a
 merge goes to. When that checkout already holds the build, bee uses the default
 branch (`origin/HEAD`, else main, else master). `--base` only adds to it.
 Without a trusted base the conclusion is `unverified` with `target_unreadable`.
-`--accept-map-change "<reason>" --approved-by <name>` of `bee verify affected`
-records a claim in the reasons of the report and approves nothing, because a
+`--accept-map-change` of `bee verify affected`, with the `--approved-by` name
+that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command
 stays `unverified` until the change is in the base or a real approval exists;
 bee has no real approval yet. A pure rename can be `rejected`, when the old check

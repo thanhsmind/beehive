@@ -171,11 +171,13 @@ necessary. A missing field is a named gap.
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
   (`map_weakened`). For a weaker or lost expectation, only a decision that names
-  the token closes the gap. A technical difference (paths, `run`, `cost`,
+  the token closes the gap. The owner makes that decision: show them the exact
+  difference and record it only after their own answer. A technical difference (paths, `run`, `cost`,
   `ready`, `timeout_secs`, a renamed expected file, a changed required item)
-  closes only when the change is in the base. `--accept-map-change "<reason>"
-  --approved-by <name>` records a claim and closes nothing: a name from a caller
-  is no approval, and bee has no way to take a real one yet. So a right change
+  closes only when the change is in the base. Only the owner gives
+  `--approved-by`. `--accept-map-change` with a name records a claim of the owner
+  and closes nothing: a name from a caller is no approval, and bee has no way to
+  take a real one yet. So a right change
   of a check command stays `unverified`. A pure rename can also be `rejected`,
   when the old check cannot run on the new name; this alone is no fault of the
   code. Report that; do not look for a way around it. A stored run record that
@@ -266,8 +268,9 @@ names it allows that one change.
   result and the evidence. After the fix, run the failed case and the affected
   journeys on the new commit. When the budget ends, keep the state and tell the
   leader.
-- **A changed requirement.** Record the reason and who asked for it. Lock the
-  plan again. Do not change an expected result to get a pass. If the test is wrong,
+- **A changed requirement.** Only the owner changes it. Show them the exact
+  difference and record the reason and who asked for it after their own answer.
+  Lock the plan again. Do not change an expected result to get a pass. If the test is wrong,
   the Verifier repairs it with a record and runs it again.
 - **A missing environment.** Name the missing data, service or permission. Do
   not replace the part under acceptance with a mock and then report a pass.
@@ -353,8 +356,9 @@ journeys.
 - A case that passes and fails on the same build gives `unverified`. Keep both
   runs and find the cause. Do not run it again until it passes and then drop the
   history. An empty commit does not clear this state. Only a changed build or a
-  new criteria revision from a lock with `--reason` and `--approved-by` clears
-  it. A lock that only adds does not.
+  new criteria revision clears it. A lock that only adds does not, and a lock
+  that changes proof is for the owner to confirm with `--reason` and
+  `--approved-by`. You may end with `unverified` and the list of what is missing.
 - Accept evidence only from the registered runner, or from a new independent run
   by the leader.
 - A late result for an old commit goes into the history only.
@@ -427,11 +431,12 @@ builds that form.
 - `feature`, `ci`, `rollout` and `e2e_not_applicable` are optional. The default
   of `uat_required` is `true` for `code`, `bug` and `deploy`, and `false` for
   the other profiles.
-- A lock with changed content needs `--reason` and `--approved-by`, except a
-  lock that only adds proof. It gives a new criteria revision. Runs of older
+- A lock with changed content needs `--reason` and `--approved-by` from the
+  owner, after they saw the exact difference, except a lock that only adds proof. It gives a new criteria revision. Runs of older
   revisions then do not count. After the first submitted build, the user must
   also approve the context gate of the feature again. Until then each verdict
-  is `unverified`. The name in `--approved-by` is a claim and no approval. The
+  is `unverified`. The name in `--approved-by` is a claim and no approval
+  of the owner. The
   same holds for a lock that gives a base to a plan that had none, also when it
   changes nothing else.
 
@@ -459,8 +464,8 @@ unchanged stays `unchanged`.
 - The first lock stores `base`, the HEAD commit of the project, and later locks
   keep it. An older plan that gets `scope` before a build is submitted stores
   the HEAD of that lock. After a submit it needs `--base <commit>`. A lock with
-  `--base` needs `--reason` and `--approved-by` and is refused when `base`
-  exists.
+  `--base` needs `--reason` and `--approved-by` from the owner and is refused
+  when `base` exists.
 - Bee compares from the merge base of `base` and the build. A build on a branch
   that is older than `base` thus shows all of its own changes. When the two have
   no common commit, or the merge base is the build itself, the reason is
@@ -492,7 +497,8 @@ each file.
 
 ### A lock that only adds
 
-A lock that only adds proof needs no `--reason` and no `--approved-by`. Its
+A lock that only adds proof needs nothing from the owner: no `--reason` and no
+`--approved-by`. Its
 event has `widened: true`. It counts only when each old criterion, journey,
 harness file, CI rule and scope item is still there with equal content, and the
 change is one of these: a new criterion with cases, new cases in a criterion, a
@@ -500,7 +506,8 @@ new journey, a new criterion in `covers`, a new harness path outside each old
 one with no file at `base` and no match with a scope path, a new feature item, a
 new entry point with cases, or an `out_of_scope` entry point that now has cases.
 Each other change, also a new file in an old harness folder, a new `no_effect`
-item or a new path in an old item, needs `--reason` and `--approved-by`.
+item or a new path in an old item, needs `--reason` and `--approved-by` from the
+owner: show them the exact difference first.
 
 ## Journeys and result lines
 

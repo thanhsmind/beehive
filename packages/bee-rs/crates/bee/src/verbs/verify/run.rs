@@ -446,7 +446,7 @@ fn next(report: &Report, store: &Path) -> Vec<String> {
         out.push("commit the change, then run bee verify affected again".to_string());
     }
     if report.map.gaps.iter().any(|g| g.open) {
-        out.push("close each open gap of the map; bee verify upkeep lists them".to_string());
+        out.push("the map has open gaps; bee verify upkeep lists them".to_string());
     }
     let open = || report.map.gaps.iter().filter(|g| g.open);
     let repair = |g: &&Gap| (g.kind == GapKind::RequestMissing).then(|| g.detail.split('`').nth(1).map(str::to_string)).flatten();
@@ -462,9 +462,15 @@ fn next(report: &Report, store: &Path) -> Vec<String> {
     out.extend(report.few_checks.iter().map(|what| format!("bee verify map --proposal <file> --apply — {what}; {}", super::PROVE_EACH)));
     let tokens: BTreeSet<String> = open().filter(|g| matches!(g.kind, GapKind::MapWeakened | GapKind::RequestMissing)).flat_map(|g| tokens_in(&g.detail)).collect();
     let tags = tags_flag(store);
-    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none{tags}")));
+    if !tokens.is_empty() {
+        out.push(super::OWNER_ANSWER.to_string());
+    }
+    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<the words of the owner in their answer>\" --relation none{tags}")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {
         out.push(format!("commit, then bee verify affected --base {base} proves the deferred duties"));
+    }
+    if matches!(report.conclusion, Some(Conclusion::Unverified)) {
+        out.push(super::OPEN_END.to_string());
     }
     out
 }

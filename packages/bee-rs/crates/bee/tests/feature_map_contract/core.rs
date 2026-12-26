@@ -239,6 +239,7 @@ fn expecting(project: &Project, name: &str, expect: Value) -> String {
 
 fn next_token(report: &Value) -> String {
     let next = report["next"].as_array().unwrap().iter().filter_map(Value::as_str).find(|n| n.starts_with("bee decisions log")).unwrap_or_else(|| panic!("{report}"));
+    assert!(report["next"].to_string().contains("you may end with unverified"), "{report}");
     next.split('"').nth(1).unwrap().strip_suffix(": <why>").unwrap().to_string()
 }
 
