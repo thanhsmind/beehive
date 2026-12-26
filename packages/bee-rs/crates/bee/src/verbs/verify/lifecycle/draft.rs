@@ -29,6 +29,7 @@ pub(crate) struct CellFacts {
     pub(crate) cell: CellRef,
     pub(crate) role: Role,
     pub(crate) approved: bool,
+    pub(crate) cleanup: bool,
     pub(crate) title: String,
     pub(crate) files: Vec<String>,
     pub(crate) truths: Vec<String>,
@@ -69,6 +70,7 @@ pub(crate) fn facts(cell: &Value) -> Result<CellFacts, String> {
     let truths = texts(&cell["must_haves"]["truths"]);
     let words = format!("{title} {} {}", text("action"), truths.join(" "));
     Ok(CellFacts {
+        cleanup: cell["behavior_change"] == false && map.is_none(),
         approved: matches!(cell["status"].as_str(), Some("claimed" | "capped")),
         cell: CellRef { feature, id },
         role,
@@ -190,7 +192,9 @@ fn behaviors_of(facts: &CellFacts) -> Option<Vec<Behavior>> {
 }
 
 pub(crate) fn keys(facts: &CellFacts) -> BTreeSet<String> {
-    behaviors_of(facts)
+    (!facts.cleanup)
+        .then(|| behaviors_of(facts))
+        .flatten()
         .into_iter()
         .flatten()
         .flat_map(|b| b.criteria)
@@ -200,7 +204,7 @@ pub(crate) fn keys(facts: &CellFacts) -> BTreeSet<String> {
 }
 
 pub(crate) fn draft(facts: &CellFacts, files: &[String], ground: &Ground) -> Option<Draft> {
-    if facts.role != Role::Code {
+    if facts.role != Role::Code || facts.cleanup {
         return None;
     }
     let code: Vec<String> = files.iter().filter(|f| is_code_path(f)).filter(|f| super::super::map::patterns(Some(vec![(*f).clone()])).is_ok()).cloned().collect();

@@ -496,7 +496,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     }
 
     let verify_tree = commit_trailer_history_root(root, existing_map.get("feature").and_then(Value::as_str));
-    let verify_state = cap_verify(root, &verify_tree, existing_map, &f.files_changed);
+    let verify_state = cap_verify(root, &verify_tree, existing_map, &f.files_changed, false);
 
     // capCell (lib/cells.mjs) under the per-cell lock.
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
@@ -1038,8 +1038,13 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     }
     release_claim_file_best_effort(root, id, seen_claim.as_deref());
     if let Some(map) = cap_map(root, &verify_tree, &saved, &f.files_changed, report_value.get("map"), f.commit_pending.is_some()) {
+        let wrote = map["files"].as_array().is_some_and(|files| !files.is_empty());
+        let proof = saved.as_object().filter(|_| wrote).and_then(|cell| cap_verify(root, &verify_tree, cell, &f.files_changed, true));
         match mutate_cell(root, id, "capCell", None, false, |cell_map| {
             let mut trace = merge_trace(cell_map.get("trace"))?;
+            if let Some(proof) = &proof {
+                trace.insert("verify".into(), proof.clone());
+            }
             trace.insert("map".into(), map.clone());
             cell_map.insert("trace".into(), Value::Object(trace));
             Ok(())

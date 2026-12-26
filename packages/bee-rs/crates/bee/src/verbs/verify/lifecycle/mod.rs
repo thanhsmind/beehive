@@ -26,6 +26,7 @@ use apply::{Part, Plan, Scope, Tree, Written};
 use proposal::{End, Origin};
 use serde::Serialize;
 use serde_json::{json, Value};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -105,12 +106,37 @@ fn report_part(proposal: Proposal, fallback: Option<&str>) -> Result<Part, Strin
     Ok(Part { origin: Origin::Report, page, title, proposal })
 }
 
+const VALID_MAP: &str = r#"{"behaviors":[{"id":"return-draft","checks":[{"id":"return-api","method":"command","run":"node scripts/check-return.mjs","expect":[{"contains":"reason=typo"}]}]}]}"#;
+
+fn own_ids(map: &Value, page: Option<&str>) -> Result<Value, String> {
+    let mut map = map.clone();
+    let own = map["feature"].as_str().or(page).unwrap_or_default().to_string();
+    for behavior in map.get_mut("behaviors").and_then(Value::as_array_mut).into_iter().flatten() {
+        let Some((at, id)) = behavior["id"].as_str().and_then(|text| text.split_once('/')).map(|(at, id)| (at.to_string(), id.to_string())) else { continue };
+        if at != own {
+            return Err(format!("behavior id \"{at}/{id}\" names the page {at}, and this map is for the page {own}"));
+        }
+        behavior["id"] = Value::String(id);
+    }
+    Ok(map)
+}
+
+fn reported(map: &Value, page: Option<&str>) -> Result<Part, String> {
+    own_ids(map, page)
+        .and_then(|map| {
+            parse_proposal(&map).map_err(|why| proposal::blamed(&map).map_or_else(|| why.clone(), |part| format!("{part}: {why}")))
+        })
+        .and_then(|proposal| report_part(proposal, page))
+        .map_err(|why| format!("invalid_proposal in the report: {why}. A valid map: {VALID_MAP}"))
+}
+
 struct Run<'a> {
     root: &'a Path,
     apply: bool,
     skill: bool,
     repair: bool,
     moves: bool,
+    index: bool,
 }
 
 struct Ran {
@@ -158,7 +184,7 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
     covered.extend(extra.iter().cloned());
     let moved = if request.moves { apply::moved(root, &tree) } else { BTreeMap::new() };
     let refused = |command: &str| outward_in(root, &tree, command);
-    let index = !tree.pages.is_empty() || !parts.is_empty() || request.skill;
+    let index = request.index && (!tree.pages.is_empty() || !parts.is_empty() || request.skill);
     let scope = Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved };
     let mut plan = apply::plan(root, &tree, &scope);
     let written = match &held {
@@ -371,8 +397,7 @@ pub(crate) struct Closing {
     pub(crate) open: Vec<String>,
 }
 
-pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
-    let tree = apply::read(root);
+fn of_feature(root: &Path, tree: &Tree, feature: &str, cells: &[Value]) -> Vec<BehaviorState> {
     let prefix = format!("{feature}/");
     let mut mine: BTreeSet<(&str, &str)> = blocks_of(&tree.pages)
         .flat_map(|(name, block)| block.behaviors.iter().filter(|b| b.criteria.iter().any(|c| c.starts_with(&prefix))).map(move |b| (name.as_str(), b.id.as_str())))
@@ -380,8 +405,28 @@ pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
     let applied = cells.iter().flat_map(|cell| cell["trace"]["map"]["actions"].as_array().into_iter().flatten());
     mine.extend(applied.filter_map(|action| Some((action["feature"].as_str()?, action["behavior"].as_str()?))));
     let (_, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
+    behaviors.into_iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).collect()
+}
+
+pub(crate) fn owed(root: &Path, feature: &str, cells: &[Value]) -> Vec<(String, String)> {
+    let tree = apply::read(root);
+    of_feature(root, &tree, feature, cells)
+        .into_iter()
+        .filter(|b| !matches!(b.state, State::Verified | State::Deprecated))
+        .map(|b| {
+            let checked = blocks_of(&tree.pages).any(|(name, block)| *name == b.feature && block.behaviors.iter().any(|held| held.id == b.behavior && !held.checks.is_empty()));
+            let bare = (!checked).then(|| "no check".to_string());
+            let why: Vec<String> = bare.into_iter().chain(b.reasons.into_iter().filter(|r| checked || !r.starts_with("no check"))).collect();
+            (format!("{}/{}", b.feature, b.behavior), why.join("; "))
+        })
+        .collect()
+}
+
+pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
+    let tree = apply::read(root);
+    let behaviors = of_feature(root, &tree, feature, cells);
     let word = |state: State| serde_json::to_value(state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
-    let states: Vec<(String, String, String)> = behaviors.iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).map(|b| (b.feature.clone(), b.behavior.clone(), word(b.state))).collect();
+    let states: Vec<(String, String, String)> = behaviors.iter().map(|b| (b.feature.clone(), b.behavior.clone(), word(b.state))).collect();
     let mut open: Vec<String> = states.iter().filter(|(_, _, s)| s == "discovered" || s == "stale").map(|(feature, behavior, _)| format!("{feature}/{behavior} is not current")).collect();
     open.extend(cells.iter().filter_map(|cell| Some(format!("cell {}: {}", cell["id"].as_str()?, cell["trace"]["map"]["pending"].as_str()?))));
     let held = |key: &str| blocks_of(&tree.pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
@@ -404,43 +449,46 @@ pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String]
         Ok(facts) => facts,
         Err(why) => return pending(format!("invalid_proposal: {why}")),
     };
-    let report = match report_map.map(parse_proposal).transpose() {
-        Ok(report) => report,
-        Err(why) => return pending(format!("invalid_proposal in the report: {why}")),
-    };
     if facts.role == draft::Role::Test {
-        let waits = facts.map.is_some() || report.is_some();
+        let waits = facts.map.is_some() || report_map.is_some();
         return Applied { pending: waits.then(|| "a test cell does not write at the cap: apply its map with `bee verify map --proposal <file> --apply`".to_string()), ..Applied::default() };
     }
     let mode = match write_mode(root) {
         Ok(mode) => mode,
         Err(why) => return pending(why),
     };
+    let invalid = RefCell::new(None);
     let parts = |tree: &Tree| {
         let mut parts = Vec::new();
         let drafted = draft_in(root, tree, &facts, files_changed);
         let page = drafted.as_ref().map(|d| d.page.clone());
         parts.extend(drafted.as_ref().map(cell_part));
-        if let Some(report) = report.clone() {
-            parts.push(report_part(report, page.as_deref())?);
+        match report_map.filter(|_| !facts.cleanup).map(|map| reported(map, page.as_deref())) {
+            Some(Ok(part)) => parts.push(part),
+            Some(Err(why)) => *invalid.borrow_mut() = Some(why),
+            None => {}
         }
         Ok(parts)
     };
-    let request = Run { root, apply: facts.approved, skill: false, repair: false, moves: true };
+    let request = Run { root, apply: facts.approved, skill: false, repair: false, moves: true, index: !facts.cleanup };
     let ran = match run(&request, &parts, &BTreeSet::new()) {
         Ok(ran) => ran,
         Err(why) => return pending(why),
     };
     let open = ran.plan.actions.iter().any(|a| matches!(a.action, Act::NeedsDecision | Act::Blocked));
-    let pending = ran.written.failed.clone().or_else(|| {
-        if mode == WriteMode::Off {
+    let idle = facts.cleanup && ran.plan.actions.is_empty();
+    let held = ran.written.failed.clone().or_else(|| {
+        if mode == WriteMode::Off && !idle {
             Some("feature_map.write is off".to_string())
-        } else if !facts.approved {
+        } else if !facts.approved && !idle {
             Some("the cell is not approved".to_string())
         } else {
             open.then(|| "a part of the map waits for a decision or is blocked".to_string())
         }
     });
+    let unapplied = report_map.filter(|_| facts.cleanup).map(|_| "a cell with behavior_change false and no map does not write the report map: apply it with `bee verify map --proposal <file> --apply`".to_string());
+    let reasons: Vec<String> = [invalid.into_inner(), unapplied, held].into_iter().flatten().collect();
+    let pending = (!reasons.is_empty()).then(|| reasons.join("; "));
     let files = ran.written.saved.iter().map(|s| s.path.clone()).collect();
     let dead_checks = ran.plan.gaps.into_iter().filter(|gap| gap.note == Note::DeadCheck).collect();
     Applied { actions: ran.plan.actions, files, saved: ran.written.saved, pending, dead_checks }
@@ -456,27 +504,35 @@ pub(crate) struct Overview {
     pub(crate) next: String,
 }
 
-fn quality(tree: &Tree) -> Vec<MapGap> {
+fn old_pages(tree: &Tree) -> impl Iterator<Item = &String> {
+    tree.pages.iter().filter(|(_, page)| matches!(page.body, Body::NoData)).map(|(name, _)| name)
+}
+
+fn open_quality(tree: &Tree) -> Vec<MapGap> {
     let mut out: Vec<MapGap> = super::upkeep::quality(&tree.pages)
         .into_iter()
         .map(|gap| MapGap { feature: gap.feature.unwrap_or_default(), behavior: gap.behavior, detail: gap.detail, note: Note::Plain })
         .collect();
     out.extend(tree.pages.iter().filter_map(|(name, page)| {
         let detail = match &page.body {
-            Body::NoData => "the page has no bee-map block".to_string(),
             Body::Invalid(why) => format!("the page cannot be read: {why}"),
-            Body::Block(_) => return None,
+            Body::NoData | Body::Block(_) => return None,
         };
         Some(MapGap { feature: name.clone(), behavior: None, detail, note: Note::Plain })
     }));
     out
 }
 
+fn quality(tree: &Tree) -> Vec<MapGap> {
+    let old = old_pages(tree).map(|name| MapGap { feature: name.clone(), behavior: None, detail: "the page has no bee-map block".to_string(), note: Note::Plain });
+    open_quality(tree).into_iter().chain(old).collect()
+}
+
 pub(crate) fn overview(root: &Path) -> Overview {
     let tree = apply::read(root);
     let (baseline, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
     let stale: Vec<String> = behaviors.iter().filter(|b| b.state == State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect();
-    let open_gaps = quality(&tree).len();
+    let open_gaps = open_quality(&tree).len();
     let indexed = root.join(apply::index_path()).is_file();
     let next = if !indexed || open_gaps > 0 || !stale.is_empty() { "bee verify map" } else { "bee verify impact" };
     Overview { pages: tree.pages.len(), open_gaps, stale, baseline, behaviors, next: next.to_string() }
@@ -627,6 +683,21 @@ fn whole_points(root: &Path, main: &Path, tree: &Tree) -> Vec<String> {
         .collect()
 }
 
+fn quoted(value: &str) -> String {
+    if value.chars().all(|c| c.is_alphanumeric() || "-_./,:@~^+=".contains(c)) {
+        value.to_string()
+    } else {
+        format!("'{}'", value.replace('\'', r"'\''"))
+    }
+}
+
+fn again(options: &Options) -> String {
+    let files = options.files.as_ref().map(|files| files.join(","));
+    let given = [("--cell", &options.cell), ("--files", &files), ("--proposal", &options.proposal), ("--base", &options.base)];
+    let same: String = given.iter().filter_map(|(flag, value)| value.as_deref().map(|v| format!(" {flag} {}", quoted(v)))).collect();
+    format!("bee verify map{same} --apply")
+}
+
 fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), Failure> {
     let start = Instant::now();
     let mode = write_mode(root).map_err(failure("invalid_config"))?;
@@ -653,7 +724,7 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
         Ok(parts)
     };
     let repairs = cell.is_none() && proposal.is_none();
-    let request = Run { root, apply: apply_it, skill: true, repair: true, moves: repairs };
+    let request = Run { root, apply: apply_it, skill: true, repair: true, moves: repairs, index: true };
     let Ran { mut plan, written, pages } = run(&request, &parts, &BTreeSet::new()).map_err(failure("write_failed"))?;
     let tree = apply::read(root);
     let (baseline, behaviors) = state::states(root, main, &tree.pages, &tree.files, options.base.as_deref());
@@ -714,7 +785,7 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
         .collect();
     let waiting = plan.actions.iter().any(|a| !a.written && matches!(a.action, Act::Create | Act::Update | Act::Deprecate));
     if waiting && !options.apply {
-        next.push("bee verify map --apply".to_string());
+        next.push(again(options));
     }
     let exit = if written.failed.is_some() {
         EXIT_FAILED_WRITE

@@ -13,8 +13,8 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
-pub(crate) use plan::{Gap, GapKind, Item};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, owed, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
 
 use self::cost::Project;
@@ -358,6 +358,10 @@ fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_give
 
 pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal> {
     plan_in(root, request, None, false)
+}
+
+pub(crate) fn plan_written(root: &Path, request: &Request) -> Result<Report, Refusal> {
+    plan_drafted(root, request, Some(Tree::Worktree), false, None)
 }
 
 #[allow(dead_code)]

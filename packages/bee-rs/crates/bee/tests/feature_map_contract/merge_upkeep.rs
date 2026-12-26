@@ -304,3 +304,20 @@ fn a_scoped_clean_run_is_no_success_of_the_whole_project() {
     assert!(record(&project, &["--outcome", "changed"]).status.success());
     assert!(!codes(&due(&project), "reasons").contains(&"never_run".to_string()), "{}", due(&project));
 }
+
+#[test]
+fn an_old_page_with_no_block_is_information_and_not_a_reason_to_run() {
+    let project = seeded();
+    project.write(".bee/verify/verify-app/SKILL.md", "# Verify\n");
+    project.write(&format!("{FEATURES}/drafts.md"), "# Drafts\n\nOld notes.\n");
+    project.commit();
+    let item = due(&project);
+    assert!(!codes(&item, "reasons").contains(&"map_gaps".to_string()), "{item}");
+    assert!(codes(&item, "info").contains(&"map_no_data".to_string()), "{item}");
+    let out = record(&project, &["--outcome", "clean"]);
+    assert!(out.status.success(), "{}", said(&out));
+    let orient = bee(&project, &project.root, &["orient"]);
+    assert!(said(&orient).contains("0 open gap"), "{}", said(&orient));
+    let map = bee(&project, &project.root, &["verify", "map"]);
+    assert!(said(&map).contains("gap drafts: the page has no bee-map block"), "{}", said(&map));
+}

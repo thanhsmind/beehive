@@ -343,3 +343,103 @@ fn a_full_map_names_nothing_missing_and_close_names_each_behavior_of_the_cell() 
     named.sort_unstable();
     assert_eq!(named, ["resend", "send"], "{closed}");
 }
+
+fn proven(file: &str) -> Value {
+    json!({"behaviors": [{"id": "send", "line": "Send link", "result": "a mail", "risk": "low", "checks": [{"id": "run", "method": "command", "run": format!("cat {file}"), "expect": [{"contains": "export"}], "observe": "the module", "cost": {"secs": 1, "starts": []}}]}]})
+}
+
+#[test]
+fn a_cleanup_cell_makes_no_behavior_and_only_follows_a_moved_path() {
+    let project = project("{}");
+    let mut first = cell("one", "code", &["src/send.js"], "a mail leaves");
+    first["map"] = proven("src/send.js");
+    claim(&project, &first);
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    assert_eq!(trace(&project, "one")["behavior_change"], json!(false));
+    let before = affected(&project)["conclusion"].clone();
+    assert_ne!(before, "unverified");
+    let page = project.read(PAGE);
+
+    let mut tidy = cell("two", "code", &["src/send.js"], "the send reads well");
+    tidy["behavior_change"] = json!(false);
+    let added = claim(&project, &tidy);
+    assert!(!added.contains("feature map:"), "{added}");
+    let (text, action) = prompt(&project, "two");
+    assert!(!text.contains("Prove these behaviors:") && action.is_null(), "{action} {text}");
+    work(&project, "two", "src/send.js");
+    let worker = git_out(&project, &["rev-parse", "HEAD"]);
+    cap(&project, "two", "src/send.js", json!({}));
+    assert!(trace(&project, "two")["map"].is_null(), "{}", trace(&project, "two"));
+    assert_eq!((project.read(PAGE), git_out(&project, &["rev-parse", "HEAD"])), (page, worker));
+    let after = affected(&project);
+    assert_eq!(after["conclusion"], before, "{after}");
+    assert!(!open_kinds(&after).contains(&"request_missing".to_string()), "{after}");
+
+    let mut moved = cell("three", "code", &["src/sent.js"], "the file has a better name");
+    moved["behavior_change"] = json!(false);
+    claim(&project, &moved);
+    project.git(&["mv", "src/send.js", "src/sent.js"]);
+    project.git(&["commit", "-q", "-m", "work\n\ncell: three"]);
+    cap(&project, "three", "src/sent.js", json!({}));
+    let page = project.read(PAGE);
+    assert!(page.contains("src/sent.js") && !page.contains("three#"), "{page}");
+}
+
+#[test]
+fn a_project_with_no_data_gives_a_drafted_cell_one_plan_block() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    let (text, _) = prompt(&project, "one");
+    assert_eq!(text.lines().filter(|l| l.starts_with("Verification plan")).count(), 1, "{text}");
+    assert!(text.contains("Prove these behaviors:") && text.contains("one cheap real command") && text.contains("control-* drive"), "{text}");
+    assert!(!text.contains("map_missing"), "{text}");
+}
+
+#[test]
+fn an_invalid_map_of_a_report_leaves_the_page_of_the_draft_and_is_named() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    let bad = json!({"behaviors": [{"id": "fx/send-one", "checks": [{"id": "run", "expect": "a text"}]}]});
+    let printed = cap(&project, "one", "src/send.js", json!({"map": bad}));
+    assert!(printed.contains("feature map: pending — invalid_proposal in the report: behaviors[0].checks[0].expect:") && printed.contains("A valid map: {"), "{printed}");
+    assert!(project.read(PAGE).contains("fx/one#1"), "{}", project.read(PAGE));
+    assert!(trace(&project, "one")["map"]["commit"].is_string());
+
+    claim(&project, &cell("two", "code", &["src/send.js"], "a mail leaves twice"));
+    work(&project, "two", "src/send.js");
+    cap(&project, "two", "src/send.js", json!({"map": {"behaviors": [{"id": "fx/send-one", "line": "Resend link"}]}}));
+    assert!(project.read(PAGE).contains("Resend link"), "{}", trace(&project, "two"));
+
+    claim(&project, &cell("three", "code", &["src/send.js"], "a mail leaves thrice"));
+    work(&project, "three", "src/send.js");
+    let printed = cap(&project, "three", "src/send.js", json!({"map": {"behaviors": [{"id": "other/send-one"}]}}));
+    assert!(printed.contains("other/send-one") && project.read(PAGE).contains("fx/three#1"), "{printed}");
+}
+
+#[test]
+fn the_cap_names_the_behavior_with_no_check_and_tells_the_tester() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    let printed = cap(&project, "one", "src/send.js", json!({}));
+    assert!(!printed.contains("map_missing") && printed.contains("no check: fx/send-one"), "{printed}");
+    assert_eq!(trace(&project, "one")["verify"]["unchecked"], json!(["fx/send-one"]));
+    let mut proof = cell("check", "test", &["src/send.js"], "the send is proven");
+    proof["deps"] = json!(["one"]);
+    claim(&project, &proof);
+    work(&project, "check", "src/send.js");
+    let printed = cap(&project, "check", "src/send.js", json!({}));
+    assert!(printed.contains("acceptance unverified fx/send-one: no check"), "{printed}");
+    assert!(printed.contains("bee verify map --proposal <file> --apply`, then `bee verify affected --base <ref>"), "{printed}");
+    assert_eq!(trace(&project, "check")["verify"]["behaviors"][0]["behavior"], "fx/send-one");
+}
+
+#[test]
+fn the_next_command_after_a_preview_names_the_same_input() {
+    let project = project("{}");
+    let path = project.propose("part", &json!({"feature": "fx", "behaviors": [{"id": "send", "line": "Send link"}]}));
+    let shown = ok(&project, &["verify", "map", "--proposal", &path]);
+    assert!(shown.contains(&format!("next: bee verify map --proposal {path} --apply")), "{shown}");
+}

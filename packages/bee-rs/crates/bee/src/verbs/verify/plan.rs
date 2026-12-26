@@ -343,6 +343,8 @@ pub(crate) struct Plan {
     pub(crate) ended: BTreeSet<(String, String)>,
 }
 
+pub(crate) const NO_CHECK: &str = "the behavior has no check";
+
 fn counts(path: &str) -> bool {
     !path.starts_with(".bee/") || path.starts_with(".bee/verify/")
 }
@@ -651,7 +653,10 @@ impl Input<'_> {
             let edited = self.rewritten(changed, &check.expect);
             for file in same_as(&check.expect) {
                 let left = !moved || self.candidate_files.contains(&join("", file));
-                if left && edited.contains(&file) {
+                let renamed = left && !self.candidate_files.contains(&join("", file)) && is.is_some_and(|is| self.holds_content(is, file));
+                if renamed {
+                    out.push(technical(format!("the expected file {file} of check {} has a new name", check.id)));
+                } else if left && edited.contains(&file) {
                     let at = join("", file);
                     let bytes = |side| (self.content)(side, &at).unwrap_or_default();
                     let token = Token::content(feature, id, &bytes(Side::Base), &bytes(Side::Candidate));
@@ -800,7 +805,7 @@ impl Input<'_> {
                 out.gaps.push(gap(GapKind::StalePath, Some(id), "no file of the behavior is at the candidate".to_string()));
             }
             if now.checks.is_empty() && now.incomplete.is_empty() {
-                out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("the behavior has no check; hit {}", why.text())));
+                out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("{NO_CHECK}; hit {}", why.text())));
             }
             let checks: Vec<(&Behavior, &Check)> = owing.iter().flat_map(|s| s.behavior.checks.iter().map(|c| (s.behavior, c))).collect();
             let proven = checks.iter().any(|(behavior, check)| self.duty(Stage::Affected, changed, behavior, check, &why) == State::Planned);

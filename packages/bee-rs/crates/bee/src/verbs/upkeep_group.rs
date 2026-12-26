@@ -163,6 +163,7 @@ fn release_and_never_run(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<
 
 struct VerifyState {
     reasons: Vec<Entry>,
+    old_pages: Vec<String>,
     open: Vec<(Option<String>, String)>,
     condition: String,
 }
@@ -198,13 +199,17 @@ fn verify_state(root: &Path) -> VerifyState {
         hash.update(bytes);
     }
     let condition = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    VerifyState { reasons, open: facts.open_points(), condition }
+    let open = facts.open_points();
+    VerifyState { reasons, old_pages: facts.old_pages, open, condition }
 }
 
 fn verify_signals(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
     let mut ignored = Vec::new();
     release_and_never_run(root, last, &mut ignored, info);
     let state = verify_state(root);
+    if !state.old_pages.is_empty() {
+        info.push(("map_no_data", format!("{} page(s) have no bee-map block: {}", state.old_pages.len(), named(&state.old_pages))));
+    }
     let row = audit::rows(root, Some(Kind::Verify.audit_kind()), None).pop();
     let blocked = last.as_ref().is_some_and(|run| run.outcome == "blocked")
         && row.and_then(|r| r.get("condition").and_then(Value::as_str).map(str::to_string)).is_some_and(|was| was == state.condition);

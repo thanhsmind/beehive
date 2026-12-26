@@ -710,3 +710,41 @@ fn an_edited_or_deleted_expected_file_closes_only_with_a_decision_on_its_content
         assert!(!gaps(&closed).contains(&"map_weakened".to_string()), "{closed}");
     }
 }
+
+#[test]
+fn a_renamed_expected_file_with_the_same_content_closes_with_an_approval() {
+    for edited in [false, true] {
+        let project = Project::new();
+        let listed = |file: &str| {
+            let mut listed = check("list", "cat packages/api/all.txt");
+            listed["expect"] = json!([{"same_as": file}]);
+            listed
+        };
+        project.write("packages/api/list.txt", "ok one\n");
+        project.write("packages/api/all.txt", if edited { "ok two\n" } else { "ok one\n" });
+        project.git(&["add", "-A"]);
+        project.git(&["rm", "-q", "--cached", "packages/api/all.txt"]);
+        project.map("packages/api", vec![listed("packages/api/list.txt")]);
+        project.git(&["add", "-A", "--", ".bee"]);
+        project.git(&["commit", "-q", "-m", "base"]);
+        project.git(&["checkout", "-q", "-b", "work"]);
+        project.git(&["mv", "packages/api/list.txt", "packages/api/golden.txt"]);
+        if edited {
+            project.write("packages/api/golden.txt", "ok two\n");
+        }
+        project.write("packages/api/all.txt", if edited { "ok two\n" } else { "ok one\n" });
+        project.write("packages/api/send.js", "export default 2\n");
+        project.map("packages/api", vec![listed("packages/api/golden.txt")]);
+        project.commit();
+
+        let held = project.verify("affected", &ACCEPTED);
+        if edited {
+            assert!(gaps(&held).contains(&"map_weakened".to_string()), "{held}");
+            assert!(tokens(&held)[0].starts_with("api/send@"), "{held}");
+        } else {
+            assert!(!gaps(&held).contains(&"map_weakened".to_string()), "{held}");
+            assert!(!held["planned"].to_string().contains("@base"), "{held}");
+            assert_eq!(held["conclusion"], "verified", "{held}");
+        }
+    }
+}

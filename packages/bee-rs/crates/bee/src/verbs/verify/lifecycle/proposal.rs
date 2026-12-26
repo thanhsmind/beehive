@@ -1,7 +1,7 @@
 use super::super::decided::whole;
 use super::super::map::{self, CheckStage, Method, Risk, Start};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fmt;
 use unicode_normalization::char::is_combining_mark;
@@ -246,6 +246,30 @@ fn behavior_check(behavior: &Behavior) -> Result<(), String> {
         map::expects(check.expect.clone()).map_err(at)?;
     }
     Ok(())
+}
+
+fn refuses<'de, T: Deserialize<'de>>(mut base: Value, key: &str, value: &Value) -> bool {
+    base[key] = value.clone();
+    T::deserialize(base).is_err()
+}
+
+fn entries<'a>(value: &'a Value, key: &str) -> impl Iterator<Item = (usize, &'a serde_json::Map<String, Value>)> {
+    value[key].as_array().into_iter().flatten().enumerate().filter_map(|(n, item)| Some((n, item.as_object()?)))
+}
+
+pub(crate) fn blamed(value: &Value) -> Option<String> {
+    for (b, behavior) in entries(value, "behaviors") {
+        let held = Value::Object(behavior.clone());
+        for (c, check) in entries(&held, "checks") {
+            if let Some((key, _)) = check.iter().find(|(key, v)| refuses::<Check>(json!({}), key, v)) {
+                return Some(format!("behaviors[{b}].checks[{c}].{key}"));
+            }
+        }
+        if let Some((key, _)) = behavior.iter().find(|(key, v)| refuses::<Behavior>(json!({"id": "x"}), key, v)) {
+            return Some(format!("behaviors[{b}].{key}"));
+        }
+    }
+    value.as_object()?.iter().find(|(key, v)| refuses::<Proposal>(json!({}), key, v)).map(|(key, _)| key.clone())
 }
 
 pub(crate) fn parse(value: &Value) -> Result<Proposal, String> {

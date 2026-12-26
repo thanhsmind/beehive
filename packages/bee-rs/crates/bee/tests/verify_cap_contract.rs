@@ -174,7 +174,15 @@ fn a_deferred_duty_is_named_and_the_block_stops_at_twelve_items() {
 fn a_project_with_no_map_gets_one_sentence_and_a_cap_that_names_the_gap() {
     let project = Project::new(None);
     project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
-    let prompt = project.prompt("fx-1");
+    let drafted = project.prompt("fx-1");
+    assert!(
+        drafted.contains("Verification plan, stage quick, for the files of this cell:\nShow the changed behavior with one cheap real command in this checkout.") && !drafted.contains("map_missing"),
+        "{drafted}"
+    );
+    let mut cleanup = cell("fx-3", "code", &["src/c.js"], "true");
+    cleanup["behavior_change"] = json!(false);
+    project.add(&cleanup);
+    let prompt = project.prompt("fx-3");
     assert!(
         prompt.contains("Verification plan: the project has no feature map data. Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge; name the gap `map_missing` in your report."),
         "{prompt}"
@@ -188,10 +196,12 @@ fn a_project_with_no_map_gets_one_sentence_and_a_cap_that_names_the_gap() {
     );
     assert!(!tester.contains("waits for the tester"), "{tester}");
 
-    let out = project.cap("fx-1", "true — green:unit — touched a.js");
+    let out = project.cap("fx-3", "true — green:unit — touched a.js");
     assert!(out.status.success(), "{}", text(&out));
     assert!(text(&out).contains("0 open duty(ies) (gap map_missing"), "{}", text(&out));
-    let verify = project.trace("fx-1")["verify"].clone();
+    let written = project.cap("fx-1", "true — green:unit — touched a.js");
+    assert!(written.status.success() && !text(&written).contains("map_missing") && text(&written).contains("no check: fx/t"), "{}", text(&written));
+    let verify = project.trace("fx-3")["verify"].clone();
     assert_eq!(verify["acceptance"], "unverified");
     assert_eq!(verify["duties"], json!([]));
     assert!(verify["gap"].as_str().unwrap().starts_with("map_missing"), "{verify}");

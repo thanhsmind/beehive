@@ -47,7 +47,7 @@ Bee writes the feature map from the approved work. The person names only the pro
 
 - Business values (`criteria`, `result`, `risk`, `e2e`, `expect`) come from an approved cell or a decision. Technical values can come from the report of a worker or a verifier (D5).
 - A `--proposal` file without `--cell` is a report. A new behavior from it gets no `criteria`, `result`, `risk` or `e2e`, and the gap names the token that a decision must hold. Such a behavior shows `discovered`. A new check of a report keeps its `expect`; a change of a present `expect` needs a decision.
-- A cell with the role `test` or `docs`, or with no code file, gives no draft. So `--cell` of such a cell adds nothing.
+- A cell with the role `test` or `docs`, with no code file, or with `behavior_change: false` and no `map`, gives no draft. So `--cell` of such a cell adds nothing. A cleanup that got a draft added a second behavior with no check and turned a proven file `unverified`. Only the field of the cell counts: the cap writes `false` into the trace of a cell that left it out, so a rule on the trace would drop the draft of real feature work.
 - A changed or removed business value without a covering decision is `needs_decision`: the page stays, and the result shows the two values and the token.
 - A removed or weaker behavior keeps its duty. The rules are in `feature-map-plan.md`.
 
@@ -62,6 +62,9 @@ Whether an expectation can give a pass is one rule, shared by the state and the 
 - The commit holds only files that bee wrote and that were clean before. A dirty file or a failed commit puts the bytes back, and `trace.map.pending` names the cause, because the map never refuses a cap. Read `pending` when a capped cell has no page.
 - The cap holds a kernel lock of its own around write and commit. Its name is not the map lock, which the write inside it takes again. With a store lock, a killed cap made the next one wait and left its map pending.
 - With no git, or when the work of the cell is not committed, bee writes the files and leaves them beside that work.
+- A report map that cannot be read is dropped alone and named in `pending`. Refused as a whole, one text in `expect` also lost the draft of the cell.
+- After a write the line about proof plans on the working tree, not on HEAD: a page that was written and not committed is not in HEAD, and the line said `map_missing` beside it.
+- The cap of a test cell names each behavior of the feature with no passed record. A leader can write its own short prompt, so the plan in the prompt does not always reach the tester; the cap output does.
 - A cell with the role `test` does not write at its cap, because its result fits one commit. Its `map` goes to `pending`, and the tester applies it with `bee verify map --proposal <file> --apply`.
 - The `decided` list of a cell with an approved execution gate becomes one decision for each token.
 - The store reads each JSON number as a float, so a proposal with `"secs": 2` arrived as `2.0` and was `invalid_proposal: expected u64`. Bee makes whole numbers integers where it reads a proposal and where it digests an expectation, or two tokens would exist for one value.
@@ -73,6 +76,7 @@ Whether an expectation can give a pass is one rule, shared by the state and the 
 ## Upkeep
 
 - Verify upkeep is due on open work: no pass yet for a behavior with a check, a map gap, a stale behavior or a failure in the newest full record. A new release tag alone is only information (D12). So a project that runs `full` and passes needs no skill to close it.
+- A page with no `bee-map` block is `map_no_data` information and no open gap, so an upgrade forces no owner to edit an old page. `bee verify map` still lists it.
 - `bee upkeep record --kind verify` separates a try from a success. It refuses `clean` while its scope has an open point. A run with a scope is no success of the whole project.
 - After `blocked`, the kind is not due while the condition is the same. The condition also digests the content of the files that the open behaviors name, because the repair of a driver or of product code changes no map file. Files of other behaviors stay out, or each commit would make upkeep due again.
 

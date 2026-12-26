@@ -1082,6 +1082,7 @@ pub(crate) fn merge_pages(base: &str, ours: &str, theirs: &str) -> Result<String
 
 pub(crate) struct UpkeepFacts {
     pub(crate) gaps: Vec<(String, String)>,
+    pub(crate) old_pages: Vec<String>,
     pub(crate) stale: Vec<String>,
     pub(crate) checked: usize,
     pub(crate) failed: Vec<String>,
@@ -1128,7 +1129,7 @@ impl super::Overview {
         let tree = super::apply::read(root);
         let store = super::main_of(root);
         let (_, behaviors) = super::state::states(root, &store, &tree.pages, &tree.files, None);
-        let gaps: Vec<(String, String)> = super::quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
+        let gaps: Vec<(String, String)> = super::open_quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
         let checked = tree
             .pages
             .values()
@@ -1163,6 +1164,7 @@ impl super::Overview {
         }
         let counted = |file: &str| file.starts_with(&dir) || (!file.starts_with(".bee/") && watched.iter().any(|p| p.matches(file)));
         let content = tree.files.iter().filter(|f| counted(f)).map(|f| (f.clone(), std::fs::read(root.join(f)).unwrap_or_default())).collect();
-        UpkeepFacts { gaps, stale, checked, failed, missing, full_passed: passed_full(&store), content }
+        let old_pages = super::old_pages(&tree).cloned().collect();
+        UpkeepFacts { gaps, old_pages, stale, checked, failed, missing, full_passed: passed_full(&store), content }
     }
 }

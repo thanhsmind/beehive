@@ -3,6 +3,8 @@ use serde_json::Value;
 use std::path::Path;
 
 const MAX_ITEMS: usize = 12;
+const TESTER_DRIVES: &str = "As the tester, drive the changed entry points of the project now";
+const CHEAP_PROOF: &str = "Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge";
 const RUN_TITLE: &str = "Run these checks:";
 const LEFT_TITLE: &str = "Left for the verifier:";
 const GAP_TITLE: &str = "Gaps of the feature map (name them in your report):";
@@ -27,7 +29,7 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
         None => without,
     };
     let checks = match planned {
-        Ok(report) => block_text(&report, tester, unmapped),
+        Ok(report) => block_text(&report, tester, unmapped, drafted.is_some()),
         Err(refusal) => unplanned(&format!("none could be made ({})", one_line(&refusal.message)), "this gap", tester),
     };
     match &drafted {
@@ -60,9 +62,9 @@ fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
 
 fn unplanned(cause: &str, gap: &str, tester: bool) -> String {
     let proof = if tester {
-        "As the tester, drive the changed entry points of the project now and"
+        format!("{TESTER_DRIVES} and")
     } else {
-        "Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge;"
+        format!("{CHEAP_PROOF};")
     };
     format!("Verification plan: {cause}. {proof} name {gap} in your report.")
 }
@@ -92,23 +94,22 @@ fn gap_line(gap: &Gap) -> String {
     format!("- {}{at}: {}", gap.kind.word(), one_line(&gap.detail))
 }
 
-fn block_text(report: &Report, tester: bool, unmapped: bool) -> String {
+fn block_text(report: &Report, tester: bool, unmapped: bool, drafted: bool) -> String {
     let mut entries: Vec<(&str, String)> = report.planned.iter().map(|item| (RUN_TITLE, run_line(item))).collect();
     entries.extend(report.deferred.iter().filter_map(left_line).map(|line| (LEFT_TITLE, line)));
     let no_data = unmapped
         && entries.is_empty()
         && !report.map.gaps.iter().any(|g| g.kind == GapKind::PageInvalid);
-    if no_data && matches!(report.map.state, MapState::Missing) {
+    if no_data && !drafted && matches!(report.map.state, MapState::Missing) {
         return unplanned("the project has no feature map data", "the gap `map_missing`", tester);
     }
     let (later, first): (Vec<&Gap>, Vec<&Gap>) = report.map.gaps.iter().partition(|g| advice(g));
     entries.extend(first.into_iter().chain(later).map(|gap| (GAP_TITLE, gap_line(gap))));
     let mut lines = vec![format!("Verification plan, stage {}, for the files of this cell:", report.stage)];
-    if entries.is_empty() {
-        lines.push("No check of the feature map covers these files.".to_string());
-    }
     if no_data {
-        lines.insert(0, unplanned("the project has no feature map data", "the gap `map_missing`", tester));
+        lines.push(format!("{}.", if tester { TESTER_DRIVES } else { CHEAP_PROOF }));
+    } else if entries.is_empty() {
+        lines.push("No check of the feature map covers these files.".to_string());
     }
     let mut title = "";
     for (section, line) in entries.iter().take(MAX_ITEMS) {

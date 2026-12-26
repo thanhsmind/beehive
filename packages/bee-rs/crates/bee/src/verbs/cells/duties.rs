@@ -1,6 +1,6 @@
 use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, plan_for, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, SCHEMA};
+use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, SCHEMA};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
@@ -46,7 +46,21 @@ fn newest_quick(store: &Path, code: &[&str], since: Option<SystemTime>) -> Value
     .map_or(Value::Null, |(_, quick)| quick)
 }
 
-pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, files_changed: &[Value]) -> Option<Value> {
+pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, files_changed: &[Value], map_written: bool) -> Option<Value> {
+    let mut verify = code_verify(store, tree, cell, files_changed, map_written);
+    if cell.get("role").and_then(Value::as_str) == Some("test") {
+        let feature = cell.get("feature").and_then(Value::as_str).unwrap_or_default();
+        let cells = crate::verbs::cells::list_cells(store, Some(feature), None).unwrap_or_default();
+        let behaviors: Vec<Value> = owed(tree, feature, &cells).into_iter().map(|(behavior, lacks)| json!({"behavior": behavior, "lacks": lacks})).collect();
+        if !behaviors.is_empty() {
+            verify.get_or_insert_with(|| json!({"acceptance": "unverified", "duties": [], "quick": null}))["behaviors"] = Value::Array(behaviors);
+        }
+    }
+    verify
+}
+
+fn code_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, files_changed: &[Value], map_written: bool) -> Option<Value> {
+    let plan_of = if map_written { plan_written } else { plan_for };
     let files: Vec<String> = files_changed
         .iter()
         .filter_map(Value::as_str)
@@ -66,7 +80,8 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
     let edited = code.iter().filter_map(|f| modified(&tree.join(f))).max();
     let quick = newest_quick(store, &code, claimed.max(edited));
     let request = Request { stage: Stage::Affected, base: None, files: Some(files.clone()) };
-    let (duties, gap) = match plan_for(tree, &request) {
+    let mut unchecked: Vec<String> = Vec::new();
+    let (duties, gap) = match plan_of(tree, &request) {
         Ok(report) if matches!(report.map.state, MapState::Missing) => {
             let named = report.map.gaps.iter().find(|g| g.kind != GapKind::NoData).or_else(|| report.map.gaps.first());
             let gap = named.map_or_else(
@@ -77,7 +92,7 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
         }
         Ok(report) => {
             let quickly = Request { stage: Stage::Quick, base: None, files: Some(files.clone()) };
-            let deferred = plan_for(tree, &quickly).map(|plan| plan.deferred).unwrap_or_default();
+            let deferred = plan_of(tree, &quickly).map(|plan| plan.deferred).unwrap_or_default();
             let reason = |duty: &Item| {
                 let same = deferred.iter().find(|d| d.feature == duty.feature && d.behavior == duty.behavior && d.check == duty.check);
                 same.and_then(|d| d.state.words().1).unwrap_or("not_run")
@@ -87,6 +102,10 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
                 .iter()
                 .map(|item| json!({"feature": item.feature, "behavior": item.behavior, "check": item.check, "reason": reason(item)}))
                 .collect();
+            if map_written {
+                let bare = report.map.gaps.iter().filter(|g| g.kind == GapKind::NoCheck && g.detail.starts_with(NO_CHECK));
+                unchecked.extend(bare.filter_map(|g| Some(format!("{}/{}", g.feature.as_deref()?, g.behavior.as_deref()?))));
+            }
             (duties, None)
         }
         Err(refusal) => (Vec::new(), Some(format!("{}: {}", refusal.kind, refusal.message))),
@@ -94,6 +113,9 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
     let mut verify = json!({"acceptance": "unverified", "duties": duties, "quick": quick});
     if let Some(gap) = gap {
         verify["gap"] = Value::String(gap);
+    }
+    if !unchecked.is_empty() {
+        verify["unchecked"] = json!(unchecked);
     }
     Some(verify)
 }
@@ -104,7 +126,18 @@ pub(crate) fn cap_verify_line(verify: &Value) -> String {
         .get("gap")
         .and_then(Value::as_str)
         .map_or_else(String::new, |gap| format!(" (gap {})", gap.replace(['\r', '\n'], " ")));
-    format!("verify: local result, acceptance unverified, {open} open duty(ies){gap} — bee verify affected --base <ref>")
+    let names: Vec<&str> = verify["unchecked"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    let unchecked = if names.is_empty() { String::new() } else { format!("; no check: {}", names.join(", ")) };
+    let mut line = format!("verify: local result, acceptance unverified, {open} open duty(ies){gap} — bee verify affected --base <ref>{unchecked}");
+    let behaviors = verify["behaviors"].as_array().map_or(&[][..], Vec::as_slice);
+    for behavior in behaviors {
+        let part = |key: &str| behavior[key].as_str().unwrap_or("").replace(['\r', '\n'], " ");
+        line.push_str(&format!("\nacceptance unverified {}: {}", part("behavior"), part("lacks")));
+    }
+    if !behaviors.is_empty() {
+        line.push_str("\nnext: `bee verify map --proposal <file> --apply`, then `bee verify affected --base <ref>`");
+    }
+    line
 }
 
 pub(crate) fn named_records(reason: &str) -> impl Iterator<Item = &str> {
