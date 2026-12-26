@@ -988,7 +988,6 @@ fn join_lists(base: &str, ours: &str, theirs: &str) -> Option<String> {
     Some(out)
 }
 
-#[allow(dead_code)]
 pub(crate) fn merge_pages(base: &str, ours: &str, theirs: &str) -> Result<String, Vec<Conflict>> {
     if ours == theirs || theirs == base {
         return Ok(ours.to_string());
@@ -1027,5 +1026,52 @@ pub(crate) fn merge_pages(base: &str, ours: &str, theirs: &str) -> Result<String
     match block {
         Some(block) => with_block(&text, &block).ok_or_else(|| whole("block")),
         None => Ok(text),
+    }
+}
+
+pub(crate) struct UpkeepFacts {
+    pub(crate) gaps: Vec<(String, String)>,
+    pub(crate) stale: Vec<String>,
+    pub(crate) checked: usize,
+    pub(crate) failed: Vec<String>,
+    pub(crate) full_passed: bool,
+    pub(crate) map: Vec<(String, Vec<u8>)>,
+}
+
+fn passed_full(store: &std::path::Path) -> bool {
+    let runs = store.join(".bee").join(crate::verbs::verdict::RUN_DIR);
+    std::fs::read_dir(runs).into_iter().flatten().flatten().any(|run| {
+        std::fs::read(run.path().join("record.json"))
+            .ok()
+            .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+            .is_some_and(|r| r["stage"] == "full" && matches!(r["conclusion"].as_str(), Some("local_pass" | "verified")))
+    })
+}
+
+impl super::Overview {
+    pub(crate) fn upkeep_facts(root: &std::path::Path) -> UpkeepFacts {
+        let tree = super::apply::read(root);
+        let store = super::main_of(root);
+        let (_, behaviors) = super::state::states(root, &store, &tree.pages, &tree.files, None);
+        let gaps = super::quality(&tree).into_iter().map(|g| (g.behavior.map_or_else(|| g.feature.clone(), |b| format!("{}/{b}", g.feature)), g.detail)).collect();
+        let checked = tree
+            .pages
+            .values()
+            .filter_map(|page| match &page.body {
+                map::Body::Block(block) => Some(block),
+                map::Body::NoData | map::Body::Invalid(_) => None,
+            })
+            .flat_map(|block| &block.behaviors)
+            .filter(|b| !b.checks.is_empty() && !super::state::deprecated(b))
+            .count();
+        let dir = format!("{}/", super::apply::skill_dir());
+        UpkeepFacts {
+            gaps,
+            stale: behaviors.iter().filter(|b| b.state == super::State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect(),
+            checked,
+            failed: super::super::upkeep::newest_full(&store).map(|run| run.failed).unwrap_or_default(),
+            full_passed: passed_full(&store),
+            map: tree.files.iter().filter(|f| f.starts_with(&dir)).map(|f| (f.clone(), std::fs::read(root.join(f)).unwrap_or_default())).collect(),
+        }
     }
 }

@@ -1,0 +1,209 @@
+use super::Project;
+use serde_json::{json, Value};
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+const FEATURES: &str = ".bee/verify/verify-app/features";
+
+fn bee(project: &Project, dir: &std::path::Path, args: &[&str]) -> Output {
+    let home = project.root.parent().unwrap();
+    Command::new(env!("CARGO_BIN_EXE_bee")).args(args).current_dir(dir).env("HOME", home).env("BEEHIVE_CONFIG_DIR", home.join("config")).output().unwrap()
+}
+
+fn said(out: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+}
+
+fn answer(out: &Output) -> Value {
+    serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", said(out)))
+}
+
+fn git(dir: &std::path::Path, args: &[&str]) -> String {
+    let out = Command::new("git").args(args).current_dir(dir).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", said(&out));
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn proposal(feature: &str, behavior: &str, criterion: &str) -> Value {
+    json!({"feature": feature, "title": feature, "paths": ["src/**"], "behaviors": [{"id": behavior, "line": format!("Button {behavior}"), "criteria": [criterion], "result": "seen", "risk": "low"}]})
+}
+
+fn apply(project: &Project, dir: &std::path::Path, name: &str, value: &Value) {
+    let path = project.propose(name, value);
+    let path = project.root.join(path);
+    let out = bee(project, dir, &["verify", "map", "--apply", "--proposal", path.to_str().unwrap()]);
+    assert!(matches!(out.status.code(), Some(0 | 3)), "{}", said(&out));
+}
+
+fn seeded() -> Project {
+    let project = Project::new();
+    project.write(".bee/config.json", r#"{"uat_stop":"off"}"#);
+    project.commit();
+    project
+}
+
+fn branch(project: &Project, feature: &str) -> (String, PathBuf) {
+    let made = answer(&bee(project, &project.root, &["worktree", "new", "--feature", feature, "--json"]));
+    let id = made["id"].as_str().unwrap_or_else(|| panic!("{made}")).to_string();
+    let at = PathBuf::from(made["worktreeRoot"].as_str().or_else(|| made["path"].as_str()).unwrap_or_else(|| panic!("{made}")));
+    (id, at)
+}
+
+fn work(project: &Project, at: &std::path::Path, name: &str, value: &Value) {
+    apply(project, at, name, value);
+    git(at, &["add", "-A", "--", ".bee/verify"]);
+    git(at, &["commit", "-q", "-m", name]);
+}
+
+fn merge(project: &Project, id: &str) -> (bool, Value) {
+    let out = bee(project, &project.root, &["worktree", "merge", "--id", id, "--json"]);
+    let value = answer(&out);
+    (value["ok"] == true, value)
+}
+
+fn clean(project: &Project) -> String {
+    git(&project.root, &["status", "--porcelain", "--", ".bee/verify", ".claude", ".agents", "src"])
+}
+
+fn once(text: &str, needle: &str) {
+    assert_eq!(text.matches(needle).count(), 1, "{needle} in {text}");
+}
+
+#[test]
+fn two_branches_with_different_behaviors_and_pages_merge_with_each_index_line_once() {
+    let project = seeded();
+    apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+    project.commit();
+    let (first, one) = branch(&project, "one");
+    let (second, two) = branch(&project, "two");
+    work(&project, &one, "one", &proposal("drafts", "send-draft", "the draft is sent"));
+    work(&project, &one, "one-page", &proposal("export", "export-csv", "the file arrives"));
+    work(&project, &two, "two", &proposal("drafts", "drop-draft", "the draft is gone"));
+    work(&project, &two, "two-page", &proposal("search", "find-draft", "the draft is found"));
+    for id in [first, second] {
+        let (ok, value) = merge(&project, &id);
+        assert!(ok, "{value}");
+    }
+    let page = project.read(&format!("{FEATURES}/drafts.md"));
+    for behavior in ["open-draft", "send-draft", "drop-draft"] {
+        once(&page, &format!("\"id\": \"{behavior}\""));
+        once(&page, &format!("- Button {behavior}"));
+    }
+    let index = project.read(&format!("{FEATURES}/README.md"));
+    for name in ["drafts", "export", "search"] {
+        once(&index, &format!("({name}.md)"));
+    }
+    assert_eq!(project.read(".claude/skills/verify-app/features/README.md"), index);
+    assert_eq!(clean(&project), "");
+}
+
+#[test]
+fn one_criterion_with_two_values_aborts_and_names_both() {
+    let project = seeded();
+    let block = json!({"behaviors": [{"id": "open-draft", "line": "Button open", "criteria": ["f/c#1: the draft opens"], "result": "seen", "risk": "low"}]});
+    project.write(&format!("{FEATURES}/drafts.md"), &format!("# Drafts\n\n```json bee-map\n{}\n```\n", serde_json::to_string_pretty(&block).unwrap()));
+    project.commit();
+    let (first, one) = branch(&project, "one");
+    let (second, two) = branch(&project, "two");
+    let changed = |to: &str, at: &std::path::Path| {
+        let path = at.join(FEATURES).join("drafts.md");
+        let page = std::fs::read_to_string(&path).unwrap().replace("the draft opens", to);
+        std::fs::write(&path, page).unwrap();
+        git(at, &["commit", "-q", "-am", to]);
+    };
+    changed("it opens in one second", &one);
+    changed("it opens in a new tab", &two);
+    assert!(merge(&project, &first).0);
+    let before = (git(&project.root, &["rev-parse", "HEAD"]), project.read(&format!("{FEATURES}/drafts.md")));
+    let (ok, value) = merge(&project, &second);
+    assert!(!ok, "{value}");
+    let message = value["message"].as_str().unwrap();
+    assert!(message.contains("it opens in one second") && message.contains("it opens in a new tab"), "{message}");
+    assert_eq!((git(&project.root, &["rev-parse", "HEAD"]), project.read(&format!("{FEATURES}/drafts.md"))), before);
+    assert_eq!(clean(&project), "");
+    assert!(!project.root.join(".git/MERGE_HEAD").exists());
+}
+
+#[test]
+fn a_product_conflict_beside_a_map_conflict_aborts() {
+    let project = seeded();
+    let (first, one) = branch(&project, "one");
+    let (second, two) = branch(&project, "two");
+    for (at, name) in [(&one, "one"), (&two, "two")] {
+        std::fs::write(at.join("src/send.js"), format!("export default '{name}'\n")).unwrap();
+        git(at, &["commit", "-q", "-am", name]);
+        work(&project, at, name, &proposal(name, "go", "it goes"));
+    }
+    assert!(merge(&project, &first).0);
+    let head = git(&project.root, &["rev-parse", "HEAD"]);
+    let (ok, value) = merge(&project, &second);
+    assert!(!ok, "{value}");
+    assert_eq!(value["code"], "MERGE_CONFLICT");
+    assert_eq!(git(&project.root, &["rev-parse", "HEAD"]), head);
+    assert_eq!(project.read("src/send.js"), "export default 'one'\n");
+    assert_eq!(clean(&project), "");
+}
+
+#[test]
+fn an_untracked_seed_in_main_does_not_stop_the_first_merge() {
+    let project = seeded();
+    let (id, at) = branch(&project, "one");
+    work(&project, &at, "one", &proposal("drafts", "open-draft", "the draft opens"));
+    apply(&project, &project.root, "seed", &proposal("home", "open-home", "home opens"));
+    assert_ne!(clean(&project), "");
+    let (ok, value) = merge(&project, &id);
+    assert!(ok, "{value}");
+    let index = project.read(&format!("{FEATURES}/README.md"));
+    for name in ["drafts", "home"] {
+        once(&index, &format!("({name}.md)"));
+    }
+    assert_eq!(project.read(".claude/skills/verify-app/features/README.md"), index);
+    assert_eq!(clean(&project), "");
+}
+
+fn due(project: &Project) -> Value {
+    answer(&bee(project, &project.root, &["upkeep", "due", "--kind", "verify", "--json"]))["items"][0].clone()
+}
+
+fn codes(item: &Value, key: &str) -> Vec<String> {
+    item[key].as_array().unwrap().iter().map(|r| r["code"].as_str().unwrap().to_string()).collect()
+}
+
+fn record(project: &Project, args: &[&str]) -> Output {
+    let mut all = vec!["upkeep", "record", "--kind", "verify"];
+    all.extend_from_slice(args);
+    bee(project, &project.root, &all)
+}
+
+#[test]
+fn a_blocked_run_waits_for_a_changed_condition_and_clean_needs_a_closed_scope() {
+    let project = seeded();
+    apply(&project, &project.root, "base", &proposal("drafts", "open-draft", "the draft opens"));
+    project.commit();
+    assert!(codes(&due(&project), "reasons").contains(&"map_gaps".to_string()), "{}", due(&project));
+    let refused = record(&project, &["--outcome", "clean", "--scope", "drafts"]);
+    assert!(!refused.status.success(), "{}", said(&refused));
+    assert!(record(&project, &["--outcome", "blocked", "--note", "no account"]).status.success());
+    let item = due(&project);
+    assert_eq!(item["due"], false, "{item}");
+    assert!(codes(&item, "info").contains(&"blocked_pending".to_string()), "{item}");
+    let page = format!("{FEATURES}/drafts.md");
+    project.write(&page, &format!("{}\nA new note.\n", project.read(&page)));
+    assert_eq!(due(&project)["due"], true, "{}", due(&project));
+}
+
+#[test]
+fn a_scoped_clean_run_is_no_success_of_the_whole_project() {
+    let project = seeded();
+    let mut value = proposal("drafts", "open-draft", "the draft opens");
+    value["behaviors"][0]["checks"] = json!([{"id": "open", "method": "command", "run": "true", "expect": [{"exit": 0}], "observe": "the exit code", "cost": {"secs": 1, "starts": []}}]);
+    apply(&project, &project.root, "base", &value);
+    project.commit();
+    let before = codes(&due(&project), "reasons");
+    assert!(before.contains(&"never_run".to_string()), "{}", due(&project));
+    let out = record(&project, &["--outcome", "clean", "--scope", "other"]);
+    assert!(out.status.success(), "{}", said(&out));
+    assert!(codes(&due(&project), "reasons").contains(&"never_run".to_string()), "{}", due(&project));
+    assert!(record(&project, &["--outcome", "changed"]).status.success());
+    assert!(!codes(&due(&project), "reasons").contains(&"never_run".to_string()), "{}", due(&project));
+}

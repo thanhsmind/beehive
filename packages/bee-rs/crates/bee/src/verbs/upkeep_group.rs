@@ -6,10 +6,12 @@ use crate::verbs::fix_at;
 use crate::verbs::knowledge::{
     build_knowledge_used, build_knowledge_wrong, check_bundle, g_prelude_at, pre_json_scan, GPre, ORPHAN, SUSPECT,
 };
-use crate::verbs::reservations::{keys_known, parse_flags, FlagV};
+use crate::verbs::reservations::{keys_known, parse_flags, FlagV, Flags};
+use crate::verbs::verify::Overview;
 use crate::verbs::worktree::run_git;
 use chrono::DateTime;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -156,6 +158,61 @@ fn release_and_never_run(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<
                     ));
                 }
         }
+    }
+}
+
+struct VerifyState {
+    reasons: Vec<Entry>,
+    gaps: Vec<(String, String)>,
+    condition: String,
+}
+
+fn succeeded(row: &Value) -> bool {
+    let outcome = row.get("note").and_then(Value::as_str).unwrap_or_default().split_whitespace().next().unwrap_or_default();
+    let scoped = row.get("scope").and_then(Value::as_array).is_some_and(|s| !s.is_empty());
+    matches!(outcome, "clean" | "changed") && !scoped
+}
+
+fn verify_state(root: &Path) -> VerifyState {
+    let facts = Overview::upkeep_facts(root);
+    let succeeded = facts.full_passed || audit::rows(root, Some(Kind::Verify.audit_kind()), None).iter().any(succeeded);
+    let mut reasons: Vec<Entry> = Vec::new();
+    if facts.checked > 0 && !succeeded {
+        reasons.push(("never_run", format!("{} behavior(s) have a check and nothing has passed", facts.checked)));
+    }
+    if !facts.gaps.is_empty() {
+        let all: Vec<String> = facts.gaps.iter().map(|(at, detail)| format!("{at}: {detail}")).collect();
+        reasons.push(("map_gaps", format!("{} open gap(s): {}", all.len(), named(&all))));
+    }
+    if !facts.stale.is_empty() {
+        reasons.push(("related_change", format!("{} stale behavior(s): {}", facts.stale.len(), named(&facts.stale))));
+    }
+    if !facts.failed.is_empty() {
+        reasons.push(("driver_failed", format!("the newest full record has a failure: {}", named(&facts.failed))));
+    }
+    let mut hash = Sha256::new();
+    let codes: Vec<&str> = reasons.iter().map(|(code, _)| *code).collect();
+    hash.update(json!([codes, facts.gaps, facts.stale, facts.failed]).to_string());
+    for (path, bytes) in &facts.map {
+        hash.update(json!([path, bytes.len()]).to_string());
+        hash.update(bytes);
+    }
+    let condition = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    VerifyState { reasons, gaps: facts.gaps, condition }
+}
+
+fn verify_signals(root: &Path, last: &Option<LastRun>, reasons: &mut Vec<Entry>, info: &mut Vec<Entry>) {
+    let mut ignored = Vec::new();
+    release_and_never_run(root, last, &mut ignored, info);
+    let state = verify_state(root);
+    let row = audit::rows(root, Some(Kind::Verify.audit_kind()), None).pop();
+    let blocked = last.as_ref().is_some_and(|run| run.outcome == "blocked")
+        && row.and_then(|r| r.get("condition").and_then(Value::as_str).map(str::to_string)).is_some_and(|was| was == state.condition);
+    if blocked {
+        info.extend(state.reasons);
+        info.push(("blocked_pending", "the last run was blocked and the condition has not changed".to_string()));
+    } else {
+        reasons.extend(state.reasons);
     }
 }
 
@@ -662,6 +719,8 @@ fn assess(root: &Path, kind: Kind) -> Item {
         eval_signals(root, cfg, &last, &mut reasons, &mut info);
     } else if present && kind == Kind::FixAt {
         fix_at_signals(ledger.as_ref(), &last, &mut reasons);
+    } else if present && kind == Kind::Verify {
+        verify_signals(root, &last, &mut reasons, &mut info);
     } else if present {
         release_and_never_run(root, &last, &mut reasons, &mut info);
         if kind == Kind::Knowledge {
@@ -699,14 +758,113 @@ fn refuse(json: bool, message: &str) -> ExitCode {
     ExitCode::FAILURE
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Ran {
+    Clean,
+    Changed,
+    Blocked,
+}
+
+impl Ran {
+    fn parse(word: &str) -> Option<Self> {
+        match word {
+            "clean" => Some(Ran::Clean),
+            "changed" => Some(Ran::Changed),
+            "blocked" => Some(Ran::Blocked),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Ran::Clean => "clean",
+            Ran::Changed => "changed",
+            Ran::Blocked => "blocked",
+        }
+    }
+}
+
+struct Record {
+    outcome: Ran,
+    scope: Vec<String>,
+    note: String,
+}
+
+fn parse_record(flags: &Flags) -> Result<Record, String> {
+    let text = |key: &str| match flags.get(key) {
+        None => Ok(None),
+        Some(FlagV::S(s)) if !s.trim().is_empty() => Ok(Some(s.trim().to_string())),
+        Some(_) => Err(format!("upkeep record: --{key} needs a value.")),
+    };
+    if text("kind")?.as_deref() != Some("verify") {
+        return Err("upkeep record: --kind must be verify.".to_string());
+    }
+    let outcome = text("outcome")?.as_deref().and_then(Ran::parse).ok_or("upkeep record: --outcome must be clean, changed or blocked.")?;
+    let scope = text("scope")?.map_or_else(Vec::new, |s| s.split(',').map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect());
+    Ok(Record { outcome, scope, note: text("note")?.unwrap_or_default() })
+}
+
+fn record(root: &Path, wanted: &Record) -> Result<Value, String> {
+    let state = verify_state(root);
+    let inside = |at: &str| wanted.scope.is_empty() || wanted.scope.iter().any(|s| at == s || at.strip_prefix(s.as_str()).is_some_and(|rest| rest.starts_with('/')));
+    let open: Vec<String> = state.gaps.iter().filter(|(at, _)| inside(at)).map(|(at, detail)| format!("{at}: {detail}")).collect();
+    if wanted.outcome == Ran::Clean && !open.is_empty() {
+        return Err(format!("upkeep record: clean is refused while {} gap(s) are open in the scope: {}. FIX: close them, or record changed or blocked.", open.len(), named(&open)));
+    }
+    let commit = run_git(root, &["rev-parse", "--verify", "-q", "HEAD"]).stdout.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let note = [wanted.outcome.name(), wanted.note.as_str()].join(" ").trim().to_string();
+    let row = json!({
+        "id": crate::verbs::reservations::pseudo_uuid_v4(),
+        "ts": crate::verbs::reservations::now_iso(),
+        "kind": Kind::Verify.audit_kind(),
+        "feature": "upkeep",
+        "note": note,
+        "source": "bee upkeep record",
+        "commit": commit,
+        "scope": wanted.scope,
+        "condition": state.condition,
+    });
+    crate::fsutil::append_jsonl(&audit::audit_path(root), &row).map_err(|e| format!("upkeep record: could not write the audit row: {e}"))?;
+    Ok(row)
+}
+
+fn try_record(toks: &[&str], t0: Instant) -> Option<ExitCode> {
+    if toks.contains(&"--help") {
+        return None;
+    }
+    let pre_json = pre_json_scan(toks);
+    let (flags, json) = parse_flags(toks)?;
+    if !keys_known(&flags, &["kind", "outcome", "scope", "note"]) {
+        return None;
+    }
+    let ctx = match g_prelude_at("upkeep record", json, pre_json, t0, Some(Path::new(".")))? {
+        GPre::Go(c) => c,
+        GPre::Emitted(code) => return Some(code),
+    };
+    Some(match parse_record(&flags).and_then(|wanted| record(&ctx.root, &wanted)) {
+        Ok(row) => {
+            if json {
+                println!("{}", jsjson::stringify_pretty(&row));
+            } else {
+                println!("recorded verify upkeep: {}", row["note"].as_str().unwrap_or(""));
+            }
+            ExitCode::SUCCESS
+        }
+        Err(message) => refuse(json, &message),
+    })
+}
+
 pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     if args.first()?.to_str()? != "upkeep" {
         return None;
     }
-    if args.get(1)?.to_str()? != "due" {
-        return None;
-    }
+    let verb = args.get(1)?.to_str()?;
     let toks: Vec<&str> = args[2..].iter().map(|a| a.to_str()).collect::<Option<Vec<_>>>()?;
+    match verb {
+        "record" => return try_record(&toks, t0),
+        "due" => {}
+        _ => return None,
+    }
     if toks.contains(&"--help") {
         return None;
     }

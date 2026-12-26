@@ -199,6 +199,7 @@ mod full_suite;
 mod ci_door;
 mod acceptance_door;
 mod cap_landing;
+mod map_merge;
 mod merge;
 mod phases;
 mod handlers;

@@ -573,10 +573,14 @@ pub(crate) fn merge_stage(
         let unsweepable: Vec<String> = main_untracked_under(main_root, &roots)
             .map_err(MErr::Thrown)?
             .into_iter()
-            .filter(|u| collides(u))
+            .filter(|u| collides(u) && !map_merge::is_map_file(main_root, u))
             .collect();
-        let mut blocking_untracked: Vec<String> =
-            dirt.untracked.iter().filter(|u| collides(u)).cloned().collect();
+        let (map_untracked, mut blocking_untracked): (Vec<String>, Vec<String>) = dirt
+            .untracked
+            .iter()
+            .filter(|u| collides(u))
+            .cloned()
+            .partition(|u| map_merge::is_map_file(main_root, u));
         blocking_untracked.extend(unsweepable.iter().cloned());
         if !dirt.tracked.is_empty() || !blocking_untracked.is_empty() {
             let offending = dirt
@@ -612,6 +616,7 @@ pub(crate) fn merge_stage(
             ),
         };
         let mut specs = roots.clone();
+        specs.extend(map_untracked);
         specs.extend(unsweepable.iter().map(|u| format!(":(exclude){u}")));
         bookkeeping_commit = Some(commit_main_bookkeeping(main_root, &message, &specs).value());
     }
@@ -843,7 +848,16 @@ pub(crate) fn merge_stage(
     }
 
     let merge_result = run_git(main_root, &["merge", "--no-ff", "--no-commit", "--", &branch]);
-    if merge_result.status != Some(0) {
+    let unresolved = match merge_result.status {
+        Some(0) => {
+            if merge_head_file.exists() {
+                map_merge::render_clean(main_root);
+            }
+            None
+        }
+        _ => map_merge::resolve(main_root).err(),
+    };
+    if let Some(differs) = unresolved {
         run_git(main_root, &["merge", "--abort"]);
         if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file) {
             return Err(refuse_merge(
@@ -860,8 +874,9 @@ pub(crate) fn merge_stage(
         result.insert("id".into(), json!(id));
         result.insert("branch".into(), json!(branch));
         result.insert("worktreeRoot".into(), json!(p(&worktree_root)));
+        let named = if differs.is_empty() { String::new() } else { format!(" The feature map could not be merged: {}.", differs.join("; ")) };
         result.insert("message".into(), json!(format!(
-            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.",
+            "\"git merge --no-ff {branch}\" hit a textual conflict — the merge was aborted and {} was left byte-untouched (HEAD unchanged, no MERGE_HEAD, clean tracked status); bee does not auto-resolve a textual conflict.{named}",
             p(main_root)
         )));
         result.insert("output".into(), json!(format!(
