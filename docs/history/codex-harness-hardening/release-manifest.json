@@ -5181,7 +5181,7 @@
     },
     {
       "path": "scripts/code-nav/setup.py",
-      "sha256": "80d35fa7c0e5f4bc92f267d2bcd4f0edc06caec55a8864710ab2c1d3cbebd7e2",
+      "sha256": "2962610dff119009dfbb13313c44b2ada4be0196318ccc852fea9a519791d136",
       "mode": "644",
       "role": "distribution_tool"
     },

@@ -367,7 +367,7 @@ class Setup:
         git = self.tool("git")
         if git is None:
             raise Stop("git is not on PATH. Install git.")
-        code, _, err = run([git, "init", "-q"], cwd=root, env=self.env(), limit=60)
+        code, _, err = run([git, "init", "-q", "--template="], cwd=root, env=self.env(), limit=60)
         if code != 0:
             raise Stop(f"git init failed in a scratch folder: {last_line(err)}")
         return root
