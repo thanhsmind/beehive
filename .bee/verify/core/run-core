@@ -5,8 +5,8 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo="$(cd "$here/../../.." && pwd -P)"
 . "$here/lib.sh"
 
-usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--reverse] [--without-exceptions]'
-bee="" out="" only="" build=0 reverse=0 without_exceptions=0
+usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--extended K5-code-nav-full] [--reverse] [--without-exceptions]'
+bee="" out="" only="" extended="" build=0 reverse=0 without_exceptions=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -14,13 +14,14 @@ while [ $# -gt 0 ]; do
     --reverse) reverse=1; shift; continue ;;
     --without-exceptions) without_exceptions=1; shift; continue ;;
     --with-exceptions) shift; continue ;;
-    --bee | --out | --only) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
+    --bee | --out | --only | --extended) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
     *) die "unknown argument $1; $usage" ;;
   esac
   case "$1" in
     --bee) bee="$2" ;;
     --out) out="$2" ;;
     --only) only="$2" ;;
+    --extended) extended="$2" ;;
   esac
   shift 2
 done
@@ -34,12 +35,11 @@ else
 fi
 
 python="$(find_python)" || die "python 3 is not on PATH"
-cases="$(select_cases "$here/cases" "$only")" || exit 2
-exceptions="$(select_cases "$here/exceptions" "$only")" || exit 2
-check_names "$only" "$cases" "$exceptions" || exit 2
+plan_cases "$here" "$only" "$extended" || exit 2
 if [ "$reverse" -eq 1 ]; then
   cases="$(printf '%s' "$cases" | sort -Vr)"
   exceptions="$(printf '%s' "$exceptions" | sort -Vr)"
+  asked="$(printf '%s' "$asked" | sort -Vr)"
 fi
 
 clean_environment
@@ -103,6 +103,23 @@ while IFS= read -r file; do
     left_behind "$python" "$bee" "$run" > "$run/results/$name.left" || stopped="$name"
   fi
 done <<< "$exceptions"
+
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  name="$(case_name "$file")"
+  if [ -n "$stopped" ]; then
+    printf 'stopped\t%s\t%s\textended\n' "$name" "the run stopped after $stopped" >> "$run/plan.txt"
+  else
+    printf 'case\t%s\t\textended\n' "$name" >> "$run/plan.txt"
+    run_case "$file" "$run" "$bee" "$repo" "$python"
+    left_behind "$python" "$bee" "$run" > "$run/results/$name.left" || stopped="$name"
+  fi
+done <<< "$asked"
+
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  printf 'extended\t%s\t%s\n' "$(case_name "$file")" "$(exception_reason "$file")" >> "$run/plan.txt"
+done <<< "$not_asked"
 
 judge_results "$python" "$run"
 status=$?
