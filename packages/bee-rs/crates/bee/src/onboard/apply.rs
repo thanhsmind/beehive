@@ -1437,6 +1437,7 @@ pub fn apply_computed_plan(
                 }
                 retired::Removal::Nothing => continue,
             },
+            "seed_feature_map" => continue,
             "blocked_symlink" | "blocked_alias" | "blocked_verify_skill" => {
                 skipped_skills.push(json!({
                     "skill": item["skill"], "target": item["target"], "reason": item["reason"]
@@ -1553,6 +1554,29 @@ pub fn apply_computed_plan(
     if !writes.failed.is_empty() {
         applied.retain(|i| i["action"] != "write_onboarding");
     }
+    let mut render_failed = Vec::new();
+    if writes.failed.is_empty()
+        && let Some(item) = plan.iter().find(|i| i["action"] == "seed_feature_map")
+    {
+        writes.begin("seed_feature_map", &Value::Null, &Value::Null);
+        match crate::verbs::verify::seed_for(repo_root, true) {
+            Err(why) => {
+                let at = join_rel(repo_root, item["path"].as_str().unwrap_or(""));
+                writes.check::<()>(&at, Err(std::io::Error::other(why)));
+            }
+            Ok(_) => {
+                let rendered = super::render_verify(repo_root, None);
+                for row in rendered.skipped {
+                    if !skipped_skills.contains(&row) {
+                        skipped_skills.push(row);
+                    }
+                }
+                render_failed = rendered.failed;
+                onboarding_payload = read_json_if_exists(&onboarding_path).unwrap_or(onboarding_payload);
+                applied.push(item.clone());
+            }
+        }
+    }
     skipped_skills.extend(writes.home_skips(repo_root));
     skipped_skills.retain(|row| row["target"] != retired::TARGET);
     skipped_skills.extend(retired::rows(&retired_kept));
@@ -1560,7 +1584,7 @@ pub fn apply_computed_plan(
 
     ApplyOutcome::Ok(Box::new(ApplyOk {
         applied,
-        failed: writes.failed_rows(repo_root),
+        failed: writes.failed_rows(repo_root).into_iter().chain(render_failed).collect(),
         onboarding: onboarding_payload,
         bee_version,
         forced_downgrade,
