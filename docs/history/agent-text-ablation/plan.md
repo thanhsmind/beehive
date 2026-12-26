@@ -211,7 +211,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4 to ata-7 and ata-3
 | ata-9 | Take text that lost the evaluation out of the first request | skills/*, packages/bee/agents/*, .claude/agents/* | ata-8 | Nine skills that the user starts by name are no longer in the first request and still start by name | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test instruction_laws --test rule_index_parity --test verb_doctrine_home --test repository_text_rules && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-11 | Give ten skills back their start and refuse an order that the Skill tool refuses | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, skills/*, .claude/skills/* | ata-9 | The ten skills start again from an order and from plain words | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-10 | Prove the release block, the probes and the smaller first request | scripts/tests/release-blocks.sh | ata-8, ata-9, ata-11 | Each new check has a red and a green observation with output | bash scripts/tests/release-blocks.sh |
-| ata-12 | Put the content boundary back and let a release wait for CI before its tag | scripts/release.sh, scripts/release-blocks.txt, packages/bee/AGENTS.block.md | ata-11 | Each project that installs bee gets the boundary line in AGENTS.md | bash scripts/tests/release-wait-ci.sh && bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
+| ata-12 | Put the content boundary back and let a release wait for CI before its tag | scripts/release.sh, scripts/release-blocks.txt, packages/bee/AGENTS.block.md | ata-11 | Each project that installs bee gets the boundary line in AGENTS.md | bash scripts/tests/release-wait-ci.sh && bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && .bee/bin/bee dev release-manifest --check |
 | ata-13 | Prove the integrated candidate on a fresh and an upgraded project | scripts/tests/release-wait-ci.sh | ata-12 | A fresh and an upgraded sample hold the boundary line and lose nothing of their own | bash scripts/tests/release-wait-ci.sh |
 
 ```json
@@ -942,7 +942,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4 to ata-7 and ata-3
     "Never push, tag or release for real."
    ]
   },
-  "verify": "bash scripts/tests/release-wait-ci.sh && bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface"
+  "verify": "bash scripts/tests/release-wait-ci.sh && bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && .bee/bin/bee dev release-manifest --check"
  },
  {
   "id": "ata-13",
