@@ -7,7 +7,9 @@ use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 const WRAPPER: &str = r#"#!/usr/bin/env python3
-import os, sys
+import os, sys, time
+if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "slow-python")):
+    time.sleep(0.5)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stubs"))
 code = sys.argv[3]
 sys.argv = ["-c"] + sys.argv[4:]
@@ -83,7 +85,7 @@ from urllib.parse import unquote, urlparse
 
 from solidlsp.ls_process import LanguageServerProcess
 
-DECLARATION = re.compile(r"^(\s*)(?:export )?(function|class|method|const) ([^\W\d]\w*|<unknown>)")
+DECLARATION = re.compile(r"^(\s*)(?:export )?(?:default )?(function|class|method|const) ([^\W\d]\w*|<unknown>)")
 KINDS = {"function": 12, "class": 5, "method": 6, "const": 14}
 
 
@@ -160,6 +162,8 @@ class Server(LanguageServerProcess):
         text = self.open[uri]
         if "@hang" in text:
             time.sleep(600)
+        if "@step" in text:
+            time.sleep(1.2)
         if "@slow" in text:
             time.sleep(4)
         if "@wait" in text:
@@ -738,7 +742,7 @@ fn no_location_with_other_text_uses_is_partial_and_only_clean_text_is_empty() {
     let (code, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
     assert_eq!((code, value["status"].as_str(), value["data"]["total"].as_u64()), (0, Some("ok"), Some(0)), "{value}");
     assert_eq!(gaps(&value), ["text_only_matches", "dynamic_name"]);
-    assert!(value["fallback"]["commands"][0].as_str().unwrap().starts_with("rg -n -w -F -- 'beltEnv'"), "{value}");
+    assert_eq!(value["fallback"]["commands"][0].as_str(), Some("rg -n -w -F --hidden -g '!.git' -- 'beltEnv' ."), "{value}");
 
     write(&root.join("src/use.ts"), "// @deaf\n");
     let (code, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
@@ -750,7 +754,7 @@ fn no_location_with_other_text_uses_is_partial_and_only_clean_text_is_empty() {
     let (_, away) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
     assert_eq!((away["data"]["outside"].as_u64(), away["data"]["ignored"].as_u64()), (Some(1), Some(1)), "{away}");
     assert_eq!(gaps(&away), ["outside_root", "ignored_file"]);
-    assert!(!away.to_string().contains("hosts") && !away.to_string().contains("hidden"), "{away}");
+    assert!(!away.to_string().contains("hosts") && !away.to_string().contains("hidden/"), "{away}");
 }
 
 #[test]
@@ -1169,4 +1173,100 @@ fn the_hook_names_the_function_around_a_hit_only_with_a_live_backend_in_auto() {
 
     bench.config(json!({"mode": "off"}));
     assert_eq!(bench.hook(&root, &payload), (0, String::new()));
+}
+
+#[test]
+fn a_tracked_file_that_gitignore_matches_is_searched_and_the_fallback_finds_it() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("src/lib.ts"), LIB);
+    write(&root.join("hidden/kept.ts"), "// @deaf\nbeltEnv()\n");
+    git(&root, &["add", "-f", "hidden/kept.ts"]);
+    let (_, value) = bench.symbol(&root.join("src"), "references", "lib.ts", "beltEnv", &[]);
+    assert_eq!(value["status"].as_str(), Some("ok"), "{value}");
+    assert_eq!(value["data"]["unconfirmed"][0]["file"], "hidden/kept.ts", "{value}");
+    let commands = value["fallback"]["commands"].as_array().unwrap();
+    assert_eq!(commands[0], "rg -n -w -F --hidden -g '!.git' -- 'beltEnv' ..", "{value}");
+    assert_eq!(commands[1], "git grep -n -w -F -e 'beltEnv' -- ..", "{value}");
+    let found = Command::new("sh").args(["-c", commands[1].as_str().unwrap()]).current_dir(root.join("src")).stdin(Stdio::piped()).output().unwrap();
+    assert!(String::from_utf8_lossy(&found.stdout).contains("../hidden/kept.ts:2:"), "{found:?}");
+}
+
+#[test]
+fn a_default_export_without_a_project_config_is_never_empty() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("src/made.ts"), "export default function makeThing() {}\n");
+    write(&root.join("src/user.ts"), "import build from './made.ts'\nbuild()\n");
+    let (code, value) = bench.symbol(&root, "references", "src/made.ts", "makeThing", &[]);
+    assert_eq!((code, value["status"].as_str(), value["data"]["total"].as_u64()), (0, Some("ok"), Some(0)), "{value}");
+    assert_eq!(gaps(&value), ["no_project_config"]);
+}
+
+#[test]
+fn an_edit_during_the_start_is_stale_and_never_mixes_two_versions() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("late-manager"), "2");
+    let child = bench.started(&root, &["overview", "--file", "src/app.ts"]);
+    let until = Instant::now() + Duration::from_secs(10);
+    while bench.processes().is_empty() {
+        assert!(Instant::now() < until, "no backend started");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    write(&root.join("src/app.ts"), "function other() {}\n");
+    let (code, value) = finished(child);
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (4, Some("stale"), Some("content_changed")), "{value}");
+}
+
+#[test]
+fn the_query_limit_counts_for_all_requests_of_one_command() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("src/step.ts"), "// @step\nfunction walk() {}\nwalk()\n");
+    bench.config(json!({"query_secs": 2}));
+    let (code, value) = bench.symbol(&root, "references", "src/step.ts", "walk", &[]);
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (6, Some("timeout"), Some("query")), "{value}");
+}
+
+impl Bench {
+    fn killed_after_the_spawn(&self, root: &Path) {
+        let mut child = self.started(root, &["overview", "--file", "src/app.ts"]);
+        let until = Instant::now() + Duration::from_secs(10);
+        while !self.folders().iter().any(|f| f.join("backend.log").exists()) {
+            assert!(Instant::now() < until, "no backend was spawned");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+}
+
+#[test]
+fn a_caller_killed_before_the_record_exists_does_not_fail_the_next_query() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&bench.base.join("tools/slow-python"), "");
+    bench.killed_after_the_spawn(&root);
+    assert!(bench.processes().is_empty(), "the control: the backend already has a record");
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!(code, 0, "{value}");
+    let grandchildren = std::fs::read_to_string(bench.base.join("tools/grandchildren")).unwrap();
+    assert_eq!(grandchildren.lines().count(), 1, "a second server started: {grandchildren}");
+}
+
+#[test]
+fn a_start_that_hangs_ends_itself_when_its_caller_is_gone() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    bench.config(json!({"start_secs": 2}));
+    write(&root.join("late-manager"), "600");
+    bench.killed_after_the_spawn(&root);
+    let until = Instant::now() + Duration::from_secs(10);
+    while bench.processes().len() < 3 {
+        assert!(Instant::now() < until, "the server did not start: {:?}", bench.processes());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    all_gone(&bench.processes(), 10);
 }

@@ -207,7 +207,15 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
     if client.config_limit {
         gaps.insert(Gap::ConfigLimit);
     }
-    let unsure = [Gap::OpenLimit, Gap::PositionMismatch, Gap::DynamicName, Gap::NoDeclaration].iter().any(|g| gaps.contains(g));
+    let renamed_by_importers = match &declaration {
+        Some(declaration) if gaps.contains(&Gap::NoProjectConfig) => {
+            let file = client.load(&declaration.file)?;
+            let source = Source::new(&file.content.text);
+            Script::of(source.text()).default_export(declaration.name_at, ask.name())
+        }
+        _ => false,
+    };
+    let unsure = renamed_by_importers || [Gap::OpenLimit, Gap::PositionMismatch, Gap::DynamicName, Gap::NoDeclaration].iter().any(|g| gaps.contains(g));
     let nothing = total == 0 && unconfirmed.is_empty() && found.outside == 0 && found.ignored == 0 && !unsure;
     let verdict = if nothing { Verdict::NoReference } else { Verdict::Found };
 

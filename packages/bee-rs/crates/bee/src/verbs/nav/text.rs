@@ -541,6 +541,23 @@ impl Script {
         found
     }
 
+    pub(crate) fn default_export(&self, name_at: usize, name: &str) -> bool {
+        if self.local_names(name).contains(&"default") {
+            return true;
+        }
+        let mut before = self.code[..name_at].trim_ascii_end();
+        loop {
+            if let Some(rest) = before.strip_suffix(b"*") {
+                before = rest.trim_ascii_end();
+            } else if matches!(last_word(before), b"async" | b"abstract" | b"function" | b"class" | b"interface" | b"enum") {
+                before = without_word(before);
+            } else {
+                break;
+            }
+        }
+        last_word(before) == b"default" && last_word(without_word(before)) == b"export"
+    }
+
     pub(crate) fn region(&self, offset: usize) -> Option<Region> {
         let index = self.regions.partition_point(|(from, _, _)| *from <= offset);
         let (_, to, region) = self.regions.get(index.checked_sub(1)?)?;

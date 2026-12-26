@@ -334,6 +334,8 @@ pub(crate) struct Reply {
     pub(crate) notes: Vec<String>,
     pub(crate) file: Option<String>,
     pub(crate) symbol: Option<String>,
+    pub(crate) way_up: String,
+    pub(crate) search_tracked: bool,
     pub(crate) elapsed_ms: u64,
 }
 
@@ -374,8 +376,17 @@ impl Reply {
         matches!(&self.outcome, Outcome::Answered(answer) if answer.cursor.is_some())
     }
 
+    pub(crate) fn sought(&self) -> Option<&str> {
+        let symbol = self.symbol.as_deref()?;
+        symbol.split(['.', '/', ':']).rfind(|part| !part.is_empty())
+    }
+
+    pub(crate) fn needs_fallback(&self) -> bool {
+        self.coverage() != "complete" || self.state() != State::Ok
+    }
+
     fn fallback(&self) -> Option<Value> {
-        if self.coverage() == "complete" && self.state() == State::Ok {
+        if !self.needs_fallback() {
             return None;
         }
         let why = match self.reason() {
@@ -383,21 +394,28 @@ impl Reply {
             None => self.gaps().join(", "),
         };
         let mut commands = Vec::new();
-        if let Some(symbol) = &self.symbol {
-            let name = symbol.rsplit(['.', '/', ':']).next().unwrap_or(symbol);
-            commands.push(format!("rg -n -w -F -- {}", quote(name)));
+        let top = match self.way_up.trim_end_matches('/') {
+            "" => ".",
+            up => up,
+        };
+        if let Some(name) = self.sought() {
+            commands.push(format!("rg -n -w -F --hidden -g '!.git' -- {} {top}", quote(name)));
+            if self.search_tracked {
+                commands.push(format!("git grep -n -w -F -e {} -- {top}", quote(name)));
+            }
         }
         match &self.file {
             Some(file) => {
+                let file = format!("{}{file}", self.way_up);
                 if self.symbol.is_none() {
                     commands.push(format!(
                         r"rg -n '^\s*(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?(function|class|interface|type|enum|const|let)\b' -- {}",
-                        quote(file)
+                        quote(&file)
                     ));
                 }
-                commands.push(format!("sed -n '1,200p' -- {}", quote(file)));
+                commands.push(format!("sed -n '1,200p' -- {}", quote(&file)));
             }
-            None => commands.push("git ls-files -co --exclude-standard".to_string()),
+            None => commands.push(format!("git ls-files -co --exclude-standard -- {top}")),
         }
         Some(json!({"why": why, "commands": commands}))
     }

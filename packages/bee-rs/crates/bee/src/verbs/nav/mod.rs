@@ -39,7 +39,7 @@ use model::{
 #[cfg(unix)]
 use model::Reason;
 #[cfg(unix)]
-use paths::{RepoFile, Root};
+use paths::{Content, RepoFile, Root};
 #[cfg(unix)]
 use backend::{Client, Reach};
 #[cfg(unix)]
@@ -105,6 +105,8 @@ pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
         notes: Vec::new(),
         file: None,
         symbol: None,
+        way_up: String::new(),
+        search_tracked: false,
         elapsed_ms: t0.elapsed().as_millis() as u64,
     };
     log::append(&root, &reply, &log::Cost::default(), context.as_ref().map_or(0, String::len));
@@ -250,7 +252,7 @@ impl Call {
         Ok(())
     }
 
-    fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, RepoFile, String), Reason> {
+    fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, RepoFile, Content), Reason> {
         reply.file = self.root.as_ref().and_then(|root| paths::readable(root, &self.cwd, argument));
         self.gate()?;
         let (root, file) = self.file(argument)?;
@@ -261,9 +263,9 @@ impl Call {
         if !language(file.relative()) {
             return Err(Reason::Language);
         }
-        let version = file.read()?.version();
-        reply.document = Some(Document { file: file.relative().to_string(), version: version.clone() });
-        Ok((root, file, version))
+        let content = file.read()?;
+        reply.document = Some(Document { file: file.relative().to_string(), version: content.version() });
+        Ok((root, file, content))
     }
 
     fn run<T>(
@@ -291,10 +293,12 @@ impl Call {
     }
 
     fn overview(&self, argument: &str, cursor: Option<&str>, reply: &mut Reply, cost: &mut log::Cost) -> Result<Answer, Reason> {
-        let (root, file, version) = self.source_file(argument, reply)?;
+        let (root, file, content) = self.source_file(argument, reply)?;
+        let version = content.version();
         let page = Cursor::of(Op::Overview, &[file.relative()], cursor)?;
         let name = file.relative().to_string();
         self.run(root, reply, cost, |client| {
+            client.hold(&name, content);
             let outline = client.outlines(std::slice::from_ref(&name))?.remove(&name).ok_or(Reason::BackendFailed)?;
             let mut answer = overview::answer(outline, page, client.spec.settings.page_bytes, &version)?;
             if client.config_limit {
@@ -313,20 +317,23 @@ impl Call {
         cost: &mut log::Cost,
     ) -> Result<Answer, Reason> {
         reply.symbol = Some(target.symbol.clone());
-        let (root, file, _) = self.source_file(&target.file, reply)?;
+        let (root, file, content) = self.source_file(&target.file, reply)?;
         let ask = definition::Question { file: file.relative(), symbol: &target.symbol, position: target.position };
         let parts = ask.parts();
         let page = Cursor::of(op, &parts.each_ref().map(String::as_str), target.cursor.as_deref())?;
         let saving = (save && self.loaded.settings.mode == Mode::Auto)
             .then(|| references::Saving { session: crate::session_identity::env_session_id() });
-        let answer = self.run(root, reply, cost, |client| match op {
-            Op::References => references::answer(client, &ask, &page, saving.as_ref()),
-            _ => {
-                let mut answer = definition::answer(client, &ask, &page)?;
-                if client.config_limit {
-                    answer.gaps.insert(model::Gap::ConfigLimit);
+        let answer = self.run(root, reply, cost, |client| {
+            client.hold(ask.file, content);
+            match op {
+                Op::References => references::answer(client, &ask, &page, saving.as_ref()),
+                _ => {
+                    let mut answer = definition::answer(client, &ask, &page)?;
+                    if client.config_limit {
+                        answer.gaps.insert(model::Gap::ConfigLimit);
+                    }
+                    Ok(answer)
                 }
-                Ok(answer)
             }
         })?;
         cost.groups = answer.data["groups"].as_array().map_or(0, Vec::len);
@@ -444,6 +451,8 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         notes: loaded.notes.clone(),
         file: None,
         symbol: None,
+        way_up: root.as_ref().map_or_else(String::new, |root| paths::way_up(root, &cwd)),
+        search_tracked: false,
         elapsed_ms: 0,
     };
     let call = Call { cwd, root, loaded };
@@ -466,6 +475,8 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         Ok(answer) => Outcome::Answered(answer),
         Err(reason) => Outcome::Refused(reason),
     };
+    reply.search_tracked = reply.needs_fallback()
+        && call.root.as_ref().zip(reply.sought()).is_some_and(|(root, name)| root.tracked_but_ignored_holds(name));
     reply.elapsed_ms = t0.elapsed().as_millis() as u64;
     let shadowable = !matches!(reply.reason(), Some(Reason::OutsideRoot | Reason::NotListed | Reason::NoGit));
     if reply.mode == Mode::Shadow && reply.op.queries() && shadowable {
@@ -476,6 +487,8 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
             notes: Vec::new(),
             file: None,
             symbol: None,
+            way_up: String::new(),
+            search_tracked: false,
             ..reply
         };
         cost.shadowed = Some(Box::new(real));

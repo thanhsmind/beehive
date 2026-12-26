@@ -64,6 +64,18 @@ def identity(pid):
     return out[1].strip()
 
 
+def opened_path(descriptor):
+    try:
+        if sys.platform.startswith("linux"):
+            return os.readlink(f"/proc/self/fd/{descriptor}")
+        import fcntl
+
+        held = fcntl.fcntl(descriptor, getattr(fcntl, "F_GETPATH", 50), bytes(1024))
+        return os.fsdecode(held.split(b"\0", 1)[0])
+    except OSError:
+        return None
+
+
 def parents():
     table = {}
     if sys.platform.startswith("linux"):
@@ -96,7 +108,7 @@ def signal_recorded(known, number):
             pass
 
 
-def watchdog():
+def watchdog(lock):
     read_end, write_end = os.pipe()
     child = os.fork()
     if child:
@@ -104,6 +116,7 @@ def watchdog():
         return child, os.fdopen(write_end, "w", buffering=1)
     os.setsid()
     os.close(write_end)
+    os.close(lock)
     null = os.open(os.devnull, os.O_RDWR)
     for target in (0, 1, 2):
         os.dup2(null, target)
@@ -282,9 +295,6 @@ class Upstream:
 
     def read(self, relative):
         full = os.path.join(self.root, relative)
-        real = os.path.realpath(full)
-        if real != full or os.path.commonpath([real, self.root]) != self.root:
-            raise Fail("content_changed", "the path changed")
         try:
             descriptor = os.open(full, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         except OSError as error:
@@ -292,6 +302,8 @@ class Upstream:
         with os.fdopen(descriptor, "rb") as handle:
             if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
                 raise Fail("content_changed", "not a regular file")
+            if opened_path(handle.fileno()) != full:
+                raise Fail("content_changed", "the path changed")
             data = handle.read(FILE_LIMIT + 1)
         if len(data) > FILE_LIMIT:
             raise Fail("content_changed", "the file grew")
@@ -374,6 +386,7 @@ class Backend:
         self.last = time.monotonic()
         self.state = threading.Lock()
         self.stopping = False
+        self.lock = config["lock"]
 
     def stop(self):
         with self.state:
@@ -386,6 +399,7 @@ class Backend:
                     os.unlink(path)
                 except OSError:
                     pass
+        os.close(self.lock)
         polite = threading.Thread(target=self.upstream.stop, daemon=True)
         polite.start()
         polite.join(2.0)
@@ -472,15 +486,19 @@ class Backend:
         finally:
             self.worker.release()
 
-    def run(self):
+    def run(self, listening):
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        try:
-            os.unlink(self.config["socket"])
-        except OSError:
-            pass
-        listener.bind(self.config["socket"])
-        os.chmod(self.config["socket"], 0o600)
+        early = self.config["socket"] + "~"
+        for path in (early, self.config["socket"]):
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        listener.bind(early)
+        os.chmod(early, 0o600)
         listener.listen(32)
+        os.rename(early, self.config["socket"])
+        listening()
         listener.settimeout(0.2)
         self.last = time.monotonic()
         while True:
@@ -497,10 +515,32 @@ class Backend:
             threading.Thread(target=self.serve, args=(connection,), daemon=True).start()
 
 
+def abandon(record):
+    with record.lock:
+        known = dict(record.spawned)
+    signal_recorded(known, signal.SIGKILL)
+    try:
+        os.unlink(record.path)
+    except OSError:
+        pass
+    os._exit(1)
+
+
+def give_up(record):
+    try:
+        record.refresh()
+    finally:
+        abandon(record)
+
+
 def serve(config):
-    watcher, guard = watchdog()
+    os.set_inheritable(config["lock"], False)
+    watcher, guard = watchdog(config["lock"])
     record = Record(config, guard, watcher)
     record_spawns(record)
+    late = threading.Timer(config["start_secs"] + 1, give_up, (record,))
+    late.daemon = True
+    late.start()
     try:
         found = versions()
         for name, (pinned, commit) in config["pins"].items():
@@ -514,20 +554,13 @@ def serve(config):
         record.refresh()
         backend = Backend(config, record, upstream)
         signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=backend.stop).start())
-        backend.run()
+        backend.run(late.cancel)
     except BaseException as error:
         reason = error.reason if isinstance(error, Fail) else "backend_failed"
         with open(os.path.join(config["folder"], "start-error.json"), "w") as handle:
             json.dump({"reason": reason, "detail": repr(error)[:400]}, handle)
         print(repr(error), file=sys.stderr)
-        with record.lock:
-            known = dict(record.spawned)
-        signal_recorded(known, signal.SIGKILL)
-        try:
-            os.unlink(record.path)
-        except OSError:
-            pass
-        os._exit(1)
+        abandon(record)
 
 
 def main(arguments):

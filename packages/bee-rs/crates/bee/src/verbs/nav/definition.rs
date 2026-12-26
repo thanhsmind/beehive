@@ -122,21 +122,27 @@ pub(crate) fn place(client: &Client, uri: &str) -> Place {
 }
 
 pub(crate) fn holders(root: &Root, name: &str) -> Result<Vec<String>, Reason> {
-    let out = Command::new("git")
-        .current_dir(root.path())
-        .args(["grep", "-l", "-z", "-I", "-w", "-F", "--untracked", "-e", name, "--"])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|_| Reason::BackendFailed)?;
-    if !matches!(out.status.code(), Some(0 | 1)) {
-        return Err(Reason::BackendFailed);
+    let search = |others: &[&str]| {
+        Command::new("git")
+            .current_dir(root.path())
+            .args(["grep", "-l", "-z", "-I", "-w", "-F"])
+            .args(others)
+            .args(["-e", name, "--"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|_| Reason::BackendFailed)
+    };
+    let mut found = BTreeSet::new();
+    for child in [search(&[])?, search(&["--untracked"])?] {
+        let out = child.wait_with_output().map_err(|_| Reason::BackendFailed)?;
+        if !matches!(out.status.code(), Some(0 | 1)) {
+            return Err(Reason::BackendFailed);
+        }
+        found.extend(out.stdout.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| String::from_utf8(p.to_vec()).ok()));
     }
-    Ok(out
-        .stdout
-        .split(|b| *b == 0)
-        .filter(|p| !p.is_empty())
-        .filter_map(|p| String::from_utf8(p.to_vec()).ok())
-        .collect())
+    Ok(found.into_iter().collect())
 }
 
 pub(crate) fn ordered(mut names: Vec<String>, first: &str) -> Vec<String> {

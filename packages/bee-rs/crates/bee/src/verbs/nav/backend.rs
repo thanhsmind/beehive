@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
+use std::os::fd::AsRawFd;
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -227,7 +228,15 @@ impl Prepared<'_> {
             && ping(&self.socket, Duration::from_secs(self.spec.settings.query_secs))
     }
 
-    fn spawn(&self, sample: &str) -> Result<Child, Reason> {
+    fn replaceable(&self) -> bool {
+        Record::read(&self.folder).filter(|r| r.leader().alive()).is_some_and(|r| {
+            r.digest != self.digest
+                || r.root != self.root
+                || (self.socket.exists() && !ping(&self.socket, Duration::from_secs(self.spec.settings.query_secs)))
+        })
+    }
+
+    fn spawn(&self, sample: &str, held: std::fs::File) -> Result<Child, Reason> {
         let programs = self.spec.programs;
         let settings = &self.spec.settings;
         let config = json!({
@@ -239,6 +248,8 @@ impl Prepared<'_> {
             "typescript_language_server": programs.typescript_language_server.to_str(),
             "tsserver": programs.tsserver.to_str(),
             "idle_secs": settings.idle_secs,
+            "start_secs": settings.start_secs,
+            "lock": held.as_raw_fd(),
             "digest": self.digest,
             "pins": {"serena-agent": [SERENA_PIN, SERENA_COMMIT], "swelsp-workspace": [WORKSPACE_PIN, WORKSPACE_COMMIT]},
         });
@@ -264,13 +275,15 @@ impl Prepared<'_> {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(log);
+        let inherited = held.as_raw_fd();
         // SAFETY: setsid and fcntl are async-signal-safe and the closure allocates nothing.
         unsafe {
-            command.pre_exec(|| {
+            command.pre_exec(move || {
                 libc::setsid();
                 for descriptor in 3..1024 {
                     libc::fcntl(descriptor, libc::F_SETFD, libc::FD_CLOEXEC);
                 }
+                libc::fcntl(inherited, libc::F_SETFD, 0);
                 Ok(())
             });
         }
@@ -283,14 +296,27 @@ impl Prepared<'_> {
         }
         let limit = Duration::from_secs(self.spec.settings.start_secs);
         let _lock = crate::lock::acquire_kernel_lock(&self.folder.join("start.lock"), limit).ok_or(Reason::Start)?;
-        if self.usable() {
-            return Ok(false);
-        }
+        let until = Instant::now() + limit;
+        let held = loop {
+            if self.usable() {
+                return Ok(false);
+            }
+            if let Some(held) = crate::lock::acquire_kernel_lock(&self.folder.join("backend.lock"), Duration::ZERO) {
+                break held;
+            }
+            if self.replaceable() {
+                self.interrupt();
+            }
+            if Instant::now() >= until {
+                self.interrupt();
+                return Err(Reason::Start);
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        };
         self.interrupt();
         let error = self.folder.join("start-error.json");
         let _ = std::fs::remove_file(&error);
-        let mut child = self.spawn(sample)?;
-        let until = Instant::now() + limit;
+        let mut child = self.spawn(sample, held)?;
         loop {
             if ping(&self.socket, Duration::from_secs(1)) {
                 return Ok(true);
@@ -334,25 +360,42 @@ fn now_nanos() -> u128 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos())
 }
 
-fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str) -> Result<Answered, Reason> {
+fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, until: &mut Option<Instant>) -> Result<Answered, Reason> {
     let (prepared, config_limit) = prepare(spec, listed)?;
     let limit = Duration::from_secs(spec.settings.query_secs);
     let mut request = request.clone();
-    request["limit"] = json!(spec.settings.query_secs);
     if spec.reach == Reach::Attach {
+        request["limit"] = json!(spec.settings.query_secs);
         return attached(&prepared, &request, limit, config_limit);
     }
     let mut started = false;
     for attempt in 0..2 {
-        started |= prepared.start(sample)?;
+        let began = Instant::now();
+        let fresh = prepared.start(sample)?;
+        started |= fresh;
+        let deadline = match *until {
+            None => Instant::now() + limit,
+            Some(deadline) if fresh => deadline + began.elapsed(),
+            Some(deadline) => deadline,
+        };
+        *until = Some(deadline);
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            prepared.interrupt();
+            return Err(Reason::Query);
+        }
+        request["limit"] = json!(left.as_secs_f64());
         let moment = now_nanos();
         let outcome = Lines::send(&prepared.socket, &request).and_then(|mut lines| {
+            let queued = Instant::now();
             match lines.next(limit) {
                 Ok(_) => {}
                 Err(Lost::Deadline) => return Ok(None),
                 Err(Lost::Closed) => return Err(Lost::Closed),
             }
-            lines.next(limit).map(Some)
+            let deadline = deadline + queued.elapsed();
+            *until = Some(deadline);
+            lines.next(deadline.saturating_duration_since(Instant::now())).map(Some)
         });
         match outcome {
             Ok(Some(value)) => {
@@ -426,6 +469,7 @@ pub(crate) struct Client<'a> {
     pub(crate) resident_mb: u64,
     pub(crate) notes: Vec<String>,
     asked: bool,
+    until: Option<Instant>,
 }
 
 impl<'a> Client<'a> {
@@ -442,7 +486,12 @@ impl<'a> Client<'a> {
             resident_mb: 0,
             notes: Vec::new(),
             asked: false,
+            until: None,
         }
+    }
+
+    pub(crate) fn hold(&mut self, name: &str, content: Content) {
+        self.files.insert(name.to_string(), Rc::new(File { content }));
     }
 
     pub(crate) fn load(&mut self, name: &str) -> Result<Rc<File>, Reason> {
@@ -511,7 +560,7 @@ impl<'a> Client<'a> {
             self.asked = true;
         }
         let sample = request["file"].as_str().ok_or(Reason::BackendFailed)?.to_string();
-        let answered = query(&self.spec, &self.listed, &request, &sample)?;
+        let answered = query(&self.spec, &self.listed, &request, &sample, &mut self.until)?;
         self.started |= answered.started;
         self.config_limit |= answered.config_limit;
         self.resident_mb = answered.resident_mb;

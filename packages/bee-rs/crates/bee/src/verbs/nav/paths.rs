@@ -37,6 +37,17 @@ impl Root {
         self.listed(&[]).into_iter().collect()
     }
 
+    pub(crate) fn tracked_but_ignored_holds(&self, name: &str) -> bool {
+        let out = git(&self.0, History::AsShown, &["ls-files", "-z", "--cached", "--ignored", "--exclude-standard"]).unwrap_or_default();
+        let ignored: Vec<&str> = out.split(|b| *b == 0).filter(|p| !p.is_empty()).filter_map(|p| std::str::from_utf8(p).ok()).collect();
+        if ignored.is_empty() {
+            return false;
+        }
+        let mut args = vec!["--literal-pathspecs", "grep", "-q", "-I", "-w", "-F", "-e", name, "--"];
+        args.extend(ignored);
+        git(&self.0, History::AsShown, &args).is_some()
+    }
+
     pub(crate) fn listed(&self, specs: &[&str]) -> Vec<String> {
         let mut args = vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"];
         args.extend_from_slice(specs);
@@ -95,6 +106,12 @@ pub(crate) fn inside(root: &Root, cwd: &Path, argument: &str) -> Result<(PathBuf
     Ok((full, relative))
 }
 
+pub(crate) fn way_up(root: &Root, cwd: &Path) -> String {
+    let real = cwd.canonicalize().ok();
+    let below = real.as_deref().and_then(|real| crate::path_identity::strip_root_lexical(real, root.path()));
+    "../".repeat(below.map_or(0, |below| below.components().count()))
+}
+
 pub(crate) fn readable(root: &Root, cwd: &Path, argument: &str) -> Option<String> {
     let (full, relative) = inside(root, cwd, argument).ok()?;
     full.is_file().then_some(relative)
@@ -120,6 +137,30 @@ fn open(path: &Path) -> std::io::Result<std::fs::File> {
     options.open(path)
 }
 
+#[cfg(target_os = "linux")]
+fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
+    use std::os::fd::AsRawFd;
+    std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()
+}
+
+#[cfg(target_os = "macos")]
+fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::ffi::OsStrExt;
+    let mut held = [0u8; libc::PATH_MAX as usize];
+    // SAFETY: F_GETPATH writes a path of at most PATH_MAX bytes into the buffer, which has that size.
+    if unsafe { libc::fcntl(file.as_raw_fd(), libc::F_GETPATH, held.as_mut_ptr()) } == -1 {
+        return None;
+    }
+    let path = std::ffi::CStr::from_bytes_until_nul(&held).ok()?;
+    Some(PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes())))
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn opened_path(_: &std::fs::File) -> Option<PathBuf> {
+    None
+}
+
 impl RepoFile {
     pub(crate) fn relative(&self) -> &str {
         &self.relative
@@ -128,7 +169,7 @@ impl RepoFile {
     pub(crate) fn read(&self) -> Result<Content, Reason> {
         let file = open(&self.full).map_err(|_| Reason::ContentChanged)?;
         let meta = file.metadata().map_err(|_| Reason::ContentChanged)?;
-        if !meta.is_file() || self.full.canonicalize().ok().as_deref() != Some(self.full.as_path()) {
+        if !meta.is_file() || opened_path(&file).as_deref() != Some(self.full.as_path()) {
             return Err(Reason::ContentChanged);
         }
         let mut bytes = Vec::new();
