@@ -1,9 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**Result of the repair round, commit 7a60ff1a1: accepted.** A real agent in a project that is not Beehive now runs `.bee/bin/bee nav` from its instructions and gets the right answer. With the mode off, the compared texts keep their bytes. This does not say that the branch is ready for a release: no full run exists on 7a60ff1a1, and N10 did not run in full.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For 5168f621d, 7a60ff1a1 and ac7633c0c those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+
+**This round judges two changes only.** The change ac7633c0c: accepted. The A/B runner: accepted, with one correction before its space number is used. This does not make the branch verified.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| guard | ac7633c0c, the storage guard and two faults of `bee nav` | `d6f67281…89de` | the change is accepted; the branch is `unverified` |
 | repair | 7a60ff1a1, the command and the permission for a worker | `5c2614c6…bbb8` | accepted |
 | closing | 5168f621d, the four repairs | no product code changed; not hashed again | accepted: `bee nav` and the four repairs only |
 | final | 2820bfa76, all four branches merged | `e44a80b9…0482` | rejected, 4 red tests in the merged tree; no fault in `bee nav` |
@@ -11,13 +14,122 @@
 | 2 | e22f45be4 | `abacd8af…e8dd` | rejected, faults 7 to 9 |
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
-All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final, the closing and the repair round are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Guard round, commit ac7633c0c
+
+Program: SHA-256 `d6f672811089df310abeccd6f638b016f64636f43d3adb3132b9b0a2c2d289de`, in the target folder `wt-b56ea48e`. The program before the change is `bee.7a60ff1a1`. The writer of this round wrote neither the change nor the runner. Each check ran one time. The small projects of this round were in `/tmp`.
+
+### Why the branch is `unverified`
+
+- **Evidence of an older commit does not replace evidence on the exact commit.** A comparison of the changed files says what is likely, not what is proven.
+- **v3.4 has the same state.** Its leader set 7cb99efae to `unverified`. Missing there: P17, and P15 for cli and worker. P14 with another runtime is `not_run`. No product fault was found there. Source: `report-10.md` of the job `job-1798299736016-1568457-1`.
+- Earlier rounds of this page said that cases "stand". Those sentences are corrected below.
+
+### The change ac7633c0c: accepted
+
+**1. The measurement after a slow guard.** Checked against D4 and D7 of `docs/history/storage-budget/CONTEXT.md`. In the trial a named pipe held the measurement back, and three guards ran at the same time.
+
+| Claim | Old program | New program | From |
+|---|---|---|---|
+| The guard answers and holds no pipe | 1.51 s | 1.51 s; the measurement still ran, with `/dev/null` as input, output and error | trial |
+| At most one measurement | none started | one, after three guards | trial and test |
+| It ends by itself | - | 0.02 s after the pipe was released | trial |
+| It stores a value for the next command | charge stays 0 | charge 24,576; the next guard refuses with `storage_limit` | trial and test |
+| It raises no baseline | 0 stays 0 | 0 stays 0 | trial, test, and the code takes the lower value |
+| It removes nothing | - | `.bee/tmp` is the same; `growth.lock` is new | trial and code; the test does not check it |
+
+- The leader saw it in this repository: answer after 1.51 s, new value after 31.5 s. That was not repeated.
+- **The test can fail for the right reason.** `a_guard_past_its_time_has_one_measurement_made_for_the_next_command` passes. It waits for a reader of the pipe after the guard has ended. The old program leaves no such process, as the trial shows, so the test would stop at "no measurement went on after the guard". It was not run against the old program. It does not check the exit code of the second measurement.
+- **The measurement has no time limit of its own.** When the file system hangs, it hangs too and keeps the lock, and no new measurement starts. The guard still answers.
+- With no stored value, this measurement now sets the first baseline. D7 permits that, and all data that is there at that time counts as old.
+
+**What the harness still does not stop:**
+
+| Not stopped | Seen |
+|---|---|
+| A command that hides its target | over the limit, `python3 run_pairs.py` passes and `touch .bee/tmp/more` is refused |
+| A writer that runs already | from the code: the guard looks only before a command starts |
+| The sum of the two areas | they are counted apart: with `.bee/tmp` over its limit, `bee storage run` still started a run. So together they can pass 1 GB |
+| Growth between two measurements | from the code: a value under the limit counts for 60 s, and here a new one needs 31.5 s more |
+
+**2. The session start.** Old and new program, the same project, compared byte for byte.
+
+| Session | Mode `auto` | Mode `off` |
+|---|---|---|
+| leader | same, 1,791 bytes | same, 1,231 bytes |
+| worker | same, 1,486 bytes | same, 926 bytes |
+| read-only herded job | 1,486 bytes before, 926 now; only the text of `bee nav` is gone | same, 926 bytes |
+| read-only flag with no job | same, 1,791 bytes | same, 1,231 bytes |
+
+The two tests for this text pass. The hook uses the guard's own test of the job, so the two cannot differ.
+
+**3. The records of bee.** `references` on a small TypeScript project with the real backend.
+
+| Files that hold the name | Program | Coverage | Text matches named |
+|---|---|---|---|
+| `.bee/wave-ledger.jsonl`, `.bee/cells/one-1.json` | old | `partial`, `text_only_matches` | both |
+| the same | new | `complete` | none |
+| and `.bee/own/notes.txt` of the project | new | `partial`, `text_only_matches` | `.bee/own/notes.txt` |
+| and code in `.bee/cells/tool.ts` | new | `partial` | its two uses are found, 4 in all |
+| and `.bee/lanes/one.json` | new | `partial`, `text_only_matches` | also `.bee/lanes/one.json` |
+
+- **The list is not too wide.** It has eight exact names of logs and the `.json` files below `.bee/cells/`. No supported language has code in such a file, so no use in code is lost. What is lost is a hint: a name that stands only as a string in one of these records. The contract says so.
+- **The list is narrower than its description.** Bee writes other records too, such as `.bee/lanes/*.json`, and they still give `partial`. That is the safe side.
+- The test `the_records_that_bee_writes_are_no_text_use` passes. It has no file below `.bee/` that bee does not write; the trial closed that.
+
+### The A/B runner, cell snav-7 round 2: accepted
+
+Judged by reading `copies.py`, `limit.py`, `run.py`, `room.py`, `judge_check.py` and `judges/lib.mjs`, and by one toy case. No pair ran.
+
+| Question | Answer |
+|---|---|
+| Same start, and only the mode differs | yes. Each task has one snapshot. The runner stops when the commit differs, the tree is not clean, or a file other than `.bee/config.local.json` differs. By plan, a warm arm B also has a running backend and one query before the clock |
+| The judge does not know the arm | yes. It gets a random folder, the start commit, the snapshot and a work folder, and a clean environment. The copy of arm B does hold its config file, but no judge reads it |
+| A change of the program or the snapshot is seen | yes, by digests before and after each run. **Own toy case:** the agent changed the snapshot. The run was broken although the judge said pass, exit 3, arm B did not start, and the next call stopped before an agent |
+| The sum is checked before each copy and during a run, for three pairs together | yes, with two limits below |
+| `storage_limit` is never a pass, a fail or a skip | yes. `pass` and `broken` are empty, it does not count as a run, and the report lists it as not run |
+| Each part of the need is in `--room` | **no, one is missing** |
+
+- **Missing in `--room`: 12,464,128 bytes.** `judge_check.py` with no task name also makes the trial task `x-trial`: its snapshot, its copy and two judges. `--room` counts only the twelve. The need is then 586,416,128 bytes, not 573,952,000. `judge_check.py` has its own check with the right number, so the limit holds. Correct `room.py`, or call `judge_check.py` with the twelve names.
+- **The promise for a pair gets smaller when its first arm starts.** From then on only that arm is promised. Another pair can take the room of arm B, which then gets `storage_limit`. The limit holds, but the pair stays half. From the code, not run.
+- **Writers outside the pairs count only at the next check,** not during a run. The README says so.
+- **The judges, the tasks and the records have no digest,** and `run.py` does not ask if `judge_check.py` was good. Run it before the first pair, and look at `outside_copy` in each record.
+- `program.json` still names 7a60ff1a1. It must name the last program before the first snapshot.
+- Not shown: a real snapshot, the real `bee storage run` around the runner, a stop of a real agent, and six judges after the change of `lib.mjs`.
+
+### What the last commit still needs
+
+On the frozen last commit, each one time:
+
+1. N01 to N11. The leader corrected `entry_from_old_map` in `matrix/cases.py` for the new command text. It did not run.
+2. N10 `live_application`, which needs a running application and permitted test data.
+3. L01 to L11.
+4. The K cases and `core_journeys`, with `K5-code-nav`.
+5. The full suite and Clippy.
+6. `bee verify affected`, with the planned list compared to what ran.
+7. A new install, and an upgrade from 2.140.0.
+8. The cases of v3.4 that its contract asks for on the exact commit, with P17, and P15 for cli and worker.
+9. One fresh install that ends with `ready` for Rust and Go.
+
+Before that, the owner must free space. An agent may not remove test data on this machine. The A/B run and `K5-code-nav-full` did not run either; macOS, Windows and P14 with another runtime have no evidence.
+
+### Missing in this round
+
+- Not run because of the storage limit or the brief: the full suite, the matrix, L01 to L11, `core_journeys`, `bee verify affected`, Clippy, and the whole files `nav_contract` and `storage_contract`. They are missing, not passed.
+- Four tests ran: the one of the guard, and three of `nav_contract`. All pass. They use the test build that Cargo makes from the same source. The trials use the named program.
+- `cargo test` put its own build of `bee` in the place of the named program, with another SHA-256. Nothing was compiled. The link to the named program was put back before the trials, and its SHA-256 was right. Build or check the hash again after each `cargo test`.
+- A real read-only agent, and a session start from another harness than Claude.
+
+Evidence: `.bee/tmp/nav/live/r9/` (`trial.py`, `notstopped.py`, `toycase.py` and their `.out` files).
 
 ## Repair round, commit 7a60ff1a1
 
+**Result of the repair round, commit 7a60ff1a1: accepted.** A real agent in a project that is not Beehive now runs `.bee/bin/bee nav` from its instructions and gets the right answer. With the mode off, the compared texts keep their bytes. This does not say that the branch is ready for a release: no full run exists on 7a60ff1a1, and N10 did not run in full.
+
 Program: `bee.7a60ff1a1`, SHA-256 `5c2614c6770b5d7618f97db19d7bc2e6f517dbafbe35d6f20f06003b6ca6bbb8`. The program before the repair is `bee.merged1`. The writer of this round did not write the repair. Each check ran one time.
 
-### What changed, and what still stands
+### What changed, and what was kept
 
 The product code changes in three files. No code that asks a backend or reads an answer changed.
 
@@ -27,9 +139,9 @@ The product code changes in three files. No code that asks a backend or reads an
 | `nav/mod.rs`, `offers` | the ready commands of the worker prompt name `.bee/bin/bee nav` |
 | `herding/mailbox.rs` | the brief allows `.bee/bin/bee nav` for reading when `agent_text` gives a text and the job is not read-only |
 
-- **L01 to L11 stand.** They ask the backend, and that code is the same.
-- **N01 to N11 stand, N10 as before.** Only `entry_from_old_map` of N01 reads a changed text. `dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process` covers it: it runs the offered commands with no `bee` on `PATH`. It passes.
-- **The matrix must be corrected before its next run.** `matrix/cases.py` looks for `from the project root: bee nav` and for the first word `bee`, so N01 would now fail falsely. This was not changed here.
+- **L01 to L11 are kept from 2820bfa76, not proven on 7a60ff1a1.** They ask the backend, and that code is the same, so a change is not likely.
+- **N01 to N09 and N11 are kept from 2820bfa76, not proven on 7a60ff1a1; N10 is `not_run`.** Only `entry_from_old_map` of N01 reads a changed text. `dispatch_prepare_names_one_command_for_each_entry_point_and_starts_no_process` covers it: it runs the offered commands with no `bee` on `PATH`. It passes.
+- **The matrix must be corrected before its next run.** `matrix/cases.py` looks for `from the project root: bee nav` and for the first word `bee`, so N01 would now fail falsely. This was not changed here. The leader corrected it later and did not run it.
 - A linked worktree has `.bee/bin/bee` as a link to the main checkout, so the command exists there too.
 
 ### Checks
@@ -102,9 +214,9 @@ Evidence: `.bee/tmp/nav/live/r8/` (`real.json`, `transcript.jsonl`, `nav.jsonl`,
 
 **Result of the closing round, commit 5168f621d: `bee nav` and the four test repairs are accepted.** The final round rejected 2820bfa76 for four red tests, none a fault of `bee nav`. All four are repaired and pass. This does not say that the merged branch is ready for a release: **no full run exists on 5168f621d**, and N10 did not run in full.
 
-Rule of the owner: run only what failed or what changed, each one time. Everything else of the final round stands. The writer of this round did not write the repairs.
+Rule of the owner: run only what failed or what changed, each one time. Everything else is kept from the final round on 2820bfa76 and is not proven on 5168f621d. The writer of this round did not write the repairs.
 
-**The change holds no product code.** `git diff 2820bfa76 5168f621d` has six files: one case program, two test files, one pattern, this page, and `.bee/onboarding.json`, where only the hash of the case program and the time changed. Nothing in `packages/bee-rs/crates/bee/src`, `scripts/`, `packages/bee/` or the hook files changed. So no case of N01 to N11 or L01 to L11 must run again.
+**The change holds no product code.** `git diff 2820bfa76 5168f621d` has six files: one case program, two test files, one pattern, this page, and `.bee/onboarding.json`, where only the hash of the case program and the time changed. Nothing in `packages/bee-rs/crates/bee/src`, `scripts/`, `packages/bee/` or the hook files changed. So no case of N01 to N11 or L01 to L11 ran again in this round. Their results are kept from 2820bfa76, and that is no proof for 5168f621d.
 
 ### The four repairs
 
@@ -149,7 +261,7 @@ Evidence: `.bee/tmp/nav-plan/t17.out`, `.bee/tmp/nav-plan/k5/`, `.bee/tmp/nav/li
 
 **Result: rejected, because the test suite of the merged commit is red.** Four tests fail and `bee verify affected` ends with `rejected`. No failure is a fault of `bee nav`: each case that ran passes, N03 is met, and L01 to L11 pass. N10 did not run in full and is not a pass.
 
-Full SHA-256: `e44a80b92f256d2e80cbbacdcfdaae4efe35a831412088a0414c43575fc30482`. The commit holds v3.4 7cb99efae, smallest-proof-orders de01c04a3, the installer d525afc57 and storage-budget 6fcad196f. Each case ran one time. No case was repeated.
+Full SHA-256: `e44a80b92f256d2e80cbbacdcfdaae4efe35a831412088a0414c43575fc30482`. The commit holds v3.4 7cb99efae (since then set to `unverified` by its leader), smallest-proof-orders de01c04a3, the installer d525afc57 and storage-budget 6fcad196f. Each case ran one time. No case was repeated.
 
 ### What rejects: four red tests
 
