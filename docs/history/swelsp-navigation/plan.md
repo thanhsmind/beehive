@@ -21,13 +21,13 @@ tutorial skipped: the handbook page of snav-5 is the page of the caller.
 - D2: see CONTEXT.md. Cells: snav-1, snav-8
 - D3: see CONTEXT.md. Cells: snav-1, snav-5, snav-8
 - D4: see CONTEXT.md. Cells: snav-1, snav-3, snav-5
-- D5: see CONTEXT.md. Cells: snav-2
+- D5: see CONTEXT.md. Cells: snav-2, snav-14
 - D6: see CONTEXT.md. Cells: snav-2
 - D7: see CONTEXT.md. Cells: snav-1, snav-2, snav-8
 - D8: see CONTEXT.md. Cells: snav-1
 - D9: see CONTEXT.md. Cells: snav-2, snav-3
 - D10: see CONTEXT.md. Cells: snav-2, snav-5, snav-13
-- D11: see CONTEXT.md. Cells: snav-13
+- D11: see CONTEXT.md. Cells: snav-13, snav-14
 - D12: see CONTEXT.md. Cells: snav-4, snav-6, snav-11, snav-7
 - D13: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-11, snav-12, snav-13
 - D14: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-6 then judges again.
 
 ## Role assignments
 
@@ -228,6 +228,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-12 | Tell owners and agents about Python, Rust and Go in bee nav | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-9, snav-10 | No text says that only TypeScript and JavaScript work, and each key of the contract is in the reference | contract cases and matrix run |
 | snav-13 | Use the entry points of the feature map in bee nav and add uses of changed code to the verification plan | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/verbs/verify/* | snav-10 | A worker prompt for a behavior with an entry point holds one command that works as it is written | contract cases and matrix run |
 | snav-7 | Write twelve A/B task pairs with hidden judges and a runner that measures bee nav off against auto | .bee/tmp/nav/ab/* | snav-6 | Each of the twelve tasks has a judge that fails on the start commit and passes on a right solution | contract cases and matrix run |
+| snav-14 | Give the storage guard a fresh measurement on a large repository and correct two small faults of bee nav | packages/bee-rs/crates/bee/src/storage/*, packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs, packages/bee-rs/crates/bee/src/verbs/storage_group.rs | snav-13 | After a guard that passed its time limit, a later command is judged by a measurement that was made after the first command | contract cases and matrix run |
 
 ```json
 [
@@ -1194,6 +1195,87 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "capped_at": null,
    "behavior_change": true
   }
+ },
+ {
+  "id": "snav-14",
+  "feature": "swelsp-navigation",
+  "title": "Give the storage guard a fresh measurement on a large repository and correct two small faults of bee nav",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-13"
+  ],
+  "decisions": [
+   "D5",
+   "D11"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/*",
+   "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+   "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+   "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+   "packages/bee-rs/crates/bee/src/verbs/nav/*",
+   "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+   "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+   "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+   "docs/history/storage-budget/CONTEXT.md",
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/handbook/storage-budget.md",
+   "docs/handbook/code-navigation.md",
+   "docs/knowledge/areas/code-navigation/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/storage-budget/CONTEXT.md",
+   "docs/history/swelsp-navigation/evidence/verification.md",
+   "packages/bee-rs/crates/bee/src/storage/growth.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Three small repairs. (1) The storage guard. The whole measurement of .bee/tmp and .bee/spikes takes 19.5 s in this repository and the guard waits 1.5 s, so the guard always passes its time limit, judges an old stored value, and nothing makes a new one: a repository that is large enough to need the limit gets a stale `within` for ever. Repair it at the source in storage/growth.rs: when the guard passes its time limit, one measurement goes on in the background as a process of its own and stores its value, so that a later command is judged by it. The guard still answers inside its time; at most one such measurement runs at a time for a repository; it ends by itself, holds no pipe of the hook, and removes nothing. D7 stays as it is: the first command is still allowed and shows `unmeasured` or the age of the stored value, only a person raises the baseline, a lost baseline stays lost. The first measurement of a repository with no stored value sets the baseline as the contract says. Add one sentence to D7 for this. Change no limit and add no config key. (2) The session start of a read-only herded job names .bee/bin/bee nav, which its guard refuses. Leave the text out for such a job, in session_init.rs, with the same test of the job as worker_guard.rs. Change no right and no guard. (3) .bee/wave-ledger.jsonl holds the text of a herded task and is not ignored in a project copy, so a task that names its symbol gets `partial` with `text_only_matches`. The records that bee writes itself are not code of the project: leave them out of the text check of bee nav, as narrowly as the records need, and say it in the contract CONTEXT.md. A file of the project in another place stays in the check. Tests: one narrow test for each repair, red before it, with a limit of some KB and one small folder; run only those tests and the unit tests of growth.rs, one time. No full suite, no `bee verify affected`, no matrix: the space limit of this feature is reached. A mandatory check that does not run for this reason is missing, not passed. Then clippy and one release build; leave the program in the target folder, the leader copies it. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "A limit that judges an old number does not stop the case that it was made for.",
+   "out_of_scope": [
+    "a sum of .bee/test-runs and .bee/tmp in the harness",
+    "a change of a limit, a baseline or a right",
+    "the A/B runner"
+   ],
+   "truths": [
+    "After a guard that passed its time limit, a later command is judged by a measurement that was made after the first command",
+    "A read-only herded job gets no text of bee nav at its session start, and each other session gets the same text as before",
+    "The record of the task text gives no text_only_matches"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No limit is raised and no baseline is set again",
+    "No guard gets wider",
+    "Nothing is removed",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
  }
 ]
 ```
