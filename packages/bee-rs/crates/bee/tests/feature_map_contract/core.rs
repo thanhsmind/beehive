@@ -75,7 +75,7 @@ fn a_new_behavior_leaves_each_other_byte_of_a_hand_written_page() {
     let expected = HAND_PAGE
         .replace("- Send button\n", "- Send button\n- Resend link\n")
         .replace("\"sent\"}]}]}\n", "\"sent\"}]}]},\n        {\n            \"id\": \"resend\",\n            \"line\": \"Resend link\"\n        }\n")
-        + "\n## Sub-features\n\n- `resend` Resend link\n";
+        + "\n## Sub-features\n\n- `resend`\n";
     assert_eq!(project.read(PAGE), expected);
 }
 
@@ -227,6 +227,119 @@ fn a_new_check_with_only_an_exit_code_is_written_with_a_gap_and_stays_mapped() {
     let (_, report) = project.map(&[]);
     let state = report["behaviors"].as_array().unwrap().iter().find(|b| b["behavior"] == "send").unwrap();
     assert_eq!(state["state"], "mapped", "{report}");
+}
+
+fn exit_only_page() -> String {
+    HAND_PAGE.replace("[{\"contains\": \"sent\"}]", "[{\"exit\": 0}]")
+}
+
+fn expecting(project: &Project, name: &str, expect: Value) -> String {
+    project.propose(name, &json!({"feature": "send", "behaviors": [{"id": "send", "checks": [{"id": "api", "expect": expect}]}]}))
+}
+
+fn next_token(report: &Value) -> String {
+    let next = report["next"].as_array().unwrap().iter().filter_map(Value::as_str).find(|n| n.starts_with("bee decisions log")).unwrap_or_else(|| panic!("{report}"));
+    next.split('"').nth(1).unwrap().strip_suffix(": <why>").unwrap().to_string()
+}
+
+fn decide(project: &Project, token: &str) {
+    let decision = json!({"id": "0b6f0000-0000-4000-8000-000000000002", "type": "decide", "date": "2026-01-01T00:00:00.000Z", "decision": format!("Change {token}."), "rationale": "the owner"});
+    project.write(".bee/decisions.jsonl", &format!("{decision}\n"));
+}
+
+#[test]
+fn an_added_expect_item_needs_no_decision_and_a_changed_or_removed_one_does() {
+    let project = Project::new();
+    project.write(PAGE, &exit_only_page());
+    let file = expecting(&project, "add", json!([{"contains": "sent"}, {"exit": 0}]));
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 0, "{report}");
+    let page = project.read(PAGE);
+    assert!(page.contains("\"expect\": [{\"exit\": 0},"), "{page}");
+    assert!(page.replace([' ', '\n'], "").contains("[{\"exit\":0},{\"contains\":\"sent\"}]"), "{page}");
+    for (name, expect) in [("changed", json!([{"exit": 0}, {"contains": "kept"}])), ("removed", json!([{"contains": "sent"}])), ("code", json!([{"exit": 1}, {"contains": "sent"}]))] {
+        let file = expecting(&project, name, expect);
+        let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+        assert_eq!(code, 3, "{name}: {report}");
+        assert_eq!(project.read(PAGE), page, "{name}");
+    }
+}
+
+#[test]
+fn a_cell_adds_an_expect_item_to_a_present_check_without_a_decision() {
+    let project = Project::new();
+    project.write(PAGE, &exit_only_page());
+    project.commit();
+    let part = json!({"id": "send", "checks": [{"id": "api", "expect": [{"exit": 0}, {"contains": "sent"}]}]});
+    let cell = json!({"id": "api-1", "feature": "send", "title": "Send", "role": "code", "status": "claimed", "files": ["src/send.js"], "map": {"behaviors": [part]}});
+    project.write(".bee/cells/api-1.json", &cell.to_string());
+    let (code, report) = project.map(&["--cell", "api-1", "--apply"]);
+    assert_eq!(code, 0, "{report}");
+    assert!(project.read(PAGE).contains("\"contains\""), "{report}");
+}
+
+#[test]
+fn a_first_business_value_of_a_report_has_the_decision_command_and_is_named_once() {
+    let project = Project::new();
+    project.write(PAGE, HAND_PAGE);
+    let new = json!({"id": "resend", "line": "Resend link", "result": "sent again", "risk": "low"});
+    let file = project.propose("first", &json!({"feature": "send", "behaviors": [new]}));
+    for extra in [&[][..], &["--apply"][..], &["--apply"][..]] {
+        let (_, report) = project.map(&[&["--proposal", file.as_str()], extra].concat());
+        assert!(next_token(&report).starts_with("send/resend@"), "{report}");
+        let details: Vec<&str> = report["gaps"].as_array().unwrap().iter().filter(|g| g["behavior"] == "resend").filter_map(|g| g["detail"].as_str()).collect();
+        for value in ["criteria", "result", "risk"] {
+            assert_eq!(details.iter().flat_map(|d| d.split([' ', ','])).filter(|w| *w == value).count(), 1, "{value}: {details:?}");
+        }
+    }
+    let (_, report) = project.map(&["--proposal", &file]);
+    decide(&project, &next_token(&report));
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 0, "{report}");
+    assert!(project.read(PAGE).contains("sent again"), "{}", project.read(PAGE));
+}
+
+#[test]
+fn the_token_after_an_apply_that_added_an_expect_item_is_the_one_that_works() {
+    let project = Project::new();
+    project.write(PAGE, &exit_only_page());
+    let part = json!({"id": "send", "result": "kept", "checks": [{"id": "api", "expect": [{"exit": 0}, {"contains": "kept"}]}]});
+    let file = project.propose("both", &json!({"feature": "send", "behaviors": [part]}));
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 3, "{report}");
+    decide(&project, &next_token(&report));
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 0, "{report}");
+    assert!(project.read(PAGE).contains("\"result\": \"kept\""), "{}", project.read(PAGE));
+}
+
+#[test]
+fn a_proposal_names_only_its_pages_and_counts_the_other_open_points() {
+    let project = Project::new();
+    project.write(".bee/verify/verify-app/features/other.md", "# Other\n\n```json bee-map\n{\"paths\": [\"gone/**\"], \"behaviors\": [{\"id\": \"lost\"}]}\n```\n");
+    project.commit();
+    let (_, whole) = project.map(&[]);
+    let elsewhere = ["actions", "gaps"].iter().flat_map(|key| whole[*key].as_array().unwrap()).filter(|p| p["feature"] == "other").count();
+    assert!(elsewhere > 1, "{whole}");
+    let file = project.propose("send", &proposal(vec![behavior("send", "node check.js")]));
+    let line = format!("{elsewhere} other open points");
+    for extra in [&[][..], &["--apply"][..]] {
+        let (_, report) = project.map(&[&["--proposal", file.as_str()], extra].concat());
+        let named: Vec<&Value> = ["actions", "gaps"].iter().flat_map(|key| report[*key].as_array().unwrap()).collect();
+        assert!(named.iter().all(|p| p["feature"] != "other"), "{report}");
+        if extra.is_empty() {
+            assert!(report["limits"].to_string().contains(&line), "{line}: {report}");
+        }
+    }
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["verify", "map", "--proposal", &file])
+        .current_dir(&project.root)
+        .env("HOME", project.root.parent().unwrap())
+        .env("BEEHIVE_CONFIG_DIR", project.root.parent().unwrap().join("config"))
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(!text.contains("other/") && !text.contains("gap other") && text.contains("other open points"), "{text}");
 }
 
 #[test]

@@ -119,6 +119,7 @@ fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
     let printed = cap(&project, "one", "src/send.js", json!({}));
     assert!(printed.contains("feature map:") && printed.contains("committed as"), "{printed}");
     assert!(project.read(PAGE).contains("fx/one#1: a mail leaves"));
+    assert!(project.read(PAGE).contains("\n- `send-one` a mail leaves\n"), "{}", project.read(PAGE));
     assert!(project.read(PAGE).contains("\n## Gotchas\n\n- None known yet.\n"), "{}", project.read(PAGE));
     assert_eq!(git_out(&project, &["status", "--porcelain"]), "");
     assert_eq!(git_out(&project, &["rev-parse", "HEAD~1"]), worker);

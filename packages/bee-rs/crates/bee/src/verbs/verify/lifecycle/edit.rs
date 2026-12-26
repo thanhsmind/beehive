@@ -1,6 +1,7 @@
 use super::super::decided::Token;
 use super::super::judge::can_give_pass;
 use super::super::map::{self, Body};
+use super::super::plan::only_adds;
 use super::proposal::{Behavior, Check, Decided, Origin, Proposal};
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -50,7 +51,15 @@ pub(crate) struct MapGap {
     pub(crate) behavior: Option<String>,
     pub(crate) detail: String,
     #[serde(skip)]
-    pub(crate) dead_check: bool,
+    pub(crate) note: Note,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Note {
+    Plain,
+    DeadCheck,
+    Missing(Vec<String>),
+    Waits { fields: Vec<String>, token: Option<String> },
 }
 
 pub(crate) struct Merged {
@@ -434,7 +443,7 @@ fn dead_checks(name: &str, before: &Map<String, Value>, after: &Map<String, Valu
         let known: Vec<String> = old.iter().find(|was| was["id"] == value["id"]).and_then(parsed).into_iter().flat_map(|b| b.checks).map(|c| c.id).collect();
         for check in now.checks.iter().filter(|c| !known.contains(&c.id) && !can_give_pass(Some(c.method), &c.expect)) {
             let detail = format!("check {} can never pass: an exit code alone proves nothing; add `contains`, `json` with `equals`, or `same_as` to its expect", check.id);
-            out.push(MapGap { feature: name.to_string(), behavior: Some(now.id.clone()), detail, dead_check: true });
+            out.push(MapGap { feature: name.to_string(), behavior: Some(now.id.clone()), detail, note: Note::DeadCheck });
         }
     }
     out
@@ -499,6 +508,14 @@ fn same_items(a: &[Value], b: &[Value]) -> bool {
     a.len() == b.len() && a.iter().all(|item| b.contains(item)) && b.iter().all(|item| a.contains(item))
 }
 
+fn added_to(old: &[Value], new: &[Value]) -> Option<Value> {
+    let (was, now) = (map::expects(Some(old.to_vec())).ok()?, map::expects(Some(new.to_vec())).ok()?);
+    only_adds(&now, &was).then(|| {
+        let added = new.iter().zip(&now).filter(|(_, item)| !was.contains(item)).map(|(value, _)| value);
+        Value::Array(old.iter().chain(added).cloned().collect())
+    })
+}
+
 fn merge_check(have: &mut Value, wanted: &Check, origin: &Origin, held: &mut Vec<Held>, all: &mut Value, notes: &mut Vec<String>) {
     let Ok(Value::Object(wanted_map)) = serde_json::to_value(wanted) else { return };
     let name = have["id"].as_str().unwrap_or("?").to_string();
@@ -518,6 +535,9 @@ fn merge_check(have: &mut Value, wanted: &Check, origin: &Origin, held: &mut Vec
                 all[&key] = value.clone();
                 if old.is_empty() && matches!(origin, Origin::Cell(_)) {
                     have[&key] = value;
+                } else if let Some(joined) = added_to(&old, &new) {
+                    have[&key] = joined.clone();
+                    all[&key] = joined;
                 } else {
                     held.push(Held { field: format!("checks.{name}.expect"), from: was, to: value });
                 }
@@ -665,8 +685,13 @@ struct Merge<'a> {
 }
 
 impl Merge<'_> {
-    fn gap(&mut self, behavior: &str, detail: String) {
-        self.gaps.push(MapGap { feature: self.name.to_string(), behavior: Some(behavior.to_string()), detail, dead_check: false });
+    fn gap(&mut self, behavior: &str, detail: String, note: Note) {
+        self.gaps.push(MapGap { feature: self.name.to_string(), behavior: Some(behavior.to_string()), detail, note });
+    }
+
+    fn waits(&mut self, behavior: &str, fields: Vec<String>, token: Option<String>) {
+        let detail = format!("{} come only from an approved cell or a decision that names {}", fields.join(", "), token.as_deref().unwrap_or_default());
+        self.gap(behavior, detail, Note::Waits { fields, token });
     }
 
     fn behaviors(&self) -> Vec<Value> {
@@ -709,7 +734,7 @@ impl Merge<'_> {
     fn create(&mut self, wanted: Behavior) {
         let id = wanted.id.to_string();
         let mut new = wanted.clone();
-        let mut left: Vec<&str> = Vec::new();
+        let mut left: Vec<String> = Vec::new();
         if !matches!(self.offer.origin, Origin::Cell(_)) {
             let token = parsed(&json!(new)).map(|full| {
                 let mut bare = full.clone();
@@ -721,19 +746,19 @@ impl Merge<'_> {
             });
             if !token.as_ref().is_some_and(|t| self.offer.covered.contains(t)) {
                 if !std::mem::take(&mut new.criteria).is_empty() {
-                    left.push("criteria");
+                    left.push("criteria".to_string());
                 }
                 if new.result.take().is_some() {
-                    left.push("result");
+                    left.push("result".to_string());
                 }
                 if new.risk.take().is_some() {
-                    left.push("risk");
+                    left.push("risk".to_string());
                 }
                 if new.e2e.take().is_some() {
-                    left.push("e2e");
+                    left.push("e2e".to_string());
                 }
                 if !left.is_empty() {
-                    self.gap(&id, format!("{} come only from an approved cell or a decision that names {}", left.join(", "), token.unwrap_or_default()));
+                    self.waits(&id, left.clone(), token);
                 }
             }
         }
@@ -742,14 +767,15 @@ impl Merge<'_> {
         action.fields = value.as_object().into_iter().flatten().map(|(k, _)| k.clone()).filter(|k| k != "id").collect();
         action.to = value.clone();
         self.actions.push(action);
-        let missing: Vec<&str> = ["line", "criteria", "result", "risk", "checks"].into_iter().filter(|k| !filled(value.get(*k))).collect();
+        let missing: Vec<String> = ["line", "criteria", "result", "risk", "checks"].into_iter().filter(|k| !filled(value.get(*k)) && !left.iter().any(|l| l == k)).map(str::to_string).collect();
         if !missing.is_empty() {
-            self.gap(&id, format!("nobody gave {}", missing.join(", ")));
+            self.gap(&id, format!("nobody gave {}", missing.join(", ")), Note::Missing(missing));
         }
         if let Some(line) = &new.line {
             self.lines.push(line.clone());
         }
-        self.subs.push((id, new.line.clone().or_else(|| new.criteria.first().cloned())));
+        let said = new.criteria.first().map(|c| criterion_key(c).and_then(|key| c[key.len()..].strip_prefix(": ")).unwrap_or(c).to_string());
+        self.subs.push((id, said.or_else(|| new.result.clone())));
         self.put(None, value);
     }
 
@@ -759,7 +785,7 @@ impl Merge<'_> {
         let block_paths = strings(self.block.get("paths"));
         let sorted = sort_changes(&present, &block_paths, &wanted, self.offer.origin);
         for note in &sorted.notes {
-            self.gap(&id, note.clone());
+            self.gap(&id, note.clone(), Note::Plain);
         }
         let token = (!sorted.held.is_empty())
             .then(|| Some(Token::changed(self.name, &parsed(&Value::Object(present.clone()))?, &parsed(&Value::Object(sorted.all.object.clone()))?)))
@@ -769,8 +795,7 @@ impl Merge<'_> {
         let change = if covered { sorted.all } else { sorted.free };
         let changes = sorted.held.iter().any(|h| filled(Some(&h.from)));
         if !covered && !changes && !sorted.held.is_empty() {
-            let left: Vec<&str> = sorted.held.iter().map(|h| h.field.as_str()).collect();
-            self.gap(&id, format!("{} come only from an approved cell or a decision that names {}", left.join(", "), token.as_deref().unwrap_or_default()));
+            self.waits(&id, sorted.held.iter().map(|h| h.field.clone()).collect(), token.clone());
         }
         if changes && !covered {
             let mut action = Action::new(Act::NeedsDecision, self.name, Some(&id), "a business value changes only with a decision that names the token");
@@ -893,8 +918,8 @@ pub(crate) fn merge(page: &Page, offer: &Offer) -> Merged {
     match with_block(&text, &Value::Object(block)).filter(|out| matches!(map::parse(out).body, Body::Block(_))) {
         Some(out) => Merged { text: Some(out), actions, gaps },
         None => {
-            gaps.retain(|gap| !gap.dead_check);
-            gaps.push(MapGap { feature: name.to_string(), behavior: None, detail: "the merged block is not readable".to_string(), dead_check: false });
+            gaps.retain(|gap| gap.note != Note::DeadCheck);
+            gaps.push(MapGap { feature: name.to_string(), behavior: None, detail: "the merged block is not readable".to_string(), note: Note::Plain });
             blocked("bee cannot write a readable block from this proposal, so the page is not touched".to_string())
         }
     }

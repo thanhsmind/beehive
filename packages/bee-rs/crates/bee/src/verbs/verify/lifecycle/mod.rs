@@ -10,7 +10,7 @@ pub(crate) use apply::{restore, Saved};
 #[allow(unused_imports)]
 pub(crate) use draft::{Draft, Rule};
 #[allow(unused_imports)]
-pub(crate) use edit::{merge_pages, Act, Action, Conflict, MapGap};
+pub(crate) use edit::{merge_pages, Act, Action, Conflict, MapGap, Note};
 pub(crate) use proposal::{parse as parse_proposal, Proposal};
 pub(crate) use state::{Baseline, BehaviorState, State};
 pub(crate) use survey::Area;
@@ -116,6 +116,36 @@ struct Run<'a> {
 struct Ran {
     plan: Plan,
     written: Written,
+    pages: BTreeSet<String>,
+}
+
+fn pages_of(parts: &[Part]) -> BTreeSet<String> {
+    parts
+        .iter()
+        .flat_map(|part| {
+            let decided = part.proposal.decided.iter().filter(|d| matches!(part.origin, Origin::Cell(_)) && d.change == End::Retire);
+            std::iter::once(part.page.clone()).chain(decided.map(|d| d.behavior.feature.to_string()))
+        })
+        .collect()
+}
+
+fn renew_tokens(plan: &mut Plan, after: &Plan) {
+    for action in plan.actions.iter_mut().filter(|a| a.action == Act::NeedsDecision) {
+        let now = after.actions.iter().find(|a| a.action == Act::NeedsDecision && a.feature == action.feature && a.behavior == action.behavior && a.fields == action.fields);
+        if let Some(now) = now {
+            action.token = now.token.clone();
+        }
+    }
+    for gap in &mut plan.gaps {
+        let Note::Waits { fields, token } = &gap.note else { continue };
+        let now = after.gaps.iter().find_map(|other| match &other.note {
+            Note::Waits { fields: same, token: new } if other.feature == gap.feature && other.behavior == gap.behavior && same == fields && new != token => Some(other.clone()),
+            _ => None,
+        });
+        if let Some(now) = now {
+            *gap = now;
+        }
+    }
 }
 
 fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra: &BTreeSet<String>) -> Result<Ran, String> {
@@ -129,7 +159,8 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
     let moved = if request.moves { apply::moved(root, &tree) } else { BTreeMap::new() };
     let refused = |command: &str| outward_in(root, &tree, command);
     let index = !tree.pages.is_empty() || !parts.is_empty() || request.skill;
-    let mut plan = apply::plan(root, &tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved });
+    let scope = Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved };
+    let mut plan = apply::plan(root, &tree, &scope);
     let written = match &held {
         Err(why) => Written { failed: Some(why.clone()), ..Written::default() },
         Ok(_) if writes && (request.repair || !plan.changes.is_empty()) => apply::write(root, &plan),
@@ -140,8 +171,11 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
             action.written = matches!(action.action, Act::Create | Act::Update | Act::Deprecate);
         }
     }
+    if !written.saved.is_empty() {
+        renew_tokens(&mut plan, &apply::plan(root, &apply::read(root), &scope));
+    }
     drop(held);
-    Ok(Ran { plan, written })
+    Ok(Ran { plan, written, pages: pages_of(&parts) })
 }
 
 #[allow(dead_code)]
@@ -258,7 +292,7 @@ pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
         "keep"
     };
     let page = pages.get(&draft.page).or_else(|| tree.pages.get(&draft.page)).cloned();
-    let dead_checks = plan.gaps.into_iter().filter(|gap| gap.dead_check).collect();
+    let dead_checks = plan.gaps.into_iter().filter(|gap| gap.note == Note::DeadCheck).collect();
     Preview { pages, page, action, dead_checks }
 }
 
@@ -408,7 +442,7 @@ pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String]
         }
     });
     let files = ran.written.saved.iter().map(|s| s.path.clone()).collect();
-    let dead_checks = ran.plan.gaps.into_iter().filter(|gap| gap.dead_check).collect();
+    let dead_checks = ran.plan.gaps.into_iter().filter(|gap| gap.note == Note::DeadCheck).collect();
     Applied { actions: ran.plan.actions, files, saved: ran.written.saved, pending, dead_checks }
 }
 
@@ -425,7 +459,7 @@ pub(crate) struct Overview {
 fn quality(tree: &Tree) -> Vec<MapGap> {
     let mut out: Vec<MapGap> = super::upkeep::quality(&tree.pages)
         .into_iter()
-        .map(|gap| MapGap { feature: gap.feature.unwrap_or_default(), behavior: gap.behavior, detail: gap.detail, dead_check: false })
+        .map(|gap| MapGap { feature: gap.feature.unwrap_or_default(), behavior: gap.behavior, detail: gap.detail, note: Note::Plain })
         .collect();
     out.extend(tree.pages.iter().filter_map(|(name, page)| {
         let detail = match &page.body {
@@ -433,7 +467,7 @@ fn quality(tree: &Tree) -> Vec<MapGap> {
             Body::Invalid(why) => format!("the page cannot be read: {why}"),
             Body::Block(_) => return None,
         };
-        Some(MapGap { feature: name.clone(), behavior: None, detail, dead_check: false })
+        Some(MapGap { feature: name.clone(), behavior: None, detail, note: Note::Plain })
     }));
     out
 }
@@ -509,6 +543,10 @@ struct Report {
     cost: Spent,
     limits: Vec<String>,
     next: Vec<String>,
+    #[serde(skip)]
+    others: Option<String>,
+    #[serde(skip)]
+    pages: Option<BTreeSet<String>>,
 }
 
 struct Failure {
@@ -550,6 +588,45 @@ fn input(options: &Options, root: &Path, main: &Path) -> Result<Input, Failure> 
     Ok(Input { cell, proposal })
 }
 
+fn unnamed(found: Vec<MapGap>, planned: &[MapGap]) -> Vec<MapGap> {
+    const NO_VALUES: &str = "the behavior has no ";
+    found
+        .into_iter()
+        .filter_map(|mut gap| {
+            let Some(list) = gap.detail.strip_prefix(NO_VALUES) else { return Some(gap) };
+            let said: BTreeSet<&str> = planned
+                .iter()
+                .filter(|other| other.feature == gap.feature && other.behavior == gap.behavior)
+                .flat_map(|other| match &other.note {
+                    Note::Missing(fields) | Note::Waits { fields, .. } => fields.as_slice(),
+                    Note::Plain | Note::DeadCheck => &[],
+                })
+                .map(String::as_str)
+                .collect();
+            let left: Vec<&str> = list.split(", ").filter(|field| !said.contains(field)).collect();
+            if left.is_empty() {
+                return None;
+            }
+            gap.detail = format!("{NO_VALUES}{}", left.join(", "));
+            Some(gap)
+        })
+        .collect()
+}
+
+fn whole_points(root: &Path, main: &Path, tree: &Tree) -> Vec<String> {
+    let covered = decided::named(main, root);
+    let moved = apply::moved(root, tree);
+    let refused = |command: &str| outward_in(root, tree, command);
+    let plan = apply::plan(root, tree, &Scope { parts: &[], covered: &covered, outward: &refused, skill: true, index: true, moved: &moved });
+    let (_, behaviors) = state::states(root, main, &tree.pages, &tree.files, None);
+    plan.actions
+        .into_iter()
+        .map(|a| a.feature)
+        .chain(behaviors.into_iter().filter(|b| b.state == State::Stale).map(|b| b.feature))
+        .chain(quality(tree).into_iter().map(|g| g.feature))
+        .collect()
+}
+
 fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), Failure> {
     let start = Instant::now();
     let mode = write_mode(root).map_err(failure("invalid_config"))?;
@@ -577,7 +654,7 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     };
     let repairs = cell.is_none() && proposal.is_none();
     let request = Run { root, apply: apply_it, skill: true, repair: true, moves: repairs };
-    let Ran { mut plan, written } = run(&request, &parts, &BTreeSet::new()).map_err(failure("write_failed"))?;
+    let Ran { mut plan, written, pages } = run(&request, &parts, &BTreeSet::new()).map_err(failure("write_failed"))?;
     let tree = apply::read(root);
     let (baseline, behaviors) = state::states(root, main, &tree.pages, &tree.files, options.base.as_deref());
     for stale in behaviors.iter().filter(|b| b.state == State::Stale) {
@@ -587,7 +664,16 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
         plan.actions.push(Action::new(Act::Blocked, "", None, format!("cell {id} is not approved, so nothing is written")));
     }
     let mut gaps = plan.gaps;
-    gaps.extend(quality(&tree));
+    let found = unnamed(quality(&tree), &gaps);
+    gaps.extend(found);
+    let scope = (!repairs).then_some(pages);
+    let in_scope = |feature: &str| scope.as_ref().is_none_or(|pages| feature.is_empty() || feature == apply::SKILL_NAME || pages.contains(feature));
+    let other = scope.as_ref().map_or(0, |_| {
+        let whole = whole_points(root, main, &tree);
+        whole.iter().filter(|feature| !in_scope(feature)).count()
+    });
+    plan.actions.retain(|a| in_scope(&a.feature));
+    gaps.retain(|g| in_scope(&g.feature));
     let blocks: Vec<&map::Block> = tree.pages.values().filter_map(|p| if let Body::Block(b) = &p.body { Some(b) } else { None }).collect();
     let survey = survey::survey(root, &tree.files);
     let mut areas: Vec<Area> = survey
@@ -613,11 +699,17 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     if survey.left_out > 0 {
         limits.push(format!("{} areas were left out", survey.left_out));
     }
-    let mut next: Vec<String> = plan
-        .actions
-        .iter()
-        .filter(|a| a.action == Act::NeedsDecision)
-        .filter_map(|a| a.token.as_ref())
+    let others = (other > 0).then(|| format!("{other} other open points: `bee verify map` with no proposal shows them"));
+    limits.extend(others.clone());
+    let asked = plan.actions.iter().filter(|a| a.action == Act::NeedsDecision).filter_map(|a| a.token.as_deref());
+    let held = gaps.iter().filter_map(|g| match &g.note {
+        Note::Waits { token, .. } => token.as_deref(),
+        Note::Plain | Note::DeadCheck | Note::Missing(_) => None,
+    });
+    let mut named = BTreeSet::new();
+    let mut next: Vec<String> = asked
+        .chain(held)
+        .filter(|token| named.insert(*token))
         .map(|token| format!("bee decisions log --decision \"{token}: <why>\" --rationale \"<who asked for it>\""))
         .collect();
     let waiting = plan.actions.iter().any(|a| !a.written && matches!(a.action, Act::Create | Act::Update | Act::Deprecate));
@@ -645,6 +737,8 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
         cost: Spent { ms: u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX), files_read: tree.texts.len() + survey.files_read, llm_calls: 0, environments: 0 },
         limits,
         next,
+        others,
+        pages: scope,
     };
     Ok((report, exit))
 }
@@ -663,12 +757,13 @@ fn text(report: &Report) -> String {
             lines.push(format!("    from: {}\n    to: {}\n    token: {token}", action.from, action.to));
         }
     }
-    for behavior in &report.behaviors {
+    for behavior in report.behaviors.iter().filter(|b| report.pages.as_ref().is_none_or(|pages| pages.contains(&b.feature))) {
         let state = serde_json::to_value(behavior.state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
         lines.push(format!("{}/{}: {state}", behavior.feature, behavior.behavior));
     }
     lines.extend(report.gaps.iter().map(|g| format!("gap {}{}: {}", g.feature, g.behavior.as_ref().map_or_else(String::new, |b| format!("/{b}")), g.detail)));
     lines.extend(report.files_written.iter().map(|f| format!("wrote {f}")));
+    lines.extend(report.others.iter().cloned());
     lines.extend(report.next.iter().map(|n| format!("next: {n}")));
     lines.join("\n")
 }

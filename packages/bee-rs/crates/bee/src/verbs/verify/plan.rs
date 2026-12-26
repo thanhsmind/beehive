@@ -415,6 +415,10 @@ fn keeps_items(now: &[Expect], was: &[Expect]) -> bool {
         && was.iter().all(|e| matches!(e, Expect::Exit(_) | Expect::SameAs(_)) || now.contains(e))
 }
 
+pub(crate) fn only_adds(now: &[Expect], was: &[Expect]) -> bool {
+    keeps_items(now, was) && was.iter().all(|e| now.contains(e))
+}
+
 fn expectations<'a>(behavior: &'a Behavior, id: &str) -> Option<&'a [Expect]> {
     let ran = behavior.checks.iter().filter(|c| c.id == id).map(|c| c.expect.as_slice());
     ran.chain(behavior.held.iter().filter(|(held, _)| held == id).map(|(_, expect)| expect.as_slice())).next()
