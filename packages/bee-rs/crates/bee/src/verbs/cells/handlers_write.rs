@@ -307,6 +307,11 @@ fn added_line(root: &Path, cell: &Value) -> (Value, String) {
         let part = |key: &str| gap[key].as_str().unwrap_or("");
         line.push_str(&format!("\ngap {}/{}: {}", part("feature"), part("behavior"), part("detail")));
     }
+    if let Some(reuse) = action.get("reuse") {
+        let list = |key: &str| reuse[key].as_array().into_iter().flatten().map(|b| b["id"].as_str().or_else(|| b.as_str()).unwrap_or("")).collect::<Vec<_>>().join(", ");
+        let word = |key: &str| reuse[key].as_str().unwrap_or("");
+        line.push_str(&format!("\nnew behavior id: {}; the page has: {}. {}: {}", list("new"), list("present"), word("rule"), word("fix")));
+    }
     let mut shown = cell.clone();
     shown["map_action"] = action;
     (shown, line)

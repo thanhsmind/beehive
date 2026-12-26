@@ -353,7 +353,30 @@ pub(crate) fn map_action(root: &Path, cell: &Value, files: &[String]) -> Option<
     if !preview.dead_checks.is_empty() {
         out["gaps"] = json!(preview.dead_checks);
     }
+    if let Some(reuse) = reuse_of(&apply::read(root).pages, &draft, cell["id"].as_str().unwrap_or("<id>"), files) {
+        out["reuse"] = reuse;
+    }
     Some(out)
+}
+
+fn reuse_of(pages: &Pages, draft: &Draft, cell: &str, files: &[String]) -> Option<Value> {
+    let Body::Block(block) = &pages.get(&draft.page)?.body else { return None };
+    let live = || block.behaviors.iter().filter(|b| !b.criteria.iter().any(|c| c.starts_with("deprecated:")));
+    let first = live().next()?.id.as_str();
+    let kept = if live().count() == 1 { first } else { "<present id>" };
+    let new: Vec<&str> = draft.proposal.behaviors.iter().map(|b| b.id.as_str()).filter(|id| !block.behaviors.iter().any(|b| b.id == *id)).collect();
+    if new.is_empty() {
+        return None;
+    }
+    let present: Vec<Value> = live().take(PRESENT).map(|b| json!({"id": b.id, "line": b.line})).collect();
+    let file = files.iter().find(|file| crate::verbs::test_impact::is_code_path(file)).map_or("<file>", String::as_str);
+    let patch = json!({"map": {"feature": draft.page, "behaviors": [{"id": kept, "entry_points": [{"file": file}]}]}});
+    Some(json!({
+        "new": new,
+        "present": present,
+        "rule": "a new id is only for a new behavior; when the request shows a present behavior at one more way in, keep its id and add the entry point",
+        "fix": format!("bee cells update --id {cell} --stdin, with {patch}"),
+    }))
 }
 
 fn keyed(behavior: &map::Behavior, key: &str) -> bool {
@@ -368,6 +391,7 @@ fn blocks_of(pages: &Pages) -> impl Iterator<Item = (&String, &map::Block)> {
 }
 
 pub(crate) const STARTED: &str = "started";
+const PRESENT: usize = 8;
 
 fn mapped_keys(cell: &Value) -> Vec<String> {
     if !cell["trace"]["map"].is_object() {

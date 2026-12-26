@@ -149,6 +149,30 @@ fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
 }
 
 #[test]
+fn one_more_way_in_keeps_the_id_of_the_present_behavior() {
+    let project = project("{}");
+    let first = claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    assert!(!first.contains("new behavior id"), "{first}");
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    project.write(".bee/tmp/two.json", &cell("two", "code", &["src/list.js"], "the list shows the mail").to_string());
+    let added = ok(&project, &["cells", "add", "--file", ".bee/tmp/two.json"]);
+    assert!(added.contains("new behavior id: send-two; the page has: send-one."), "{added}");
+    let patch = added.split_once("bee cells update --id two --stdin, with ").unwrap().1.lines().next().unwrap();
+    let mut update = command(&project, &["cells", "update", "--id", "two", "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    std::io::Write::write_all(&mut update.stdin.take().unwrap(), patch.as_bytes()).unwrap();
+    let out = update.wait_with_output().unwrap();
+    assert!(out.status.success(), "{}", said(&out));
+    ok(&project, &["cells", "claim", "--id", "two", "--worker", "w1"]);
+    assert_eq!(prompt(&project, "two").1["reuse"], Value::Null);
+    work(&project, "two", "src/list.js");
+    cap(&project, "two", "src/list.js", json!({}));
+    let page = project.read(PAGE);
+    assert_eq!(page.matches("\"id\": \"send-").count(), 1, "{page}");
+    assert!(page.contains("fx/one#1") && page.contains("fx/two#1") && page.contains("\"file\": \"src/send.js\"") && page.contains("\"file\": \"src/list.js\""), "{page}");
+}
+
+#[test]
 fn the_map_of_a_report_is_written_at_the_cap() {
     let project = project("{}");
     claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));

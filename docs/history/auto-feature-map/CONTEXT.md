@@ -131,7 +131,7 @@ A preview lists `seed_feature_map` and writes nothing. The apply makes, when abs
 
 - `bee orient` prints one line and the packet key `feature_map`: pages, open gaps, stale behaviors since the baseline with its commit, and the next command.
 - `dispatch prepare` for a cell puts the draft over the pages in memory. The block `verify_plan` starts with `Prove these behaviors:`: the id, the entry, each criterion, the risk and what is unknown. Then the checks, the duties that wait and the gaps, as before. The envelope has `map_action`: the action, the page, the rule that chose it, and `missing`: which of line, result, risk and check nobody gave.
-- `cells add` prints the map action of the cell, so a planner sees it before the gate.
+- `cells add` prints the map action of the cell, so a planner sees it before the gate. When the cell makes a new id on a page that has behaviors, `map_action.reuse` names the new id, the present ids and the command that keeps a present one: a request that shows a present behavior at one more way in is not a new behavior (H48).
 
 ### Cap
 
