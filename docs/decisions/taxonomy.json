@@ -1204,6 +1204,7 @@
     "contract:release-blocks",
     "contract:skill-flag-orders",
     "contract:content-boundary",
-    "contract:release-wait-ci"
+    "contract:release-wait-ci",
+    "contract:release-2-140-0-published"
   ]
 }

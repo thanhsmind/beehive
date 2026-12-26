@@ -1,0 +1,50 @@
+{
+  "id": "rel21400-1c",
+  "feature": "release-2-140-0",
+  "title": "Check the published 2.140.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21400-1"
+  ],
+  "decisions": [
+    "bab5a37a-8d30-4192-8186-7c5fb2694a3c",
+    "da1a0026-8d3c-4217-82b3-52fdd9a83d08"
+  ],
+  "files": [
+    "docs/history/release-2-140-0/reports/rel21400-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-140-0/CONTEXT.md",
+    "docs/history/release-2-140-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.140.0; (2) tag v2.140.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.140.0); (3) the GitHub release v2.140.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.140.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21400-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. CI and Windows of the push to main on the release commit must be green and must have ended before the Release binaries run was created (compare updatedAt and createdAt of gh run list). A macOS run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-140-0/reports/rel21400-1c.md and commit it with the trailer cell: rel21400-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.140.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "open",
+  "tester_rule": true,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  }
+}
