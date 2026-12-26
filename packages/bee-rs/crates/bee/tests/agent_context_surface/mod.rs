@@ -92,7 +92,6 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "bee-formal-verifying",
         "orders the agent to keep a model with the skill: a real order, open until repaired",
     ),
-    ("skills/bee-swarming/references/execute.md", "bee-deep-verify", DEEP_RUN),
     ("skills/bee-verify-upkeep/SKILL.md", "bee-verifying", ROUTE_ORDER),
     ("skills/bee-verifying/SKILL.md", "bee-verify-upkeep", TO_THE_USER),
 ];

@@ -29,11 +29,11 @@ Read when: `bee close` or `bee worktree merge` refuses a feature naming a stampe
 
 ## Core journeys through the user's entry
 
-Read when: you add or repair a case of `run-core`, or a seeded fault does not turn its case red.
+Read when: you add or repair a case of `run-core`.
 
 The core journeys replace old tests that called internal functions, so a case may touch the program only through the CLI, a hook event on stdin or the installer (remove-old-tests D2, D5). The runner finds cases by file name, because two writers add cases at the same time and a list would be a shared edit.
 
-- A case is trusted only after a seeded fault turned it red for the reason of that fault. Two first faults were too weak: a second check refused the same input, so the program stayed correct and only the message changed. That is a wrong fault, not a wrong case: break the check that decides (see `docs/knowledge/patterns/20260819-when-a-guard-cannot-be-made-to-fail-find-which-check-already-owns-that-half.md`).
+- A new case owes no proof that a seeded fault turns it red (owner, 2026-12-26, decision 22c0541d). The tables of seeded faults in `.bee/verify/core/` are old evidence and stay.
 - The session decides what a guard sees. A session that holds a claimed cell is a worker and may not start an agent; a session with no claim in the same worktree is the leader and may. A guard row with the wrong session passes or fails for the wrong reason.
 - `bee onboard` takes the pi extension from the checkout it runs in, so a fault in that extension needs the runner of the changed clone, not only its binary.
 - One run uses one shared throwaway project (owner, 2026-12-25). Rejected: a project for each case, which wrote about 40,000 files in one run of ten cases and filled the disk. The price is that cases run one after the other, and that a case which leaves something behind would spoil the next one; so the runner compares the project after each case and stops the run.
