@@ -336,3 +336,56 @@ fn a_missing_cost_does_not_make_upkeep_due_and_does_not_refuse_clean() {
     let out = record(&project, &["--outcome", "clean"]);
     assert!(out.status.success(), "{}", said(&out));
 }
+
+fn map_states(project: &Project) -> Vec<(String, String)> {
+    let report = answer(&bee(project, &project.root, &["verify", "map", "--json"]));
+    report["behaviors"].as_array().unwrap().iter().map(|b| (b["behavior"].as_str().unwrap().to_string(), b["state"].as_str().unwrap().to_string())).collect()
+}
+
+fn half_mapped(run: &str) -> Project {
+    let project = seeded();
+    project.write(".bee/verify/verify-app/SKILL.md", "# Verify\n");
+    let block = json!({"paths": ["src/**"], "behaviors": [{"id": "open-draft", "line": "Button open-draft", "criteria": ["the draft opens"], "result": "seen", "risk": "low", "checks": [{"id": "open", "method": "command", "run": run, "expect": [{"contains": "export"}], "cost": {"secs": 1, "starts": []}}]}]});
+    project.write(&format!("{FEATURES}/drafts.md"), &format!("# Drafts\n\n## How to get to it\n\n- Button open-draft\n\n## Driving it\n\n```json bee-map\n{block}\n```\n"));
+    project.commit();
+    project
+}
+
+fn change_and_run(project: &Project, text: &str) -> String {
+    project.write("src/send.js", text);
+    project.write("tools/other.js", "export default 1\n");
+    project.commit();
+    let out = bee(project, &project.root, &["verify", "affected", "--base", "HEAD~1", "--json"]);
+    answer(&out)["conclusion"].as_str().unwrap().to_string()
+}
+
+fn state_is(project: &Project, state: &str) {
+    assert_eq!(map_states(project), [("open-draft".to_string(), state.to_string())]);
+}
+
+#[test]
+fn a_proven_behavior_beside_an_unmapped_file_stays_proven_until_its_own_file_changes() {
+    let project = half_mapped("cat src/send.js");
+    assert_eq!(change_and_run(&project, "export default 2\n"), "unverified");
+    state_is(&project, "verified");
+    project.write("tools/other.js", "export default 3\n");
+    project.commit();
+    state_is(&project, "verifiable");
+    assert!(!codes(&due(&project), "reasons").contains(&"related_change".to_string()), "{}", due(&project));
+    project.write("src/send.js", "export default 4\n");
+    project.commit();
+    state_is(&project, "stale");
+    assert!(codes(&due(&project), "reasons").contains(&"related_change".to_string()), "{}", due(&project));
+}
+
+#[test]
+fn a_failed_check_moves_no_baseline_and_a_reverted_file_is_stale() {
+    let project = half_mapped("cat src/send.js");
+    change_and_run(&project, "nothing\n");
+    state_is(&project, "stale");
+    change_and_run(&project, "export default 2\n");
+    state_is(&project, "verified");
+    project.write("src/send.js", "export default 'send'\n");
+    project.commit();
+    state_is(&project, "stale");
+}
