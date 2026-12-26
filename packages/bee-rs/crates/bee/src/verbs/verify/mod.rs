@@ -384,8 +384,13 @@ fn local_config(root: &Path) -> Option<String> {
     (!changed.is_empty()).then(|| format!("local_config: .bee/config.local.json changes {}", changed.join(", ")))
 }
 
-fn driver(candidate: &Pages, files: &BTreeSet<String>) -> Option<plan::Item> {
-    let bare: Vec<&str> = candidate.iter().filter(|(_, page)| matches!(page.body, Body::NoData)).map(|(name, _)| name.as_str()).collect();
+fn driver(candidate: &Pages, files: &BTreeSet<String>, ended: &BTreeSet<(String, String)>) -> Option<plan::Item> {
+    let unchecked = |name: &str, page: &map::Page| match &page.body {
+        Body::NoData => true,
+        Body::Block(block) => block.behaviors.iter().any(|b| b.checks.is_empty() && !ended.contains(&(name.to_string(), b.id.clone()))),
+        Body::Invalid(_) => false,
+    };
+    let bare: Vec<&str> = candidate.iter().filter(|(name, page)| unchecked(name, page)).map(|(name, _)| name.as_str()).collect();
     if bare.is_empty() {
         return None;
     }
@@ -403,7 +408,7 @@ fn driver(candidate: &Pages, files: &BTreeSet<String>) -> Option<plan::Item> {
         check: "drive-full".to_string(),
         method: Some(map::Method::E2e),
         run,
-        observe: Some(format!("the pages with no block: {}", bare.join(", "))),
+        observe: Some(format!("the pages with a behavior that no check covers: {}", bare.join(", "))),
         why: plan::Why { hit: plan::Hit::Full, file: None, packages: Vec::new() },
         cost: plan::ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
         state: plan::State::Planned,
@@ -463,11 +468,15 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         Side::Candidate => checkout.bytes(&at.tree, path),
         Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
     };
+    let named = decided::named_at(checkout.root);
+    let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
         accepted,
+        named: &named,
+        outward: at.base.map(|_| &outward as &dyn Fn(&str) -> bool),
         stage,
         changed,
         base: &base_pages,
@@ -545,7 +554,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
     let at = At { tree, base: base.as_deref(), drafted };
     let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, accepted);
     if request.stage == Stage::Full {
-        planned.planned.extend(driver(&candidate, &candidate_files));
+        planned.planned.extend(driver(&candidate, &candidate_files, &planned.ended));
     }
     let has_block = candidate.values().any(|p| matches!(p.body, Body::Block(_)));
     let state = match (has_block, planned.gaps.is_empty()) {

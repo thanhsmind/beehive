@@ -1,7 +1,8 @@
 use super::config::Stage;
+use super::decided::tokens_in;
 use super::judge::{self, End, Execution, Line};
 use super::map::Start;
-use super::plan::{Defer, Evidence, Fault, Gone, Hit, Item, ItemCost, Spec, State, Why};
+use super::plan::{Defer, Evidence, Fault, GapKind, Gone, Hit, Item, ItemCost, Spec, State, Why};
 use super::record::{self, Passed, Past};
 use super::snapshot::{self, Snapshotter};
 use super::{Conclusion, Refusal, Report, Request, TestState};
@@ -436,10 +437,20 @@ fn next(report: &Report) -> Vec<String> {
     if report.map.gaps.iter().any(|g| g.open) {
         out.push("close each open gap of the map; bee verify upkeep lists them".to_string());
     }
+    let open = || report.map.gaps.iter().filter(|g| g.open);
+    if open().any(|g| g.kind != GapKind::MapWeakened) {
+        out.push("bee verify map --apply".to_string());
+    }
+    let tokens: BTreeSet<String> = open().filter(|g| g.kind == GapKind::MapWeakened).flat_map(|g| tokens_in(&g.detail)).collect();
+    out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {
         out.push(format!("commit, then bee verify affected --base {base} proves the deferred duties"));
     }
     out
+}
+
+fn refused_run(item: &Item) -> bool {
+    item.state == State::Missing(Gone::RunRefused)
 }
 
 fn move_deferred(report: &mut Report) {
@@ -475,7 +486,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     if stage == Stage::Affected {
         let dirty = snapshot::dirty(work).map_err(usage)?;
         if !dirty.is_empty() {
-            for item in &mut report.planned {
+            for item in report.planned.iter_mut().filter(|item| !refused_run(item)) {
                 item.state = State::Missing(Gone::DirtyCandidate);
             }
             let tests = report.tests.as_ref().map(|_| TestState::Missing(Gone::DirtyCandidate));
@@ -523,7 +534,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         spent: Duration::ZERO,
     };
     let by_case = |item: &Item| item.feature.as_ref().is_some_and(|f| covered.contains(&(f.clone(), item.behavior.clone())));
-    for item in &mut report.planned {
+    for item in report.planned.iter_mut().filter(|item| !refused_run(item)) {
         if by_case(item) {
             item.state = State::Missing(Gone::CaseNotPassed);
             continue;
@@ -596,7 +607,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         let commit = report.commit.clone().ok_or_else(|| usage("the checkout has no commit"))?;
         match verdict::run_and_decide(store, work, id, &commit) {
             Ok(decision) => {
-                for item in report.planned.iter_mut().filter(|item| by_case(item)) {
+                for item in report.planned.iter_mut().filter(|item| by_case(item) && !refused_run(item)) {
                     let row = decision.verdict["entry_points"].as_array().into_iter().flatten().find(|row| {
                         row["feature"].as_str() == item.feature.as_deref() && row["entry_point"].as_str() == Some(item.behavior.as_str())
                     });

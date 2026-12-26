@@ -1,5 +1,6 @@
 use super::config::{Config, Required, Stage};
 use super::cost::Sign;
+use super::decided::{deprecated, retires, Token};
 use super::map::{any_match, Behavior, Block, Body, Check, CheckStage, Cost, Expect, Method, Page, Pattern, Risk, Start};
 use super::packages::{join, Graph};
 use crate::verbs::test_impact::is_code_path;
@@ -155,6 +156,7 @@ pub(crate) enum Gone {
     FullSuiteNotRequested,
     NoDriver,
     CaseNotPassed,
+    RunRefused,
 }
 
 impl Gone {
@@ -174,6 +176,7 @@ impl Gone {
             Gone::FullSuiteNotRequested => "full_suite_not_requested",
             Gone::NoDriver => "no_driver",
             Gone::CaseNotPassed => "verdict_case_not_passed",
+            Gone::RunRefused => "run_refused",
         }
     }
 }
@@ -323,6 +326,8 @@ pub(crate) struct Input<'a> {
     pub(crate) config: &'a Config,
     pub(crate) base_required: &'a [Required],
     pub(crate) accepted: bool,
+    pub(crate) named: &'a BTreeSet<String>,
+    pub(crate) outward: Option<&'a dyn Fn(&str) -> bool>,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
     pub(crate) content: &'a dyn Fn(Side, &str) -> Option<Vec<u8>>,
 }
@@ -333,6 +338,7 @@ pub(crate) struct Plan {
     pub(crate) planned: Vec<Item>,
     pub(crate) deferred: Vec<Item>,
     pub(crate) gaps: Vec<Gap>,
+    pub(crate) ended: BTreeSet<(String, String)>,
 }
 
 fn counts(path: &str) -> bool {
@@ -379,6 +385,41 @@ struct Home<'a> {
 fn home<'a>(page: Option<&'a Page>, id: &str) -> Option<Home<'a>> {
     let block = block(page)?;
     Some(Home { block, behavior: find(Some(block), id)? })
+}
+
+enum Closes {
+    Approval,
+    Decision(Token),
+}
+
+struct Loss {
+    behavior: String,
+    why: String,
+    closes: Closes,
+}
+
+fn exits(expect: &[Expect]) -> Vec<i64> {
+    let found: Vec<i64> = expect.iter().filter_map(|e| if let Expect::Exit(code) = e { Some(*code) } else { None }).collect();
+    if found.is_empty() {
+        vec![0]
+    } else {
+        found
+    }
+}
+
+fn keeps_items(now: &[Expect], was: &[Expect]) -> bool {
+    exits(now) == exits(was)
+        && same_as(now).count() >= same_as(was).count()
+        && was.iter().all(|e| matches!(e, Expect::Exit(_) | Expect::SameAs(_)) || now.contains(e))
+}
+
+fn expectations<'a>(behavior: &'a Behavior, id: &str) -> Option<&'a [Expect]> {
+    let ran = behavior.checks.iter().filter(|c| c.id == id).map(|c| c.expect.as_slice());
+    ran.chain(behavior.held.iter().filter(|(held, _)| held == id).map(|(_, expect)| expect.as_slice())).next()
+}
+
+fn when_texts(behavior: &Behavior) -> Option<Option<BTreeSet<&str>>> {
+    behavior.e2e.as_ref().map(|rule| rule.when.as_deref().map(texts))
 }
 
 struct Seen<'a> {
@@ -444,7 +485,7 @@ impl Input<'_> {
         gone.iter().any(|glob| self.live(glob)) || ((moved || !gone.is_empty()) && strayed())
     }
 
-    fn hits(&self, changed: &[String], sides: &[Seen]) -> Vec<Why> {
+    fn hits(&self, changed: &[String], sides: &[Seen], drop_base: bool) -> Vec<Why> {
         let own: BTreeSet<&str> = self
             .candidate_files
             .union(self.base_files)
@@ -459,7 +500,7 @@ impl Input<'_> {
             .iter()
             .filter_map(|file| {
                 let stays = self.candidate_files.contains(file);
-                let sides: Vec<&Seen> = sides.iter().filter(|s| !(self.accepted && stays && s.side == Side::Base)).collect();
+                let sides: Vec<&Seen> = sides.iter().filter(|s| !(drop_base && stays && s.side == Side::Base)).collect();
                 if sides.is_empty() {
                     return None;
                 }
@@ -491,8 +532,18 @@ impl Input<'_> {
         (ItemCost { secs: Some(cost.secs), starts: Some(cost.starts.clone()), basis }, against.is_some())
     }
 
+    fn refused(&self, behavior: &Behavior, check: &Check) -> bool {
+        let Some(outward) = self.outward else { return false };
+        let had = || {
+            let behaviors = self.base.values().filter_map(|page| block(Some(page))).flat_map(|b| &b.behaviors);
+            behaviors.filter(|b| b.id == behavior.id).flat_map(|b| &b.checks).any(|c| c.id == check.id && c.run == check.run && c.ready == check.ready)
+        };
+        [Some(check.run.as_str()), check.ready.as_deref()].into_iter().flatten().any(outward) && !had()
+    }
+
     fn item(&self, feature: &str, seen: &Seen, check: &Check, why: &Why, state: State) -> Item {
         let behavior = seen.behavior;
+        let refused = seen.side == Side::Candidate && self.refused(behavior, check);
         Item {
             feature: Some(feature.to_string()),
             behavior: behavior.id.clone(),
@@ -504,7 +555,7 @@ impl Input<'_> {
             observe: check.observe.clone().or_else(|| behavior.observe.clone()).or_else(|| behavior.result.clone()),
             why: why.clone(),
             cost: self.cost_of(check.cost.as_ref(), &check.run, check.ready.as_deref()).0,
-            state,
+            state: if refused { State::Missing(Gone::RunRefused) } else { state },
             actual_ms: None,
             exit: None,
             evidence: Vec::new(),
@@ -545,7 +596,7 @@ impl Input<'_> {
                     (Side::Base, Some(at)) if state != State::Planned || (items[at].0.state == State::Planned && items[at].1.keeps(check)) => {}
                     (Side::Base, Some(at)) => {
                         let mut kept = self.item(feature, seen, check, why, state);
-                        if items[at].0.state == State::Planned {
+                        if !matches!(items[at].0.state, State::Deferred(_)) {
                             kept.check = format!("{}@base", check.id);
                         } else {
                             items.remove(at);
@@ -564,18 +615,30 @@ impl Input<'_> {
         }
     }
 
-    fn lost(&self, changed: &[String], was: Home, now: Home, moved: bool) -> Vec<String> {
+    fn keeps_expected(&self, is: &Check, was: &Check, moved: bool) -> bool {
+        keeps_items(&is.expect, &was.expect) && (moved || same_as(&was.expect).all(|file| same_as(&is.expect).any(|now| now == file) || self.holds_content(is, file)))
+    }
+
+    fn lost(&self, changed: &[String], feature: &str, was: Home, now: Home, moved: bool) -> Vec<Loss> {
+        let id = &was.behavior.id;
+        let token = Token::changed(feature, was.behavior, now.behavior);
+        let loss = |why: String, closes: Closes| Loss { behavior: id.clone(), why, closes };
+        let technical = |why: String| loss(why, Closes::Approval);
+        let business = |why: String| loss(why, Closes::Decision(token.clone()));
         let mut out = Vec::new();
         let new_paths = now.block.paths_of(now.behavior);
         let needs: Vec<Pattern> = now.block.depends_on.iter().chain(new_paths).cloned().collect();
         if self.narrowed(was.block.paths_of(was.behavior), new_paths, moved) || self.narrowed(&was.block.depends_on, &needs, false) {
-            out.push("a path or a dependency of the behavior is gone".to_string());
+            out.push(technical("a path or a dependency of the behavior is gone".to_string()));
         }
         if now.behavior.risk < was.behavior.risk {
-            out.push("the risk is lower".to_string());
+            out.push(business("the risk is lower".to_string()));
         }
         if was.behavior.criteria.iter().any(|c| !now.behavior.criteria.contains(c)) {
-            out.push("a criterion is gone".to_string());
+            out.push(business("a criterion is gone".to_string()));
+        }
+        if was.behavior.result.is_some() && was.behavior.result != now.behavior.result && self.touches(changed, was) {
+            out.push(business("the result is different".to_string()));
         }
         for check in &was.behavior.checks {
             let is = now.behavior.checks.iter().find(|c| c.id == check.id);
@@ -583,15 +646,26 @@ impl Input<'_> {
             for file in same_as(&check.expect) {
                 let left = !moved || self.candidate_files.contains(&join("", file));
                 if left && edited.contains(&file) {
-                    out.push(format!("the expected file {file} of check {} is edited or deleted", check.id));
+                    out.push(technical(format!("the expected file {file} of check {} is edited or deleted", check.id)));
                 } else if moved && is.is_some_and(|is| !self.holds_content(is, file)) {
-                    out.push(format!("the expected file {file} of check {} has no equal file at the candidate", check.id));
+                    out.push(technical(format!("the expected file {file} of check {} has no equal file at the candidate", check.id)));
                 }
             }
+            let different = || format!("check {} is different", check.id);
             match is {
-                None => out.push(format!("check {} is absent", check.id)),
-                Some(is) if !(if moved { is.keeps_moved(check) } else { is.keeps(check) }) => out.push(format!("check {} is different", check.id)),
+                None => {
+                    let held = expectations(now.behavior, &check.id).is_some_and(|now| keeps_items(now, &check.expect));
+                    let why = format!("check {} is absent", check.id);
+                    out.push(if held { technical(why) } else { business(why) });
+                }
+                Some(is) if !self.keeps_expected(is, check, moved) => out.push(business(different())),
+                Some(is) if !(if moved { is.keeps_moved(check) } else { is.keeps(check) }) => out.push(technical(different())),
                 Some(_) => {}
+            }
+        }
+        for (check, expect) in was.behavior.held.iter().filter(|(_, expect)| !expect.is_empty()) {
+            if !expectations(now.behavior, check).is_some_and(|now| keeps_items(now, expect)) && self.touches(changed, was) {
+                out.push(business(format!("check {check} is absent")));
             }
         }
         let narrowed = match (when_of(was.behavior), when_of(now.behavior)) {
@@ -601,12 +675,24 @@ impl Input<'_> {
             (None, None) => false,
         };
         if narrowed {
-            out.push("the e2e rule is absent or different".to_string());
+            let why = "the e2e rule is absent or different".to_string();
+            out.push(if when_texts(was.behavior) == when_texts(now.behavior) { technical(why) } else { business(why) });
         }
         out
     }
 
-    fn weakened(&self, changed: &[String], feature: &str) -> (Vec<(String, String)>, BTreeSet<String>) {
+    fn touches(&self, changed: &[String], was: Home) -> bool {
+        !self.hits(changed, &[Seen { block: was.block, behavior: was.behavior, side: Side::Base }], false).is_empty()
+    }
+
+    fn ended(&self, feature: &str, base: Option<&Behavior>, candidate: Option<&Behavior>) -> bool {
+        match candidate {
+            Some(now) => deprecated(now) && retires(self.named, feature, base.unwrap_or(now)),
+            None => base.is_some_and(|was| retires(self.named, feature, was)),
+        }
+    }
+
+    fn weakened(&self, changed: &[String], feature: &str) -> (Vec<Loss>, BTreeSet<String>) {
         let (mut lost, mut carried) = (Vec::new(), BTreeSet::new());
         let Some(base) = block(self.base.get(feature)) else { return (lost, carried) };
         for behavior in &base.behaviors {
@@ -614,16 +700,31 @@ impl Input<'_> {
             let moved = self.retired(base, behavior);
             let here = home(self.candidate.get(feature), &behavior.id);
             let homes = here.map_or_else(|| self.elsewhere(was), |now| vec![now]);
-            if homes.is_empty() && !(moved && !self.files_of(was).any(|f| self.renames.contains_key(f))) {
-                lost.push((behavior.id.clone(), "the behavior is absent at the candidate".to_string()));
+            if homes.is_empty() {
+                let deleted = moved && !self.files_of(was).any(|f| self.renames.contains_key(f));
+                if !self.ended(feature, Some(behavior), None) && (!deleted || self.touches(changed, was)) {
+                    let closes = Closes::Decision(Token::lost(feature, behavior));
+                    lost.push(Loss { behavior: behavior.id.clone(), why: "the behavior is absent at the candidate".to_string(), closes });
+                }
+                continue;
             }
-            let found: Vec<String> = homes.iter().flat_map(|now| self.lost(changed, was, *now, moved)).collect();
-            if here.is_none() && !homes.is_empty() && found.is_empty() {
+            if homes.iter().any(|now| self.ended(feature, Some(behavior), Some(now.behavior))) {
+                continue;
+            }
+            let found: Vec<Loss> = homes.iter().flat_map(|now| self.lost(changed, feature, was, *now, moved)).collect();
+            if here.is_none() && found.is_empty() {
                 carried.insert(behavior.id.clone());
             }
-            lost.extend(found.into_iter().map(|why| (behavior.id.clone(), why)));
+            lost.extend(found);
         }
         (lost, carried)
+    }
+
+    fn open(&self, loss: &Loss) -> bool {
+        match &loss.closes {
+            Closes::Approval => !self.accepted,
+            Closes::Decision(token) => !self.named.contains(&token.to_string()),
+        }
     }
 
     fn feature(&self, changed: &[String], feature: &str, out: &mut Plan) -> BTreeSet<String> {
@@ -631,7 +732,15 @@ impl Input<'_> {
         let candidate = block(self.candidate.get(feature));
         let gap = |kind, behavior: Option<&str>, detail: String| Gap::new(kind, Some(feature), behavior, detail);
         let (weakened, carried) = self.weakened(changed, feature);
-        out.gaps.extend(weakened.iter().map(|(id, why)| gap(GapKind::MapWeakened, Some(id), why.clone())));
+        out.gaps.extend(weakened.iter().map(|loss| {
+            let detail = match &loss.closes {
+                Closes::Approval => loss.why.clone(),
+                Closes::Decision(token) => format!("{}; token {token}", loss.why),
+            };
+            let mut found = gap(GapKind::MapWeakened, Some(&loss.behavior), detail);
+            found.open = self.open(loss);
+            found
+        }));
         let mut ids: Vec<&str> = candidate.into_iter().chain(base).flat_map(|b| b.behaviors.iter().map(|b| b.id.as_str())).collect();
         let mut listed = BTreeSet::new();
         ids.retain(|id| listed.insert(*id));
@@ -644,27 +753,42 @@ impl Input<'_> {
                     sides.push(Seen { block, behavior, side });
                 }
             }
-            let gone = find(candidate, id).is_none()
-                && sides.iter().all(|s| self.retired(s.block, s.behavior));
-            let hits = self.hits(changed, &sides);
+            let now = find(candidate, id);
+            let gone = now.is_none() && sides.iter().all(|s| self.retired(s.block, s.behavior));
+            let ended = match now {
+                Some(now) => self.ended(feature, find(base, id), Some(now)),
+                None => !carried.contains(id) && self.ended(feature, find(base, id), None),
+            };
+            if ended {
+                out.ended.insert((feature.to_string(), id.to_string()));
+            }
+            let losses: Vec<&Loss> = weakened.iter().filter(|loss| loss.behavior == id).collect();
+            let undecided = losses.iter().any(|loss| matches!(loss.closes, Closes::Decision(_)) && self.open(loss));
+            let unsettled = if self.accepted { undecided } else { losses.is_empty() || losses.iter().any(|loss| self.open(loss)) };
+            let base_stays = sides.iter().any(|s| s.side == Side::Base && !self.retired(s.block, s.behavior));
+            let base_owed = !ended && !carried.contains(id) && if base_stays { unsettled } else { undecided };
+            let hits = self.hits(changed, &sides, self.accepted && !base_owed);
             covered.extend(hits.iter().filter(|why| !gone || why.hit == Hit::Direct).filter_map(|why| why.file.clone()));
             let hit = hits.into_iter().min_by_key(|why| why.hit);
+            let touched = hit.is_some();
             let why = match (self.stage, hit) {
                 (Stage::Full, hit) => hit.unwrap_or(Why { hit: Hit::Full, file: None, packages: Vec::new() }),
                 (_, Some(hit)) => hit,
                 (_, None) => continue,
             };
-            if gone {
+            if ended {
                 continue;
             }
-            let kept = !self.accepted && !carried.contains(id);
-            let owing: Vec<&Seen> = sides.iter().filter(|s| s.side == Side::Candidate || (kept && !self.retired(s.block, s.behavior))).collect();
+            let owing: Vec<&Seen> = sides.iter().filter(|s| s.side == Side::Candidate || base_owed).collect();
             let Some(first) = owing.first() else { continue };
             hit_page = true;
             self.behavior_items(changed, feature, &owing, &why, out);
             let now = first.behavior;
             if first.block.paths_of(now).is_empty() {
                 out.gaps.push(gap(GapKind::NoData, Some(id), "the behavior has no paths".to_string()));
+            }
+            if touched && self.retired(first.block, now) {
+                out.gaps.push(gap(GapKind::StalePath, Some(id), "no file of the behavior is at the candidate".to_string()));
             }
             if now.checks.is_empty() && now.incomplete.is_empty() {
                 out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("the behavior has no check; hit {}", why.text())));
@@ -744,7 +868,7 @@ impl Input<'_> {
         let mut spent = 0u64;
         let mut runs = BTreeSet::new();
         for mut item in wanted {
-            if item.feature.is_none() && forced.contains(&item.check) {
+            if item.state != State::Planned || (item.feature.is_none() && forced.contains(&item.check)) {
                 out.planned.push(item);
                 continue;
             }
@@ -831,7 +955,7 @@ pub(crate) fn plan(input: &Input) -> Plan {
         }
     }
     for gap in &mut out.gaps {
-        if (gap.kind == GapKind::MapMissing && code.is_empty()) || (gap.kind == GapKind::MapWeakened && input.accepted) {
+        if (gap.kind == GapKind::MapMissing && code.is_empty()) || (gap.kind == GapKind::MapWeakened && gap.feature.is_none() && input.accepted) {
             gap.open = false;
         }
     }

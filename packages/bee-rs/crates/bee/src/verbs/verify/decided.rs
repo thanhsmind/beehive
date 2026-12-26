@@ -1,4 +1,5 @@
 use super::map::{Behavior, Check, Expect, Risk};
+use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::verdict::digest;
 use regex::Regex;
 use serde_json::{json, Value};
@@ -115,6 +116,30 @@ pub(crate) fn tokens_in(text: &str) -> BTreeSet<String> {
         .filter(|found| !text[..found.start()].chars().next_back().is_some_and(joined) && !text[found.end()..].chars().next().is_some_and(joined))
         .map(|found| found.as_str().to_string())
         .collect()
+}
+
+const DEPRECATED: &str = "deprecated:";
+
+fn ending(criterion: &str) -> bool {
+    criterion.trim_start().starts_with(DEPRECATED)
+}
+
+pub(crate) fn deprecated(behavior: &Behavior) -> bool {
+    behavior.criteria.iter().any(|c| ending(c))
+}
+
+pub(crate) fn retires(named: &BTreeSet<String>, feature: &str, behavior: &Behavior) -> bool {
+    let mut live = behavior.clone();
+    live.criteria.retain(|c| !ending(c));
+    [behavior, &live].into_iter().any(|version| named.contains(&Token::lost(feature, version).to_string()))
+}
+
+pub(crate) fn named_at(tree: &Path) -> BTreeSet<String> {
+    let main = match resolve_store_root_worktree(tree) {
+        RootsWt::Go(roots) => roots.main_root(),
+        _ => tree.to_path_buf(),
+    };
+    named(&main, tree)
 }
 
 pub(crate) fn named(main: &Path, tree: &Path) -> BTreeSet<String> {
