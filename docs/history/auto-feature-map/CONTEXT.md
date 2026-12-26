@@ -69,6 +69,7 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 
 - A new behavior is added. For an existing one, new criteria, checks and paths are added.
 - A changed technical value is written when the page has the bytes that the writer read. A changed `line` keeps the behavior id.
+- An `expect` that keeps each present item and only adds items is stronger, so it is written with no decision.
 - A changed or removed business value is written only with a decision (D6). Otherwise the action is `needs_decision`: the page stays, and the result shows the present value, the proposed value and the token.
 - A new behavior from a report, with no approved criterion, is added without `criteria` and shows as `discovered`.
 - A report never removes something.
