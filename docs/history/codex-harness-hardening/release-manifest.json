@@ -5019,14 +5019,14 @@
     },
     {
       "path": "packages/bee/hooks/claude-hooks.json",
-      "sha256": "9382bbd9fc7f02921488c6283fefe78a749663235a819332f6f076f1412c7b4f",
+      "sha256": "f7e07bcb3a04289a7a218ccc527a69e9f4f073796b3afdc8a4c9eda342a36108",
       "mode": "644",
       "role": "plugin_hook",
       "packagePath": "packages/bee/hooks/claude-hooks.json"
     },
     {
       "path": "packages/bee/hooks/hooks.json",
-      "sha256": "1ea9517cef6e41718cf02ac36fc8d1bb4bf9cfeccef6fed0d6b1ea4a467fdfd2",
+      "sha256": "9978b10214d0ec59c1bef0d02201097794d77aa6440b69c939043e47e92ce828",
       "mode": "644",
       "role": "plugin_hook",
       "packagePath": "packages/bee/hooks/hooks.json"

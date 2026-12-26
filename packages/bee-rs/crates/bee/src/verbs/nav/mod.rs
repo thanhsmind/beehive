@@ -41,7 +41,7 @@ use model::Reason;
 #[cfg(unix)]
 use paths::{RepoFile, Root};
 #[cfg(unix)]
-use backend::Client;
+use backend::{Client, Reach};
 #[cfg(unix)]
 use cursor::Cursor;
 #[cfg(unix)]
@@ -52,6 +52,56 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const EXIT_USAGE: u8 = 2;
+
+pub(crate) struct Hit {
+    pub(crate) file: String,
+    pub(crate) line: usize,
+    pub(crate) text: String,
+}
+
+pub(crate) fn hook_wanted(root: &std::path::Path) -> bool {
+    config::load(root).settings.mode != model::Mode::Off
+}
+
+#[cfg(not(unix))]
+pub(crate) fn hook_context(_: &std::path::Path, _: Vec<Hit>) -> Option<String> {
+    None
+}
+
+#[cfg(unix)]
+pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
+    let t0 = Instant::now();
+    let root = Root::of(cwd)?;
+    let loaded = config::load(root.path());
+    let mode = loaded.settings.mode;
+    if mode == Mode::Off || !SUPPORTED_PLATFORM || backend::status(&root)["running"] != true {
+        return None;
+    }
+    let programs = loaded.programs(root.path()).ok()?;
+    let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach };
+    let mut client = Client::new(spec);
+    let places = annotate::confirmed(&mut client, cwd, hits);
+    if places.is_empty() {
+        return None;
+    }
+    let (context, outcome) = match annotate::around(&mut client, places) {
+        Ok((context, answer)) => (context, Outcome::Answered(answer)),
+        Err(reason) => (None, Outcome::Refused(reason)),
+    };
+    let reply = Reply {
+        op: Op::Annotate,
+        mode,
+        outcome,
+        document: None,
+        backend: client.commits.as_ref().map(BackendId::of),
+        notes: Vec::new(),
+        file: None,
+        symbol: None,
+        elapsed_ms: t0.elapsed().as_millis() as u64,
+    };
+    log::append(&root, &reply, &log::Cost::default(), context.as_ref().map_or(0, String::len));
+    context.filter(|_| mode == Mode::Auto)
+}
 
 struct Target {
     file: String,
@@ -217,7 +267,7 @@ impl Call {
     ) -> Result<T, Reason> {
         let programs = self.loaded.programs(root.path())?;
         reply.backend = Some(BackendId::of(&Commits::default()));
-        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings });
+        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach: Reach::Start });
         let result = work(&mut client).and_then(|value| client.unchanged().map(|()| value));
         client.settle(result.as_ref().err().copied());
         cost.started = client.started;

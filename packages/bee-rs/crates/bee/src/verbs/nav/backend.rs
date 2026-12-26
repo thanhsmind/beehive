@@ -72,7 +72,14 @@ fn private_directory(path: &Path) -> Result<(), Reason> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).map_err(|_| Reason::RuntimeUnusable)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Reach {
+    Start,
+    Attach,
+}
+
 pub(crate) struct Spec<'a> {
+    pub(crate) reach: Reach,
     pub(crate) root: &'a Root,
     pub(crate) programs: &'a Programs,
     pub(crate) settings: Settings,
@@ -332,6 +339,9 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str) -
     let limit = Duration::from_secs(spec.settings.query_secs);
     let mut request = request.clone();
     request["limit"] = json!(spec.settings.query_secs);
+    if spec.reach == Reach::Attach {
+        return attached(&prepared, &request, limit, config_limit);
+    }
     let mut started = false;
     for attempt in 0..2 {
         started |= prepared.start(sample)?;
@@ -367,6 +377,16 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str) -
     }
     stop_folder(&prepared.folder);
     Err(Reason::BackendFailed)
+}
+
+fn attached(prepared: &Prepared, request: &Value, limit: Duration, config_limit: bool) -> Result<Answered, Reason> {
+    if !prepared.usable() {
+        return Err(Reason::Start);
+    }
+    let mut lines = Lines::send(&prepared.socket, request).map_err(|_| Reason::BackendFailed)?;
+    lines.next(limit).map_err(|_| Reason::Busy)?;
+    let value = lines.next(limit).map_err(|_| Reason::Query)?;
+    Ok(Answered { value, started: false, config_limit, resident_mb: 0 })
 }
 
 const PAUSE_AFTER: u32 = 2;
@@ -456,7 +476,7 @@ impl<'a> Client<'a> {
         if held.count < PAUSE_AFTER {
             return Ok(());
         }
-        if !held.named {
+        if !held.named && self.spec.reach == Reach::Start {
             self.notes.push(PAUSED_NOTE.to_string());
             keep(&file, &Failures { named: true, ..held });
         }

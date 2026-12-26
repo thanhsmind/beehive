@@ -22,6 +22,10 @@ pub(crate) struct Symbol {
 }
 
 impl Symbol {
+    pub(crate) fn gives_way(&self) -> bool {
+        self.depth > 0 && self.start_line == self.end_line && matches!(self.kind, "variable" | "constant" | "property")
+    }
+
     pub(crate) fn named_by(&self, names: &[&str]) -> bool {
         let mut own = self.path.rsplit('.');
         names.iter().rev().all(|name| own.next() == Some(*name))

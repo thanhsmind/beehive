@@ -1077,3 +1077,59 @@ fn an_assigned_function_is_a_symbol_and_unparsed_lines_are_no_location() {
     let (code, none) = bench.annotate(&root, "no location here\n");
     assert_eq!((code, none["status"].as_str(), none["data"]["skipped"].as_u64()), (0, Some("empty"), Some(1)), "{none}");
 }
+
+impl Bench {
+    fn hook(&self, root: &Path, payload: &Value) -> (i32, String) {
+        use std::io::Write;
+        let mut child = self
+            .command(root, &["hook", "nav-annotate"])
+            .env_remove("BEE_HERDING_WORKER")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        (out.status.code().unwrap(), String::from_utf8(out.stdout).unwrap())
+    }
+}
+
+#[test]
+fn the_hook_names_the_function_around_a_hit_only_with_a_live_backend_in_auto() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join(".bee/onboarding.json"), "{}");
+    let payload = json!({
+        "cwd": root, "hook_event_name": "PostToolUse", "tool_name": "Bash", "session_id": "hook",
+        "tool_input": {"command": "rg -n beltEnv src"},
+        "tool_response": {"stdout": "src/use.ts:4:  const env = beltEnv()\nsrc/lib.ts:2:not the text on disk\n", "stderr": ""},
+    });
+    assert_eq!(bench.hook(&root, &payload), (0, String::new()));
+    assert!(bench.processes().is_empty(), "the hook started a backend");
+
+    bench.overview(&root, "src/use.ts");
+    let (code, out) = bench.hook(&root, &payload);
+    let told: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out:?}"));
+    let context = told["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
+    assert_eq!((code, context.lines().skip(1).collect::<Vec<_>>()), (0, vec!["src/use.ts:4 in run (function, lines 3-6)"]), "{out}");
+
+    let pid = bench.nav(&root, &["status"]).1["data"]["pid"].as_i64().unwrap().to_string();
+    let signal = |name: &str| assert!(Command::new("kill").args([name, &pid]).status().unwrap().success());
+    signal("-STOP");
+    let asked = Instant::now();
+    let slow = bench.hook(&root, &payload);
+    let took = asked.elapsed();
+    signal("-CONT");
+    assert_eq!(slow, (0, String::new()));
+    assert!(took < Duration::from_secs(2), "the hook waited {took:?}");
+    assert_eq!(bench.hook(&root, &payload).1, out, "a slow answer stopped the backend");
+
+    bench.config(json!({"mode": "shadow"}));
+    assert_eq!(bench.hook(&root, &payload), (0, String::new()));
+    let log = std::fs::read_to_string(root.join(".bee/logs/nav.jsonl")).unwrap();
+    let last: Value = serde_json::from_str(log.lines().last().unwrap()).unwrap();
+    assert_eq!((last["op"].as_str(), last["shadow"].as_bool()), (Some("annotate"), Some(true)), "{last}");
+
+    bench.config(json!({"mode": "off"}));
+    assert_eq!(bench.hook(&root, &payload), (0, String::new()));
+}

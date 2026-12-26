@@ -27,7 +27,7 @@ fn enclosing(outline: &Outline, at: usize) -> Option<&Symbol> {
         .symbols
         .iter()
         .filter(|s| s.from <= at && at < s.to)
-        .filter(|s| !(s.depth > 0 && s.start_line == s.end_line && matches!(s.kind, "variable" | "constant" | "property")))
+        .filter(|s| !s.gives_way())
         .min_by_key(|s| (s.to - s.from, usize::MAX - s.depth))
 }
 
