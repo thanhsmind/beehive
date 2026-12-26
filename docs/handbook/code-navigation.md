@@ -11,10 +11,30 @@ text, or the places that use a symbol. The agent then reads less code.
   events and dependency injection are not seen.
 - This page claims no saving in tokens or money. That is not measured yet.
 
-## 1. Install the pinned parts
+## 1. The standard install sets up the parts
 
-Bee never installs or downloads. You do it one time. You need Python 3.12 or
-newer, `node` and `npm`. The two installs take some hundreds of megabytes.
+Install and turn on are two things. The standard install command
+(`scripts/install.sh`, for a new install and an upgrade) sets up the backend of
+`bee nav` for your account and names it in your global config. The mode stays as
+it is; step 3 turns it on. `bee`, `bee onboard`, a hook and an agent never
+install or download a backend.
+
+**What you need.** Python 3.12 to 3.14 with `venv` and `ensurepip`, git, and
+node 20 or newer with npm. About 500 MB on disk, and more scratch space while
+gopls is built.
+
+**Languages.** Only those that this release of bee names in
+`bee nav capabilities`; the install says which ones it does not read.
+
+| Language | You must have also |
+|---|---|
+| TypeScript, JavaScript | nothing more |
+| Python | nothing more |
+| Rust | `cargo` and `rustc`; `rust-src` for names of the standard library |
+| Go | Go 1.21 or newer |
+
+A missing Rust or Go toolchain stops only that language. The install never
+installs a toolchain.
 
 | Part | Pin |
 |---|---|
@@ -22,8 +42,32 @@ newer, `node` and `npm`. The two installs take some hundreds of megabytes.
 | Serena fork (`serena-agent` 1.1.2) | commit `daa98c404a96a9b2afc0a307defb3e872cc797b4` |
 | `typescript-language-server` | 5.1.3 |
 | `typescript` | 5.9.3 |
+| `pyright` | 1.1.403 |
+| rust-analyzer | release 2026-12-21 |
+| gopls | v0.25.0 |
 
-Install outside each project that you want to use it in:
+**Where it goes.** `${XDG_DATA_HOME:-~/.local/share}/bee-nav`, or
+`--code-nav-dir <dir>`. The install deletes no folder. It names the folders that
+your config no longer uses, so that you can delete them.
+
+**What is kept.** A program that passes the check is used and not installed
+again. A key that you named and that does not pass stays, with the reason. A
+second run with all parts there changes nothing.
+
+**Skip.** `--no-code-nav`. `--dry-run` shows the plan and writes nothing in your
+home or project.
+
+**Retry.** A failure leaves bee installed and prints the reason and the log.
+Correct the cause and run the same install command again.
+
+**Another account.** The step belongs to the account that runs the installer.
+When the project belongs to another account, set `BEEHIVE_CONFIG_DIR` and
+`--code-nav-dir`, and make the programs readable by the other account.
+
+**Windows.** `bee nav` has no support there. In WSL, `install.sh` works.
+
+**By hand (second way).** Install outside each project that you want to use it
+in:
 
 ```bash
 python3 -m venv "$HOME/.local/share/bee-nav/venv"
@@ -43,9 +87,13 @@ project, and Bee does not use that.
 
 ## 2. Name the programs in your global config
 
+The standard install writes this key for you. Do this step only after an install
+by hand, or when the install printed the JSON for you.
+
 Only your global config can name the programs. It is
 `~/.config/beehive/config.json` (or `$XDG_CONFIG_HOME/beehive/config.json`, or
-`$BEEHIVE_CONFIG_DIR/config.json`). Bee reads it and never writes it, and the
+`$BEEHIVE_CONFIG_DIR/config.json`). `bee` reads it and never writes
+it (the install script writes only `code_nav.backend`), and the
 write guard refuses an agent. Add the `code_nav` key to the file that you have.
 Do not replace the file.
 
@@ -215,7 +263,9 @@ the search. Pi and agy agents do not get it.
 
 2. Stop what still runs: `bee nav stop --all`.
 3. Remove `code_nav.backend` from your global config.
-4. If you do not need the programs, remove `~/.local/share/bee-nav` yourself.
+4. If you do not need the programs, remove `~/.local/share/bee-nav` (or your
+   `--code-nav-dir`) yourself. The next install sets it up again unless you pass
+   `--no-code-nav`.
 
 The log and the saved answers stay under `.bee/`. No source file of your project
 was changed.
