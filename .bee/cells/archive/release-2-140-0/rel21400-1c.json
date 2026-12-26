@@ -1,0 +1,107 @@
+{
+  "id": "rel21400-1c",
+  "feature": "release-2-140-0",
+  "title": "Check the published 2.140.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21400-1"
+  ],
+  "decisions": [
+    "bab5a37a-8d30-4192-8186-7c5fb2694a3c",
+    "da1a0026-8d3c-4217-82b3-52fdd9a83d08"
+  ],
+  "files": [
+    "docs/history/release-2-140-0/reports/rel21400-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-140-0/CONTEXT.md",
+    "docs/history/release-2-140-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.140.0; (2) tag v2.140.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.140.0); (3) the GitHub release v2.140.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.140.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21400-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. CI and Windows of the push to main on the release commit must be green and must have ended before the Release binaries run was created (compare updatedAt and createdAt of gh run list). A macOS run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-140-0/reports/rel21400-1c.md and commit it with the trailer cell: rel21400-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.140.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel140-check",
+    "outcome": null,
+    "files_changed": [
+      "docs/history/release-2-140-0/reports/rel21400-1c.md"
+    ],
+    "deviations": [
+      "The leader changed one phrase of the report after the commit; no fact changed",
+      "The leader saved the release listing as evidence",
+      "sync-ack: A report file; no rule changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T03:44:53.637Z",
+    "behavior_change": false,
+    "verification_evidence": "docs/history/release-2-140-0/evidence/release-view.json lists the published files",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "gh release view v2.140.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-26T03:42:23.742Z",
+    "knowledge_delta": [],
+    "sync_ack": "A report file; no rule changed",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 173,
+    "report": {
+      "outcome": "The published v2.140.0 holds all points of C1; CI and Windows ended green on the release commit before the tag; the macOS x86_64 file was not there at the check",
+      "commit": "f625d4091",
+      "files": [
+        "docs/history/release-2-140-0/reports/rel21400-1c.md"
+      ],
+      "tests": "gh release view v2.140.0 --json assets --jq '.assets | length' — green:live — docs/history/release-2-140-0/evidence/release-view.json lists the published files",
+      "deviations": [
+        "The leader changed one phrase of the report after the commit; no fact changed",
+        "The leader saved the release listing as evidence"
+      ],
+      "mistakes": [],
+      "patch_id": "80cb8d90b8efd5309d8f9df81e802237a55da1ba"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the six checks with its command and output",
+            "artifact": "docs/history/release-2-140-0/reports/rel21400-1c.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T03:44:53.736Z",
+        "recorded_by": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 38271,
+    "cached": 147677,
+    "total": 185948,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 38271,
+        "cached": 147677,
+        "total": 185948
+      }
+    },
+    "jobs": [
+      "job-1798256544496-497801-1"
+    ]
+  }
+}
