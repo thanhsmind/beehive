@@ -20,11 +20,11 @@ tutorial skipped: docs/handbook/storage-budget.md is the page of the caller.
 - D1: see CONTEXT.md. Cells: sb-1, sb-2, sb-3, sb-6
 - D2: see CONTEXT.md. Cells: sb-1, sb-2, sb-6, sb-7
 - D3: see CONTEXT.md. Cells: sb-1, sb-5, sb-6, sb-7
-- D4: see CONTEXT.md. Cells: sb-1, sb-4, sb-6
+- D4: see CONTEXT.md. Cells: sb-1, sb-4, sb-6, sb-8
 - D5: see CONTEXT.md. Cells: sb-1, sb-5, sb-6, sb-7
 - D6: see CONTEXT.md. Cells: sb-1, sb-6, sb-7
 - D7: see CONTEXT.md. Cells: sb-4, sb-6
-- D8: see CONTEXT.md. Cells: sb-2, sb-6
+- D8: see CONTEXT.md. Cells: sb-2, sb-6, sb-8
 - D9: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
 - D10: see CONTEXT.md. Cells: sb-3, sb-6
 - D11: see CONTEXT.md. Cells: sb-1, sb-2, sb-6
@@ -47,7 +47,7 @@ One module holds limits, charge, run and reclaim, and each entry point calls it.
 
 ## Waves
 
-sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4. Then sb-6 on the committed candidate.
+sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4 and sb-8. Then sb-6 on the committed candidate.
 
 ## Role assignments
 
@@ -61,7 +61,7 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4. Then sb-6 on the commit
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "sb-1 to sb-5 and sb-7"
+   "reason": "sb-1 to sb-5, sb-7 and sb-8"
   },
   {
    "stage": "independent-test",
@@ -712,6 +712,78 @@ sb-1. Then sb-7 and sb-3. Then sb-2 and sb-5. Then sb-4. Then sb-6 on the commit
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract"
+ },
+ {
+  "id": "sb-8",
+  "feature": "storage-budget",
+  "title": "Stop each process of a run at the limit, bound a cache build, and register the storage tests",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "sb-7",
+   "sb-2"
+  ],
+  "decisions": [
+   "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+   "D4",
+   "D8",
+   "D14",
+   "D15"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/storage/run.rs",
+   "packages/bee-rs/crates/bee/src/storage/shared.rs",
+   "packages/bee-rs/crates/bee/src/storage/cache.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   ".bee/config.json",
+   "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+   "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+   "docs/handbook/storage-budget.md"
+  ],
+  "read_first": [
+   "docs/history/storage-budget/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/storage/run.rs",
+   "packages/bee-rs/crates/bee/src/storage/shared.rs",
+   "packages/bee-rs/crates/bee/src/storage/cache.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+   "bee-principle-boundary-discipline",
+   "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Close the open points of sb-2, sb-5 and sb-7. (1) Close one gap of D4 in storage/run.rs and storage/shared.rs: at the limit bee ends only the process group of its child with SIGKILL. A command that `timeout` starts is in its own group (run-core does this for each case), so it goes on and writes after the stop. At the limit, end each descendant of the child of this run too, also one in its own group; find it from the child before the kill, and never signal a process that is not a descendant of this run. Test it with one tiny writer below `timeout`, in one folder with a small limit: after exit 90 it writes no more bytes. (2) Known from sb-7: with piped output Run::execute waits until the pipe closes, so a descendant that left the process group and keeps the pipe blocks it. An entry point that captures output must not hang on that: end the wait after the command has ended, report the process that still holds the data as in_use, and test it with a descendant that ends by itself. (3) `bee storage cache put -- <command>` has no limit while the command runs. Measure staging during the build with the Meter of run.rs, stop the build at the smaller cache limit, make no entry and give storage_limit. (4) The eviction of a cache entry and the sweep of a stopped build have no test. Add ignored tests for them in the form of D14; you do not run them. (5) test_impact_map is red: give storage_contract, storage_logs, storage_cache and storage_entry_points (another worker makes the last file now) a rule in the test_impact of .bee/config.json, in the form of the present rules, and change nothing else there. (6) router.rs usage list: add the storage cache lines and --physical. Another worker changes storage/mod.rs, storage/growth.rs, hooks and verbs at the same time: a compile error there is not yours; wait and try again. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration. SMALLEST TEST (order of the owner, 2026-12-26, before any older text here): use the fewest throwaway folders that prove the claim, use them again in place, and make no repository for each case. Run again only the step that failed or that a change touches. Do not run the whole core set or K5 for numbers. A check that needs one more isolated place gives its reason first. Keep each check that protects data from loss.",
+  "must_haves": {
+   "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+   "out_of_scope": [
+    "a release",
+    "an upgrade of other repositories",
+    "the removal of existing test data"
+   ],
+   "truths": [
+    "At the limit a descendant in its own process group stops too, and a process outside the run gets no signal",
+    "Captured output does not hang on a descendant that keeps the pipe",
+    "A cache build stops at the cache limit and leaves no entry",
+    "Each storage test file has a rule in test_impact"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/storage/run.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11, D13"
+   ],
+   "prohibitions": [
+    "No removal outside data/ of a run that has the owner record of this store",
+    "No test is skipped or made weaker to stay in a limit"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test storage_cache"
  }
 ]
 ```
