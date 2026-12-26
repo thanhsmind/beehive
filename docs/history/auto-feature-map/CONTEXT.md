@@ -121,6 +121,7 @@ After a good cap or finish of a code cell, bee applies the draft with the change
 - A code cell of the feature with `trace.map` whose criterion key is in no behavior of the candidate gives the open gap `request_missing`. A covering decision closes it.
 - D6 and D7: without a covering decision the base checks of a lost or weaker behavior stay planned, and the gap `map_weakened` stays open, also with `--accept-map-change`.
 - A live behavior that the change hits, with no file at the candidate and no end of life, gives an open `stale_path`.
+- An edited or deleted `same_as` file that a base check reads is a changed expectation, so it is a business difference. Its token is `<feature>/<behavior>@<content of the base>><content of the candidate>`, each the first 12 hex digits of the digest of the file; a deleted file has the digest of no bytes. A move with the same content stays technical.
 - `drive --full` still covers a page until each of its behaviors has a check.
 - A deprecated behavior with a covering decision has no duty. One without it keeps its duty.
 - `next` names `bee verify map --apply` when the map has work, and the decision command when a token is open.
