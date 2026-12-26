@@ -1,6 +1,7 @@
-use super::{evidence_bases, live_proof_path, proof_path_is_url, LIVE_PROOF_FIX};
+use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{plan_for, GapKind, Item, MapState, Request, Stage, SCHEMA};
+use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, plan_for, restore, GapKind, Item, MapState, Request, Saved, Stage, SCHEMA};
+use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
@@ -139,4 +140,141 @@ pub(crate) fn false_record_refusal(root: &Path, id: &str, feature: Option<&str>,
             )
         })
     })
+}
+
+const MAP_CAP_LOCK: &str = "feature-map-cap";
+
+fn said(tree: &Path, args: &[&str]) -> Option<String> {
+    let out = run_git(tree, args);
+    (out.status == Some(0)).then(|| out.stdout.unwrap_or_default().trim().to_string())
+}
+
+fn clean_before(tree: &Path, file: &Saved) -> bool {
+    let path = file.path.as_str();
+    if run_git(tree, &["diff", "--cached", "--quiet", "--", path]).status != Some(0) {
+        return false;
+    }
+    let held = said(tree, &["rev-parse", "-q", "--verify", &format!("HEAD:./{path}")]);
+    match &file.before {
+        None => held.is_none(),
+        Some(bytes) => {
+            let asked = format!("--path={path}");
+            let now = run_git_stdin(tree, &["hash-object", &asked, "--stdin"], bytes);
+            now.status == Some(0) && held.is_some_and(|held| now.stdout.unwrap_or_default().trim() == held)
+        }
+    }
+}
+
+enum Landed {
+    Commit(String),
+    Beside,
+    Back(String),
+}
+
+fn land(tree: &Path, cell: &Value, files_changed: &[String], saved: &[Saved], commit_pending: bool) -> Landed {
+    if said(tree, &["rev-parse", "--is-inside-work-tree"]).as_deref() != Some("true") || commit_pending {
+        return Landed::Beside;
+    }
+    if !files_changed.is_empty() {
+        let mut args = vec!["status", "--porcelain", "--"];
+        args.extend(files_changed.iter().map(String::as_str));
+        if said(tree, &args).is_none_or(|dirty| !dirty.is_empty()) {
+            return Landed::Beside;
+        }
+    }
+    let mut first: Vec<&Saved> = Vec::new();
+    for file in saved {
+        if !first.iter().any(|f| f.path == file.path) && run_git(tree, &["check-ignore", "-q", "--", &file.path]).status != Some(0) {
+            first.push(file);
+        }
+    }
+    if first.is_empty() {
+        return Landed::Beside;
+    }
+    let back = |why: String| {
+        let left = restore(tree, saved);
+        Landed::Back(if left.is_empty() { why } else { format!("{why}; not put back: {}", left.join(", ")) })
+    };
+    if let Some(dirty) = first.iter().find(|file| !clean_before(tree, file)) {
+        return back(format!("{} had changes that are not committed", dirty.path));
+    }
+    let paths: Vec<&str> = first.iter().map(|f| f.path.as_str()).collect();
+    let mut add = vec!["add", "--"];
+    add.extend(&paths);
+    let added = run_git(tree, &add);
+    let title = cell["title"].as_str().unwrap_or("").replace(['\r', '\n'], " ");
+    let message = format!("Update the feature map for {title}\n\nbee-map: {}", cell["id"].as_str().unwrap_or(""));
+    let done = if added.status == Some(0) { commit_unsigned(tree, &message, &paths) } else { added };
+    if done.status != Some(0) {
+        let mut reset = vec!["reset", "-q", "--"];
+        reset.extend(&paths);
+        run_git(tree, &reset);
+        return back(format!("the commit failed: {}", done.fail_text().replace(['\r', '\n'], " ")));
+    }
+    Landed::Commit(said(tree, &["rev-parse", "HEAD"]).unwrap_or_default())
+}
+
+fn log_decided(store: &Path, tree: &Path, cell: &Value, files_changed: &[String]) -> Result<(), String> {
+    let gates = lane_record_gates(store, cell.get("feature")).map_err(|_| "the gates cannot be read".to_string())?;
+    let approved = match gates {
+        Some(gates) => matches!(gates.get("execution"), Some(Value::Bool(true))),
+        None => default_gate_approved(store, "execution").map_err(|_| "the gates cannot be read".to_string())?,
+    };
+    if !approved {
+        return Ok(());
+    }
+    let Some(draft) = draft_for(tree, cell, files_changed)? else { return Ok(()) };
+    for (token, why) in decided_for(tree, &draft) {
+        let rationale = format!("cell {} of an approved execution gate", cell["id"].as_str().unwrap_or(""));
+        log_decision(store, &format!("{token}: {why}"), &rationale, &["verify", "feature-map"]).map_err(|_| format!("the decision for {token} cannot be logged"))?;
+    }
+    Ok(())
+}
+
+pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[Value], report_map: Option<&Value>, commit_pending: bool) -> Option<Value> {
+    let files: Vec<String> = files_changed
+        .iter()
+        .filter_map(Value::as_str)
+        .map(|f| f.trim().trim_start_matches("./").to_string())
+        .filter(|f| !f.is_empty())
+        .collect();
+    let held = crate::lock::acquire_store_lock(tree, MAP_CAP_LOCK, crate::lock::MAX_ATTEMPTS);
+    if let Err(busy) = &held {
+        return Some(json!({"actions": [], "files": [], "commit": null, "pending": busy.message()}));
+    }
+    let unlogged = log_decided(store, tree, cell, &files).err();
+    let applied = apply_for_cell(tree, cell, &files, report_map);
+    let mut pending = applied.pending.or(unlogged);
+    let mut commit = None;
+    let mut written = applied.files;
+    if !applied.saved.is_empty() {
+        match land(tree, cell, &files, &applied.saved, commit_pending) {
+            Landed::Commit(sha) => commit = Some(sha),
+            Landed::Beside => {}
+            Landed::Back(why) => {
+                written.clear();
+                pending = Some(why);
+            }
+        }
+    }
+    drop(held);
+    if applied.actions.is_empty() && written.is_empty() && pending.is_none() {
+        return None;
+    }
+    written.sort();
+    written.dedup();
+    let actions: Vec<Value> = applied.actions.iter().map(|a| json!({"action": a.action, "feature": a.feature, "behavior": a.behavior, "written": a.written && !written.is_empty()})).collect();
+    Some(json!({"actions": actions, "files": written, "commit": commit, "pending": pending}))
+}
+
+pub(crate) fn cap_map_line(map: &Value) -> String {
+    if let Some(why) = map["pending"].as_str() {
+        return format!("feature map: pending — {}", why.replace(['\r', '\n'], " "));
+    }
+    let count = map["files"].as_array().map_or(0, Vec::len);
+    match map["commit"].as_str() {
+        Some(sha) => format!("feature map: {count} file(s) committed as {}", sha.get(..9).unwrap_or(sha)),
+        None if count > 0 => format!("feature map: {count} file(s) written, not committed"),
+        None => "feature map: no change".to_string(),
+    }
 }

@@ -1,0 +1,216 @@
+use super::Project;
+use serde_json::{json, Value};
+use std::os::unix::fs::PermissionsExt;
+use std::process::{Command, Output};
+
+const PAGE: &str = ".bee/verify/verify-app/features/fx.md";
+
+fn said(out: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+}
+
+fn cell(id: &str, role: &str, files: &[&str], truth: &str) -> Value {
+    json!({"id": id, "feature": "fx", "title": format!("Send {id}"), "lane": "tiny", "role": role, "action": "do it", "verify": "true", "files": files, "must_haves": {"truths": [truth]}, "deps": [], "affects_skills": [], "affects_specs": []})
+}
+
+fn project(config: &str) -> Project {
+    let project = Project::new();
+    project.write(".bee/config.json", config);
+    project.write(".bee/state.json", &json!({"phase": "swarming", "feature": "fx", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}).to_string());
+    project.commit();
+    project.git(&["checkout", "-q", "-b", "work"]);
+    ok(&project, &["state", "route", "--set", "--class", "feature", "--lane", "tiny", "--flags", "", "--files", "1"]);
+    project
+}
+
+fn bee(project: &Project, args: &[&str]) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    for (key, _) in std::env::vars() {
+        if key.starts_with("BEE_") || key.starts_with("HERDR_") || key == "TMUX" {
+            command.env_remove(key);
+        }
+    }
+    command
+        .args(args)
+        .current_dir(&project.root)
+        .env("HOME", project.root.parent().unwrap())
+        .env("BEEHIVE_CONFIG_DIR", project.root.parent().unwrap().join("config"))
+        .output()
+        .unwrap()
+}
+
+fn ok(project: &Project, args: &[&str]) -> String {
+    let out = bee(project, args);
+    assert!(out.status.success(), "{args:?}: {}", said(&out));
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+fn claim(project: &Project, cell: &Value) -> String {
+    let id = cell["id"].as_str().unwrap();
+    project.write(&format!(".bee/tmp/{id}.json"), &cell.to_string());
+    let added = ok(project, &["cells", "add", "--file", &format!(".bee/tmp/{id}.json")]);
+    ok(project, &["cells", "claim", "--id", id, "--worker", "w1"]);
+    added
+}
+
+fn work(project: &Project, id: &str, file: &str) {
+    project.write(file, &format!("export default \"{id}\"\n"));
+    project.git(&["add", "-A"]);
+    project.git(&["commit", "-q", "-m", &format!("work\n\ncell: {id}")]);
+}
+
+fn cap(project: &Project, id: &str, file: &str, extra: Value) -> String {
+    let mut report = json!({"outcome": "done", "commit": "none", "files": [file], "tests": "true — green:unit — the send file", "deviations": []});
+    for (key, value) in extra.as_object().into_iter().flatten() {
+        report[key] = value.clone();
+    }
+    ok(project, &["cells", "cap", "--id", id, "--report", &report.to_string(), "--files", file, "--outcome", "done"])
+}
+
+fn trace(project: &Project, id: &str) -> Value {
+    serde_json::from_str::<Value>(&ok(project, &["cells", "show", "--id", id, "--json"])).unwrap()["trace"].clone()
+}
+
+fn git_out(project: &Project, args: &[&str]) -> String {
+    let out = Command::new("git").args(args).current_dir(&project.root).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn prompt(project: &Project, id: &str) -> (String, Value) {
+    let value: Value = serde_json::from_str(&ok(project, &["dispatch", "prepare", "--kind", "cell", "--cell", id, "--worker", "w1", "--runtime", "claude", "--json"])).unwrap();
+    fn find(value: &Value) -> Option<String> {
+        match value {
+            Value::String(s) if s.contains("Proof rules:") => Some(s.clone()),
+            Value::Object(map) => map.values().find_map(find),
+            Value::Array(items) => items.iter().find_map(find),
+            _ => None,
+        }
+    }
+    (find(&value).unwrap_or_else(|| panic!("no prompt in {value}")), value["map_action"].clone())
+}
+
+fn affected(project: &Project) -> Value {
+    let out = bee(project, &["verify", "affected", "--json", "--base", "main", "--with-full-tests", "no test map"]);
+    serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", said(&out)))
+}
+
+fn open_kinds(report: &Value) -> Vec<String> {
+    report["map"]["gaps"].as_array().unwrap().iter().filter(|g| g["open"] == true).map(|g| g["kind"].as_str().unwrap().to_string()).collect()
+}
+
+#[test]
+fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
+    let project = project("{}");
+    let added = claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    assert!(added.contains("feature map: create page fx (rule new_page)"), "{added}");
+    let (text, action) = prompt(&project, "one");
+    assert!(text.contains("Prove these behaviors:") && text.contains("criterion: fx/one#1: a mail leaves"), "{text}");
+    assert_eq!(action, json!({"action": "create", "page": "fx", "rule": "new_page"}));
+    assert!(!project.root.join(PAGE).exists());
+
+    work(&project, "one", "src/send.js");
+    let worker = git_out(&project, &["rev-parse", "HEAD"]);
+    let printed = cap(&project, "one", "src/send.js", json!({}));
+    assert!(printed.contains("feature map:") && printed.contains("committed as"), "{printed}");
+    assert!(project.read(PAGE).contains("fx/one#1: a mail leaves"));
+    assert_eq!(git_out(&project, &["status", "--porcelain"]), "");
+    assert_eq!(git_out(&project, &["rev-parse", "HEAD~1"]), worker);
+    assert!(git_out(&project, &["log", "-1", "--format=%B"]).ends_with("bee-map: one"));
+    assert_eq!(trace(&project, "one")["map"]["commit"], json!(git_out(&project, &["rev-parse", "HEAD"])));
+    let orient = ok(&project, &["orient"]);
+    assert!(orient.contains("feature map: 1 page(s)"), "{orient}");
+
+    claim(&project, &cell("two", "code", &["src/receipt.js"], "a receipt arrives"));
+    let (_, action) = prompt(&project, "two");
+    assert_eq!((action["page"].as_str(), action["action"].as_str()), (Some("fx"), Some("update")), "{action}");
+    work(&project, "two", "src/receipt.js");
+    cap(&project, "two", "src/receipt.js", json!({}));
+    let page = project.read(PAGE);
+    assert!(page.contains("fx/one#1") && page.contains("fx/two#1"), "{page}");
+    assert_eq!(std::fs::read_dir(project.root.join(".bee/verify/verify-app/features")).unwrap().count(), 2);
+
+    let before = affected(&project);
+    assert!(!open_kinds(&before).contains(&"request_missing".to_string()), "{before}");
+    project.write(PAGE, &page.replace("fx/one#1: a mail leaves", "a mail is queued"));
+    project.commit();
+    let after = affected(&project);
+    assert!(open_kinds(&after).contains(&"request_missing".to_string()), "{after}");
+    assert_eq!(after["conclusion"], "unverified", "{after}");
+}
+
+#[test]
+fn the_map_of_a_report_is_written_at_the_cap() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({"map": {"behaviors": [{"id": "resend", "line": "Resend link"}]}}));
+    let page = project.read(PAGE);
+    assert!(page.contains("\"id\": \"resend\"") && page.contains("Resend link"), "{page}");
+    assert_eq!(git_out(&project, &["status", "--porcelain"]), "");
+}
+
+#[test]
+fn a_dirty_page_a_read_only_folder_or_write_off_leaves_the_cap_good_and_names_the_pending_work() {
+    for case in ["dirty", "read-only", "off"] {
+        let config = if case == "off" { r#"{"feature_map":{"write":"off"}}"# } else { "{}" };
+        let project = project(config);
+        claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+        work(&project, "one", "src/send.js");
+        let folder = project.root.join(".bee/verify/verify-app/features");
+        let hand = "# Fx\n\nA note of the owner.\n";
+        if case != "off" {
+            project.write(PAGE, hand);
+        }
+        if case == "read-only" {
+            project.commit();
+            std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+        }
+        let printed = cap(&project, "one", "src/send.js", json!({}));
+        if case == "read-only" {
+            std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        assert!(printed.contains("feature map: pending"), "{case}: {printed}");
+        assert!(trace(&project, "one")["map"]["pending"].is_string(), "{case}");
+        assert!(!git_out(&project, &["log", "--format=%B"]).contains("bee-map:"), "{case}");
+        if case == "off" {
+            assert!(!project.root.join(PAGE).exists());
+        } else {
+            assert_eq!(project.read(PAGE), hand, "{case}");
+        }
+    }
+}
+
+#[test]
+fn a_test_cell_writes_nothing_at_its_cap() {
+    let project = project("{}");
+    claim(&project, &cell("check", "test", &["src/send.js"], "the send is proven"));
+    work(&project, "check", "src/send.js");
+    cap(&project, "check", "src/send.js", json!({}));
+    assert!(!project.root.join(".bee/verify").exists());
+}
+
+#[test]
+fn a_decided_retire_of_an_approved_cell_logs_one_decision_at_the_cap() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let mut retire = cell("two", "code", &["src/send.js"], "the send is gone");
+    retire["map"] = json!({"behaviors": [{"id": "quiet"}], "decided": [{"behavior": "fx/send-one", "change": "retire", "why": "the owner removed it"}]});
+    claim(&project, &retire);
+    work(&project, "two", "src/send.js");
+    cap(&project, "two", "src/send.js", json!({}));
+    let log = project.read(".bee/decisions.jsonl");
+    assert_eq!(log.matches("fx/send-one@").count(), 1, "{log}");
+    assert!(log.contains("the owner removed it"), "{log}");
+}
+
+#[test]
+fn a_bad_map_on_a_cell_is_refused() {
+    let project = project("{}");
+    let mut bad = cell("one", "code", &["src/send.js"], "a mail leaves");
+    bad["map"] = json!({"behaviour": []});
+    project.write(".bee/tmp/one.json", &bad.to_string());
+    let out = bee(&project, &["cells", "add", "--file", ".bee/tmp/one.json"]);
+    assert!(!out.status.success() && said(&out).contains("invalid_proposal"), "{}", said(&out));
+}

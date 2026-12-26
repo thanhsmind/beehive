@@ -441,7 +441,7 @@ fn next(report: &Report) -> Vec<String> {
     if open().any(|g| g.kind != GapKind::MapWeakened) {
         out.push("bee verify map --apply".to_string());
     }
-    let tokens: BTreeSet<String> = open().filter(|g| g.kind == GapKind::MapWeakened).flat_map(|g| tokens_in(&g.detail)).collect();
+    let tokens: BTreeSet<String> = open().filter(|g| matches!(g.kind, GapKind::MapWeakened | GapKind::RequestMissing)).flat_map(|g| tokens_in(&g.detail)).collect();
     out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {
         out.push(format!("commit, then bee verify affected --base {base} proves the deferred duties"));

@@ -44,6 +44,12 @@ impl Rev {
         rev.truncate(REV_LEN);
         Rev(rev)
     }
+
+    fn content(bytes: &[u8]) -> Rev {
+        let mut rev = digest(bytes);
+        rev.truncate(REV_LEN);
+        Rev(rev)
+    }
 }
 
 impl fmt::Display for Rev {
@@ -95,6 +101,12 @@ impl Token {
 
     pub(crate) fn changed(feature: &str, base: &Behavior, new: &Behavior) -> Token {
         Token { feature: feature.to_string(), behavior: base.id.clone(), change: Change::Changed { from: Rev::of(base), to: Rev::of(new) } }
+    }
+}
+
+impl Token {
+    pub(crate) fn content(feature: &str, behavior: &str, base: &[u8], new: &[u8]) -> Token {
+        Token { feature: feature.to_string(), behavior: behavior.to_string(), change: Change::Changed { from: Rev::content(base), to: Rev::content(new) } }
     }
 }
 

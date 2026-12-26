@@ -21,6 +21,7 @@ use super::map::{self, Body};
 use super::plan::Pages;
 use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
+use crate::verbs::verdict::{git, History, PAGE_DIR};
 use apply::{Part, Plan, Scope, Tree, Written};
 use proposal::{End, Origin};
 use serde::Serialize;
@@ -170,7 +171,6 @@ pub(crate) fn seed_for(root: &Path, apply_it: bool) -> Result<Seed, String> {
     }
 }
 
-#[allow(dead_code)]
 pub(crate) fn draft_for(root: &Path, cell: &Value, files: &[String]) -> Result<Option<Draft>, String> {
     let facts = draft::facts(cell)?;
     Ok(draft_in(root, &apply::read(root), &facts, files))
@@ -199,13 +199,17 @@ fn tokens_of(root: &Path, tree: &Tree, draft: &Draft) -> Vec<(String, String)> {
         .collect()
 }
 
-#[allow(dead_code)]
 pub(crate) fn decided_for(root: &Path, draft: &Draft) -> Vec<(String, String)> {
     tokens_of(root, &apply::read(root), draft)
 }
 
-#[allow(dead_code)]
-pub(crate) fn overlay(root: &Path, draft: &Draft) -> Pages {
+pub(crate) struct Preview {
+    pub(crate) pages: Pages,
+    pub(crate) page: Option<map::Page>,
+    pub(crate) action: &'static str,
+}
+
+pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
     let tree = apply::read(root);
     let mut covered = decided::named(&main_of(root), root);
     covered.extend(tokens_of(root, &tree, draft).into_iter().map(|(token, _)| token));
@@ -213,20 +217,115 @@ pub(crate) fn overlay(root: &Path, draft: &Draft) -> Pages {
     let moved = BTreeMap::new();
     let parts = [cell_part(draft)];
     let plan = apply::plan(root, &tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: false, index: false, moved: &moved });
-    plan.texts().map(|(name, text)| (name.to_string(), map::parse(text))).collect()
+    let pages: Pages = plan.texts().map(|(name, text)| (name.to_string(), map::parse(text))).collect();
+    let has = |wanted: Act| plan.actions.iter().any(|a| a.feature == draft.page && a.action == wanted);
+    let action = if has(Act::Blocked) {
+        "blocked"
+    } else if has(Act::NeedsDecision) {
+        "needs_decision"
+    } else if draft.new_page {
+        "create"
+    } else if has(Act::Create) || has(Act::Update) {
+        "update"
+    } else {
+        "keep"
+    };
+    let page = pages.get(&draft.page).or_else(|| tree.pages.get(&draft.page)).cloned();
+    Preview { pages, page, action }
 }
 
-#[allow(dead_code)]
+pub(crate) fn map_action(root: &Path, cell: &Value, files: &[String]) -> Option<Value> {
+    let draft = draft_for(root, cell, files).ok().flatten()?;
+    Some(json!({"action": preview(root, &draft).action, "page": draft.page, "rule": draft.rule}))
+}
+
+fn keyed(behavior: &map::Behavior, key: &str) -> bool {
+    behavior.criteria.iter().any(|line| line.strip_prefix(key).is_some_and(|rest| rest.starts_with(':')))
+}
+
+fn blocks_of(pages: &Pages) -> impl Iterator<Item = (&String, &map::Block)> {
+    pages.iter().filter_map(|(name, page)| match &page.body {
+        Body::Block(block) => Some((name, block)),
+        Body::NoData | Body::Invalid(_) => None,
+    })
+}
+
+fn mapped_keys(cell: &Value) -> Vec<String> {
+    if !cell["trace"]["map"].is_object() {
+        return Vec::new();
+    }
+    match draft::facts(cell) {
+        Ok(facts) if facts.role == draft::Role::Code => draft::keys(&facts).into_iter().collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn once_held(root: &Path, key: &str) -> Option<(String, map::Behavior)> {
+    let needle = format!("-S{key}:");
+    let log = git(root, History::AsShown, &["log", "-n", "20", "--format=%H", &needle, "--", PAGE_DIR])?;
+    let checkout = super::Checkout { root };
+    String::from_utf8_lossy(&log).lines().find_map(|commit| {
+        let tree = super::Tree::Commit(commit.to_string());
+        let pages = checkout.pages(&tree, &checkout.files(&tree));
+        blocks_of(&pages).find_map(|(name, block)| Some((name.clone(), block.behaviors.iter().find(|b| keyed(b, key))?.clone())))
+    })
+}
+
+pub(crate) struct Unproven {
+    pub(crate) feature: Option<String>,
+    pub(crate) behavior: Option<String>,
+    pub(crate) detail: String,
+    pub(crate) open: bool,
+}
+
+pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, named: &BTreeSet<String>) -> Vec<Unproven> {
+    let mut out = Vec::new();
+    for key in cells.iter().flat_map(mapped_keys) {
+        if blocks_of(candidate).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, &key))) {
+            continue;
+        }
+        let Some((page, was)) = once_held(root, &key) else {
+            out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of a capped cell; apply its map"), open: true });
+            continue;
+        };
+        let lost = decided::Token::lost(&page, &was).to_string();
+        let now = blocks_of(candidate).find(|(name, _)| **name == page).and_then(|(_, block)| block.behaviors.iter().find(|b| b.id == was.id));
+        let token = now.map_or_else(|| lost.clone(), |now| decided::Token::changed(&page, &was, now).to_string());
+        let open = !(named.contains(&token) || named.contains(&lost));
+        out.push(Unproven { feature: Some(page), behavior: Some(was.id.clone()), detail: format!("the criterion {key} of a capped cell is gone; token {token}"), open });
+    }
+    out
+}
+
+pub(crate) struct Closing {
+    pub(crate) states: Vec<(String, String)>,
+    pub(crate) open: Vec<String>,
+}
+
+pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
+    let tree = apply::read(root);
+    let prefix = format!("{feature}/");
+    let mine: BTreeSet<(&str, &str)> = blocks_of(&tree.pages)
+        .flat_map(|(name, block)| block.behaviors.iter().filter(|b| b.criteria.iter().any(|c| c.starts_with(&prefix))).map(move |b| (name.as_str(), b.id.as_str())))
+        .collect();
+    let (_, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
+    let word = |state: State| serde_json::to_value(state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+    let states: Vec<(String, String)> = behaviors.iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).map(|b| (format!("{}/{}", b.feature, b.behavior), word(b.state))).collect();
+    let mut open: Vec<String> = states.iter().filter(|(_, s)| s == "discovered" || s == "stale").map(|(name, _)| format!("{name} is not current")).collect();
+    open.extend(cells.iter().filter_map(|cell| Some(format!("cell {}: {}", cell["id"].as_str()?, cell["trace"]["map"]["pending"].as_str()?))));
+    let held = |key: &str| blocks_of(&tree.pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
+    open.extend(cells.iter().flat_map(mapped_keys).filter(|key| !held(key)).map(|key| format!("no behavior holds the criterion {key}")));
+    Closing { states, open }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Applied {
     pub(crate) actions: Vec<Action>,
-    pub(crate) gaps: Vec<MapGap>,
     pub(crate) files: Vec<String>,
     pub(crate) saved: Vec<Saved>,
     pub(crate) pending: Option<String>,
 }
 
-#[allow(dead_code)]
 pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String], report_map: Option<&Value>) -> Applied {
     let pending = |why: String| Applied { pending: Some(why), ..Applied::default() };
     let facts = match draft::facts(cell) {
@@ -271,10 +370,9 @@ pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String]
         }
     });
     let files = ran.written.saved.iter().map(|s| s.path.clone()).collect();
-    Applied { actions: ran.plan.actions, gaps: ran.plan.gaps, files, saved: ran.written.saved, pending }
+    Applied { actions: ran.plan.actions, files, saved: ran.written.saved, pending }
 }
 
-#[allow(dead_code)]
 #[derive(Debug, Serialize)]
 pub(crate) struct Overview {
     pub(crate) pages: usize,
@@ -301,7 +399,6 @@ fn quality(tree: &Tree) -> Vec<MapGap> {
     out
 }
 
-#[allow(dead_code)]
 pub(crate) fn overview(root: &Path) -> Overview {
     let tree = apply::read(root);
     let (baseline, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);

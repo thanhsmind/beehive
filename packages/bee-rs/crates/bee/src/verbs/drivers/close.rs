@@ -501,6 +501,25 @@ pub(crate) fn scribing_debt(root: &Path, feature: &str) -> D<DebtSummary> {
     Ok(DebtSummary { count: ids.len(), ids })
 }
 
+const MAP_ROW: &str = "Feature map work is open";
+
+fn close_feature_map(root: &Path, feature: &str) -> Vec<String> {
+    let cells = list_cells_including_archive(root, feature, Some("capped")).unwrap_or_default();
+    let found = crate::verbs::verify::closing(root, feature, &cells);
+    if found.states.is_empty() && found.open.is_empty() {
+        return Vec::new();
+    }
+    let states: Vec<String> = found.states.iter().map(|(name, state)| format!("{name} {state}")).collect();
+    let mut lines = vec![format!("feature map: {}", if states.is_empty() { "no behavior of this feature".to_string() } else { states.join(", ") })];
+    if !found.open.is_empty() && !crate::verbs::deferred_queue::has_open(root, "scribe", feature, MAP_ROW) {
+        let reason = format!("{MAP_ROW} for \"{feature}\": {}. Run bee verify map.", found.open.join("; "));
+        if let Err(e) = crate::verbs::deferred_queue::enqueue(root, "scribe", feature, &[], &[], &[], &reason) {
+            lines.push(format!("Warning: the open feature map work could not be queued: {e}"));
+        }
+    }
+    lines
+}
+
 fn close_lane_workflow_records(root: &Path, feature: &str, lines: &mut Vec<String>) {
     let live: Vec<String> = match crate::verbs::workflow_store::list_workflows(root) {
         Ok(records) => {
@@ -3194,6 +3213,7 @@ fn close_handler_core(
     // cell is reported, not archived), and the repo has not opted out.
     // Reversible either way: `bee cells archive --feature <f>` has an
     // `unarchive` twin and the files stay in git.
+    let map_lines = close_feature_map(root, feature);
     let retired = auto_archive_on_close(root, feature);
 
     let mut lines = vec![headline];
@@ -3274,6 +3294,7 @@ fn close_handler_core(
         crate::verbs::cells::resolve_session_flag_env(None).as_deref(),
     );
     result.insert("usage".into(), usage.value());
+    lines.extend(map_lines);
     let usage_line = close_usage_line(&usage);
     if let Some(line) = &usage_line {
         lines.push(line.clone());

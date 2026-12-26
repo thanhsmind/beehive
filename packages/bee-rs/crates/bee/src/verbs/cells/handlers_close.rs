@@ -1037,6 +1037,17 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         );
     }
     release_claim_file_best_effort(root, id, seen_claim.as_deref());
+    if let Some(map) = cap_map(root, &verify_tree, &saved, &f.files_changed, report_value.get("map"), f.commit_pending.is_some()) {
+        match mutate_cell(root, id, "capCell", None, false, |cell_map| {
+            let mut trace = merge_trace(cell_map.get("trace"))?;
+            trace.insert("map".into(), map.clone());
+            cell_map.insert("trace".into(), Value::Object(trace));
+            Ok(())
+        }) {
+            Ok(stored) => saved = stored,
+            Err(_) => eprintln!("{} (not stored on the cell)", cap_map_line(&map)),
+        }
+    }
     if !finish {
         release_reservations_for_unclaimed_cell(root, id);
     }
@@ -1735,10 +1746,10 @@ pub(crate) fn cap_text(cell: &Value) -> String {
         }
         _ => "knowledge delta: none".to_string(),
     };
-    match trace.and_then(|t| t.get("verify")) {
-        Some(verify) => format!("{headline}\n{delta}\n{}", cap_verify_line(verify)),
-        None => format!("{headline}\n{delta}"),
-    }
+    let mut lines = vec![headline, delta];
+    lines.extend(trace.and_then(|t| t.get("verify")).map(cap_verify_line));
+    lines.extend(trace.and_then(|t| t.get("map")).map(cap_map_line));
+    lines.join("\n")
 }
 
 /// `cells cap` stays on the narrow door (`dispatch`, `resolve_store_root`):

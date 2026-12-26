@@ -240,6 +240,10 @@ pub(crate) fn enqueue(
     Ok((id, ts))
 }
 
+pub(crate) fn has_open(root: &Path, kind: &str, feature: &str, prefix: &str) -> bool {
+    fold(root).items.values().any(|item| item.kind == kind && item.feature == feature && !item.completed && item.reason.starts_with(prefix))
+}
+
 // ─── wkm-2: prune resolves the worktree-cleanup entry it drains ───────────
 //
 // `bee worktree merge`'s keep path (wkm-1, above) appends one `worktree-

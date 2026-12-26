@@ -622,6 +622,7 @@ pub(crate) struct MailboxDissent {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct MailboxHandback {
+    pub map: Option<Value>,
     pub reaction: Option<String>,
     pub skipped: Vec<String>,
     pub unknowns: Vec<String>,
@@ -739,6 +740,7 @@ fn parse_handback(obj: &serde_json::Map<String, Value>) -> MailboxHandback {
             .unwrap_or_default()
     };
     MailboxHandback {
+        map: obj.get("map").filter(|v| !v.is_null()).cloned(),
         reaction: text("reaction")
             .map(|r| r.to_ascii_lowercase())
             .filter(|r| REACTIONS.contains(&r.as_str())),

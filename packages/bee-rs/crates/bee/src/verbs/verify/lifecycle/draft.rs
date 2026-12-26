@@ -129,18 +129,29 @@ fn page_for(facts: &CellFacts, files: &[String], ground: &Ground) -> Option<(Str
         return Some((name.clone(), Rule::DirectFiles));
     }
     let said = words(&facts.text);
-    for (name, block) in &blocks {
-        let dependency = files.iter().any(|f| any_match(&block.depends_on, f));
-        let consumer = || {
-            let own = packages_of(block, ground.graph);
-            files.iter().filter_map(|f| ground.graph.package_of(f)).any(|needed| own.iter().any(|package| ground.graph.chain(package, needed).is_some()))
-        };
-        if (dependency || consumer()) && ground.titles.get(*name).is_some_and(|title| !words(title).is_disjoint(&said)) {
-            return Some(((*name).clone(), Rule::DependencyTitle));
-        }
-    }
     let slug = Slug::from_text(&facts.cell.feature).or_else(|| Slug::from_text(&facts.cell.id))?;
     let mine: BTreeSet<&str> = files.iter().filter_map(|f| ground.graph.package_of(f)).collect();
+    let mut near: Option<(&String, (bool, usize))> = None;
+    for (name, block) in &blocks {
+        let shared = ground.titles.get(*name).map_or(0, |title| words(title).intersection(&said).count());
+        if shared == 0 {
+            continue;
+        }
+        let own = packages_of(block, ground.graph);
+        let dependency = files.iter().any(|f| any_match(&block.depends_on, f));
+        let consumer = || files.iter().filter_map(|f| ground.graph.package_of(f)).any(|needed| own.iter().any(|package| ground.graph.chain(package, needed).is_some()));
+        let neighbor = mine.iter().any(|package| own.contains(*package));
+        if !(dependency || neighbor || consumer()) {
+            continue;
+        }
+        let rank = (name.as_str() == slug.as_str(), shared);
+        if near.is_none_or(|(_, best)| rank > best) {
+            near = Some((name, rank));
+        }
+    }
+    if let Some((name, _)) = near {
+        return Some((name.clone(), Rule::DependencyTitle));
+    }
     let theirs = block_of(ground.pages, slug.as_str()).map(|block| packages_of(&block, ground.graph)).unwrap_or_default();
     if !theirs.is_empty() && !mine.is_empty() && !mine.iter().any(|package| theirs.contains(*package)) {
         let package = mine.iter().next().copied().unwrap_or("");
@@ -168,6 +179,26 @@ fn criteria(facts: &CellFacts, behaviors: &mut [Behavior]) {
     }
 }
 
+fn behaviors_of(facts: &CellFacts) -> Option<Vec<Behavior>> {
+    let mut behaviors = facts.map.as_ref().map(|m| m.behaviors.clone()).unwrap_or_default();
+    if behaviors.is_empty() {
+        let id = Slug::from_text(&facts.title).or_else(|| Slug::from_text(&facts.cell.id))?;
+        behaviors.push(Behavior::named(id));
+    }
+    criteria(facts, &mut behaviors);
+    Some(behaviors)
+}
+
+pub(crate) fn keys(facts: &CellFacts) -> BTreeSet<String> {
+    behaviors_of(facts)
+        .into_iter()
+        .flatten()
+        .flat_map(|b| b.criteria)
+        .filter_map(|line| line.split_once(':').map(|(key, _)| key.to_string()))
+        .filter(|key| facts.cell.owns(key))
+        .collect()
+}
+
 pub(crate) fn draft(facts: &CellFacts, files: &[String], ground: &Ground) -> Option<Draft> {
     if facts.role != Role::Code {
         return None;
@@ -178,11 +209,7 @@ pub(crate) fn draft(facts: &CellFacts, files: &[String], ground: &Ground) -> Opt
     }
     let (page, rule) = page_for(facts, &code, ground)?;
     let mut proposal = facts.map.clone().unwrap_or_default();
-    if proposal.behaviors.is_empty() {
-        let id = Slug::from_text(&facts.title).or_else(|| Slug::from_text(&facts.cell.id))?;
-        proposal.behaviors.push(Behavior::named(id));
-    }
-    criteria(facts, &mut proposal.behaviors);
+    proposal.behaviors = behaviors_of(facts)?;
     let present = block_of(ground.pages, &page);
     let unmatched: Vec<String> = code.iter().filter(|f| present.as_ref().is_none_or(|block| !matched(block, f))).cloned().collect();
     match &present {

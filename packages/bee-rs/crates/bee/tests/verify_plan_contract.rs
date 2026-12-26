@@ -569,6 +569,10 @@ fn an_expected_file_of_the_base_that_changes_weakens_the_map() {
     project.commit();
     let plan = project.plan(&["--stage", "affected"]);
     assert_eq!(weakened(&plan), 2, "{plan}");
+
+    let held = project.verify("affected", &ACCEPTED);
+    assert_eq!(weakened(&held), 1, "{held}");
+    assert!(tokens(&held)[0].starts_with("api/send@"), "{held}");
 }
 
 #[test]
@@ -679,5 +683,30 @@ fn a_new_check_that_pushes_never_starts_and_a_check_of_the_base_runs_as_before()
         if verb != "quick" {
             assert!(all.contains(&"known -".to_string()) && outside.join("known").exists(), "{verb}: {run}");
         }
+    }
+}
+
+#[test]
+fn an_edited_or_deleted_expected_file_closes_only_with_a_decision_on_its_content() {
+    let project = Project::new();
+    let mut listed = check("list", "cat fixtures/list.txt");
+    listed["expect"] = json!([{"same_as": "fixtures/list.txt"}]);
+    project.map("packages/api", vec![listed]);
+    project.branch();
+    for deleted in [false, true] {
+        if deleted {
+            project.git(&["rm", "-q", "fixtures/list.txt"]);
+        } else {
+            project.write("fixtures/list.txt", "two\n");
+        }
+        project.commit();
+        let held = project.verify("affected", &ACCEPTED);
+        assert!(gaps(&held).contains(&"map_weakened".to_string()), "{held}");
+        let token = tokens(&held)[0].clone();
+        assert!(token.starts_with("api/send@") && token.contains('>'), "{token}");
+        assert_eq!(token.ends_with(">e3b0c44298fc"), deleted, "{token}");
+        project.decide(&token);
+        let closed = project.verify("affected", &ACCEPTED);
+        assert!(!gaps(&closed).contains(&"map_weakened".to_string()), "{closed}");
     }
 }

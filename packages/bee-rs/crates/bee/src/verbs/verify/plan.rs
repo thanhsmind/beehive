@@ -22,6 +22,7 @@ pub(crate) enum GapKind {
     NoCost,
     NoE2eCheck,
     MapWeakened,
+    RequestMissing,
 }
 
 impl GapKind {
@@ -36,6 +37,7 @@ impl GapKind {
             GapKind::NoCost => "no_cost",
             GapKind::NoE2eCheck => "no_e2e_check",
             GapKind::MapWeakened => "map_weakened",
+            GapKind::RequestMissing => "request_missing",
         }
     }
 }
@@ -54,7 +56,7 @@ impl Gap {
     pub(crate) fn new(kind: GapKind, feature: Option<&str>, behavior: Option<&str>, detail: String) -> Gap {
         let open = match kind {
             GapKind::NoData | GapKind::NoCost => false,
-            GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened => true,
+            GapKind::MapMissing | GapKind::PageInvalid | GapKind::StalePath | GapKind::Unmapped | GapKind::NoCheck | GapKind::NoE2eCheck | GapKind::MapWeakened | GapKind::RequestMissing => true,
         };
         Gap { kind, feature: feature.map(str::to_string), behavior: behavior.map(str::to_string), file: None, detail, open }
     }
@@ -646,7 +648,10 @@ impl Input<'_> {
             for file in same_as(&check.expect) {
                 let left = !moved || self.candidate_files.contains(&join("", file));
                 if left && edited.contains(&file) {
-                    out.push(technical(format!("the expected file {file} of check {} is edited or deleted", check.id)));
+                    let at = join("", file);
+                    let bytes = |side| (self.content)(side, &at).unwrap_or_default();
+                    let token = Token::content(feature, id, &bytes(Side::Base), &bytes(Side::Candidate));
+                    out.push(loss(format!("the expected file {file} of check {} is edited or deleted", check.id), Closes::Decision(token)));
                 } else if moved && is.is_some_and(|is| !self.holds_content(is, file)) {
                     out.push(technical(format!("the expected file {file} of check {} has no equal file at the candidate", check.id)));
                 }

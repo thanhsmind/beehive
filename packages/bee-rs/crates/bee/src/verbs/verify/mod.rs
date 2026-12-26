@@ -13,12 +13,13 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, decided_for, draft_for, merge_pages, overlay, overview, parse_proposal, restore, seed_for, write_mode, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, preview, Preview, parse_proposal, restore, seed_for, write_mode, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
 
 use self::cost::Project;
-use self::map::{Body, Start};
+pub(crate) use self::map::{Body, Risk};
+use self::map::Start;
 use self::plan::{Input, Pages, Side};
 use crate::config_layers::{self, CorruptPolicy, Layer};
 use crate::jsjson;
@@ -469,6 +470,10 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
     };
     let named = decided::named_at(checkout.root);
+    let requested = match (stage, at.base) {
+        (Stage::Quick, _) | (_, None) => Vec::new(),
+        (_, Some(base)) => lifecycle::unproven_requests(checkout.root, &feature_cells(checkout.root, base, &at.tree), &candidate, &named),
+    };
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
@@ -489,6 +494,11 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         scan: &scan,
         content: &content,
     });
+    planned.gaps.extend(requested.into_iter().map(|missing| {
+        let mut gap = Gap::new(GapKind::RequestMissing, missing.feature.as_deref(), missing.behavior.as_deref(), missing.detail);
+        gap.open = missing.open;
+        gap
+    }));
     unreadable.sort();
     unreadable.dedup();
     planned.gaps.extend(unreadable.into_iter().map(|file| {
@@ -497,6 +507,23 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         gap
     }));
     Assembled { planned, candidate, candidate_files }
+}
+
+fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
+    let main = match crate::roots::resolve_store_root_worktree(root) {
+        crate::roots::RootsWt::Go(roots) => roots.main_root(),
+        _ => root.to_path_buf(),
+    };
+    let head = match tree {
+        Tree::Commit(rev) => rev.as_str(),
+        Tree::Worktree => "HEAD",
+    };
+    let range = format!("{base}..{head}");
+    let log = git(root, History::AsCommitted, &["log", "--format=%B", &range]).map(|out| String::from_utf8_lossy(&out).into_owned()).unwrap_or_default();
+    let named = log.lines().filter_map(|line| line.strip_prefix("cell: ").or_else(|| line.strip_prefix("bee-map: ")));
+    let mut features: BTreeSet<String> = named.filter_map(|id| crate::verbs::cells::read_cell(&main, id.trim()).ok().flatten()).filter_map(|cell| cell["feature"].as_str().map(str::to_string)).collect();
+    features.extend(crate::state::read_state_brief(&main).feature.as_str().map(str::to_string));
+    features.iter().flat_map(|feature| crate::verbs::cells::list_cells(&main, Some(feature), Some("capped")).unwrap_or_default()).collect()
 }
 
 pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {

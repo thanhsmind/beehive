@@ -162,7 +162,7 @@ fn a_deferred_duty_is_named_and_the_block_stops_at_twelve_items() {
     project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
     let prompt = project.prompt("fx-1");
     assert_eq!(prompt.matches("- approve/list/").count(), 12, "{prompt}");
-    assert!(prompt.contains("And 4 more: `bee verify impact --stage quick --files src/a.js`"), "{prompt}");
+    assert!(prompt.contains("And 5 more: `bee verify impact --stage quick --files src/a.js`"), "{prompt}");
 
     let small = Project::new(Some(map(vec![check("one"), json!({"id": "crash", "method": "e2e", "run": "playwright test"})])));
     small.add(&cell("fx-1", "code", &["src/a.js"], "true"));

@@ -3760,6 +3760,15 @@ pub(crate) fn prepare_dispatch_wire_out(
     }
 
     let mut envelope = Map::new();
+    if let Some(cell) = cell.as_ref().filter(|_| kind == "cell") {
+        let tree: &Path = match &worktree_location {
+            Some((worktree_root, _)) if !worktree_root.is_empty() => Path::new(worktree_root),
+            _ => root,
+        };
+        if let Some(action) = super::verify_brief::map_action_of(tree, cell) {
+            envelope.insert("map_action".into(), action);
+        }
+    }
     envelope.insert("tool".into(), Value::String(tool));
     envelope.insert("payload".into(), Value::Object(payload));
     envelope.insert("dispatch_id".into(), Value::String(dispatch_id));
