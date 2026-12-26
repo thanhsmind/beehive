@@ -26,10 +26,10 @@ tutorial skipped: the handbook page of snav-5 is the page of the caller.
 - D7: see CONTEXT.md. Cells: snav-1, snav-2, snav-8
 - D8: see CONTEXT.md. Cells: snav-1
 - D9: see CONTEXT.md. Cells: snav-2, snav-3
-- D10: see CONTEXT.md. Cells: snav-2, snav-5
-- D11: see CONTEXT.md. Slice 2, after v3.4 reports its commit.
+- D10: see CONTEXT.md. Cells: snav-2, snav-5, snav-13
+- D11: see CONTEXT.md. Cells: snav-13
 - D12: see CONTEXT.md. Cells: snav-4, snav-6, snav-11
-- D13: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-11, snav-12
+- D13: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-11, snav-12, snav-13
 - D14: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
 - D15: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
 
@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10 and snav-12 in this order. snav-6 is last and judges the final commit.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 is last and judges the final commit.
 
 ## Role assignments
 
@@ -220,12 +220,13 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
 | snav-11 | Write the checks L01 to L11 for the new languages from the contract before the code is seen | .bee/tmp/nav/langmatrix/* | — | run-langmatrix prints one result line for each case L01 to L11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-12 | Tell owners and agents about Python, Rust and Go in bee nav | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-9, snav-10 | No text says that only TypeScript and JavaScript work, and each key of the contract is in the reference | contract cases and matrix run |
+| snav-13 | Use the entry points of the feature map in bee nav and add uses of changed code to the verification plan | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/verbs/verify/* | snav-10 | A worker prompt for a behavior with an entry point holds one command that works as it is written | contract cases and matrix run |
 
 ```json
 [
@@ -655,7 +656,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-9",
    "snav-10",
    "snav-11",
-   "snav-12"
+   "snav-12",
+   "snav-13"
   ],
   "decisions": [
    "D12"
@@ -1040,6 +1042,82 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules --test pointer_integrity --test knowledge_ratchet",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  }
+ },
+ {
+  "id": "snav-13",
+  "feature": "swelsp-navigation",
+  "title": "Use the entry points of the feature map in bee nav and add uses of changed code to the verification plan",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-10"
+  ],
+  "decisions": [
+   "D10",
+   "D11",
+   "D13",
+   "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/nav/*",
+   "packages/bee-rs/crates/bee/src/verbs/nav/lang/*",
+   "packages/bee-rs/crates/bee/src/verbs/verify/*",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/*",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+   "packages/bee-rs/crates/bee/tests/nav_map.rs",
+   ".bee/config.json",
+   "docs/knowledge/areas/code-navigation/*",
+   "docs/knowledge/index.md",
+   "docs/handbook/code-navigation.md"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/nav/references.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Build the contract part `Slice 2: the map (after v3.4)` on the merged code of v3.4. (1) One ready command for each entry point in the worker prompt. (2) The reason `reference`, added only by the commands impact and affected after the plan of v3.4 is made, never inside the functions that prepare, quick, full, upkeep and the verdict share; gaps of the kind `reference_coverage` that are not open; one limit for starts and queries that stops no backend; at most 20 declarations and one page each. `--save` gets `backend` and `document`. (3) Do not build the proposal for a rename or a move: v3.4 has no function that replaces an entry. Report the N03 part same_id_one_write as not_run with this reason. Read first how v3.4 names gaps, items and proposals, and add no second store and no second writer. Write one narrow test for each of these: with the mode off impact gives the bytes of v3.4; dispatch prepare in the mode auto starts no process; a partial answer leaves the conclusion as it was; a changed shared function adds the behavior of its caller. (4) Turn on the parts of the present matrix that wait for this slice: N01 entry_from_old_map, N06 old_checks_stay, N11 map_is_readable, in .bee/tmp/nav/matrix/cases.py; write what each checks from PRD.md part 4 and this contract, not from the code. The verifier judges these parts after you. Test only what this cell changes: nav_map, the feature map tests of v3.4, and the cases N01, N06 and N11 one time. Do not run the whole matrix, langmatrix or any prove, kill or attack series. The only programs that may use a scratch config are the contract tests of cargo and the two runners; write no driver that sets BEEHIVE_CONFIG_DIR; when a guard refuses a command, follow its remedy or stop that part and report it. Change .bee/config.json only with the Edit tool. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "An agent that starts from a behavior reads whole files to find the right function, and a check plan does not see who uses the changed code.",
+   "out_of_scope": [
+    "a change of the schema of the map",
+    "a language server in v3.4 code paths when the mode is off"
+   ],
+   "truths": [
+    "A worker prompt for a behavior with an entry point holds one command that works as it is written",
+    "A change of a shared function adds the behavior of a caller to the plan, with the location and the coverage, and removes no duty",
+    "With the mode off or shadow the output of prepare, impact and affected is byte-equal to v3.4"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/nav/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "bee nav writes no map page",
+    "No duty is removed",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_map",
   "trace": {
    "worker": null,
    "outcome": null,
