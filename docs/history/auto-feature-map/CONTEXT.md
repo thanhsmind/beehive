@@ -22,10 +22,10 @@ The map block `json bee-map` and its reader; the planner of `bee verify`; quick,
 | D1 | One command, `bee verify map`, holds the write path. Without `--apply` it only reads. Onboarding, dispatch, cap, orient, merge and close call the same functions. No step depends on a skill that an agent must start. | PRD part 2 and 5: the harness acts, a locked skill does not. |
 | D2 | The only source is `.bee/verify/verify-app/`. The keys of the map block do not change. The source of an expectation is the text of `criteria`; an end of life is a criterion that starts with `deprecated:`. | A page that this version writes stays valid for bee 2.140.0, so a team can go back. |
 | D3 | Dispatch does not write a page. It makes the draft again each time from the cell, puts it over the present map and gives it to the worker. The cap writes the page. | A dispatch that nobody runs leaves nothing. A resume, another agent or a read-only project gets the same duties. |
-| D4 | The cap writes the map in the tree of the cell and commits only the files that it wrote, in one commit of its own, when the cell has a commit. In each other condition it leaves the files and names them. | A write after the commit of the worker would make the tree dirty and stop affected and the merge. The merge commits bookkeeping in the same way now. |
+| D4 | The cap writes only the page and the index in the tree of the cell, and commits only these files in one commit of its own. In a linked worktree it does not render; the merge renders in main. When the commit fails, bee puts the files back and the work is pending. | A file that stays after the commit of the worker makes the tree dirty and stops affected and the merge. The render also changes `.bee/onboarding.json`, which hosts track. |
 | D5 | Business data (`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a decision. Technical data (`paths`, `depends_on`, `line`, `run`, `ready`, `reset`, `cost`, `timeout_secs`, `observe`) can come from the report of a worker or a verifier. | PRD part 4, the three sources of truth. |
-| D6 | A change that makes an expectation weaker needs a decision that names `<feature>/<behavior>@<rev>`. `rev` is a digest of the business data, so the decision fits one scope and one version. `--accept-map-change` closes only technical differences. | PRD: an approval of the map is not an approval to drop a duty. This replaces a part of feature-map-dev D10. |
-| D7 | A behavior that is absent at the candidate keeps its duty, also when git shows its files as deleted, unless a decision retires it. | H52. This removes a known limit of v3.3. |
+| D6 | A change that makes an expectation weaker needs a decision that names `<feature>/<behavior>@<rev>`. `rev` is a digest of the business data of the base; a changed expectation also names the digest of the new data, `<rev>><rev>`. So the decision fits one scope and one version. `--accept-map-change` closes only technical differences. | PRD: an approval of the map is not an approval to drop a duty. This replaces a part of feature-map-dev D10. |
+| D7 | A behavior that is absent at the candidate keeps its duty when the change hits it, also when git shows its files as deleted, unless a decision retires it. | H52. This removes a known limit of v3.3. |
 | D8 | Edits keep each byte that they do not change. A page that bee cannot read is not touched. | PRD: keep human text and unknown fields. |
 | D9 | The state of a behavior is computed at each read from the page, the files and the run records. It is not stored. | PRD: write only when the content changes. |
 | D10 | A conflict on the same business field writes neither side. Independent parts merge by ID, also in `bee worktree merge`. | H56. Two branches that each add a line to one index must not stop a merge. |
@@ -61,8 +61,8 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 
 - **Page.** The first rule that fits: (1) `map.feature`; (2) the page that a file of the cell hits directly, the one with the most hits; (3) the page that it hits as a dependency or a consumer, when a word of the title of the page is in the cell; (4) a new page with the slug of the bee feature. When that name exists with paths in another package, the new name gets the name of its package in front. The result names the rule.
 - **Behavior.** The ids of `map.behaviors`, else the slug of the title of the cell. The slug maps letters with marks to ASCII; an empty slug becomes the cell id.
-- **Criteria.** One line for each `must_haves.truths`: `<bee feature>/<cell>#<n>: <text>`, else the title. With more than one behavior in `map.behaviors`, a behavior with its own `criteria` keeps them, and each truth that no behavior names goes to the first one.
-- **Paths.** The files of the cell, at the cap the files that changed. A new page takes them as page `paths`. A new behavior on an existing page takes those that no behavior covers, else all of them, as its own `paths`.
+- **Criteria.** The key of a line is `<bee feature>/<cell>#<n>`. The same key from the same approved cell replaces its line. One line for each `must_haves.truths`: `<bee feature>/<cell>#<n>: <text>`, else the title. With more than one behavior in `map.behaviors`, a behavior with its own `criteria` keeps them, and each truth that no behavior names goes to the first one.
+- **Paths.** The code files of the cell, at the cap the code files that changed. A new page takes them as page `paths`. A new behavior on an existing page takes those that no glob of the page matches, else all of them, as its own `paths`. An existing behavior gets only code files that no glob of the page matches.
 - A field that nobody gave stays out. The gap names it.
 
 ### Merge of a proposal into a page
@@ -78,7 +78,7 @@ A cell with a code file and no proposal still gets a draft. A cell with the role
 
 ### Outward commands
 
-A `run` or `ready` with `git push`, a write of `gh`, a publish of a package or an image, `sudo`, `ssh`, `scp`, `kubectl`, `terraform apply`, `helm`, or a cloud CLI is `run_refused`. The scan follows the scripts of the cost scan. A proposal with it is written without that check, and the result names it. In a plan of any stage such a check is `missing` with `run_refused` and does not start. An item of `verify.required` in the config is the choice of the owner and is not in this rule.
+A `run` or `ready` with `git push`, a write of `gh`, a publish of a package or an image, `sudo`, `ssh`, `scp`, `kubectl`, `terraform apply`, `helm`, or a cloud CLI is `run_refused`. The scan follows the scripts of the cost scan. A proposal with it is written without that check, and the result names it. In a plan of any stage such a check is `missing` with `run_refused` and does not start, when the base does not have the same check. A check that the base has stays as it is, so an upgrade changes no verdict. An item of `verify.required` in the config is the choice of the owner and is not in this rule.
 
 ### Command `bee verify map`
 
@@ -94,11 +94,11 @@ Result `bee-map/1`: `{schema, event, project, write, baseline:{commit,source,lim
   - `verifiable`: mapped, and one check or more with `run`, an `expect` that can pass and a `cost`.
   - `verified`: verifiable, and the newest affected or full record of this checkout has each affected check of the behavior `passed` for the present snapshot.
   - `stale`: a path matches no file, or a file of the behavior changed after the baseline and no passed record covers the present content.
-- **Baseline.** The newest of: the commit of the last affected or full record that is an ancestor of HEAD, and the last commit that changed `.bee/verify/verify-app/`. With no such commit, or in a shallow clone, or with no git, `limit` says so and no behavior is called unchanged.
+- **Baseline.** The commit of the newest passed affected or full record that is an ancestor of HEAD; with no record, for each page the commit that made it. A later commit that only changes the page does not move it. With no such commit, or in a shallow clone, or with no git, `limit` says so and no behavior is called unchanged.
 
 ### Write
 
-Bee takes the store lock `feature-map` of the tree, reads again, compares the bytes with those of the plan, and merges again when they differ. It writes the page, then the index, then renders through the function of `onboard --verify-only --apply`. Each file is written by a rename. When one write fails, bee puts back the bytes of each file that this run wrote. After a kill, the next `--apply` completes the index and the render from the source. Bee writes only regular files below `.bee/verify/verify-app/` and its two rendered copies, never through a link. The render never calls the map code.
+Bee takes the store lock `feature-map` of the tree, reads again, compares the bytes with those of the plan, and merges again when they differ. It writes the page, then the index, then renders through the function of `onboard --verify-only --apply`. In a linked worktree it leaves the render to the merge. Each file is written by a rename. When one write fails, bee puts back the bytes of each file that this run wrote. After a kill, the next `--apply` completes the index and the render from the source. Bee writes only regular files below `.bee/verify/verify-app/` and its two rendered copies, never through a link. The render never calls the map code.
 
 ### Onboarding
 
@@ -112,27 +112,30 @@ A preview lists `seed_feature_map` and writes nothing. The apply makes, when abs
 
 ### Cap
 
-After a good cap or finish of a code cell, bee applies the draft with the changed files and the `map` of the report. Then it repairs the paths of moved files from the renames of git. It stores `trace.map`: `{actions, files, commit, pending}` and prints one line. A failure of this step never changes the cap; `pending` names the cause. The commit has the message `Update the feature map for <title>` and the trailer `bee-map: <cell>`, holds only files that bee wrote and that were clean before, and leaves the index of the user as it is. A cell with the role `test` does not write at the cap, because its result fits one commit; its `map` goes to `pending`. A tester applies with `bee verify map --proposal <file> --apply` and commits before affected.
+After a good cap or finish of a code cell, bee applies the draft with the changed files and the `map` of the report. Then it repairs the paths of moved files from the renames of git. It makes the index when it is absent, and never `SKILL.md`. It stores `trace.map`: `{actions, files, commit, pending}` and prints one line. A failure of this step never changes the cap; `pending` names the cause. The commit has the message `Update the feature map for <title>` and the trailer `bee-map: <cell>`, holds only files that bee wrote and that were clean before, and leaves the index of the user as it is. When one of the files was dirty before, or the commit fails, bee puts back its bytes and the work is pending. With no git, or when the work of the cell itself is not committed, bee writes the files and leaves them beside that work. A cell with the role `test` does not write at the cap, because its result fits one commit; its `map` goes to `pending`. A tester applies with `bee verify map --proposal <file> --apply` and commits before affected.
 
 `decided` of a cell whose execution gate is approved writes one decision at the cap with the token and the words of `why`.
 
 ### Affected
 
-- A code cell of the feature with `trace.map` whose criterion is in no behavior of the candidate gives the open gap `request_missing`.
+- A code cell of the feature with `trace.map` whose criterion key is in no behavior of the candidate gives the open gap `request_missing`. A covering decision closes it.
 - D6 and D7: without a covering decision the base checks of a lost or weaker behavior stay planned, and the gap `map_weakened` stays open, also with `--accept-map-change`.
-- A live behavior with no file at the candidate and no end of life gives an open `stale_path`.
+- A live behavior that the change hits, with no file at the candidate and no end of life, gives an open `stale_path`.
+- `drive --full` still covers a page until each of its behaviors has a check.
 - A deprecated behavior with a covering decision has no duty. One without it keeps its duty.
 - `next` names `bee verify map --apply` when the map has work, and the decision command when a token is open.
 - A verdict uses the same rules.
 
 ### Merge and close
 
-- When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions, joins the index lines, takes the `onboarding.json` of main, renders and continues. When a business field differs, or another file is in conflict, it aborts as before and names both values.
+- When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions, joins the added list lines of the index and of the page, renders, takes the `onboarding.json` of main and continues. When a business field or other prose differs, or another file is in conflict, it aborts as before and names both values.
+- A merge that brings a changed map renders it in main as a part of its commit.
+- An untracked map file in main that the branch also writes goes into the bookkeeping commit before the merge, so the seed of an onboarding does not stop it.
 - `bee close` compares the map with the merged tree and prints the state of the behaviors of the feature. Open map work goes into the deferred queue with the kind `scribe`, one row for one feature. This does not block a close.
 
 ### Upkeep
 
-- `bee upkeep due --kind verify` is due on: `never_run` when a page exists, `map_gaps`, `related_change` (a mapped file changed after the last success), `driver_failed` (the newest full record has a failure) and `owner_request`. A release tag stays an `info`.
+- `bee upkeep due --kind verify` is due on: `never_run` when a behavior with a check exists and nothing has passed, `map_gaps`, `related_change` (a behavior is `stale`), `driver_failed` (the newest full record has a failure) and `owner_request`. A passed full record is a success too, so a project that runs full needs no skill to close it. A release tag stays an `info`.
 - `bee upkeep record --kind verify --outcome <clean|changed|blocked> [--scope <a,b>] [--note <text>]` appends the audit row `verify-upkeep` with the commit, the scope and a digest of the condition. `clean` with open gaps in its scope is refused. A run with a scope is no success of the whole project.
 - After `blocked`, the kind is not due while the digest of the condition is the same; `info` shows `blocked_pending`.
 
