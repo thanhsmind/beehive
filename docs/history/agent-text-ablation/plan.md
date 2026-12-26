@@ -202,7 +202,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
 |---|---|---|---|---|---|
 | ata-1 | Refuse stale builds, empty test runs and stray agent text with programs | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, packages/bee-rs/crates/bee/build.rs | — | A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh | bash scripts/tests/own-profile-guards.sh |
 | ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
-| ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check |
+| ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-5 | Refuse a repeated sentence and a dead pointer in the leader text | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, scripts/tests/own-profile-guards.sh | ata-4 | A sentence that is in both leader files turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
 | ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
@@ -359,7 +359,8 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
    "docs/specs/reading-map.md",
    "docs/knowledge/areas/rust-runtime/command-surface.md",
    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
-   "docs/history/codex-harness-hardening/release-manifest.json"
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".bee/onboarding.json"
   ],
   "read_first": [
    "docs/history/agent-text-ablation/CONTEXT.md",
@@ -397,7 +398,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
     "Never set CARGO_TARGET_DIR in a command that builds this checkout."
    ]
   },
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check"
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json"
  },
  {
   "id": "ata-5",
