@@ -35,6 +35,8 @@ The physical estimate is Exclusive plus Set shared of `btrfs filesystem du -s --
 
 - **D14 Proof before the automatic removal.** A check that did not run is counted as not run, never as passed: it is an ignored test, and each report gives passed, failed and not run. The automatic removal stays off on each host with no host file until all three are true: the scope protection of sb-7 is checked, the committed revision builds, and a real removal has valid evidence from a place that permits it. Until then bee marks a run `waits_for_owner`. A person can still remove by command.
 
+- **D15 The smallest test.** The owner decided on 2026-12-26: when one folder proves a claim, a check uses one folder. A check uses the fewest throwaway folders, uses them again in place, and makes no repository for each case. Two projects are used only for the claim about two projects at the same time. "Ten passes in a row" is one tiny command ten times in one folder with a small limit, not ten runs of the core set. The numbers before come from runs that exist. Only a step that failed or that a change touches runs again. The checks that protect data from loss stay.
+
 ## Out of scope
 
 The runtime of `bee nav`, the installer of its backend, a release, an upgrade of other repositories, and the removal of the two measured areas by an agent. The machine policy forbids an agent to clean up there, so the owner decides.
