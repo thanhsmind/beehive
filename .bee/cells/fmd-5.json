@@ -284,7 +284,67 @@
       "patch_id": "91eb41fc0635c32b20bd83476276718b6de44fed"
     },
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "old-order-gone",
+            "status": "PASS",
+            "evidence": "P11: no installed text has it after an upgrade and in a new install, in three runtimes"
+          },
+          {
+            "id": "prompt-names-the-cheap-command",
+            "status": "PASS",
+            "evidence": "P08 and P11"
+          },
+          {
+            "id": "commands-in-texts-exist",
+            "status": "PASS",
+            "evidence": "skill_command_refs 8 of 8 on this HEAD; it was red when the cell was capped; /tmp/fmd-contracts2.log"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-26T00:40:14.091Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No default text sends DEV to a drive, an end-to-end run, a new stack or a full suite",
+            "artifact": "packages/bee/prompts/worker-cell.md"
+          },
+          {
+            "requirement": "The worker, tester and reviewer prompts carry the rule of their time once, with no line that conflicts",
+            "artifact": "packages/bee/prompts/worker-cell.md"
+          },
+          {
+            "requirement": "The descriptions of bee-tdd, bee-planning and bee-swarming agree with the bodies",
+            "artifact": "skills/bee-tdd/SKILL.md"
+          },
+          {
+            "requirement": "A project rule that requires a check is named as binding",
+            "artifact": "expertise/behavior-acceptance.md"
+          },
+          {
+            "requirement": "The text parity tests are green, or red only for an old rendered copy that the report names",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs"
+          }
+        ],
+        "recorded_at": "2026-12-26T01:54:21.670Z",
+        "recorded_by": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "regen_obligation_ack": "wave-barrier",
   "tester_rule": true,

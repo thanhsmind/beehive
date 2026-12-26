@@ -143,7 +143,33 @@
       "clippy with -D warnings gives exit 0"
     ],
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "run-matrix takes the program and an output folder and prints one line for each case",
+            "artifact": ".bee/tmp/fm/matrix/run-matrix"
+          },
+          {
+            "requirement": "Each of H33 to H44 is driven, or its agent part is listed with the reason",
+            "artifact": ".bee/tmp/fm/matrix/README.md"
+          },
+          {
+            "requirement": "The worker project has a correct build and a build that handles an event twice",
+            "artifact": ".bee/tmp/fm/matrix/work.py"
+          },
+          {
+            "requirement": "The base run is kept",
+            "artifact": ".bee/tmp/fm/matrix/README.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T01:54:21.702Z",
+        "recorded_by": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
   },
   "tester_rule": true,
   "usage": {

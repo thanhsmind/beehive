@@ -1198,6 +1198,11 @@
     "contract:ci-red-2-139-repair",
     "contract:removed-tests-documents",
     "contract:verify-v33",
-    "contract:agent-context-guards"
+    "contract:agent-context-guards",
+    "agent-text-ablation",
+    "evaluation",
+    "contract:release-blocks",
+    "contract:skill-flag-orders",
+    "contract:content-boundary"
   ]
 }

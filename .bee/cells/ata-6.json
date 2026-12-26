@@ -1,0 +1,135 @@
+{
+  "id": "ata-6",
+  "feature": "agent-text-ablation",
+  "title": "Delete two pointer stubs that only their own target names",
+  "lane": "standard",
+  "role": "docs",
+  "status": "capped",
+  "deps": [
+    "ata-2"
+  ],
+  "decisions": [
+    "D5"
+  ],
+  "files": [
+    "docs/specs/porcelain.md",
+    "docs/specs/prompt-files.md",
+    "docs/knowledge/areas/rust-runtime/command-surface.md",
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "docs/specs/porcelain.md",
+    "docs/specs/prompt-files.md",
+    "docs/knowledge/areas/rust-runtime/command-surface.md",
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Point 9 of docs/history/agent-text-ablation/prereg-removal.md. Delete docs/specs/porcelain.md and docs/specs/prompt-files.md. Remove the lines and the source entries of the two knowledge concepts that name them. History files and plans/ stay as they are. Change nothing else.",
+  "must_haves": {
+    "why": "Two files that hold only a pointer cost a read and give no fact.",
+    "out_of_scope": [
+      "Other stubs",
+      "Other knowledge"
+    ],
+    "truths": [
+      "The two pointer stubs are gone and no live file points at them"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/specs/porcelain.md",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ata-w6",
+    "outcome": "Deleted both pointer stubs and their knowledge entries; cell verify green; clippy and full suite refused by worker guard, not run — f10f06fb050ef85e646e54e1a0c51b61261d75fa",
+    "files_changed": [
+      "docs/specs/porcelain.md",
+      "docs/specs/prompt-files.md",
+      "docs/knowledge/areas/rust-runtime/command-surface.md",
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-26T00:42:31.806Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only removal, the three tests that read specs, pointers and knowledge (16 passed, 0 failed)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet",
+    "claimed_at": "2026-12-26T00:41:16.216Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/rust-runtime/command-surface.md",
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 82,
+    "report": {
+      "outcome": "Deleted both pointer stubs and their knowledge entries; cell verify green; clippy and full suite refused by worker guard, not run — f10f06fb050ef85e646e54e1a0c51b61261d75fa",
+      "commit": "f10f06fb050ef85e646e54e1a0c51b61261d75fa",
+      "files": [
+        "docs/specs/porcelain.md",
+        "docs/specs/prompt-files.md",
+        "docs/knowledge/areas/rust-runtime/command-surface.md",
+        "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet — green:unit — docs-only removal, the three tests that read specs, pointers and knowledge (16 passed, 0 failed)",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "cargo clippy -- -D warnings — bee worker-guard refused the brief's proof command inside a cell",
+        "cargo test --release --no-fail-fast (full suite) — same refusal; the leader still owes the feature-level run"
+      ],
+      "found": [
+        "docs/specs/reading-map.md names neither stub, although prereg-removal.md point 9 mentions the reading map",
+        "The deleted stubs cited okf-foundation D20 as 'never deleted'; D20 only defers deletion to later work",
+        "5 files under docs/history and plans/ still cite the deleted paths and were left as ordered"
+      ],
+      "patch_id": "2263448cc0cddba134af7e672fcfcae58b7ee5d1"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cargo clippy -- -D warnings — bee worker-guard refused the brief's proof command inside a cell",
+      "cargo test --release --no-fail-fast (full suite) — same refusal; the leader still owes the feature-level run"
+    ],
+    "found": [
+      "docs/specs/reading-map.md names neither stub, although prereg-removal.md point 9 mentions the reading map",
+      "The deleted stubs cited okf-foundation D20 as 'never deleted'; D20 only defers deletion to later work",
+      "5 files under docs/history and plans/ still cite the deleted paths and were left as ordered"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 48093,
+    "cached": 476744,
+    "total": 524837,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 48093,
+        "cached": 476744,
+        "total": 524837
+      }
+    },
+    "jobs": [
+      "job-1798245676830-218326-1"
+    ]
+  }
+}

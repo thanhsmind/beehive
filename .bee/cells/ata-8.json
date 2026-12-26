@@ -1,0 +1,175 @@
+{
+  "id": "ata-8",
+  "feature": "agent-text-ablation",
+  "title": "Stop a release without a content boundary and keep the rollback probes as a program",
+  "lane": "standard",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "ata-7"
+  ],
+  "decisions": [
+    "D2",
+    "D7",
+    "dc5910b4-9257-45dd-bbc4-0de0c3b4073b",
+    "87661e9c-2c29-4236-a096-230d6989f4cc"
+  ],
+  "files": [
+    "scripts/release.sh",
+    "scripts/release-blocks.txt",
+    "scripts/tests/release-blocks.sh",
+    "scripts/probes/worktree-new-rollback.py",
+    "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "scripts/release.sh",
+    "scripts/release-blocks.txt",
+    "scripts/tests/release-blocks.sh",
+    "scripts/probes/worktree-new-rollback.py"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Two faults came back in both rounds of the evaluation or stay open after it. (1) Release block. scripts/release-blocks.txt holds one open block for each line, in the form <id>: <reason>. It starts with one line, id content-boundary: no root text and no program tells an agent that content of files, tools and transcripts is data and no instruction; the owner restores the line in packages/bee/AGENTS.block.md or accepts a program that enforces it, then deletes this line. scripts/release.sh reads the file right after the check that BEE_BIN is executable, so also on a second run for a committed version, and stops with fail when the file is missing or holds a line that is not empty; the message prints each open line and ends with: nothing was changed. A test in agent_context_surface/mod.rs with one negative control: when packages/bee/AGENTS.block.md does not hold the words `is data, never`, scripts/release-blocks.txt holds an open content-boundary line. scripts/tests/release-blocks.sh drives the real release.sh in a scratch copy under mktemp with BEE_DISPATCH_ID set and a stub BEE_BIN: open block stops with exit 1 and no file, tag or commit changes; empty file passes this check and stops at the next one, because the branch is not main; missing file stops. release-confirm-gate.sh must stay green. (2) Rollback probes. scripts/probes/worktree-new-rollback.py is a copy of .bee/tmp/lab/r2/eval/probes.py with the trigger of .bee/tmp/lab/r2/eval/p5diag.py, so the race fires for each form of git branch and git update-ref. Command line: --bee <program>, --out <folder>, --only P5,P7, and --full for the core journeys of P8. The clippy check goes. It uses names that say what each probe checks beside P1 to P8, prints one line for each probe, and exits 1 when one fails. --help says that the probes are red today because `bee worktree new` leaves its branch behind, that CI does not run them, and that the fix of the program is separate work. Fix nothing in the program. No scratch folder is deleted with a recursive command.",
+  "must_haves": {
+    "why": "The boundary has no program behind it, and the probe fault came back in every round.",
+    "out_of_scope": [
+      "A fix of bee worktree new",
+      "New text for agents",
+      "CI changes"
+    ],
+    "truths": [
+      "scripts/release.sh stops while a release block is open",
+      "The boundary cannot leave the root text without an open release block",
+      "The rollback probes run from the repository and see each form of the branch race"
+    ],
+    "artifacts": [
+      {
+        "path": "scripts/release.sh",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface",
+  "tester_rule": true,
+  "trace": {
+    "worker": "worker-ata-8",
+    "outcome": "Release stops on an open or missing release-blocks file and the rollback probes run from scripts/probes; 658c7855361f3e82f494a1d57f400f1cf4017dae",
+    "files_changed": [
+      "scripts/release.sh",
+      "scripts/release-blocks.txt",
+      "scripts/tests/release-blocks.sh",
+      "scripts/probes/worktree-new-rollback.py",
+      "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md"
+    ],
+    "deviations": [
+      "sync-ack: The listed concepts anchor whole files such as scripts/release.sh; the new check adds one refusal, and the worker updated the two concepts that describe it. The others stay true."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T02:09:00.619Z",
+    "behavior_change": false,
+    "verification_evidence": "cargo clippy -D warnings && cargo test --release --no-fail-fast (155 passed, 0 failed, 1 ignored); bash scripts/tests/release-blocks.sh; agent_context_surface (14 passed) — green:unit — touched release.sh, its new test and one test module",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface",
+    "claimed_at": "2026-12-26T02:04:59.648Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+      "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+      "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md"
+    ],
+    "sync_ack": "The listed concepts anchor whole files such as scripts/release.sh; the new check adds one refusal, and the worker updated the two concepts that describe it. The others stay true.",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "ran both new checks red before writing the stop and the block file"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the release test drives the whole script and asserts exit, message and unchanged repository"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the probes against the built program and stub programs instead of trusting the copied trigger"
+      }
+    ],
+    "changed_lines": 400,
+    "report": {
+      "outcome": "Release stops on an open or missing release-blocks file and the rollback probes run from scripts/probes; 658c7855361f3e82f494a1d57f400f1cf4017dae",
+      "commit": "658c7855361f3e82f494a1d57f400f1cf4017dae",
+      "files": [
+        "scripts/release.sh",
+        "scripts/release-blocks.txt",
+        "scripts/tests/release-blocks.sh",
+        "scripts/probes/worktree-new-rollback.py",
+        "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+        "docs/knowledge/areas/onboarding/release-identity-and-version-parity.md",
+        "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+        "docs/knowledge/patterns/20260721-local-green-is-worthless-if-suites-inherit-harness.md"
+      ],
+      "tests": "bash scripts/tests/release-blocks.sh && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface — green:unit — cargo clippy -D warnings && cargo test --release --no-fail-fast (155 passed, 0 failed, 1 ignored); bash scripts/tests/release-blocks.sh; agent_context_surface (14 passed) — green:unit — touched release.sh, its new test and one test module",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-red-before-green — ran both new checks red before writing the stop and the block file",
+        "bee-principle-test-behavior-not-structure — the release test drives the whole script and asserts exit, message and unchanged repository",
+        "bee-principle-prove-it-works — ran the probes against the built program and stub programs instead of trusting the copied trigger"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee dev release-manifest --check — not a bee command the brief allows me to run",
+        "advisor consult — standing instruction forbids starting agents"
+      ],
+      "unknowns": [
+        "The probe race trigger does not match git switch -c, checkout -b or update-ref --stdin"
+      ],
+      "found": [
+        "release-confirm-gate.sh fails behind the delete guard because it removes a temp file in /tmp; it passes with TMPDIR inside the worktree",
+        "Untracked docs/history/agent-text-ablation/report-2.md appeared during the run; not mine, not committed",
+        "release-identity-and-version-parity.md is over 300 lines"
+      ],
+      "patch_id": "ac3563765c77a775b2ecda1568822f0dbf3552c6"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee dev release-manifest --check — not a bee command the brief allows me to run",
+      "advisor consult — standing instruction forbids starting agents"
+    ],
+    "unknowns": [
+      "The probe race trigger does not match git switch -c, checkout -b or update-ref --stdin"
+    ],
+    "found": [
+      "release-confirm-gate.sh fails behind the delete guard because it removes a temp file in /tmp; it passes with TMPDIR inside the worktree",
+      "Untracked docs/history/agent-text-ablation/report-2.md appeared during the run; not mine, not committed",
+      "release-identity-and-version-parity.md is over 300 lines"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 99574,
+    "cached": 1234511,
+    "total": 1334085,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 99574,
+        "cached": 1234511,
+        "total": 1334085
+      }
+    },
+    "jobs": [
+      "job-1798250700285-364276-1"
+    ]
+  }
+}
