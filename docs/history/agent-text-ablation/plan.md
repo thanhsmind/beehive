@@ -10,7 +10,7 @@ mode: standard
 Programs refuse three faults that only text forbids today. Dead copies of text go away. Then nine blinded runs decide about the rest, by a rule that is fixed first.
 
 Mode: `standard` — 2 risk flags: covered-contract-change, multi-domain.
-Why this is the least workflow that protects the work: two code cells, two text cells and one tester; the evaluation runs outside the tree.
+Why this is the least workflow that protects the work: two code cells, three text cells and one tester; the evaluation runs outside the tree.
 Playbook: skills/bee-planning/playbooks/refactor/refactoring.md.
 architect skipped: each guard is one function in a file that exists or one test file.
 tutorial skipped: no new command.
@@ -21,7 +21,7 @@ tutorial skipped: no new command.
 - D2: see CONTEXT.md. Cells: ata-1, ata-3
 - D3: see CONTEXT.md. Cells: ata-2, ata-4
 - D4: see CONTEXT.md. The evaluation, outside the tree
-- D5: see CONTEXT.md. The evaluation, outside the tree. Cells: ata-4, ata-3
+- D5: see CONTEXT.md. The evaluation, outside the tree. Cells: ata-4, ata-6, ata-3
 - D6: see CONTEXT.md. The evaluation, outside the tree
 - D7: see CONTEXT.md. Cells: ata-1
 - D8: see CONTEXT.md. The report
@@ -46,7 +46,7 @@ Refuse at the place where the fault starts. Rejected: a lint that searches promp
 
 ## Waves
 
-ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3.
+ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3. ata-6 waits until feature-map-dev releases docs/knowledge/areas/rust-runtime.
 
 ## Role assignments
 
@@ -78,7 +78,7 @@ ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3.
    "stage": "agent-prompts",
    "classification": "required",
    "role": "docs",
-   "reason": "ata-2, ata-4"
+   "reason": "ata-2, ata-4, ata-6"
   },
   {
    "stage": "no-deploy",
@@ -194,7 +194,7 @@ ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3.
 
 ## Shape
 
-Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 are the second slice, after the result: C stays, B gains 0.25 and A gains -0.25 points.
+Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5, ata-6 and ata-3 are the second slice, after the result: C stays, B gains 0.25 and A gains -0.25 points.
 
 ## Cells — current slice (preview)
 
@@ -204,6 +204,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
 | ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
 | ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json |
 | ata-5 | Refuse a repeated sentence and a dead pointer in the leader text | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, scripts/tests/own-profile-guards.sh | ata-4 | A sentence that is in both leader files turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
+| ata-6 | Delete two pointer stubs that only their own target names | docs/specs/porcelain.md, docs/specs/prompt-files.md, docs/knowledge/areas/rust-runtime/command-surface.md | ata-2 | The two pointer stubs are gone and no live file points at them | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet |
 | ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
@@ -354,11 +355,6 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
    ".agents/skills/*",
    ".claude-plugin/skills/*",
    ".codex-plugin/skills/*",
-   "docs/specs/porcelain.md",
-   "docs/specs/prompt-files.md",
-   "docs/specs/reading-map.md",
-   "docs/knowledge/areas/rust-runtime/command-surface.md",
-   "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
    "docs/history/codex-harness-hardening/release-manifest.json",
    ".bee/onboarding.json"
   ],
@@ -372,7 +368,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
   "affects_skills": [],
   "affects_specs": [],
   "skills": [],
-  "action": "The evaluation is done and the minimal root stays. Remove the text that docs/history/agent-text-ablation/prereg-removal.md lists, point by point, and nothing else. Edit sources only; then run bee dev regen through own-profile.sh so the copies follow, and restore .claude/skills folders that regen adds and git does not track. A pinned test that turns red wins over a removal: put that one sentence back and report it. Do not change a test.",
+  "action": "The evaluation is done and the minimal root stays. Remove the text that points 1 to 8 of docs/history/agent-text-ablation/prereg-removal.md list, point by point, and nothing else. Point 9 is cell ata-6. Edit sources only; then run bee dev regen through own-profile.sh so the copies follow, and restore .claude/skills folders that regen adds and git does not track. A pinned test that turns red wins over a removal: put that one sentence back and report it. Do not change a test.",
   "must_haves": {
    "why": "The nine runs gave no gain of two points for this text, so by the rule it goes.",
    "out_of_scope": [
@@ -382,8 +378,7 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
    "truths": [
     "AGENTS.md is the minimal root of the evaluation plus the one line that a test pins",
     "leader-detail.md holds only what LEADER.md does not say",
-    "bee-recall and bee-reflect start only when the user names them",
-    "The two pointer stubs are gone and no live file points at them"
+    "bee-recall and bee-reflect start only when the user names them"
    ],
    "artifacts": [
     {
@@ -453,6 +448,60 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 a
    ]
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface"
+ },
+ {
+  "id": "ata-6",
+  "feature": "agent-text-ablation",
+  "title": "Delete two pointer stubs that only their own target names",
+  "lane": "standard",
+  "role": "docs",
+  "status": "open",
+  "deps": [
+   "ata-2"
+  ],
+  "decisions": [
+   "D5"
+  ],
+  "files": [
+   "docs/specs/porcelain.md",
+   "docs/specs/prompt-files.md",
+   "docs/knowledge/areas/rust-runtime/command-surface.md",
+   "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "read_first": [
+   "docs/history/agent-text-ablation/CONTEXT.md",
+   "docs/specs/porcelain.md",
+   "docs/specs/prompt-files.md",
+   "docs/knowledge/areas/rust-runtime/command-surface.md",
+   "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Point 9 of docs/history/agent-text-ablation/prereg-removal.md. Delete docs/specs/porcelain.md and docs/specs/prompt-files.md. Remove the lines and the source entries of the two knowledge concepts that name them. History files and plans/ stay as they are. Change nothing else.",
+  "must_haves": {
+   "why": "Two files that hold only a pointer cost a read and give no fact.",
+   "out_of_scope": [
+    "Other stubs",
+    "Other knowledge"
+   ],
+   "truths": [
+    "The two pointer stubs are gone and no live file points at them"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/specs/porcelain.md",
+     "substantive": "the behavior of the truths"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "Write no code comment.",
+    "Change no existing test.",
+    "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+   ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test specs_fence --test pointer_integrity --test knowledge_ratchet"
  },
  {
   "id": "ata-3",
