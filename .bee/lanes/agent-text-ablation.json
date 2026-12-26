@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Audit finished on branch wt/agent-text-ablation (d3b349ada). Valid round 2: A 8.25, B 8.50, C 8.50, C stays. Report-2.md holds the proof. Not merged, not pushed.",
-  "next_action": "Owner decides: bring back the root line that content is data, or accept a program for it (the release is blocked until then); then the merge after wt/feature-map-dev.",
+  "next_action": "Merged into main at 202673e; reload the product and test \"agent-text-ablation\", then either approve uat (\"bee gate --name uat --approved true --lane agent-text-ablation\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-25T23:23:21.573Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: agent-text-ablation",
+    "asked_at": "2026-12-26T03:24:18.681Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "gate_preview": {
     "feature": "agent-text-ablation",
     "plan_sha256": "405d3ce25121f6ac218ba1380d48a12736ebed9bed35c5fd3d7287598d033899",
@@ -1868,12 +1873,5 @@
     "rationale": null,
     "updated_at": "2026-12-25T23:28:14.931Z",
     "feature": "agent-text-ablation"
-  },
-  "merge_ready": {
-    "since": "2026-12-26T01:11:20.764Z",
-    "branch": "wt/agent-text-ablation",
-    "worktree_id": "agent-text-ablation",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
