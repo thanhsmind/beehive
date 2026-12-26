@@ -503,13 +503,17 @@ pub(crate) fn scribing_debt(root: &Path, feature: &str) -> D<DebtSummary> {
 
 const MAP_ROW: &str = "Feature map work is open";
 
-fn close_feature_map(root: &Path, feature: &str) -> Vec<String> {
+fn close_feature_map(root: &Path, feature: &str) -> (Value, Vec<String>) {
     let cells = list_cells_including_archive(root, feature, Some("capped")).unwrap_or_default();
     let found = crate::verbs::verify::closing(root, feature, &cells);
+    let value = json!({
+        "states": found.states.iter().map(|(feature, behavior, state)| json!({"feature": feature, "behavior": behavior, "state": state})).collect::<Vec<_>>(),
+        "open": found.open,
+    });
     if found.states.is_empty() && found.open.is_empty() {
-        return Vec::new();
+        return (value, Vec::new());
     }
-    let states: Vec<String> = found.states.iter().map(|(name, state)| format!("{name} {state}")).collect();
+    let states: Vec<String> = found.states.iter().map(|(feature, behavior, state)| format!("{feature}/{behavior} {state}")).collect();
     let mut lines = vec![format!("feature map: {}", if states.is_empty() { "no behavior of this feature".to_string() } else { states.join(", ") })];
     if !found.open.is_empty() && !crate::verbs::deferred_queue::has_open(root, "scribe", feature, MAP_ROW) {
         let reason = format!("{MAP_ROW} for \"{feature}\": {}. Run bee verify map.", found.open.join("; "));
@@ -517,7 +521,7 @@ fn close_feature_map(root: &Path, feature: &str) -> Vec<String> {
             lines.push(format!("Warning: the open feature map work could not be queued: {e}"));
         }
     }
-    lines
+    (value, lines)
 }
 
 fn close_lane_workflow_records(root: &Path, feature: &str, lines: &mut Vec<String>) {
@@ -3213,7 +3217,8 @@ fn close_handler_core(
     // cell is reported, not archived), and the repo has not opted out.
     // Reversible either way: `bee cells archive --feature <f>` has an
     // `unarchive` twin and the files stay in git.
-    let map_lines = close_feature_map(root, feature);
+    let (map_state, map_lines) = close_feature_map(root, feature);
+    result.insert("feature_map".into(), map_state);
     let retired = auto_archive_on_close(root, feature);
 
     let mut lines = vec![headline];

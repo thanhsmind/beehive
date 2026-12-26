@@ -216,3 +216,42 @@ fn an_unknown_key_refuses_the_whole_proposal() {
     assert_eq!((code, report["kind"].as_str()), (2, Some("invalid_proposal")), "{report}");
     assert!(!project.root.join(".bee/verify").exists());
 }
+
+fn assert_nothing_written(code: i32, report: &Value) {
+    assert_eq!(code, 1, "{report}");
+    assert_eq!(report["schema"], "bee-map/1", "{report}");
+    assert_eq!(report["files_written"], json!([]), "{report}");
+    assert!(actions(report).contains(&"create".to_string()), "{report}");
+    assert!(report["actions"].as_array().unwrap().iter().all(|a| a["written"] == false), "{report}");
+    assert!(report["limits"].as_array().unwrap().iter().any(|l| l.as_str().unwrap().starts_with("write_failed:")), "{report}");
+}
+
+#[test]
+fn an_apply_in_a_read_only_project_names_the_actions_that_wait() {
+    let project = Project::new();
+    let file = project.propose("send", &proposal(vec![behavior("send", "node check.js")]));
+    project.commit();
+    let folders = ["", ".bee", "src"];
+    for folder in folders {
+        mode(&project, folder, 0o555);
+    }
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    for folder in folders {
+        mode(&project, folder, 0o755);
+    }
+    assert_nothing_written(code, &report);
+    assert!(!project.root.join(".bee/verify").exists());
+}
+
+#[test]
+fn an_apply_under_a_busy_lock_names_the_actions_that_wait() {
+    let project = Project::new();
+    let file = project.propose("send", &proposal(vec![behavior("send", "node check.js")]));
+    project.write(".bee/locks/feature-map", "");
+    let held = std::fs::File::options().write(true).open(project.root.join(".bee/locks/feature-map")).unwrap();
+    held.lock().unwrap();
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    drop(held);
+    assert_nothing_written(code, &report);
+    assert!(!project.root.join(PAGE).exists());
+}

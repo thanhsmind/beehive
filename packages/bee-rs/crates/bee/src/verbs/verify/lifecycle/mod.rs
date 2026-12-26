@@ -121,7 +121,7 @@ struct Ran {
 fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra: &BTreeSet<String>) -> Result<Ran, String> {
     let root = request.root;
     let writes = request.apply && write_mode(root)? == WriteMode::Auto;
-    let guard = if writes { Some(apply::hold(root)?) } else { None };
+    let held = writes.then(|| apply::hold(root)).transpose();
     let tree = apply::read(root);
     let parts = parts(&tree)?;
     let mut covered = decided::named(&main_of(root), root);
@@ -130,13 +130,17 @@ fn run(request: &Run, parts: &dyn Fn(&Tree) -> Result<Vec<Part>, String>, extra:
     let refused = |command: &str| outward_in(root, &tree, command);
     let index = !tree.pages.is_empty() || !parts.is_empty() || request.skill;
     let mut plan = apply::plan(root, &tree, &Scope { parts: &parts, covered: &covered, outward: &refused, skill: request.skill, index, moved: &moved });
-    let written = if writes && (request.repair || !plan.changes.is_empty()) { apply::write(root, &plan) } else { Written::default() };
+    let written = match &held {
+        Err(why) => Written { failed: Some(why.clone()), ..Written::default() },
+        Ok(_) if writes && (request.repair || !plan.changes.is_empty()) => apply::write(root, &plan),
+        Ok(_) => Written::default(),
+    };
     if writes && written.failed.is_none() {
         for action in &mut plan.actions {
             action.written = matches!(action.action, Act::Create | Act::Update | Act::Deprecate);
         }
     }
-    drop(guard);
+    drop(held);
     Ok(Ran { plan, written })
 }
 
@@ -298,7 +302,7 @@ pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages,
 }
 
 pub(crate) struct Closing {
-    pub(crate) states: Vec<(String, String)>,
+    pub(crate) states: Vec<(String, String, String)>,
     pub(crate) open: Vec<String>,
 }
 
@@ -310,8 +314,8 @@ pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
         .collect();
     let (_, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
     let word = |state: State| serde_json::to_value(state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
-    let states: Vec<(String, String)> = behaviors.iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).map(|b| (format!("{}/{}", b.feature, b.behavior), word(b.state))).collect();
-    let mut open: Vec<String> = states.iter().filter(|(_, s)| s == "discovered" || s == "stale").map(|(name, _)| format!("{name} is not current")).collect();
+    let states: Vec<(String, String, String)> = behaviors.iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).map(|b| (b.feature.clone(), b.behavior.clone(), word(b.state))).collect();
+    let mut open: Vec<String> = states.iter().filter(|(_, _, s)| s == "discovered" || s == "stale").map(|(feature, behavior, _)| format!("{feature}/{behavior} is not current")).collect();
     open.extend(cells.iter().filter_map(|cell| Some(format!("cell {}: {}", cell["id"].as_str()?, cell["trace"]["map"]["pending"].as_str()?))));
     let held = |key: &str| blocks_of(&tree.pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
     open.extend(cells.iter().flat_map(mapped_keys).filter(|key| !held(key)).map(|key| format!("no behavior holds the criterion {key}")));

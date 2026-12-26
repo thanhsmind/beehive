@@ -117,6 +117,7 @@ fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
     let printed = cap(&project, "one", "src/send.js", json!({}));
     assert!(printed.contains("feature map:") && printed.contains("committed as"), "{printed}");
     assert!(project.read(PAGE).contains("fx/one#1: a mail leaves"));
+    assert!(project.read(PAGE).contains("\n## Gotchas\n\n- None known yet.\n"), "{}", project.read(PAGE));
     assert_eq!(git_out(&project, &["status", "--porcelain"]), "");
     assert_eq!(git_out(&project, &["rev-parse", "HEAD~1"]), worker);
     assert!(git_out(&project, &["log", "-1", "--format=%B"]).ends_with("bee-map: one"));
@@ -182,6 +183,28 @@ fn a_dirty_page_a_read_only_folder_or_write_off_leaves_the_cap_good_and_names_th
             assert_eq!(project.read(PAGE), hand, "{case}");
         }
     }
+}
+
+#[test]
+fn close_json_names_the_state_of_each_behavior_and_a_present_page_gets_no_heading() {
+    let project = project("{}");
+    project.write(PAGE, "# Fx\n\nA note of the owner.\n");
+    project.commit();
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let mut proof = cell("check", "test", &["src/send.js"], "the send is proven");
+    proof["deps"] = json!(["one"]);
+    claim(&project, &proof);
+    work(&project, "check", "src/send.js");
+    cap(&project, "check", "src/send.js", json!({}));
+    ok(&project, &["mailbox", "reflect", "--no-mistakes", "--cell", "one,check"]);
+    ok(&project, &["audit", "log", "--kind", "leader-check-deferral", "--feature", "fx", "--note", "a fixture"]);
+    ok(&project, &["gate", "--name", "uat", "--approved", "true"]);
+    assert!(!project.read(PAGE).contains("Gotchas"), "{}", project.read(PAGE));
+    let closed: Value = serde_json::from_str(&ok(&project, &["close", "--feature", "fx", "--json"])).unwrap();
+    assert_eq!(closed["feature_map"]["states"], json!([{"feature": "fx", "behavior": "send-one", "state": "stale"}]), "{closed}");
+    assert_eq!(closed["feature_map"]["open"], json!(["fx/send-one is not current"]), "{closed}");
 }
 
 #[test]

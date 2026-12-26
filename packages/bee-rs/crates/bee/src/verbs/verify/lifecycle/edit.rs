@@ -10,6 +10,7 @@ const DEPRECATED: &str = "deprecated:";
 const SUB_FEATURES: &str = "Sub-features";
 const HOW_TO: &str = "How to get to it";
 const DRIVING: &str = "Driving it";
+const GOTCHAS: &str = "Gotchas";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -632,7 +633,7 @@ pub(crate) struct Offer<'a> {
 
 fn skeleton(title: &str, summary: Option<&str>) -> String {
     let summary = summary.map_or_else(String::new, |text| format!("{}\n\n", text.trim()));
-    format!("# {}\n\n{summary}## {SUB_FEATURES}\n\n## {HOW_TO} (user POV)\n\n## {DRIVING}\n", title.trim())
+    format!("# {}\n\n{summary}## {SUB_FEATURES}\n\n## {HOW_TO} (user POV)\n\n## {DRIVING}\n\n## {GOTCHAS}\n\n- None known yet.\n", title.trim())
 }
 
 struct Merge<'a> {
