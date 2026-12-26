@@ -58,7 +58,7 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::DutyMissing => ("A duty of the feature map has no proof for this build.", "Run bee verify affected on this build, then bee verdict decide."),
         Reason::DutyFailed => ("A verify run of this build showed the wrong result.", "Repair the fault, submit the new build and run bee verify affected."),
         Reason::MapGap => ("The feature map has an open gap for this change.", "Close each gap that the map names, submit the new build and run bee verdict decide."),
-        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>. The name is no approval: after a submit the user approves the context gate again."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>. The name is recorded as a claim and is no approval: after a submit the user approves the context gate again."),
     }
 }
 
@@ -137,6 +137,34 @@ fn ci_lines(ledger: &Ledger, verdict: &Value) -> Vec<String> {
             let Some(row) = rows.into_iter().flatten().find(|r| r["name"] == name.as_str()) else { return format!("- CI check `{name}`: not read") };
             let run = row["run_id"].as_u64().map_or(String::new(), |id| format!(", CI run {id}"));
             format!("- CI check `{name}`: {}{run}", row["verdict"].as_str().unwrap_or("not read"))
+        })
+        .collect()
+}
+
+const NAME_SHOWN: usize = 60;
+const REASON_SHOWN: usize = 160;
+
+fn harmless(text: &str, most: usize) -> String {
+    let hidden = |c: char| c.is_control() || matches!(c, '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}');
+    let flat: String = text.chars().map(|c| if hidden(c) { ' ' } else if c == '`' { '\'' } else { c }).collect();
+    let flat = flat.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.is_empty() {
+        return "(empty)".to_string();
+    }
+    match flat.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", &flat[..end]),
+        None => flat,
+    }
+}
+
+fn claim_lines(ledger: &Ledger) -> Vec<String> {
+    let rows = store::events(ledger.root, ledger.request_id(), "plan");
+    rows.iter()
+        .filter_map(|row| {
+            let version = row["criteria_revision"].as_u64().filter(|version| *version > 1)?;
+            let name = harmless(row["approved_by"].as_str()?, NAME_SHOWN);
+            let reason = harmless(row[f::REASON].as_str()?, REASON_SHOWN);
+            Some(format!("- criteria version {version} was locked with the name `{name}` and the reason `{reason}`: this is a claim and no approval"))
         })
         .collect()
 }
@@ -244,8 +272,9 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         String::new(),
         format!("- project {}, task {}, request {request_id}", plan.project, plan.task_id),
         format!("- criteria version {}", ledger.locked.revision),
-        environment_line(ledger),
     ]);
+    out.extend(claim_lines(ledger));
+    out.push(environment_line(ledger));
     out.extend(ci_lines(ledger, verdict));
     out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),

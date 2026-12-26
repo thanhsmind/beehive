@@ -457,7 +457,13 @@ same change: `bee verify` keeps the item of the base and reports
 records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command
 stays `unverified` until the change is in the base or a real approval exists;
-bee has no real approval yet.
+bee has no real approval yet. A pure rename can be `rejected`, when the old check
+cannot run on the new name; this alone is no fault of the code.
+
+A stored record that an older bee wrote with such a name reads as `unverified`
+at `bee verify map`, at the cap and in upkeep. The file does not change, a failed
+check in it still counts, and one new `bee verify affected --base <ref>` replaces
+it.
 
 ## `feature_map` — the automatic feature map
 

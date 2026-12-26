@@ -1,6 +1,6 @@
 use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
+use crate::verbs::verify::{apply_for_cell, conclusion_of, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, self_approved, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
@@ -40,7 +40,7 @@ fn newest_quick(store: &Path, code: &[&str], since: Option<SystemTime>) -> Value
         if !code.iter().all(|file| files.iter().any(|f| f.as_str() == Some(file))) {
             return None;
         }
-        Some((at, json!({"run_id": record.get("run_id"), "conclusion": record.get("conclusion")})))
+        Some((at, json!({"run_id": record.get("run_id"), "conclusion": conclusion_of(&record)})))
     })
     .max_by_key(|(at, _)| *at)
     .map_or(Value::Null, |(_, quick)| quick)
@@ -171,11 +171,15 @@ pub(crate) fn false_record_refusal(root: &Path, id: &str, feature: Option<&str>,
                 format!("capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" {why}. {LIVE_PROOF_FIX}")
             });
         };
-        let conclusion = record.get("conclusion").and_then(Value::as_str).unwrap_or("none");
+        let conclusion = conclusion_of(&record).unwrap_or("none");
+        let claimed = self_approved(&record) && record.get("conclusion").and_then(Value::as_str) != Some(conclusion);
+        let fix = if claimed {
+            "It rests on a self-given approval of a map change, and a name is a claim and no approval. FIX: run one new `bee verify affected --base <ref>` and name its record."
+        } else {
+            "FIX: make the run pass and name its record, or state the proof result it really supports."
+        };
         (!PASSING.contains(&conclusion)).then(|| {
-            format!(
-                "capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" is a {SCHEMA} record with the conclusion {conclusion}, so it does not show green. FIX: make the run pass and name its record, or state the proof result it really supports."
-            )
+            format!("capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" is a {SCHEMA} record with the conclusion {conclusion}, so it does not show green. {fix}")
         })
     })
 }

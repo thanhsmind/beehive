@@ -19,7 +19,7 @@ pub(crate) use map::Entry;
 pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, swap_unopened, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
-pub(crate) use record::{affected_outcomes, Outcome, Seen};
+pub(crate) use record::{affected_outcomes, conclusion_of, self_approved, Outcome, Seen};
 
 use self::cost::Project;
 use self::lifecycle::symbols;

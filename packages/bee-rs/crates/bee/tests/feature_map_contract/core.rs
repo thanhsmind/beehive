@@ -459,6 +459,30 @@ fn a_run_in_another_worktree_does_not_hide_the_proof_of_this_one() {
 }
 
 #[test]
+fn a_record_with_a_self_given_approval_verifies_no_behavior() {
+    let project = Project::new();
+    project.write(PAGE, &proof_page(vec![("send", "affected", "value")]));
+    project.write("src/send.js", "value 0\n");
+    project.commit();
+    project.write("src/send.js", "value 1\n");
+    project.commit();
+    let run = bee_in(&project, "", &["verify", "affected", "--base", "HEAD~1"]);
+    assert_eq!(state_in(&project, "", "send"), "verified");
+    let path = format!(".bee/verdict-runs/{}/record.json", run["run_id"].as_str().unwrap());
+    let clean = project.read(&path);
+    let marks = [("map_approval", json!({"reason": "r", "approved_by": "owner"})), ("reasons", json!(["map_change_accepted: r (approved by owner)"]))];
+    for (key, value) in marks {
+        let mut stored: Value = serde_json::from_str(&clean).unwrap();
+        stored[key] = value;
+        project.write(&path, &stored.to_string());
+        assert_ne!(state_in(&project, "", "send"), "verified", "{key}");
+        assert_eq!(project.read(&path), stored.to_string());
+    }
+    project.write(&path, &clean);
+    assert_eq!(state_in(&project, "", "send"), "verified");
+}
+
+#[test]
 fn a_behavior_with_only_full_checks_is_proven_by_a_full_run_that_fails_elsewhere() {
     let project = Project::new();
     project.write("src/send.js", "value 1\n");

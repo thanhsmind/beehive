@@ -246,6 +246,35 @@ fn a_live_proof_that_names_a_record_that_is_not_green_is_refused() {
 }
 
 #[test]
+fn a_live_proof_that_names_a_record_with_a_self_given_approval_is_refused() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let marks = [("map_approval", json!({"reason": "r", "approved_by": "owner"})), ("reasons", json!(["map_change_accepted: r (approved by owner)"]))];
+    for (key, value) in marks {
+        for (conclusion, shown) in [("verified", "unverified"), ("local_pass", "unverified"), ("local_fail", "local_fail")] {
+            let record = project.record("old", conclusion);
+            let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+            stored[key] = value.clone();
+            std::fs::write(&record, stored.to_string()).unwrap();
+            let out = project.cap("fx-1", &format!("true — green:live — approve@Button — {}", record.display()));
+            let said = text(&out);
+            assert!(!out.status.success(), "{said}");
+            assert!(said.contains(&format!("the conclusion {shown}")), "{said}");
+            assert_eq!(said.contains("a claim and no approval"), shown == "unverified", "{said}");
+            assert_eq!(said.matches("bee verify affected --base <ref>").count(), usize::from(shown == "unverified"), "{said}");
+            assert_eq!(std::fs::read_to_string(&record).unwrap(), stored.to_string());
+        }
+    }
+    let record = project.record("old", "verified");
+    let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    stored["map_approval"] = Value::Null;
+    stored["reasons"] = json!(["map_change_claim: r (claimed by owner); the claim is recorded and is no approval"]);
+    std::fs::write(&record, stored.to_string()).unwrap();
+    let out = project.cap("fx-1", &format!("true — green:live — approve@Button — {}", record.display()));
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
 fn a_live_refusal_names_a_fix_with_no_new_run_and_a_run_record_is_a_locator() {
     let project = Project::new(Some(map(vec![check("one")])));
     project.add(&cell("fx-1", "code", &["src/a.js"], "true"));

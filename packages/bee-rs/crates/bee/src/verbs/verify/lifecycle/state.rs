@@ -2,6 +2,7 @@ use super::super::judge::can_give_pass;
 use super::super::map::{entry_points, Behavior, Block, Body, CheckStage};
 use super::super::plan::Pages;
 use super::super::snapshot::Snapshotter;
+use super::super::{conclusion_of, self_approved};
 use crate::verbs::verdict::{git, History as Read, PAGE_DIR, RUN_DIR};
 use serde::Serialize;
 use serde_json::Value;
@@ -56,7 +57,7 @@ fn records(store: &Path) -> Vec<Value> {
 }
 
 fn passed(record: &Value) -> bool {
-    matches!(record["conclusion"].as_str(), Some("local_pass" | "verified"))
+    matches!(conclusion_of(record), Some("local_pass" | "verified"))
 }
 
 fn ran_on_its_commit(record: &Value) -> bool {
@@ -155,13 +156,13 @@ impl Judge<'_> {
     }
 
     fn covered(&self, feature: &str, behavior: &Behavior, record: &Value) -> bool {
-        checks_passed(record, feature, behavior) && items(record, feature, behavior).all(|i| i["state"] == "passed") && self.present(record)
+        !self_approved(record) && checks_passed(record, feature, behavior) && items(record, feature, behavior).all(|i| i["state"] == "passed") && self.present(record)
     }
 
     fn proven_at(&self, feature: &str, behavior: &Behavior, holds: impl Fn(&str) -> bool) -> Option<&str> {
         self.records
             .iter()
-            .filter(|r| ran_on_its_commit(r) && checks_passed(r, feature, behavior) && items(r, feature, behavior).all(|i| i["state"] != "failed"))
+            .filter(|r| !self_approved(r) && ran_on_its_commit(r) && checks_passed(r, feature, behavior) && items(r, feature, behavior).all(|i| i["state"] != "failed"))
             .filter_map(|r| r["commit"].as_str())
             .find(|commit| holds(commit))
     }

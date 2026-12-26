@@ -18,7 +18,7 @@ fn failed(record: &Value) -> Vec<String> {
         .filter(|item| item["state"] == "failed")
         .map(|item| format!("{}/{}/{}", text(item, "feature"), text(item, "behavior"), text(item, "check")))
         .collect();
-    let conclusion = record["conclusion"].as_str().unwrap_or("");
+    let conclusion = super::conclusion_of(record).unwrap_or("");
     if out.is_empty() && matches!(conclusion, "rejected" | "local_fail" | "regression") {
         out.push(format!("conclusion {conclusion}"));
     }

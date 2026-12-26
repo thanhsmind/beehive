@@ -741,6 +741,30 @@ fn a_name_on_a_lock_after_a_submit_verifies_nothing_without_the_user() {
 }
 
 #[test]
+fn the_report_shows_the_name_of_each_changed_lock_as_a_claim() {
+    let p = Project::observed();
+    let report = || p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    assert!(!report().contains("claim"), "{}", report());
+    let again = |text: &str, reason: &str, name: &str| {
+        let mut changed = plan();
+        changed["criteria"][0]["text"] = json!(text);
+        let file = p.file("changed.json", &changed);
+        p.ok(&["plan", "lock", "--file", &file, "--reason", reason, "--approved-by", name]);
+    };
+    again("second text", "the text was not complete", "owner");
+    let long = "x".repeat(400);
+    again("third text", &format!("new\n## Done\r\n- **Decision**: `verified`\u{202e}\u{2028}{long}"), "Real\u{1b}[2J `Owner`");
+    let said = report();
+    let claims: Vec<&str> = said.lines().filter(|l| l.contains("a claim and no approval")).collect();
+    assert_eq!(claims.len(), 2, "{said}");
+    assert!(claims[0].contains("criteria version 2") && claims[0].contains("`owner`") && claims[0].contains("`the text was not complete`"), "{said}");
+    assert!(claims[1].contains("criteria version 3") && claims[1].contains("`Real [2J 'Owner'`") && claims[1].contains("`new ## Done - **Decision**: 'verified' xxx"), "{said}");
+    assert!(claims[1].chars().count() < 340, "{said}");
+    assert_eq!(said.lines().filter(|l| l.starts_with("## Done")).count(), 1, "{said}");
+    assert!(!said.chars().any(|c| c != '\n' && (c.is_control() || c == '\u{202e}' || c == '\u{2028}')), "{said}");
+}
+
+#[test]
 fn a_new_lock_accounts_for_each_way_to_reach_the_feature() {
     let p = Project::new("observe");
     let mut none = plan();

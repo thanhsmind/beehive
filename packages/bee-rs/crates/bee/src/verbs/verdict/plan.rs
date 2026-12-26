@@ -476,7 +476,7 @@ fn base_of(root: &Path, project: &Path, plan: &Plan, previous: Option<&Locked>, 
     if store::events(root, request_id, "submit").is_empty() {
         return Ok(head());
     }
-    Err(Refusal::new("scope_needs_base", format!("a build of {request_id} was already submitted; lock the scope with --base <commit>, --reason <text> and --approved-by <name>")))
+    Err(Refusal::new("scope_needs_base", format!("a build of {request_id} was already submitted; lock the scope with --base <commit>, --reason <text> and --approved-by <name>; the name is recorded as a claim and is no approval")))
 }
 
 fn unread_artifact_proof(plan: &Plan) -> Vec<String> {
@@ -527,7 +527,7 @@ pub(super) fn lock(root: &Path, project: &Path, raw: &str, approval: Option<Appr
     if needs_approval && approval.is_none() {
         return Err(Refusal::new(
             "plan_change_needs_approval",
-            format!("the locked plan of {request_id} differs; lock it again with --reason <text> and --approved-by <name>"),
+            format!("the locked plan of {request_id} differs; lock it again with --reason <text> and --approved-by <name>; the name is recorded as a claim and is no approval"),
         ));
     }
     let revision = previous.as_ref().map_or(1, |p| p.revision + 1);

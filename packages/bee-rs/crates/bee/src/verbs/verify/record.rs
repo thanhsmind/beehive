@@ -101,6 +101,18 @@ pub(crate) enum Outcome {
     Failed,
 }
 
+pub(crate) fn self_approved(record: &Value) -> bool {
+    let accepted = |why: &str| why.starts_with("map_change_accepted:");
+    !record["map_approval"].is_null() || record["reasons"].as_array().into_iter().flatten().filter_map(Value::as_str).any(accepted)
+}
+
+pub(crate) fn conclusion_of(record: &Value) -> Option<&str> {
+    match record["conclusion"].as_str() {
+        Some("local_pass" | "verified") if self_approved(record) => Some("unverified"),
+        stored => stored,
+    }
+}
+
 pub(crate) struct Seen {
     pub(crate) feature: Option<String>,
     pub(crate) behavior: String,

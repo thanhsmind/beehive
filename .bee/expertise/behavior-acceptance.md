@@ -176,8 +176,10 @@ necessary. A missing field is a named gap.
   closes only when the change is in the base. `--accept-map-change "<reason>"
   --approved-by <name>` records a claim and closes nothing: a name from a caller
   is no approval, and bee has no way to take a real one yet. So a right change
-  of a check command stays `unverified`. Report that; do not look for a way
-  around it.
+  of a check command stays `unverified`. A pure rename can also be `rejected`,
+  when the old check cannot run on the new name; this alone is no fault of the
+  code. Report that; do not look for a way around it. A stored run record that
+  rests on such a name reads as `unverified`.
 - A behavior that is absent at the candidate, and that the change hits, keeps its
   duty until a decision retires it.
 
