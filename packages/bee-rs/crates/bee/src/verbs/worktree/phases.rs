@@ -434,10 +434,15 @@ pub(crate) fn merge_stage(
     if let Some(proof) = &proof
         && proof.blocking {
             let feature_disp = identity.feature.as_deref().unwrap_or("(unresolved)");
+            let remedy = if proof.lacks_proof_line() {
+                "re-capped with a real proof line (\"<command> — <result> — <scope reason>\", bee cells finish --id <id> --report '{...}') and each stamped cell has a capped test-role dependent"
+            } else {
+                "reopened, proved and capped again"
+            };
             return Err(refuse_merge(
                 "WORKTREE_MERGE_PROOF_DEBT",
                 format!(
-                    "worktree {id}'s feature \"{feature_disp}\" is blocked: {} — \"bee worktree merge\" refuses until each is re-capped with a real proof line (\"<command> — <result> — <scope reason>\", bee cells finish --id <id> --report '{{...}}') and each stamped cell has a capped test-role dependent.",
+                    "worktree {id}'s feature \"{feature_disp}\" is blocked: {} — \"bee worktree merge\" refuses until each is {remedy}.",
                     proof.debt_summary(),
                 ),
             ));

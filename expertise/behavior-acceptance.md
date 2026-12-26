@@ -180,6 +180,14 @@ necessary. A missing field is a named gap.
   when the old check cannot run on the new name; this alone is no fault of the
   code. Report that; do not look for a way around it. A stored run record that
   rests on such a name reads as `unverified`.
+- A `green:live` proof line that names a `bee-verify/1` record is read at the
+  cap, at `bee close` and at `bee worktree merge`, however the line names it.
+  Only `local_pass` and `verified` pass. A record with another conclusion, or
+  one that cannot be read, stops the cap, and the close and the merge count the
+  cell as not proven. Reopen that cell, prove it and cap it again. A record that
+  is gone at the close gives one warning. When the record rests on such a name
+  and the map change is not in the base yet, a new run cannot help: state the
+  result that the proof really supports.
 - A behavior that is absent at the candidate, and that the change hits, keeps its
   duty until a decision retires it.
 

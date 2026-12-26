@@ -1,15 +1,14 @@
-use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
+use super::{default_gate_approved, lane_record_gates, log_decision, proof_path_is_url};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, conclusion_of, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, self_approved, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
+use crate::verbs::verify::{apply_for_cell, conclusion_of, decided_for, draft_for, few_checks_now, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, PROVE_EACH, SCHEMA, STARTED};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant, SystemTime};
 
 const RECORD: &str = "record.json";
-const RECORD_LIMIT: u64 = 8 * 1024 * 1024;
-const PASSING: [&str; 2] = ["local_pass", "verified"];
+pub(super) const RECORD_LIMIT: u64 = 8 * 1024 * 1024;
 
 fn record_at(path: &Path) -> Option<Value> {
     let meta = std::fs::metadata(path).ok()?;
@@ -156,32 +155,6 @@ pub(crate) fn named_records(reason: &str) -> impl Iterator<Item = &str> {
 
 pub(crate) fn is_run_record(path: &str) -> bool {
     path.trim_start_matches("./").starts_with(".bee/verdict-runs/") && path.ends_with("/record.json")
-}
-
-pub(crate) fn false_record_refusal(root: &Path, id: &str, feature: Option<&str>, reason: &str) -> Option<String> {
-    let labelled = live_proof_path(reason).filter(|path| !proof_path_is_url(path));
-    let bases: [PathBuf; 2] = evidence_bases(root, feature);
-    labelled.into_iter().chain(named_records(reason)).find_map(|path| {
-        let found = bases.iter().map(|base| base.join(path)).find(|full| full.exists());
-        let exists = found.is_some();
-        let record = found.and_then(|found| record_at(&if found.is_dir() { found.join(RECORD) } else { found }));
-        let Some(record) = record else {
-            let why = if exists { format!("is not a {SCHEMA} record") } else { "does not exist".to_string() };
-            return (labelled != Some(path) && is_run_record(path)).then(|| {
-                format!("capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" {why}. {LIVE_PROOF_FIX}")
-            });
-        };
-        let conclusion = conclusion_of(&record).unwrap_or("none");
-        let claimed = self_approved(&record) && record.get("conclusion").and_then(Value::as_str) != Some(conclusion);
-        let fix = if claimed {
-            "It rests on a self-given approval of a map change, and a name is a claim and no approval. FIX: run one new `bee verify affected --base <ref>` and name its record."
-        } else {
-            "FIX: make the run pass and name its record, or state the proof result it really supports."
-        };
-        (!PASSING.contains(&conclusion)).then(|| {
-            format!("capCell: cell \"{id}\" refused — the green:live evidence \"{path}\" is a {SCHEMA} record with the conclusion {conclusion}, so it does not show green. {fix}")
-        })
-    })
 }
 
 const MAP_CAP_LOCK: &str = "feature-map-cap";

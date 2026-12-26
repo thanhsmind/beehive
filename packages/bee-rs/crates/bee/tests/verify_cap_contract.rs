@@ -385,3 +385,161 @@ fn a_refused_check_names_its_field_the_expected_keys_and_the_check_of_the_prompt
         assert!(said.contains(part), "{part}: {said}");
     }
 }
+
+fn every_way(project: &Project, run_id: &str, conclusion: &str) -> Vec<String> {
+    let record = project.record(run_id, conclusion);
+    let folder = record.parent().unwrap().to_path_buf();
+    let inside = format!(".bee/verdict-runs/{run_id}");
+    let stored = std::fs::read_to_string(&record).unwrap();
+    let copy = format!("evidence/{run_id}.json");
+    project.write(&copy, &stored);
+    project.write(&format!("evidence/{run_id} copy.json"), &stored);
+    let link = project.root.join(format!("evidence/{run_id}.link"));
+    if !link.exists() {
+        std::os::unix::fs::symlink(&record, &link).unwrap();
+    }
+    let absolute = project.root.join(&copy);
+    vec![
+        format!("approve@Button — {}", folder.display()),
+        format!("seen in {}", folder.display()),
+        format!("approve@Button — {inside}"),
+        format!("approve@Button — {inside}/"),
+        format!("seen in {}", absolute.display()),
+        format!("approve@Button — {copy}"),
+        format!("approve@Button — evidence/{run_id} copy.json"),
+        format!("seen in {copy}"),
+        format!("seen in ./{copy}:12"),
+        format!("seen in {copy}:3:7, read it"),
+        format!("seen in [the run]({copy})."),
+        format!("kept in evidence/ (**{}**)", record.display()),
+        format!("record={copy}"),
+        format!("kept in evidence/ record:{}#L4", record.display()),
+        format!("kept in evidence/ file://{}", record.display()),
+        format!("seen in <{copy}>!"),
+        format!("seen in evidence/{run_id}.link"),
+    ]
+}
+
+#[test]
+fn each_way_to_name_a_record_that_does_not_show_green_is_refused() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    for reason in every_way(&project, "bad", "rejected") {
+        let out = project.cap("fx-1", &format!("true — green:live — {reason}"));
+        let said = text(&out);
+        assert!(!out.status.success(), "{reason}: {said}");
+        assert!(said.contains("the conclusion rejected") && said.contains("FIX"), "{reason}: {said}");
+    }
+}
+
+#[test]
+fn a_good_record_and_each_other_kind_of_proof_are_accepted() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    let mut reasons = every_way(&project, "good", "local_pass");
+    project.write("evidence/shot.png", "\u{89}PNG picture");
+    project.write("evidence/run.log", "one passed");
+    project.write("evidence/data.json", r#"{"schema":"other/1","conclusion":"rejected"}"#);
+    project.write("evidence/broken.json", "{not json");
+    project.write("evidence/folder/note.txt", "seen");
+    project.write("evidence/large.log", &format!("\"bee-verify/1\" {}", "x".repeat(9 * 1024 * 1024)));
+    project.write(".bee/verdict-runs/v1/run.json", r#"{"schema":"bee-verdict-run/1","run_id":"v1"}"#);
+    project.write(".bee/verdict-runs/v1/evidence/out.log", "ok");
+    reasons.extend(
+        [
+            "approve@Button — evidence/shot.png",
+            "seen in evidence/run.log:4 and https://example.com/a/record.json",
+            "seen in evidence/data.json and evidence/broken.json",
+            "approve@Button — evidence/folder",
+            "approve@Button — evidence/large.log",
+            "approve@Button — .bee/verdict-runs/v1",
+            "approve@Button — .bee/verdict-runs/v1/run.json",
+            "seen in .bee/verdict-runs/v1/evidence/out.log",
+        ]
+        .map(str::to_string),
+    );
+    for (n, reason) in reasons.iter().enumerate() {
+        let id = format!("fx-{}", n + 1);
+        project.add(&cell(&id, "code", &["src/a.js"], "true"));
+        let out = project.cap(&id, &format!("true — green:live — {reason}"));
+        assert!(out.status.success(), "{reason}: {}", text(&out));
+    }
+}
+
+#[test]
+fn a_thing_that_looks_like_a_record_and_cannot_be_read_is_refused() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    project.write("evidence/cut.json", r#"{"schema": "bee-verify/1", "conclusion": "#);
+    project.write(".bee/verdict-runs/cut/record.json", "{");
+    project.write(".bee/verdict-runs/half/run.json", "{");
+    project.write(".bee/verdict-runs/empty/note.txt", "x");
+    project.write(".bee/verdict-runs/big/record.json", &"x".repeat(9 * 1024 * 1024));
+    for (reason, why) in [
+        ("seen in evidence/cut.json", "does not parse"),
+        ("approve@Button — .bee/verdict-runs/cut", "not a bee-verify/1 record"),
+        ("approve@Button — .bee/verdict-runs/half", "does not parse"),
+        ("approve@Button — .bee/verdict-runs/empty", "holds no record.json and no run.json"),
+        ("approve@Button — .bee/verdict-runs/gone", "does not exist"),
+        ("seen in .bee/verdict-runs/big/record.json", "size limit"),
+    ] {
+        let out = project.cap("fx-1", &format!("true — green:live — {reason}"));
+        let said = text(&out);
+        assert!(!out.status.success(), "{reason}: {said}");
+        assert!(said.contains(why) && said.contains("FIX"), "{reason}: {said}");
+    }
+}
+
+fn close(project: &Project) -> (bool, Value) {
+    let out = project.bee(&["close", "--feature", "fx", "--json"]);
+    let value: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", text(&out)));
+    (out.status.success(), value)
+}
+
+fn tests_door(value: &Value) -> Value {
+    value["doors"].as_array().unwrap().iter().find(|d| d["door"] == "tests").unwrap().clone()
+}
+
+#[test]
+fn the_close_reads_the_record_that_a_capped_cell_names() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    let record = project.record("r1", "local_pass");
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let out = project.cap("fx-1", &format!("true — green:live — seen in {}", record.display()));
+    assert!(out.status.success(), "{}", text(&out));
+    project.add(&cell("fx-2", "code", &["src/a.js"], "true"));
+    let out = project.cap("fx-2", "true — green:unit — seen in .bee/verdict-runs/none/record.json");
+    assert!(out.status.success(), "{}", text(&out));
+    let mut tester = cell("fx-3", "test", &["src/a.js"], "true");
+    tester["deps"] = json!(["fx-1", "fx-2"]);
+    project.add(&tester);
+    let out = project.cap("fx-3", "true — green — seen");
+    assert!(!out.status.success(), "{}", text(&out));
+    let out = project.cap("fx-3", "true — green:unit — seen in .bee/verdict-runs/none/record.json");
+    assert!(out.status.success(), "{}", text(&out));
+    let (_, value) = close(&project);
+    assert_eq!(tests_door(&value)["blocking"], false, "{value}");
+
+    project.record("r1", "rejected");
+    let (ok, value) = close(&project);
+    assert!(!ok, "{value}");
+    let door = tests_door(&value);
+    assert_eq!(door["blocking"], true, "{value}");
+    let detail = door["detail"].as_str().unwrap();
+    for part in ["fx-1", record.to_str().unwrap(), "rejected", "bee cells reopen --id fx-1", "cap"] {
+        assert!(detail.contains(part), "{part}: {detail}");
+    }
+    assert!(!detail.contains("fx-2") && !detail.contains("fx-3"), "{detail}");
+    assert_eq!(project.trace("fx-1")["report"]["tests"].as_str().map(|s| s.contains("green:live")), Some(true));
+
+    std::fs::write(&record, "{").unwrap();
+    let (_, value) = close(&project);
+    assert_eq!(tests_door(&value)["blocking"], true, "{value}");
+
+    std::fs::remove_file(&record).unwrap();
+    let (_, value) = close(&project);
+    assert_eq!(tests_door(&value)["blocking"], false, "{value}");
+    let warned = value["dead_proof_pointers"].as_array().unwrap();
+    let ours: Vec<&Value> = warned.iter().filter(|w| w["cell"] == "fx-1").collect();
+    assert_eq!(ours.len(), 1, "{value}");
+    assert_eq!(ours[0]["path"], record.to_str().unwrap(), "{value}");
+}
