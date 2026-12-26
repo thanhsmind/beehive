@@ -104,7 +104,12 @@ fn items<'a>(record: &'a Value, feature: &'a str, behavior: &'a Behavior) -> imp
 }
 
 fn checks_passed(record: &Value, feature: &str, behavior: &Behavior) -> bool {
-    let mut wanted = behavior.checks.iter().filter(|c| c.stage == CheckStage::Affected).peekable();
+    let of = |stage: CheckStage| behavior.checks.iter().filter(move |c| c.stage == stage);
+    let proving = match of(CheckStage::Affected).next() {
+        None if record["stage"] == "full" => CheckStage::Full,
+        _ => CheckStage::Affected,
+    };
+    let mut wanted = of(proving).peekable();
     wanted.peek().is_some() && wanted.all(|check| items(record, feature, behavior).any(|i| i["check"] == check.id.as_str() && i["state"] == "passed"))
 }
 
@@ -140,7 +145,6 @@ pub(crate) fn deprecated(behavior: &Behavior) -> bool {
 
 struct Judge<'a> {
     files: &'a BTreeSet<String>,
-    newest: Option<&'a Value>,
     records: &'a [Value],
     snapshot: &'a dyn Fn() -> Option<String>,
 }
@@ -191,7 +195,8 @@ impl Judge<'_> {
         if !can_pass(behavior) {
             return (State::Mapped, vec!["no check with a run and an expectation that can pass".to_string()], Vec::new());
         }
-        match self.newest.filter(|r| self.covered(feature, behavior, r)) {
+        let newest = self.records.iter().find(|r| items(r, feature, behavior).next().is_some() && self.present(r));
+        match newest.filter(|r| self.covered(feature, behavior, r)) {
             Some(record) => (State::Verified, Vec::new(), record["run_id"].as_str().map(str::to_string).into_iter().collect()),
             None => (State::Verifiable, vec!["no passed result for the present snapshot".to_string()], Vec::new()),
         }
@@ -216,7 +221,7 @@ pub(crate) fn states(root: &Path, store: &Path, pages: &Pages, files: &BTreeSet<
     let records = records(store);
     let now = OnceCell::new();
     let snapshot = || now.get_or_init(|| Snapshotter::default().take(root).ok()).clone();
-    let judge = Judge { files, newest: records.first(), records: &records, snapshot: &snapshot };
+    let judge = Judge { files, records: &records, snapshot: &snapshot };
     let mut baseline = Baseline::default();
     let shallow = said(root, &["rev-parse", "--is-shallow-repository"]);
     let head = LazyCell::new(|| History::of_head(root));

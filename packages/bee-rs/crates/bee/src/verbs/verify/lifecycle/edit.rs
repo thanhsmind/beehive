@@ -271,6 +271,7 @@ fn patched(json: &str, new: &Value) -> Option<String> {
     edits.sort_by_key(|(range, _)| (range.start, range.end));
     let mut out = json.to_string();
     for (range, text) in edits.into_iter().rev() {
+        let text = text.replace('\n', line_end(json, range.start));
         out.replace_range(range, &text);
     }
     (serde_json::from_str::<Value>(&out).ok()? == *new).then_some(out)
@@ -284,6 +285,24 @@ fn newline(page: &str) -> &'static str {
     }
 }
 
+fn line_end(text: &str, at: usize) -> &'static str {
+    let next = text[at..].find('\n').map(|i| at + i);
+    match next.or_else(|| text[..at].rfind('\n')) {
+        Some(end) if text[..end].ends_with('\r') => "\r\n",
+        Some(_) => "\n",
+        None => newline(text),
+    }
+}
+
+fn blank_before(head: &str, nl: &str) -> String {
+    match head.split_inclusive('\n').next_back() {
+        None => String::new(),
+        Some(last) if !last.ends_with('\n') => format!("{nl}{nl}"),
+        Some(last) if last.trim().is_empty() => String::new(),
+        Some(_) => nl.to_string(),
+    }
+}
+
 fn block_of(page: &str) -> Option<Range<usize>> {
     map::fence_spans(page).ok()?.into_iter().next()
 }
@@ -291,10 +310,7 @@ fn block_of(page: &str) -> Option<Range<usize>> {
 pub(crate) fn with_block(page: &str, value: &Value) -> Option<String> {
     let nl = newline(page);
     if let Some(span) = block_of(page) {
-        let mut body = patched(&page[span.clone()], value)?;
-        if nl == "\r\n" {
-            body = body.replace("\r\n", "\n").replace('\n', "\r\n");
-        }
+        let body = patched(&page[span.clone()], value)?;
         let mut out = page.to_string();
         out.replace_range(span, &body);
         return Some(out);
@@ -302,11 +318,10 @@ pub(crate) fn with_block(page: &str, value: &Value) -> Option<String> {
     let json = serde_json::to_string_pretty(value).ok()?;
     let fence = format!("```json bee-map\n{json}\n```\n").replace('\n', nl);
     let at = sections(page).into_iter().find(|s| s.title.starts_with(&DRIVING.to_lowercase())).map_or(page.len(), |s| s.end);
-    let head = page[..at].trim_end();
-    let tail = &page[at..];
-    let gap = if tail.is_empty() { String::new() } else { nl.to_string() };
-    let lead = if head.is_empty() { String::new() } else { format!("{head}{nl}{nl}") };
-    Some(format!("{lead}{fence}{gap}{tail}"))
+    let (head, tail) = page.split_at(at);
+    let lead = blank_before(head, nl);
+    let gap = if tail.is_empty() { "" } else { nl };
+    Some(format!("{head}{lead}{fence}{gap}{tail}"))
 }
 
 struct Section {
@@ -359,9 +374,8 @@ pub(crate) fn add_item(page: &str, heading: &str, item: &str) -> String {
     let nl = newline(page);
     let wanted = heading.to_lowercase();
     let Some(section) = sections(page).into_iter().find(|s| s.title.starts_with(&wanted)) else {
-        let head = page.trim_end();
-        let lead = if head.is_empty() { String::new() } else { format!("{head}{nl}{nl}") };
-        return format!("{lead}## {heading}{nl}{nl}{item}{nl}");
+        let lead = blank_before(page, nl);
+        return format!("{page}{lead}## {heading}{nl}{nl}{item}{nl}");
     };
     let mut after_list = None;
     let mut open = false;

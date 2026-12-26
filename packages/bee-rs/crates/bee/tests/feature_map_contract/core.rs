@@ -389,3 +389,146 @@ fn an_apply_under_a_busy_lock_names_the_actions_that_wait() {
     assert_nothing_written(code, &report);
     assert!(!project.root.join(PAGE).exists());
 }
+
+fn bee_in(project: &Project, folder: &str, args: &[&str]) -> Value {
+    let out = project.command(&[]).get_envs().fold(std::process::Command::new(env!("CARGO_BIN_EXE_bee")), |mut command, (key, value)| {
+        command.env(key, value.unwrap());
+        command
+    })
+    .args(args)
+    .arg("--json")
+    .current_dir(project.root.join(folder))
+    .output()
+    .unwrap();
+    serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{args:?}: {}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+fn state_in(project: &Project, folder: &str, id: &str) -> String {
+    let report = bee_in(project, folder, &["verify", "map"]);
+    report["behaviors"].as_array().unwrap().iter().find(|b| b["behavior"] == id).unwrap()["state"].as_str().unwrap().to_string()
+}
+
+fn proof_page(behaviors: Vec<(&str, &str, &str)>) -> String {
+    let behaviors: Vec<Value> = behaviors
+        .into_iter()
+        .map(|(id, stage, wanted)| {
+            json!({"id": id, "line": format!("{id} button"), "criteria": [format!("{id} works")], "result": "sent", "risk": "low", "paths": [format!("src/{id}.js")],
+                "checks": [{"id": "c", "method": "command", "stage": stage, "run": format!("cat src/{id}.js"), "expect": [{"contains": wanted}], "cost": {"secs": 1, "starts": []}}]})
+        })
+        .collect();
+    format!("# Send\n\n```json bee-map\n{}\n```\n", json!({"behaviors": behaviors}))
+}
+
+#[test]
+fn a_line_that_a_person_saves_during_a_write_is_merged_and_kept() {
+    let project = Project::new();
+    project.write("src/old.js", "export default 1\n");
+    project.write(PAGE, &HAND_PAGE.replace("src/**", "src/old.js"));
+    project.commit();
+    project.git(&["mv", "src/old.js", "src/new.js"]);
+    let found = std::process::Command::new("sh").args(["-c", "command -v git"]).output().unwrap();
+    let real = String::from_utf8(found.stdout).unwrap().trim().to_string();
+    let shim = format!("#!/bin/sh\ncase \" $* \" in *\" diff -M \"*) [ -e ../saved ] || {{ : > ../saved; echo 'A line of a person.' >> {PAGE}; }};; esac\nexec {real} \"$@\"\n");
+    project.write("../shim/git", &shim);
+    mode(&project, "../shim/git", 0o755);
+    let path = format!("{}:{}", project.root.join("../shim").display(), std::env::var("PATH").unwrap());
+    let out = project.command(&["--apply"]).env("PATH", path).output().unwrap();
+    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    assert!(project.root.join("../saved").exists());
+    let page = project.read(PAGE);
+    assert!(page.contains("A line of a person.") && page.contains("src/new.js"), "{page}");
+    assert_eq!(project.read(COPY), page);
+}
+
+#[test]
+fn a_run_in_another_worktree_does_not_hide_the_proof_of_this_one() {
+    let project = Project::new();
+    project.write(PAGE, &proof_page(vec![("send", "affected", "value")]));
+    project.write("src/send.js", "value 0\n");
+    project.commit();
+    for name in ["one", "two"] {
+        project.git(&["worktree", "add", "-q", "-b", name, &format!("../{name}")]);
+        project.write(&format!("../{name}/src/send.js"), &format!("value {name}\n"));
+        project.git(&["-C", &format!("../{name}"), "commit", "-q", "-am", name]);
+    }
+    bee_in(&project, "../one", &["verify", "affected", "--base", "main"]);
+    assert_eq!(state_in(&project, "../one", "send"), "verified");
+    bee_in(&project, "../two", &["verify", "affected", "--base", "main"]);
+    assert_eq!(state_in(&project, "../two", "send"), "verified");
+    assert_eq!(state_in(&project, "../one", "send"), "verified");
+}
+
+#[test]
+fn a_behavior_with_only_full_checks_is_proven_by_a_full_run_that_fails_elsewhere() {
+    let project = Project::new();
+    project.write("src/send.js", "value 1\n");
+    project.write("src/other.js", "value 1\n");
+    project.write(PAGE, &proof_page(vec![("send", "full", "value"), ("other", "affected", "never")]));
+    project.commit();
+    project.write("src/send.js", "value 2\n");
+    project.commit();
+    bee_in(&project, "", &["verify", "full"]);
+    assert_eq!(state_in(&project, "", "send"), "verified");
+    project.write("src/send.js", "value 3\n");
+    project.commit();
+    assert_eq!(state_in(&project, "", "send"), "stale");
+    bee_in(&project, "", &["verify", "full"]);
+    assert_eq!(state_in(&project, "", "send"), "verified");
+}
+
+#[test]
+fn a_journal_that_cannot_be_written_is_a_failed_write_that_names_it() {
+    let project = Project::new();
+    let file = project.propose("send", &proposal(vec![behavior("send", "node check.js")]));
+    assert_eq!(project.map(&["--proposal", &file, "--apply"]).0, 0);
+    let page = format!("{}more\n", project.read(PAGE));
+    project.write(PAGE, &page);
+    std::fs::create_dir_all(project.root.join(".bee/cache")).unwrap();
+    mode(&project, ".bee/cache", 0o555);
+    let (code, report) = project.map(&["--apply"]);
+    mode(&project, ".bee/cache", 0o755);
+    assert_eq!(code, 1, "{report}");
+    assert!(report["limits"].to_string().contains("onboard-copy-journal.json"), "{report}");
+    assert_eq!(project.read(PAGE), page);
+}
+
+#[test]
+fn a_write_keeps_the_line_end_of_each_line_of_a_page_with_both_kinds() {
+    let notes_crlf = HAND_PAGE.replacen("# Send\n\nA note of the owner: keep me.\n", "# Send\r\n\r\nA note of the owner: keep me.\r\n", 1);
+    let block_crlf = HAND_PAGE.replace('\n', "\r\n").replace("- slow on Mondays\r\n", "- slow on Mondays\n");
+    for before in [notes_crlf, block_crlf] {
+        let project = Project::new();
+        project.write(PAGE, &before);
+        let file = project.propose("more", &json!({"feature": "send", "behaviors": [{"id": "resend", "line": "Resend link"}]}));
+        let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+        assert_eq!(code, 0, "{report}");
+        let after = project.read(PAGE);
+        let mut lines = after.split_inclusive('\n');
+        for line in before.split_inclusive('\n') {
+            let joined = line.replacen(['\r', '\n'], "", 2);
+            assert!(lines.any(|now| now == line || (now.replacen(['\r', '\n'], "", 2) == format!("{joined},") && now.ends_with("\r\n") == line.ends_with("\r\n"))), "lost {line:?} in {after:?}");
+        }
+        let block = after.split("```json bee-map").nth(1).unwrap().split("```").next().unwrap();
+        let crlf = before.contains("\"paths\": [\"src/**\"],\r\n");
+        assert_eq!(block.matches("\r\n").count(), if crlf { block.matches('\n').count() } else { 0 }, "{block:?}");
+    }
+}
+
+#[test]
+fn a_page_is_never_written_past_the_read_limit_and_a_page_over_it_has_a_gap() {
+    const LIMIT: usize = 1024 * 1024;
+    let project = Project::new();
+    let near = format!("{HAND_PAGE}{}\n", "w".repeat(LIMIT - HAND_PAGE.len() - 60));
+    project.write(PAGE, &near);
+    let file = project.propose("more", &json!({"feature": "send", "behaviors": [{"id": "resend", "line": "Resend link"}]}));
+    let (code, report) = project.map(&["--proposal", &file, "--apply"]);
+    assert_eq!(code, 3, "{report}");
+    let blocked = report["actions"].as_array().unwrap().iter().find(|a| a["action"] == "blocked").unwrap();
+    assert!(blocked["why"].as_str().unwrap().contains("over the read limit of 1048576 bytes"), "{blocked}");
+    assert_eq!(project.read(PAGE), near);
+    project.write(PAGE, &format!("{near}{}\n", "w".repeat(200)));
+    let (_, report) = project.map(&[]);
+    assert!(report["gaps"].as_array().unwrap().iter().any(|g| g["feature"] == "send" && g["detail"].as_str().unwrap().contains("over the read limit")), "{report}");
+    let ran = bee_in(&project, "", &["verify", "impact", "--stage", "quick", "--files", "src/send.js"]);
+    assert!(ran.to_string().contains("over the read limit"), "{ran}");
+}

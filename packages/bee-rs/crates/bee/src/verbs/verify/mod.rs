@@ -13,7 +13,7 @@ mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
 #[allow(unused_imports)]
-pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, overview, owed, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
+pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, map_action, merge_pages, never_written, overview, owed, repair_command, STARTED, preview, Preview, parse_proposal, restore, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
 
@@ -222,7 +222,7 @@ impl Checkout<'_> {
             Tree::Worktree => {
                 let full = self.root.join(path);
                 let meta = std::fs::metadata(&full).ok()?;
-                if !meta.is_file() || meta.len() > READ_LIMIT {
+                if !meta.is_file() || over_read_limit(meta.len()).is_some() {
                     return None;
                 }
                 std::fs::read(full).ok()
@@ -288,7 +288,23 @@ impl Checkout<'_> {
 
     fn pages(&self, tree: &Tree, files: &BTreeSet<String>) -> Pages {
         let paths = self.page_paths(tree, files).into_iter().filter(|path| page_name(path).is_some()).collect();
-        self.texts(tree, paths).into_iter().filter_map(|(path, text)| Some((page_name(&path)?.to_string(), map::parse(&text)))).collect()
+        let mut pages: Pages = self.texts(tree, paths).into_iter().filter_map(|(path, text)| Some((page_name(&path)?.to_string(), map::parse(&text)))).collect();
+        if matches!(tree, Tree::Worktree) {
+            pages.extend(self.oversized(files));
+        }
+        pages
+    }
+
+    fn oversized(&self, files: &BTreeSet<String>) -> Pages {
+        self.page_paths(&Tree::Worktree, files)
+            .into_iter()
+            .filter_map(|path| {
+                let name = page_name(&path)?;
+                let meta = std::fs::metadata(self.root.join(&path)).ok().filter(std::fs::Metadata::is_file)?;
+                let why = format!("the page is {}", over_read_limit(meta.len())?);
+                Some((name.to_string(), map::Page { entries: Vec::new(), body: Body::Invalid(why) }))
+            })
+            .collect()
     }
 
     fn graph(&self, tree: &Tree, files: &BTreeSet<String>) -> (packages::Graph, Vec<String>) {
@@ -326,6 +342,10 @@ impl Checkout<'_> {
             (None, None) => Err(Refusal::usage("no main branch to compare with: give --base <ref> or --files <a,b>".to_string())),
         }
     }
+}
+
+fn over_read_limit(size: u64) -> Option<String> {
+    (size > READ_LIMIT).then(|| format!("{size} bytes, over the read limit of {READ_LIMIT} bytes"))
 }
 
 fn page_name(path: &str) -> Option<&str> {

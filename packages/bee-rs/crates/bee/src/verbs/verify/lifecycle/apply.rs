@@ -5,6 +5,7 @@ use super::proposal::{Decided, End, Origin, Proposal};
 use super::survey::{self, Survey};
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde_json::{json, Value};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, TryLockError};
 use std::io::Write as _;
@@ -52,11 +53,15 @@ fn index_text(survey: &Survey) -> String {
     out
 }
 
+const TRIES: usize = 3;
+
 #[derive(Debug, Clone)]
 pub(crate) struct Saved {
     pub(crate) path: String,
     pub(crate) before: Option<Vec<u8>>,
 }
+
+type Wrote = BTreeMap<String, Vec<u8>>;
 
 fn link_in(tree: &Path, rel: &str) -> Option<PathBuf> {
     let mut at = tree.to_path_buf();
@@ -69,22 +74,40 @@ fn link_in(tree: &Path, rel: &str) -> Option<PathBuf> {
     None
 }
 
-fn put(tree: &Path, rel: &str, bytes: &[u8]) -> std::io::Result<()> {
+enum Stop {
+    Moved(String),
+    Failed(String),
+}
+
+fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+    match std::fs::read(path) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>) -> Result<(), Stop> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let target = tree.join(rel);
     let scratch = tree.join(".bee").join("tmp");
-    std::fs::create_dir_all(&scratch)?;
-    if let Some(parent) = target.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
     let tmp = scratch.join(format!("map-{}-{}.tmp", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
-    let done = std::fs::File::create(&tmp).and_then(|mut file| {
+    let failed = |e: std::io::Error| Stop::Failed(format!("cannot write {rel}: {e}"));
+    let ready = || -> std::io::Result<()> {
+        std::fs::create_dir_all(&scratch)?;
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        let mut file = std::fs::File::create(&tmp)?;
         file.write_all(bytes)?;
         if let Ok(meta) = std::fs::metadata(&target) {
             file.set_permissions(meta.permissions())?;
         }
-        file.sync_all()?;
-        std::fs::rename(&tmp, &target)
+        file.sync_all()
+    };
+    let done = ready().map_err(failed).and_then(|()| match present(&target).map_err(failed)? {
+        now if now.as_deref() == over => std::fs::rename(&tmp, &target).map_err(failed),
+        _ => Err(Stop::Moved(rel.to_string())),
     });
     if done.is_err() {
         let _ = std::fs::remove_file(&tmp);
@@ -95,36 +118,43 @@ fn put(tree: &Path, rel: &str, bytes: &[u8]) -> std::io::Result<()> {
 pub(crate) fn restore(tree: &Path, saved: &[Saved]) -> Vec<String> {
     let mut left = Vec::new();
     for file in saved.iter().rev() {
-        let back = match &file.before {
-            Some(bytes) => put(tree, &file.path, bytes),
-            None => std::fs::remove_file(tree.join(&file.path)),
-        };
-        if let Err(e) = back
-            && !(file.before.is_none() && e.kind() == std::io::ErrorKind::NotFound)
-        {
-            left.push(format!("{}: {e}", file.path));
+        let target = tree.join(&file.path);
+        let back = present(&target).map_err(|e| e.to_string()).and_then(|now| match &file.before {
+            _ if now == file.before => Ok(()),
+            Some(bytes) => put(tree, &file.path, bytes, now.as_deref()).map_err(|stop| match stop {
+                Stop::Moved(path) => format!("{path} changed while it was put back"),
+                Stop::Failed(why) => why,
+            }),
+            None => std::fs::remove_file(&target).map_err(|e| e.to_string()),
+        });
+        if let Err(why) = back {
+            left.push(format!("{}: {why}", file.path));
         }
     }
     left
 }
 
-fn write_one(tree: &Path, rel: &str, bytes: &[u8], saved: &mut Vec<Saved>) -> Result<(), String> {
+fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wrote: &mut Wrote) -> Result<(), Stop> {
     if let Some(link) = link_in(tree, rel) {
-        return Err(format!("{} is a link, and bee never writes through one", link.display()));
+        return Err(Stop::Failed(format!("{} is a link, and bee never writes through one", link.display())));
     }
     let full = tree.join(rel);
-    let before = match std::fs::symlink_metadata(&full) {
-        Ok(meta) if !meta.is_file() => return Err(format!("{rel} is not a regular file")),
-        Ok(meta) if meta.permissions().readonly() => return Err(format!("{rel} is read-only")),
-        Ok(_) => Some(std::fs::read(&full).map_err(|e| format!("cannot read {rel}: {e}"))?),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-        Err(e) => return Err(format!("cannot read {rel}: {e}")),
-    };
-    if before.as_deref() == Some(bytes) {
+    match std::fs::symlink_metadata(&full) {
+        Ok(meta) if !meta.is_file() => return Err(Stop::Failed(format!("{rel} is not a regular file"))),
+        Ok(meta) if meta.permissions().readonly() => return Err(Stop::Failed(format!("{rel} is read-only"))),
+        _ => {}
+    }
+    let before = present(&full).map_err(|e| Stop::Failed(format!("cannot read {rel}: {e}")))?;
+    let after = change.to.as_bytes();
+    if before.as_deref() == Some(after) {
         return Ok(());
     }
-    put(tree, rel, bytes).map_err(|e| format!("cannot write {rel}: {e}"))?;
+    if before.as_deref() != change.from.as_deref().map(str::as_bytes) {
+        return Err(Stop::Moved(rel.to_string()));
+    }
+    put(tree, rel, after, before.as_deref())?;
     saved.push(Saved { path: rel.to_string(), before });
+    wrote.insert(rel.to_string(), after.to_vec());
     Ok(())
 }
 
@@ -155,13 +185,14 @@ fn copies(tree: &Path) -> BTreeMap<String, Vec<u8>> {
     out
 }
 
-fn render(tree: &Path, saved: &mut Vec<Saved>, limits: &mut Vec<String>) -> Result<(), String> {
+fn render(tree: &Path, saved: &mut Vec<Saved>, wrote: &mut Wrote, limits: &mut Vec<String>) -> Result<(), String> {
     let before = copies(tree);
     let rendered = crate::onboard::render_verify(tree, Some(SKILL_NAME));
     let after = copies(tree);
     for (path, bytes) in &after {
         if before.get(path) != Some(bytes) {
             saved.push(Saved { path: path.clone(), before: before.get(path).cloned() });
+            wrote.insert(path.clone(), bytes.clone());
         }
     }
     limits.extend(rendered.skipped.iter().map(|row| format!("not rendered: {}", row["reason"].as_str().unwrap_or(""))));
@@ -197,9 +228,11 @@ pub(crate) fn read(root: &Path) -> Tree {
         texts.insert(name.to_string(), text);
     }
     let titles = texts.iter().filter_map(|(name, text)| Some((name.clone(), title_of(text)?))).collect();
+    pages.extend(checkout.oversized(&files));
     Tree { files, pages, texts, titles }
 }
 
+#[derive(Clone)]
 pub(crate) struct Part {
     pub(crate) origin: Origin,
     pub(crate) page: String,
@@ -207,17 +240,48 @@ pub(crate) struct Part {
     pub(crate) proposal: Proposal,
 }
 
+pub(crate) struct Change {
+    from: Option<String>,
+    to: String,
+}
+
+#[derive(Default)]
+struct Again {
+    parts: Vec<Part>,
+    covered: BTreeSet<String>,
+    moved: BTreeMap<String, String>,
+    refused: BTreeMap<String, String>,
+    skill: bool,
+    index: bool,
+}
+
 #[derive(Default)]
 pub(crate) struct Plan {
     pub(crate) actions: Vec<Action>,
     pub(crate) gaps: Vec<MapGap>,
-    pub(crate) changes: BTreeMap<String, String>,
+    pub(crate) changes: BTreeMap<String, Change>,
+    again: Again,
+}
+
+impl Plan {
+    fn change(&mut self, path: String, from: Option<String>, to: String) {
+        match self.changes.get_mut(&path) {
+            Some(change) => change.to = to,
+            None => {
+                self.changes.insert(path, Change { from, to });
+            }
+        }
+    }
+
+    fn asks(&self) -> Vec<(Act, &str, Option<&str>, &[String])> {
+        self.actions.iter().map(|a| (a.action, a.feature.as_str(), a.behavior.as_deref(), a.fields.as_slice())).collect()
+    }
 }
 
 impl Plan {
     #[allow(dead_code)]
     pub(crate) fn texts(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.changes.iter().filter_map(|(path, text)| Some((path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?, text.as_str()))).filter(|(name, _)| *name != "README")
+        self.changes.iter().filter_map(|(path, change)| Some((path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?, change.to.as_str()))).filter(|(name, _)| *name != "README")
     }
 }
 
@@ -252,8 +316,22 @@ fn moved_paths(block: &mut Value, moved: &BTreeMap<String, String>) -> bool {
     changed
 }
 
+fn too_large(name: &str, text: &str) -> Option<Action> {
+    let why = super::super::over_read_limit(text.len() as u64)?;
+    Some(Action::new(Act::Blocked, name, None, format!("the page would be {why}, so it is not written")))
+}
+
 pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
-    let mut out = Plan::default();
+    let again = Again { parts: scope.parts.to_vec(), covered: scope.covered.clone(), moved: scope.moved.clone(), refused: BTreeMap::new(), skill: scope.skill, index: scope.index };
+    let mut out = Plan { again, ..Plan::default() };
+    let refused = RefCell::new(BTreeMap::new());
+    let outward = |command: &str| {
+        let what = (scope.outward)(command);
+        if let Some(what) = &what {
+            refused.borrow_mut().insert(command.to_string(), what.clone());
+        }
+        what
+    };
     let mut texts = tree.texts.clone();
     let mut groups: Vec<(String, &Part, bool, Vec<&Decided>)> = Vec::new();
     for part in scope.parts {
@@ -273,20 +351,29 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
         let text = texts.get(&name).cloned();
         let there = std::fs::symlink_metadata(root.join(&path)).is_ok();
         if (text.is_none() && there) || link_in(root, &path).is_some() {
-            out.actions.push(Action::new(Act::Blocked, &name, None, "the page cannot be read, so it is not touched"));
+            let why = match tree.pages.get(&name).map(|page| &page.body) {
+                Some(Body::Invalid(why)) => format!("the page cannot be read, so it is not touched: {why}"),
+                _ => "the page cannot be read, so it is not touched".to_string(),
+            };
+            out.actions.push(Action::new(Act::Blocked, &name, None, why));
             continue;
         }
         if text.is_none() && !offered {
             out.actions.push(Action::new(Act::Blocked, &name, None, "decided names a page that is not there"));
             continue;
         }
-        let offer = Offer { proposal: if offered { &part.proposal } else { &empty }, retire, origin: &part.origin, covered: scope.covered, title: &part.title, outward: scope.outward };
+        let offer = Offer { proposal: if offered { &part.proposal } else { &empty }, retire, origin: &part.origin, covered: scope.covered, title: &part.title, outward: &outward };
         let merged = edit::merge(&Page { name: &name, text: text.as_deref() }, &offer);
+        let new = merged.text.filter(|new| texts.get(&name) != Some(new));
+        if let Some(blocked) = new.as_deref().and_then(|new| too_large(&name, new)) {
+            out.actions.push(blocked);
+            continue;
+        }
         out.actions.extend(merged.actions);
         out.gaps.extend(merged.gaps);
-        if let Some(text) = merged.text.filter(|new| texts.get(&name) != Some(new)) {
-            texts.insert(name.clone(), text.clone());
-            out.changes.insert(path, text);
+        if let Some(new) = new {
+            texts.insert(name.clone(), new.clone());
+            out.change(path, tree.texts.get(&name).cloned(), new);
         }
     }
     if !scope.moved.is_empty() {
@@ -297,19 +384,23 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
                 continue;
             }
             if let Some(new) = edit::with_block(&text, &block) {
+                if let Some(blocked) = too_large(&name, &new) {
+                    out.actions.push(blocked);
+                    continue;
+                }
                 let mut action = Action::new(Act::Update, &name, None, "git renamed a file of the page");
                 action.fields = vec!["paths".to_string()];
                 action.to = json!(scope.moved);
                 out.actions.push(action);
                 texts.insert(name.clone(), new.clone());
-                out.changes.insert(page_path(&name), new);
+                out.change(page_path(&name), tree.texts.get(&name).cloned(), new);
             }
         }
     }
     let skill = skill_path();
     if scope.skill && std::fs::symlink_metadata(root.join(&skill)).is_err() {
         out.actions.push(Action::new(Act::Create, SKILL_NAME, None, format!("{skill} is missing")));
-        out.changes.insert(skill, SKILL.to_string());
+        out.change(skill, None, SKILL.to_string());
     }
     if scope.index {
         let path = index_path();
@@ -317,6 +408,7 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
         let there = std::fs::symlink_metadata(root.join(&path)).is_ok();
         if present.is_none() && there {
             out.actions.push(Action::new(Act::Blocked, SKILL_NAME, None, format!("{path} cannot be read, so it is not touched")));
+            out.again.refused = refused.into_inner();
             return out;
         }
         if present.is_none() {
@@ -332,9 +424,10 @@ pub(crate) fn plan(root: &Path, tree: &Tree, scope: &Scope) -> Plan {
             out.actions.push(Action::new(Act::Update, name, None, "the index does not link the page"));
         }
         if present.as_ref() != Some(&index) {
-            out.changes.insert(path, index);
+            out.change(path, present, index);
         }
     }
+    out.again.refused = refused.into_inner();
     out
 }
 
@@ -370,24 +463,56 @@ pub(crate) fn linked_tree(root: &Path) -> bool {
     git(root, History::AsShown, &["rev-parse", "--absolute-git-dir"]).is_some_and(|dir| Path::new(String::from_utf8_lossy(&dir).trim()).parent().and_then(Path::file_name).is_some_and(|name| name == "worktrees"))
 }
 
-pub(crate) fn write(root: &Path, plan: &Plan) -> Written {
-    let mut out = Written::default();
+fn attempt(root: &Path, plan: &Plan, out: &mut Written, wrote: &mut Wrote) -> Result<(), Stop> {
     let order = |path: &String| (*path == index_path(), path.clone());
     let mut paths: Vec<&String> = plan.changes.keys().collect();
     paths.sort_by_key(|p| order(p));
-    let done = paths.into_iter().try_for_each(|path| write_one(root, path, plan.changes[path].as_bytes(), &mut out.saved)).and_then(|()| {
-        if linked_tree(root) || !root.join(skill_path()).is_file() {
-            Ok(())
-        } else {
-            render(root, &mut out.saved, &mut out.limits)
-        }
-    });
-    if let Err(why) = done {
-        let left = restore(root, &out.saved);
-        out.saved.clear();
-        out.failed = Some(if left.is_empty() { why } else { format!("{why}; not put back: {}", left.join(", ")) });
+    paths.into_iter().try_for_each(|path| write_one(root, path, &plan.changes[path], &mut out.saved, wrote))?;
+    if linked_tree(root) || !root.join(skill_path()).is_file() {
+        return Ok(());
     }
-    out
+    render(root, &mut out.saved, wrote, &mut out.limits).map_err(Stop::Failed)
+}
+
+fn merged_again(root: &Path, plan: &Plan) -> Plan {
+    let again = &plan.again;
+    let refused = |command: &str| again.refused.get(command).cloned();
+    let scope = Scope { parts: &again.parts, covered: &again.covered, outward: &refused, skill: again.skill, index: again.index, moved: &again.moved };
+    let mut fresh = self::plan(root, &read(root), &scope);
+    fresh.changes.retain(|path, _| plan.changes.contains_key(path));
+    fresh
+}
+
+fn undo(root: &Path, saved: Vec<Saved>, wrote: &Wrote) -> Vec<String> {
+    let (ours, theirs): (Vec<Saved>, Vec<Saved>) = saved.into_iter().partition(|file| present(&root.join(&file.path)).is_ok_and(|now| now.as_ref() == wrote.get(&file.path) || now == file.before));
+    let mut left = restore(root, &ours);
+    left.extend(theirs.iter().map(|file| format!("{}: it changed after bee wrote it", file.path)));
+    left
+}
+
+pub(crate) fn write(root: &Path, plan: &Plan) -> Written {
+    let mut fresh: Option<Plan> = None;
+    let mut tries = 1;
+    loop {
+        let mut out = Written::default();
+        let mut wrote = Wrote::new();
+        let (why, moved) = match attempt(root, fresh.as_ref().unwrap_or(plan), &mut out, &mut wrote) {
+            Ok(()) => return out,
+            Err(Stop::Failed(why)) => (why, false),
+            Err(Stop::Moved(path)) => (format!("{path} changed during the write, so nothing is written; run it again"), true),
+        };
+        let left = undo(root, std::mem::take(&mut out.saved), &wrote);
+        if moved && left.is_empty() && tries < TRIES {
+            let next = merged_again(root, plan);
+            if next.asks() == plan.asks() {
+                fresh = Some(next);
+                tries += 1;
+                continue;
+            }
+        }
+        out.failed = Some(if left.is_empty() { why } else { format!("{why}; not put back: {}", left.join(", ")) });
+        return out;
+    }
 }
 
 pub(crate) fn moved(root: &Path, tree: &Tree) -> BTreeMap<String, String> {
