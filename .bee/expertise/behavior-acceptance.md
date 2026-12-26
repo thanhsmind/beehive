@@ -171,8 +171,13 @@ necessary. A missing field is a named gap.
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
   (`map_weakened`). For a weaker or lost expectation, only a decision that names
-  the token closes the gap. `--accept-map-change "<reason>" --approved-by <name>`
-  closes only technical differences.
+  the token closes the gap. A technical difference (paths, `run`, `cost`,
+  `ready`, `timeout_secs`, a renamed expected file, a changed required item)
+  closes only when the change is in the base. `--accept-map-change "<reason>"
+  --approved-by <name>` records a claim and closes nothing: a name from a caller
+  is no approval, and bee has no way to take a real one yet. So a right change
+  of a check command stays `unverified`. Report that; do not look for a way
+  around it.
 - A behavior that is absent at the candidate, and that the change hits, keeps its
   duty until a decision retires it.
 
@@ -251,8 +256,8 @@ names it allows that one change.
   result and the evidence. After the fix, run the failed case and the affected
   journeys on the new commit. When the budget ends, keep the state and tell the
   leader.
-- **A changed requirement.** Record the reason and the approver. Lock the plan
-  again. Do not change an expected result to get a pass. If the test is wrong,
+- **A changed requirement.** Record the reason and who asked for it. Lock the
+  plan again. Do not change an expected result to get a pass. If the test is wrong,
   the Verifier repairs it with a record and runs it again.
 - **A missing environment.** Name the missing data, service or permission. Do
   not replace the part under acceptance with a mock and then report a pass.
@@ -338,8 +343,8 @@ journeys.
 - A case that passes and fails on the same build gives `unverified`. Keep both
   runs and find the cause. Do not run it again until it passes and then drop the
   history. An empty commit does not clear this state. Only a changed build or a
-  new criteria revision from a lock that needs approval clears it. A lock that
-  only adds does not.
+  new criteria revision from a lock with `--reason` and `--approved-by` clears
+  it. A lock that only adds does not.
 - Accept evidence only from the registered runner, or from a new independent run
   by the leader.
 - A late result for an old commit goes into the history only.
@@ -416,7 +421,9 @@ builds that form.
   lock that only adds proof. It gives a new criteria revision. Runs of older
   revisions then do not count. After the first submitted build, the user must
   also approve the context gate of the feature again. Until then each verdict
-  is `unverified`.
+  is `unverified`. The name in `--approved-by` is a claim and no approval. The
+  same holds for a lock that gives a base to a plan that had none, also when it
+  changes nothing else.
 
 ### Scope and entry points
 
@@ -442,7 +449,8 @@ unchanged stays `unchanged`.
 - The first lock stores `base`, the HEAD commit of the project, and later locks
   keep it. An older plan that gets `scope` before a build is submitted stores
   the HEAD of that lock. After a submit it needs `--base <commit>`. A lock with
-  `--base` needs approval and is refused when `base` exists.
+  `--base` needs `--reason` and `--approved-by` and is refused when `base`
+  exists.
 - Bee compares from the merge base of `base` and the build. A build on a branch
   that is older than `base` thus shows all of its own changes. When the two have
   no common commit, or the merge base is the build itself, the reason is
@@ -470,7 +478,7 @@ new journey, a new criterion in `covers`, a new harness path outside each old
 one with no file at `base` and no match with a scope path, a new feature item, a
 new entry point with cases, or an `out_of_scope` entry point that now has cases.
 Each other change, also a new file in an old harness folder, a new `no_effect`
-item or a new path in an old item, needs approval.
+item or a new path in an old item, needs `--reason` and `--approved-by`.
 
 ## Journeys and result lines
 

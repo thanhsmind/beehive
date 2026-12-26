@@ -58,7 +58,7 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::DutyMissing => ("A duty of the feature map has no proof for this build.", "Run bee verify affected on this build, then bee verdict decide."),
         Reason::DutyFailed => ("A verify run of this build showed the wrong result.", "Repair the fault, submit the new build and run bee verify affected."),
         Reason::MapGap => ("The feature map has an open gap for this change.", "Close each gap that the map names, submit the new build and run bee verdict decide."),
-        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>. The name is no approval: after a submit the user approves the context gate again."),
     }
 }
 
@@ -246,7 +246,6 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- criteria version {}", ledger.locked.revision),
         environment_line(ledger),
     ]);
-    out.extend(approval_line(verdict));
     out.extend(ci_lines(ledger, verdict));
     out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
@@ -254,12 +253,6 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- run records: `.bee/{RUN_DIR}/`"),
     ]);
     out.join("\n")
-}
-
-fn approval_line(verdict: &Value) -> Option<String> {
-    let approval = &verdict[f::MAP_APPROVAL];
-    let (reason, by, run) = (approval[f::REASON].as_str()?, approval[f::APPROVED_BY].as_str()?, approval[f::RUN_ID].as_str()?);
-    Some(format!("- map change approved by {by} in run {run}: {reason}"))
 }
 
 pub(super) fn render(root: &Path, request_id: &str) -> Result<String, Refusal> {

@@ -485,7 +485,7 @@ fn a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one() {
 }
 
 #[test]
-fn an_approved_map_change_reaches_the_verdict_unless_its_author_or_worker_approves_it() {
+fn no_name_and_no_stored_record_approves_a_map_change_for_the_verdict() {
     let shape = |word: &str| {
         let mut one = check("list", &format!("grep '{word}' packages/ui/index.js"));
         one["expect"] = json!([{"contains": "default"}]);
@@ -508,21 +508,23 @@ fn an_approved_map_change_reaches_the_verdict_unless_its_author_or_worker_approv
 
     let affected = ["affected", "--base", "main"];
     assert_eq!(project.verify(&affected).0["conclusion"], "rejected");
-    for name in ["Verifier", "builder"] {
-        project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", name]].concat());
+    let refused = |named: &str| {
         let refused = verdict(&["decide"]);
-        assert_eq!((refused["verification"].as_str(), &refused["reasons"]), (Some("rejected"), &json!(["duty_failed", "map_gap"])), "{name}: {refused}");
+        assert_eq!((refused["verification"].as_str(), &refused["reasons"]), (Some("rejected"), &json!(["duty_failed", "map_gap"])), "{named}: {refused}");
         assert!(refused.get("map_approval").is_none(), "{refused}");
+    };
+    for name in ["Verifier", "builder", "Nobody Atall", "owner"] {
+        let (report, _) = project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", name]].concat());
+        assert_ne!(report["conclusion"], "verified", "{report}");
+        refused(name);
     }
 
-    let (report, _) = project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", "owner"]].concat());
-    let verified = verdict(&["decide"]);
-    assert_eq!((report["conclusion"].as_str(), verified["verification"].as_str()), (Some("verified"), Some("verified")), "{report}\n{verified}");
-    assert_eq!(
-        verified["map_approval"],
-        json!({"reason": "the list shows 3", "approved_by": "owner", "run_id": report["run_id"]}),
-        "{verified}"
-    );
+    let (report, _) = project.verify(&affected);
+    let record = project.root.join(".bee/verdict-runs").join(report["run_id"].as_str().unwrap()).join("record.json");
+    let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    stored["map_approval"] = json!({"reason": "made by hand", "approved_by": "owner"});
+    std::fs::write(&record, stored.to_string()).unwrap();
+    refused("a record in the old form");
 }
 
 #[test]

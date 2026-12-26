@@ -85,7 +85,6 @@ pub(super) struct Plan {
     pub project: String,
     pub goal_id: String,
     pub task_id: String,
-    pub author: String,
     pub profile: Profile,
     pub feature: Option<String>,
     pub uat_required: bool,
@@ -231,7 +230,7 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
     let goal_id = need(v, f::GOAL_ID, "", p);
     let task_id = need(v, f::TASK_ID, "", p);
     need(v, "goal", "", p);
-    let author = need(v, "author", "", p);
+    need(v, "author", "", p);
     let word = need(v, f::PROFILE, "", p);
     let profile = Profile::parse(&word);
     if profile.is_none() && !word.is_empty() {
@@ -315,7 +314,7 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
     match (request_id, profile, NonEmpty::from_vec(criteria), testing) {
         (Some(request_id), Some(profile), Some(criteria), Some(testing)) if problems.is_empty() => {
             let uat_required = uat_asked.unwrap_or_else(|| profile.needs_human_acceptance());
-            Ok(Plan { request_id, project, goal_id, task_id, author, profile, feature, uat_required, ci, criteria, testing, scope })
+            Ok(Plan { request_id, project, goal_id, task_id, profile, feature, uat_required, ci, criteria, testing, scope })
         }
         _ => Err(problems),
     }

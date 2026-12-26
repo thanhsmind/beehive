@@ -346,7 +346,6 @@ pub(crate) struct Input<'a> {
     pub(crate) renames: &'a BTreeMap<String, String>,
     pub(crate) config: &'a Config,
     pub(crate) base_required: &'a [Required],
-    pub(crate) accepted: bool,
     pub(crate) named: &'a BTreeSet<String>,
     pub(crate) outward: Option<&'a dyn Fn(&str) -> bool>,
     pub(crate) scan: &'a dyn Fn(&str) -> Vec<Sign>,
@@ -413,15 +412,10 @@ fn home<'a>(page: Option<&'a Page>, id: &str) -> Option<Home<'a>> {
     Some(Home { block, behavior: find(Some(block), id)? })
 }
 
-enum Closes {
-    Approval,
-    Decision(Token),
-}
-
 struct Loss {
     behavior: String,
     why: String,
-    closes: Closes,
+    token: Option<Token>,
 }
 
 fn exits(expect: &[Expect]) -> Vec<i64> {
@@ -527,7 +521,7 @@ impl Input<'_> {
         gone.iter().any(|glob| self.live(glob)) || ((moved || !gone.is_empty()) && strayed())
     }
 
-    fn hits(&self, changed: &[String], sides: &[Seen], drop_base: bool) -> Vec<Why> {
+    fn hits(&self, changed: &[String], sides: &[Seen]) -> Vec<Why> {
         let own: BTreeSet<&str> = self
             .candidate_files
             .union(self.base_files)
@@ -541,11 +535,6 @@ impl Input<'_> {
         changed
             .iter()
             .filter_map(|file| {
-                let stays = self.candidate_files.contains(file);
-                let sides: Vec<&Seen> = sides.iter().filter(|s| !(drop_base && stays && s.side == Side::Base)).collect();
-                if sides.is_empty() {
-                    return None;
-                }
                 let (hit, packages) = if sides.iter().any(|s| self.holds(s, file)) {
                     (Hit::Direct, Vec::new())
                 } else if sides.iter().any(|s| any_match(&s.block.depends_on, file) || s.behavior.e2e.as_ref().and_then(|rule| rule.when.as_ref()).is_some_and(|when| any_match(when, file))) {
@@ -667,9 +656,9 @@ impl Input<'_> {
     fn lost(&self, changed: &[String], feature: &str, was: Home, now: Home, moved: bool) -> Vec<Loss> {
         let id = &was.behavior.id;
         let token = Token::changed(feature, was.behavior, now.behavior);
-        let loss = |why: String, closes: Closes| Loss { behavior: id.clone(), why, closes };
-        let technical = |why: String| loss(why, Closes::Approval);
-        let business = |why: String| loss(why, Closes::Decision(token.clone()));
+        let loss = |why: String, token: Option<Token>| Loss { behavior: id.clone(), why, token };
+        let technical = |why: String| loss(why, None);
+        let business = |why: String| loss(why, Some(token.clone()));
         let mut out = Vec::new();
         let new_paths = now.block.paths_of(now.behavior);
         let needs: Vec<Pattern> = now.block.depends_on.iter().chain(new_paths).cloned().collect();
@@ -700,7 +689,7 @@ impl Input<'_> {
                     let at = join("", file);
                     let bytes = |side| (self.content)(side, &at).unwrap_or_default();
                     let token = Token::content(feature, id, &bytes(Side::Base), &bytes(Side::Candidate));
-                    out.push(loss(format!("the expected file {file} of check {} is edited or deleted", check.id), Closes::Decision(token)));
+                    out.push(loss(format!("the expected file {file} of check {} is edited or deleted", check.id), Some(token)));
                 } else if moved && is.is_some_and(|is| !self.holds_content(is, file)) {
                     out.push(technical(format!("the expected file {file} of check {} has no equal file at the candidate", check.id)));
                 }
@@ -736,7 +725,7 @@ impl Input<'_> {
     }
 
     fn touches(&self, changed: &[String], was: Home) -> bool {
-        !self.hits(changed, &[Seen { block: was.block, behavior: was.behavior, side: Side::Base }], false).is_empty()
+        !self.hits(changed, &[Seen { block: was.block, behavior: was.behavior, side: Side::Base }]).is_empty()
     }
 
     fn ended(&self, feature: &str, base: Option<&Behavior>, candidate: Option<&Behavior>) -> bool {
@@ -757,8 +746,8 @@ impl Input<'_> {
             if homes.is_empty() {
                 let deleted = moved && !self.files_of(was).any(|f| self.renames.contains_key(f));
                 if !self.ended(feature, Some(behavior), None) && (!deleted || self.touches(changed, was)) {
-                    let closes = Closes::Decision(Token::lost(feature, behavior));
-                    lost.push(Loss { behavior: behavior.id.clone(), why: "the behavior is absent at the candidate".to_string(), closes });
+                    let token = Some(Token::lost(feature, behavior));
+                    lost.push(Loss { behavior: behavior.id.clone(), why: "the behavior is absent at the candidate".to_string(), token });
                 }
                 continue;
             }
@@ -775,10 +764,7 @@ impl Input<'_> {
     }
 
     fn open(&self, loss: &Loss) -> bool {
-        match &loss.closes {
-            Closes::Approval => !self.accepted,
-            Closes::Decision(token) => !self.named.contains(&token.to_string()),
-        }
+        loss.token.as_ref().is_none_or(|token| !self.named.contains(&token.to_string()))
     }
 
     fn feature(&self, changed: &[String], feature: &str, out: &mut Plan) -> BTreeSet<String> {
@@ -787,9 +773,9 @@ impl Input<'_> {
         let gap = |kind, behavior: Option<&str>, detail: String| Gap::new(kind, Some(feature), behavior, detail);
         let (weakened, carried) = self.weakened(changed, feature);
         out.gaps.extend(weakened.iter().map(|loss| {
-            let detail = match &loss.closes {
-                Closes::Approval => loss.why.clone(),
-                Closes::Decision(token) => format!("{}; token {token}", loss.why),
+            let detail = match &loss.token {
+                None => loss.why.clone(),
+                Some(token) => format!("{}; token {token}", loss.why),
             };
             let mut found = gap(GapKind::MapWeakened, Some(&loss.behavior), detail);
             found.open = self.open(loss);
@@ -821,11 +807,11 @@ impl Input<'_> {
                 out.ended.insert((feature.to_string(), id.to_string()));
             }
             let losses: Vec<&Loss> = weakened.iter().filter(|loss| loss.behavior == id).collect();
-            let undecided = losses.iter().any(|loss| matches!(loss.closes, Closes::Decision(_)) && self.open(loss));
-            let unsettled = if self.accepted { undecided } else { losses.is_empty() || losses.iter().any(|loss| self.open(loss)) };
+            let undecided = losses.iter().any(|loss| loss.token.is_some() && self.open(loss));
+            let unsettled = losses.is_empty() || losses.iter().any(|loss| self.open(loss));
             let base_stays = sides.iter().any(|s| s.side == Side::Base && !self.retired(s.block, s.behavior));
             let base_owed = !ended && !carried.contains(id) && if base_stays { unsettled } else { undecided };
-            let hits = self.hits(changed, &sides, self.accepted && !base_owed);
+            let hits = self.hits(changed, &sides);
             covered.extend(hits.iter().filter(|why| !gone || why.hit == Hit::Direct).filter_map(|why| why.file.clone()));
             let hit = hits.into_iter().min_by_key(|why| why.hit);
             let touched = hit.is_some();
@@ -990,9 +976,7 @@ pub(crate) fn plan(input: &Input) -> Plan {
         }
         let change = if now.is_some() { "different" } else { "absent" };
         out.gaps.push(Gap::new(GapKind::MapWeakened, None, Some(&was.id), format!("the required item of the config is {change}")));
-        if !input.accepted {
-            duties.push((was, Side::Base, now.is_some()));
-        }
+        duties.push((was, Side::Base, now.is_some()));
     }
     for (required, side, second) in duties {
         let applies = input.stage == Stage::Full
@@ -1021,7 +1005,7 @@ pub(crate) fn plan(input: &Input) -> Plan {
         }
     }
     for gap in &mut out.gaps {
-        if (gap.kind == GapKind::MapMissing && code.is_empty()) || (gap.kind == GapKind::MapWeakened && gap.feature.is_none() && input.accepted) {
+        if gap.kind == GapKind::MapMissing && code.is_empty() {
             gap.open = false;
         }
     }

@@ -167,7 +167,6 @@ pub(super) struct Run {
 struct Submit {
     seq: u64,
     revision: String,
-    worker: String,
     at: Option<DateTime<Utc>>,
 }
 
@@ -223,8 +222,8 @@ impl<'a> Ledger<'a> {
         let submits = rows("submit")
             .iter()
             .map(|r| {
-                let parts = number(r, f::SEQ).zip(text(r, f::REVISION)).zip(text(r, "worker"));
-                parts.map(|((seq, revision), worker)| Submit { seq, revision, worker, at: time_of(r) }).ok_or_else(broken)
+                let parts = number(r, f::SEQ).zip(text(r, f::REVISION)).filter(|_| text(r, "worker").is_some());
+                parts.map(|(seq, revision)| Submit { seq, revision, at: time_of(r) }).ok_or_else(broken)
             })
             .collect::<Result<_, _>>()?;
         let revokes = rows("revoke")
@@ -236,11 +235,6 @@ impl<'a> Ledger<'a> {
 
     pub fn request_id(&self) -> &str {
         self.locked.plan.request_id.as_str()
-    }
-
-    fn took_part(&self, name: &str, commit: &str) -> bool {
-        let same = |other: &str| other.trim().to_lowercase() == name.trim().to_lowercase();
-        same(&self.locked.plan.author) || self.submits.iter().any(|s| same_sha(&s.revision, commit) && same(&s.worker))
     }
 
     fn submit(&self) -> Option<&Submit> {
@@ -275,7 +269,13 @@ impl<'a> Ledger<'a> {
         let Some(first_submit) = self.submits.iter().map(|s| s.seq).min() else { return false };
         let changed = store::events(self.root, self.request_id(), "plan")
             .iter()
-            .filter(|r| r.get(f::CRITERIA_REVISION).and_then(Value::as_u64).is_some_and(|n| n > 1) && r.get("widened") != Some(&Value::Bool(true)))
+            .scan(false, |based, r| {
+                let adds_base = !*based && r.get("base").is_some_and(Value::is_string);
+                *based |= adds_base;
+                Some((r, adds_base))
+            })
+            .filter(|(r, adds_base)| r.get(f::CRITERIA_REVISION).and_then(Value::as_u64).is_some_and(|n| n > 1) && (*adds_base || r.get("widened") != Some(&Value::Bool(true))))
+            .map(|(r, _)| r)
             .filter(|r| r.get(f::SEQ).and_then(Value::as_u64).is_some_and(|seq| seq > first_submit))
             .filter_map(time_of)
             .max();
@@ -680,7 +680,6 @@ struct MapHold {
     reasons: BTreeSet<&'static str>,
     duties: Vec<Duty>,
     gaps: Vec<Value>,
-    approval: Option<Value>,
 }
 
 fn gap_row(gap: &Gap) -> Value {
@@ -693,24 +692,14 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
     if !verify::has_map(ledger.root, base, commit) {
         return None;
     }
-    let held = |reason: &'static str, gaps: Vec<Value>| Some(MapHold { reasons: BTreeSet::from([reason]), duties: Vec::new(), gaps, approval: None });
+    let held = |reason: &'static str, gaps: Vec<Value>| Some(MapHold { reasons: BTreeSet::from([reason]), duties: Vec::new(), gaps });
     let Some(changed) = base.and_then(|base| scope::changed_files(ledger.root, base, commit)) else { return held(f::R_SCOPE_UNREADABLE, Vec::new()) };
     let planned = |knows| verify::duties_at(ledger.root, base, commit, &changed, knows);
     let unplanned = |why: String| held(f::R_MAP_GAP, vec![json!({(f::KIND): f::R_MAP_GAP, (f::DETAIL): why})]);
-    let kept = match planned(verify::Knowledge::Decisions) {
+    let found = match planned(verify::Knowledge::Decisions) {
         Ok(found) => found,
         Err(why) => return unplanned(why),
     };
-    let weakened = kept.gaps.iter().any(|gap| gap.kind == GapKind::MapWeakened);
-    let approved = base.filter(|_| weakened).and_then(|base| {
-        let counts = |a: &verify::Approved| !ledger.took_part(&a.approval.approved_by, commit) && verify::stands_for_base(ledger.root, &a.base, base, commit);
-        verify::map_approvals(ledger.root, commit).into_iter().find(counts)
-    });
-    let accepted = match approved.as_ref().map(|_| planned(verify::Knowledge::DecisionsAndApproval)).transpose() {
-        Ok(found) => found,
-        Err(why) => return unplanned(why),
-    };
-    let found = accepted.as_ref().unwrap_or(&kept);
     let dropped = match base.map(|base| taken_out(ledger.root, base, commit, &changed, &found.items)).transpose() {
         Ok(dropped) => dropped.unwrap_or_default(),
         Err(why) => return unplanned(why),
@@ -729,8 +718,7 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
     if !gaps.is_empty() {
         reasons.insert(f::R_MAP_GAP);
     }
-    let approval = approved.map(|a| json!({(f::REASON): a.approval.reason, (f::APPROVED_BY): a.approval.approved_by, (f::RUN_ID): a.run_id}));
-    Some(MapHold { reasons, duties, gaps, approval })
+    Some(MapHold { reasons, duties, gaps })
 }
 
 fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
@@ -747,13 +735,8 @@ fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
     }
     verdict[f::DUTIES] = json!(found.duties.iter().map(Duty::row).collect::<Vec<_>>());
     verdict[f::MAP_GAPS] = json!(found.gaps);
-    match found.approval {
-        Some(approval) => verdict[f::MAP_APPROVAL] = approval,
-        None => {
-            if let Some(fields) = verdict.as_object_mut() {
-                fields.remove(f::MAP_APPROVAL);
-            }
-        }
+    if let Some(fields) = verdict.as_object_mut() {
+        fields.remove(f::MAP_APPROVAL);
     }
 }
 

@@ -179,7 +179,6 @@ pub const NEXT: &str = "next";
 pub const DUTIES: &str = "duties";
 pub const MAP_GAPS: &str = "map_gaps";
 pub const MAP_APPROVAL: &str = "map_approval";
-pub const APPROVED_BY: &str = "approved_by";
 pub const FEATURE: &str = "feature";
 pub const BEHAVIOR: &str = "behavior";
 pub const CHECK: &str = "check";

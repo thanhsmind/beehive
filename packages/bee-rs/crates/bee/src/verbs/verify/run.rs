@@ -30,7 +30,12 @@ pub(super) struct Options {
     pub(super) request_id: Option<String>,
     pub(super) full_tests: Option<String>,
     pub(super) fresh: bool,
-    pub(super) accepted: Option<super::MapApproval>,
+    pub(super) claim: Option<Claim>,
+}
+
+pub(super) struct Claim {
+    pub(super) reason: String,
+    pub(super) name: String,
 }
 
 static CANCELLED: AtomicBool = AtomicBool::new(false);
@@ -477,13 +482,12 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
         None => BTreeSet::new(),
     };
     let request = Request { stage, base: options.base.clone(), files: options.files.clone() };
-    let mut report = super::plan_in(work, &request, None, options.accepted.is_some())?;
-    if let Some(approval) = &options.accepted {
-        report.reasons.push(format!("map_change_accepted: {} (approved by {})", approval.reason, approval.approved_by));
+    let mut report = super::plan_in(work, &request, None)?;
+    if let Some(Claim { reason, name }) = &options.claim {
+        report.reasons.push(format!("map_change_claim: {reason} (claimed by {name}); the claim is recorded and is no approval"));
     }
-    report.map_approval = options.accepted.clone();
     if stage == Stage::Affected {
-        super::reference::add(work, &mut report, options.accepted.is_some());
+        super::reference::add(work, &mut report);
     }
     let forced = match &options.forced {
         Some((name, reason)) => force(&mut report, name, reason)?,

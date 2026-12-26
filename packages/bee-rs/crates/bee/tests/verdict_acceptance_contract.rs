@@ -704,6 +704,43 @@ fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() 
 }
 
 #[test]
+fn a_name_on_a_lock_after_a_submit_verifies_nothing_without_the_user() {
+    let named = |p: &Project, plan: &Value, more: &[&str]| {
+        let file = p.file("again.json", plan);
+        p.ok(&[&["plan", "lock", "--file", &file, "--reason", "r", "--approved-by", "owner"], more].concat())
+    };
+    let p = Project::observed();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    let mut weaker = plan();
+    weaker["criteria"][0]["text"] = json!("The first result may be wrong");
+    named(&p, &weaker, &[]);
+    p.run(&a, PASS_BOTH);
+    expect(&p.decide(), "unverified", &["criteria_change_unconfirmed"]);
+
+    let p = Project::observed();
+    let seed = git(&p.root, &["rev-parse", "HEAD"]);
+    let events = p.root.join(".bee/verdict-events.jsonl");
+    let without_base: String = p
+        .stored("verdict-events.jsonl")
+        .lines()
+        .map(|row| {
+            let mut row: Value = serde_json::from_str(row).unwrap();
+            row.as_object_mut().unwrap().remove("base");
+            format!("{row}\n")
+        })
+        .collect();
+    std::fs::write(events, without_base).unwrap();
+    let a = build(&p.root, "a");
+    p.submit(&a);
+    p.run(&a, PASS_BOTH);
+    named(&p, &plan(), &["--base", &seed]);
+    p.run(&a, PASS_BOTH);
+    expect(&p.decide(), "unverified", &["criteria_change_unconfirmed"]);
+}
+
+#[test]
 fn a_new_lock_accounts_for_each_way_to_reach_the_feature() {
     let p = Project::new("observe");
     let mut none = plan();

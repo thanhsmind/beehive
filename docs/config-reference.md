@@ -452,8 +452,12 @@ An unknown key, stage or word, a repeated `id` or a bad glob is
 
 An edit that removes or changes a `required` item does not lower the duty of the
 same change: `bee verify` keeps the item of the base and reports
-`map_weakened`. `bee verify affected` drops the kept duty only with
-`--accept-map-change "<reason>" --approved-by <name>`.
+`map_weakened`, until the change is in the base. No flag drops the kept duty.
+`--accept-map-change "<reason>" --approved-by <name>` of `bee verify affected`
+records a claim in the reasons of the report and approves nothing, because a
+name from a caller proves no person. So also a right change of a check command
+stays `unverified` until the change is in the base or a real approval exists;
+bee has no real approval yet.
 
 ## `feature_map` — the automatic feature map
 

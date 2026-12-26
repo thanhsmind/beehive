@@ -14,10 +14,10 @@ pub(crate) struct Asked {
 }
 
 #[cfg(not(unix))]
-pub(super) fn add(_: &Path, _: &mut Report, _: bool) {}
+pub(super) fn add(_: &Path, _: &mut Report) {}
 
 #[cfg(unix)]
-pub(super) fn add(root: &Path, report: &mut Report, accepted: bool) {
+pub(super) fn add(root: &Path, report: &mut Report) {
     use crate::verbs::nav::{impact, Candidate};
 
     let commit = report.commit.clone().filter(|_| matches!(report.kind, Stage::Affected | Stage::Full));
@@ -41,8 +41,7 @@ pub(super) fn add(root: &Path, report: &mut Report, accepted: bool) {
     }
     let checkout = Checkout { root };
     let at = At { tree: commit.map_or(Tree::Worktree, Tree::Commit), base: report.base.as_deref(), drafted: None };
-    let knows = if accepted { Knowledge::DecisionsAndApproval } else { Knowledge::Decisions };
-    let wider = assemble(&checkout, &at, report.kind, &used, &config, knows);
+    let wider = assemble(&checkout, &at, report.kind, &used, &config, Knowledge::Decisions);
     let held: BTreeSet<(String, String)> = {
         let items = report.planned.iter().chain(&report.deferred);
         let named = items.filter_map(|item| Some((item.feature.clone()?, item.behavior.clone())));

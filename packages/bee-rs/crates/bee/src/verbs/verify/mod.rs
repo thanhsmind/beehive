@@ -19,7 +19,7 @@ pub(crate) use map::Entry;
 pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, swap_unopened, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
-pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome, Seen};
+pub(crate) use record::{affected_outcomes, Outcome, Seen};
 
 use self::cost::Project;
 use self::lifecycle::symbols;
@@ -180,7 +180,7 @@ pub(crate) struct Report {
     pub(crate) cost: CostReport,
     pub(crate) conclusion: Option<Conclusion>,
     pub(crate) reasons: Vec<String>,
-    pub(crate) map_approval: Option<MapApproval>,
+    pub(crate) map_approval: (),
     pub(crate) next: Vec<String>,
     #[serde(skip)]
     pub(crate) few_checks: Vec<String>,
@@ -430,16 +430,16 @@ fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_give
 }
 
 pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal> {
-    plan_in(root, request, None, false)
+    plan_in(root, request, None)
 }
 
 pub(crate) fn plan_written(root: &Path, request: &Request) -> Result<Report, Refusal> {
-    plan_drafted(root, request, Some(Tree::Worktree), false, None)
+    plan_drafted(root, request, Some(Tree::Worktree), None)
 }
 
 #[allow(dead_code)]
 pub(crate) fn plan_over(root: &Path, request: &Request, drafted: &Pages) -> Result<Report, Refusal> {
-    plan_drafted(root, request, None, false, Some(drafted))
+    plan_drafted(root, request, None, Some(drafted))
 }
 
 fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
@@ -514,7 +514,6 @@ struct At<'a> {
 pub(crate) enum Knowledge {
     Nothing,
     Decisions,
-    DecisionsAndApproval,
 }
 
 struct Assembled {
@@ -556,7 +555,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     };
     let named = match knows {
         Knowledge::Nothing => BTreeSet::new(),
-        Knowledge::Decisions | Knowledge::DecisionsAndApproval => decided::named_at(checkout.root),
+        Knowledge::Decisions => decided::named_at(checkout.root),
     };
     let cells = match (stage, at.base) {
         (Stage::Quick, _) | (_, None) => Vec::new(),
@@ -584,7 +583,6 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
     let mut planned = plan::plan(&Input {
         base_required: &was_required,
-        accepted: knows == Knowledge::DecisionsAndApproval,
         named: &named,
         outward: at.base.map(|_| &outward as &dyn Fn(&str) -> bool),
         stage,
@@ -658,18 +656,6 @@ pub(crate) struct Duties {
     pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
 }
 
-fn map_of(checkout: &Checkout, rev: &str) -> String {
-    let tree = Tree::Commit(rev.to_string());
-    let mut pages = checkout.pages(&tree, &checkout.files(&tree));
-    pages.retain(|_, page| !matches!(page.body, Body::NoData));
-    format!("{:?}", (pages, base_required(checkout, rev)))
-}
-
-pub(crate) fn stands_for_base(root: &Path, other: &str, base: &str, commit: &str) -> bool {
-    let checkout = Checkout { root };
-    git(root, History::AsCommitted, &["merge-base", "--is-ancestor", other, commit]).is_some() && map_of(&checkout, other) == map_of(&checkout, base)
-}
-
 pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], knows: Knowledge) -> Result<Duties, String> {
     let checkout = Checkout { root };
     let mut settings = crate::state::read_config_value(root);
@@ -683,11 +669,11 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base })
 }
 
-fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
-    plan_drafted(root, request, candidate, accepted, None)
+fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Report, Refusal> {
+    plan_drafted(root, request, candidate, None)
 }
 
-fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool, drafted: Option<&Pages>) -> Result<Report, Refusal> {
+fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted: Option<&Pages>) -> Result<Report, Refusal> {
     let config = config_of(root)?;
     let checkout = Checkout { root };
     let (base, changed) = checkout.base_and_changes(request)?;
@@ -697,8 +683,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
         _ => Tree::Worktree,
     });
     let at = At { tree, base: base.as_deref(), drafted };
-    let knows = if accepted { Knowledge::DecisionsAndApproval } else { Knowledge::Decisions };
-    let Assembled { mut planned, few_checks, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, knows);
+    let Assembled { mut planned, few_checks, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, Knowledge::Decisions);
     if request.stage == Stage::Full {
         planned.planned.extend(driver(&candidate, &candidate_files, &planned.ended));
     }
@@ -732,7 +717,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
         cost: CostReport { planned_secs, actual_ms: None, environments: BTreeMap::new() },
         conclusion: None,
         reasons: over.into_iter().chain(local_config(root)).collect(),
-        map_approval: None,
+        map_approval: (),
         next: Vec::new(),
         few_checks,
         resources: None,
@@ -743,7 +728,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, accepte
 }
 
 fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report, Refusal> {
-    let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree), false)?;
+    let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree))?;
     let checkout = Checkout { root };
     let files = checkout.files(&Tree::Worktree);
     for gap in upkeep::quality(&checkout.pages(&Tree::Worktree, &files)) {
@@ -874,13 +859,13 @@ fn parse(args: &[OsString]) -> Option<(Cmd, bool)> {
                 (None, None) => None,
                 _ => return None,
             };
-            let accepted = match (take("--accept-map-change"), take("--approved-by")) {
-                (Some(reason), Some(approved_by)) => Some(MapApproval { reason, approved_by }),
+            let claim = match (take("--accept-map-change"), take("--approved-by")) {
+                (Some(reason), Some(name)) => Some(run::Claim { reason, name }),
                 (None, None) => None,
                 _ => return None,
             };
             let files = take("--files").map(|f| list(&f));
-            Cmd::Run(run::Options { stage, base, files, forced, request_id: take("--request-id"), full_tests: take("--with-full-tests"), fresh, accepted })
+            Cmd::Run(run::Options { stage, base, files, forced, request_id: take("--request-id"), full_tests: take("--with-full-tests"), fresh, claim })
         }
     };
     Some((cmd, json))
@@ -912,7 +897,7 @@ pub fn try_native(args: &[OsString], _t0: Instant) -> Option<ExitCode> {
     };
     let outcome = match cmd {
         Cmd::Impact { stage, base, files } => plan_for(&roots.work_root, &Request { stage, base, files }).map(|mut report| {
-            reference::add(&roots.work_root, &mut report, false);
+            reference::add(&roots.work_root, &mut report);
             report
         }),
         Cmd::Upkeep { base } => upkeep_for(&roots.work_root, &roots.main_root(), base),
