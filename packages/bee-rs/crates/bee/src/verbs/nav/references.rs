@@ -5,7 +5,8 @@ use super::model::{Answer, Gap, Reason, Verdict};
 use super::overview::{Outline, Symbol};
 use super::text::{Region, Script, Source};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::path::PathBuf;
 
 const SCANNED: usize = 500;
 const LINES_NAMED: usize = 5;
@@ -20,6 +21,7 @@ struct Group {
 
 #[derive(Default)]
 struct Confirmed {
+    loaded: Option<HashSet<String>>,
     spans: BTreeMap<String, BTreeMap<usize, usize>>,
     outside: usize,
     ignored: usize,
@@ -82,6 +84,7 @@ struct Module {
     bases: Vec<String>,
     aliases: Vec<Alias>,
     packages: Vec<String>,
+    suffixed: bool,
 }
 
 fn read_json(client: &mut Client, name: &str) -> Option<Value> {
@@ -100,7 +103,7 @@ fn strings(value: &Value, found: &mut Vec<String>) {
 
 impl Module {
     fn of(client: &mut Client, file: &str) -> Module {
-        let mut module = Module { file: file.to_string(), bases: Vec::new(), aliases: Vec::new(), packages: Vec::new() };
+        let mut module = Module { file: file.to_string(), bases: Vec::new(), aliases: Vec::new(), packages: Vec::new(), suffixed: false };
         let mut configs: Vec<String> = backend::project_configs(&client.listed).into_iter().cloned().collect();
         let mut at = 0;
         while at < configs.len() {
@@ -119,6 +122,9 @@ impl Module {
                 }
             }
             let options = &value["compilerOptions"];
+            let mut suffixes = Vec::new();
+            strings(&options["moduleSuffixes"], &mut suffixes);
+            module.suffixed |= suffixes.iter().any(|suffix| !suffix.is_empty());
             let base = options["baseUrl"].as_str().and_then(|base| joined(folder(&name), base));
             let under = base.clone().unwrap_or_else(|| folder(&name).to_string());
             module.bases.extend(base);
@@ -215,15 +221,17 @@ impl Module {
 struct Importers {
     files: BTreeMap<String, BTreeSet<String>>,
     cut: bool,
+    suffixed: bool,
 }
 
 fn importers(client: &mut Client, declared: &str) -> Result<Importers, Reason> {
-    let mut found = Importers { files: BTreeMap::new(), cut: false };
+    let mut found = Importers { files: BTreeMap::new(), cut: false, suffixed: false };
     let mut modules = vec![declared.to_string()];
     let mut at = 0;
     while at < modules.len() {
         let module = Module::of(client, &modules[at]);
         at += 1;
+        found.suffixed |= module.suffixed;
         let patterns = module.patterns();
         let patterns: Vec<&str> = patterns.iter().map(String::as_str).collect();
         let mut names = definition::matching(client.spec.root, &[], &patterns)?;
@@ -271,6 +279,7 @@ fn confirmed(
     (at, anchor): (&str, usize),
     open: &[String],
     bound: &BTreeMap<String, BTreeSet<String>>,
+    (projects, unnamed): (bool, bool),
     gaps: &mut BTreeSet<Gap>,
 ) -> Result<Confirmed, Reason> {
     let mut open = open.to_vec();
@@ -280,9 +289,10 @@ fn confirmed(
     let file = client.load(at)?;
     let source = Source::new(&file.content.text);
     let (line, character) = source.position(client.unit, anchor);
-    let request = json!({"op": "references", "file": ask.file, "at": at, "open": open, "line": line, "character": character});
+    let request = json!({"op": "references", "file": ask.file, "at": at, "open": open, "line": line, "character": character, "projects": projects});
     let value = client.ask(request)?;
-    let mut found = Confirmed::default();
+    let loaded = value["loaded"].as_array().map(|list| list.iter().filter_map(|name| name.as_str().map(str::to_string)).collect());
+    let mut found = Confirmed { loaded, ..Confirmed::default() };
     let mut held: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
     let raw = &value["raw"];
     if !raw.is_array() && !raw.is_null() {
@@ -309,7 +319,13 @@ fn confirmed(
         let script = Script::of(source.text());
         let local = script.local_names(ask.name());
         let imported = bound.get(&name);
-        let named = |held: &str| held == ask.name() || local.contains(&held) || imported.is_some_and(|names| names.contains(held));
+        let clauses: BTreeSet<String> = match unnamed {
+            true => script.imports_of().into_iter().flat_map(|import| import.names).collect(),
+            false => BTreeSet::new(),
+        };
+        let named = |held: &str| {
+            held == ask.name() || local.contains(&held) || clauses.contains(held) || imported.is_some_and(|names| names.contains(held))
+        };
         for range in ranges {
             let span = point(&range["start"]).zip(point(&range["end"]));
             match span.filter(|(from, to)| source.slice(*from, *to).is_some_and(named)) {
@@ -323,6 +339,35 @@ fn confirmed(
         }
     }
     Ok(found)
+}
+
+fn every_file_held(client: &Client, loaded: &HashSet<String>, opened: &BTreeSet<&str>) -> bool {
+    let root = client.spec.root.path();
+    let missed: Vec<PathBuf> = client
+        .listed
+        .iter()
+        .filter(|name| super::language(name) && !opened.contains(name.as_str()))
+        .map(|name| root.join(name))
+        .filter(|full| !full.to_str().is_some_and(|full| loaded.contains(full)))
+        .filter_map(|full| full.canonicalize().ok())
+        .collect();
+    if missed.is_empty() {
+        return true;
+    }
+    let real: HashSet<PathBuf> = loaded.iter().filter_map(|name| std::fs::canonicalize(name).ok()).collect();
+    missed.iter().all(|full| real.contains(full))
+}
+
+fn renamed_somewhere(client: &mut Client, name: &str, texts: &[String]) -> bool {
+    texts.iter().filter(|file| super::language(file)).any(|file| match client.load(file) {
+        Ok(file) => Script::of(&file.content.text).renames(name),
+        Err(_) => true,
+    })
+}
+
+enum Naming {
+    One,
+    Second { declared: Option<String>, unnamed: bool },
 }
 
 pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: Option<&Saving>) -> Result<Answer, Reason> {
@@ -343,21 +388,46 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
         Some(declaration) => Some((declaration.file.as_str(), declaration.name_at)),
         None => resolution.anchor.map(|anchor| (ask.file, anchor)),
     };
-    let default_export = match &declaration {
+    let mut texts: Vec<String> = definition::holders(client.spec.root, ask.name())?
+        .into_iter()
+        .filter(|name| client.listed.contains(name) && !name.starts_with(".bee/tmp/") && !name.starts_with(".bee/logs/"))
+        .collect();
+    texts = definition::ordered(texts, ask.file);
+    let texts_cut = texts.len() > SCANNED;
+    texts.truncate(SCANNED);
+    let naming = match &declaration {
         Some(declaration) => {
             let file = client.load(&declaration.file)?;
-            let source = Source::new(&file.content.text);
-            Script::of(source.text()).default_export(declaration.name_at, ask.name()).then(|| declaration.file.clone())
+            let script = Script::of(&file.content.text);
+            let unnamed = script.unnamed_default(declaration.name_at, ask.name());
+            let second = script.default_export(declaration.name_at, ask.name())
+                || texts_cut
+                || renamed_somewhere(client, ask.name(), &texts);
+            match second {
+                true => Naming::Second { declared: Some(declaration.file.clone()), unnamed },
+                false => Naming::One,
+            }
         }
-        None => None,
+        None if gaps.contains(&Gap::NoDeclaration) => Naming::One,
+        None => Naming::Second { declared: None, unnamed: false },
     };
-    let importing = match &default_export {
-        Some(declared) => importers(client, declared)?,
-        None => Importers { files: BTreeMap::new(), cut: false },
+    let (second, unnamed) = match &naming {
+        Naming::One => (false, false),
+        Naming::Second { unnamed, .. } => (true, *unnamed),
+    };
+    if unnamed {
+        texts.clear();
+    } else if texts_cut {
+        gaps.insert(Gap::OpenLimit);
+    }
+    let importing = match &naming {
+        Naming::Second { declared: Some(declared), .. } => importers(client, declared)?,
+        _ => Importers { files: BTreeMap::new(), cut: false, suffixed: false },
     };
     if importing.cut {
         gaps.insert(Gap::OpenLimit);
     }
+    let loose = backend::project_configs(&client.listed).is_empty();
     let mut open = resolution.open;
     let limit = usize::try_from(client.spec.settings.max_open).unwrap_or(usize::MAX).saturating_sub(1);
     for name in importing.files.keys().filter(|name| super::language(name)) {
@@ -371,9 +441,14 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
         open.push(name.clone());
     }
     let mut found = match asked_at {
-        Some(asked_at) => confirmed(client, ask, asked_at, &open, &importing.files, &mut gaps)?,
+        Some(asked_at) => confirmed(client, ask, asked_at, &open, &importing.files, (second && !loose, unnamed), &mut gaps)?,
         None => Confirmed::default(),
     };
+    let proven = !importing.suffixed
+        && found.loaded.as_ref().is_some_and(|loaded| {
+            let opened = open.iter().map(String::as_str).chain([ask.file]).chain(asked_at.map(|(file, _)| file)).collect();
+            every_file_held(client, loaded, &opened)
+        });
 
     let mut declared: BTreeSet<(String, usize)> = BTreeSet::new();
     if let Some(declaration) = &declaration {
@@ -421,15 +496,6 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
         }
     }
 
-    let mut texts: Vec<String> = definition::holders(client.spec.root, ask.name())?
-        .into_iter()
-        .filter(|name| client.listed.contains(name) && !name.starts_with(".bee/tmp/") && !name.starts_with(".bee/logs/"))
-        .collect();
-    texts = definition::ordered(texts, ask.file);
-    if texts.len() > SCANNED {
-        texts.truncate(SCANNED);
-        gaps.insert(Gap::OpenLimit);
-    }
     let mut unconfirmed = Vec::new();
     for name in &texts {
         let Ok(file) = client.load(name) else {
@@ -464,21 +530,23 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
             gaps.insert(gap);
         }
     }
-    let loose = backend::project_configs(&client.listed).is_empty();
     if loose {
         gaps.insert(Gap::NoProjectConfig);
     }
     let unfollowed = importing.files.keys().any(|name| !found.spans.contains_key(name));
-    if unfollowed && !loose {
+    let unsettled = second && (loose || unfollowed || !proven);
+    if (unfollowed || (second && !proven)) && !loose {
         gaps.insert(Gap::DefaultExport);
     }
     if client.config_limit {
         gaps.insert(Gap::ConfigLimit);
     }
-    let renamed_by_importers = default_export.as_deref().filter(|_| loose || unfollowed);
-    let unsure = renamed_by_importers.is_some()
+    let unsure = unsettled
         || [Gap::OpenLimit, Gap::PositionMismatch, Gap::DynamicName, Gap::NoDeclaration].iter().any(|g| gaps.contains(g));
-    let module = renamed_by_importers.map(|declared| Module::of(client, declared).name().to_string());
+    let module = match &naming {
+        Naming::Second { declared: Some(declared), .. } if unsettled => Some(Module::of(client, declared).name().to_string()),
+        _ => None,
+    };
     let nothing = total == 0 && unconfirmed.is_empty() && found.outside == 0 && found.ignored == 0 && !unsure;
     let verdict = if nothing { Verdict::NoReference } else { Verdict::Found };
 
@@ -585,7 +653,7 @@ impl Saving {
                 Err(_) => std::fs::create_dir(&folder).ok()?,
             }
         }
-        let git = |args: &[&str]| super::paths::git(root, args).map(|out| String::from_utf8_lossy(&out).trim().to_string());
+        let git = |args: &[&str]| super::paths::git(root, args).ok().map(|out| String::from_utf8_lossy(&out).trim().to_string());
         let name = format!("{}.json", &super::paths::digest(format!("{query}\0{versions}").as_bytes())[..16]);
         let record = json!({
             "session": self.session,

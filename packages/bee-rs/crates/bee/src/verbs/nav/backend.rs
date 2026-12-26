@@ -103,10 +103,14 @@ pub(crate) struct Answered {
     pub(crate) resident_mb: u64,
 }
 
-fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> (String, bool) {
+fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> Result<(String, bool), Reason> {
     let mut seen = format!("idle {idle_secs}\n").into_bytes();
-    let head = paths::git(root.path(), &["rev-parse", "--absolute-git-dir"])
-        .and_then(|out| String::from_utf8(out).ok())
+    let dir = match paths::git(root.path(), &["rev-parse", "--absolute-git-dir"]) {
+        Ok(out) => String::from_utf8(out).ok(),
+        Err(paths::Git::Hung) => return Err(Reason::GitHung),
+        Err(paths::Git::Failed) => None,
+    };
+    let head = dir
         .and_then(|dir| std::fs::read(Path::new(dir.trim_end_matches('\n')).join("HEAD")).ok());
     seen.extend(head.unwrap_or_default());
     let files = project_configs(listed);
@@ -115,7 +119,7 @@ fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> (Stri
             seen.extend(format!("\n{name} {}", content.digest).into_bytes());
         }
     }
-    (paths::digest(&seen), files.len() > CONFIG_FILES)
+    Ok((paths::digest(&seen), files.len() > CONFIG_FILES))
 }
 
 pub(crate) fn project_configs(listed: &HashSet<String>) -> Vec<&String> {
@@ -155,7 +159,7 @@ fn prepare<'a>(spec: &'a Spec<'a>, listed: &HashSet<String>) -> Result<(Prepared
     if socket.as_os_str().len() > SOCKET_LIMIT {
         return Err(Reason::RuntimeUnusable);
     }
-    let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs);
+    let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs)?;
     Ok((Prepared { spec, root, folder, socket, digest }, config_limit))
 }
 
@@ -567,9 +571,9 @@ pub(crate) struct Client<'a> {
 }
 
 impl<'a> Client<'a> {
-    pub(crate) fn new(spec: Spec<'a>) -> Client<'a> {
-        let listed = spec.root.everything();
-        Client {
+    pub(crate) fn new(spec: Spec<'a>) -> Result<Client<'a>, Reason> {
+        let listed = spec.root.everything()?;
+        Ok(Client {
             spec,
             listed,
             files: BTreeMap::new(),
@@ -581,7 +585,7 @@ impl<'a> Client<'a> {
             notes: Vec::new(),
             asked: false,
             until: None,
-        }
+        })
     }
 
     pub(crate) fn hold(&mut self, name: &str, content: Content) {

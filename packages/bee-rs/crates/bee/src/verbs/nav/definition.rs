@@ -136,7 +136,7 @@ pub(crate) fn matching(root: &Root, how: &[&str], patterns: &[&str]) -> Result<V
     };
     let mut found = BTreeSet::new();
     for child in [search(&[])?, search(&["--untracked"])?] {
-        let (code, out) = child.within(GIT_LIMIT).ok_or(Reason::BackendFailed)?;
+        let (code, out) = child.within(GIT_LIMIT).ok_or(Reason::GitHung)?;
         if !matches!(code, Some(0 | 1)) {
             return Err(Reason::BackendFailed);
         }
@@ -306,7 +306,11 @@ pub(crate) fn resolve(client: &mut Client, ask: &Question) -> Result<Resolution,
     if own.mismatch {
         resolution.gaps.insert(Gap::PositionMismatch);
     }
-    let holders: Vec<String> = holders(client.spec.root, ask.name())?
+    let script = Script::of(source.text());
+    let matches: Vec<&Symbol> = own.symbols.iter().filter(|s| s.named_by(&ask.names())).collect();
+    let unnamed = matches.iter().any(|s| script.unnamed_default(s.name_at, ask.name()));
+    let held = if unnamed { Vec::new() } else { holders(client.spec.root, ask.name())? };
+    let holders: Vec<String> = held
         .into_iter()
         .filter(|name| name != ask.file && super::language(name) && client.listed.contains(name))
         .collect();
@@ -318,7 +322,6 @@ pub(crate) fn resolve(client: &mut Client, ask: &Question) -> Result<Resolution,
         }
         resolution.open.push(name);
     }
-    let matches: Vec<&Symbol> = own.symbols.iter().filter(|s| s.named_by(&ask.names())).collect();
     let direct = match at {
         Some(at) => matches.iter().find(|s| s.name_at <= at && at < s.name_end).map(|s| (*s, Via::Position)),
         None if matches.len() == 1 => Some((matches[0], Via::Declaration)),
@@ -334,7 +337,6 @@ pub(crate) fn resolve(client: &mut Client, ask: &Question) -> Result<Resolution,
         resolution.found = many(client, &all, Verdict::Declarations)?;
         return Ok(resolution);
     }
-    let script = Script::of(source.text());
     let (offsets, via) = match at {
         Some(at) => (vec![at], Via::Position),
         None => {

@@ -79,7 +79,7 @@ pub(crate) fn hook_context(_: &std::path::Path, _: Vec<Hit>) -> Option<String> {
 #[cfg(unix)]
 pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
     let t0 = Instant::now();
-    let root = Root::of(cwd)?;
+    let root = Root::of(cwd).ok()?;
     let loaded = config::load(root.path());
     let mode = loaded.settings.mode;
     if mode == Mode::Off || !SUPPORTED_PLATFORM || backend::status(&root)["running"] != true {
@@ -87,7 +87,7 @@ pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
     }
     let programs = loaded.programs(root.path()).ok()?;
     let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach };
-    let mut client = Client::new(spec);
+    let mut client = Client::new(spec).ok()?;
     let places = annotate::confirmed(&mut client, cwd, hits);
     if places.is_empty() {
         return None;
@@ -224,21 +224,25 @@ fn language(file: &str) -> bool {
 #[cfg(unix)]
 struct Call {
     cwd: PathBuf,
-    root: Option<Root>,
+    root: Result<Root, Reason>,
     loaded: Loaded,
 }
 
 #[cfg(unix)]
 impl Call {
+    fn root(&self) -> Result<&Root, Reason> {
+        self.root.as_ref().map_err(|reason| *reason)
+    }
+
     fn file(&self, argument: &str) -> Result<(&Root, RepoFile), Reason> {
-        let root = self.root.as_ref().ok_or(Reason::NoGit)?;
+        let root = self.root()?;
         Ok((root, paths::question(root, &self.cwd, argument)?))
     }
 
     fn halt_when_off(&self) {
         if self.loaded.settings.mode == Mode::Off
             && !self.loaded.session_off
-            && let Some(root) = &self.root
+            && let Ok(root) = &self.root
         {
             backend::stop(Some(root));
         }
@@ -253,7 +257,7 @@ impl Call {
     }
 
     fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, RepoFile, Content), Reason> {
-        reply.file = self.root.as_ref().and_then(|root| paths::readable(root, &self.cwd, argument));
+        reply.file = self.root().ok().and_then(|root| paths::readable(root, &self.cwd, argument));
         self.gate()?;
         let (root, file) = self.file(argument)?;
         reply.file = Some(file.relative().to_string());
@@ -277,7 +281,7 @@ impl Call {
     ) -> Result<T, Reason> {
         let programs = self.loaded.programs(root.path())?;
         reply.backend = Some(BackendId::of(&Commits::default()));
-        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach: Reach::Start });
+        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach: Reach::Start })?;
         let result = work(&mut client).and_then(|value| client.unchanged().map(|()| value));
         client.settle(result.as_ref().err().copied());
         cost.started = client.started;
@@ -342,7 +346,7 @@ impl Call {
 
     fn annotate(&self, reply: &mut Reply, cost: &mut log::Cost) -> Result<Answer, Reason> {
         self.gate()?;
-        let root = self.root.as_ref().ok_or(Reason::NoGit)?;
+        let root = self.root()?;
         if !SUPPORTED_PLATFORM {
             return Err(Reason::Platform);
         }
@@ -351,13 +355,13 @@ impl Call {
             reply.notes.push("stdin stayed open without input; only the lines read so far were used".to_string());
         }
         let input = annotate::Input::parse(&String::from_utf8_lossy(&bytes));
-        self.run(root, reply, cost, |client| annotate::answer(client, &self.cwd, input))
+        self.run(root, reply, cost, |client| annotate::answer(client, &self.cwd, input, closed))
     }
 
     fn capabilities(&self, argument: Option<&str>, reply: &mut Reply) -> Result<Answer, Reason> {
         let settings = self.loaded.settings;
         self.halt_when_off();
-        let root = self.root.as_ref().ok_or(Reason::NoGit)?;
+        let root = self.root()?;
         let file = argument.map(|a| self.file(a).map(|(_, f)| f)).transpose()?;
         let limit = Duration::from_secs(settings.start_secs);
         let ready = self.loaded.programs(root.path());
@@ -433,7 +437,7 @@ impl Call {
 fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let root = Root::of(&cwd);
-    let loaded = config::load(root.as_ref().map_or(cwd.as_path(), Root::path));
+    let loaded = config::load(root.as_ref().map_or(cwd.as_path(), |root| root.path()));
     let op = match &command {
         Command::Capabilities { .. } => Op::Capabilities,
         Command::Overview { .. } => Op::Overview,
@@ -453,7 +457,7 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         notes: loaded.notes.clone(),
         file: None,
         symbol: None,
-        way_up: root.as_ref().map_or_else(String::new, |root| paths::way_up(root, &cwd)),
+        way_up: root.as_ref().map_or_else(|_| String::new(), |root| paths::way_up(root, &cwd)),
         search_tracked: false,
         elapsed_ms: 0,
     };
@@ -465,12 +469,12 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         Command::Definition(target) => call.symbol(&target, Op::Definition, false, &mut reply, &mut cost),
         Command::References { target, save } => call.symbol(&target, Op::References, save, &mut reply, &mut cost),
         Command::Annotate => call.annotate(&mut reply, &mut cost),
-        Command::Report { since } => call.root.as_ref().ok_or(Reason::NoGit).and_then(|root| report::answer(root, since.as_deref())),
-        Command::Status => call.root.as_ref().ok_or(Reason::NoGit).map(|root| Answer::complete(backend::status(root))),
+        Command::Report { since } => call.root().and_then(|root| report::answer(root, since.as_deref())),
+        Command::Status => call.root().map(|root| Answer::complete(backend::status(root))),
         Command::Stop { all } => match (&call.root, all) {
             (_, true) => Ok(Answer::complete(json!({"stopped": backend::stop(None)}))),
-            (Some(root), false) => Ok(Answer::complete(json!({"stopped": backend::stop(Some(root))}))),
-            (None, false) => Err(Reason::NoGit),
+            (Ok(root), false) => Ok(Answer::complete(json!({"stopped": backend::stop(Some(root))}))),
+            (Err(reason), false) => Err(*reason),
         },
     };
     reply.outcome = match result {
@@ -478,7 +482,7 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
         Err(reason) => Outcome::Refused(reason),
     };
     reply.search_tracked = reply.needs_fallback()
-        && call.root.as_ref().zip(reply.sought()).is_some_and(|(root, name)| root.tracked_but_ignored_holds(name));
+        && call.root().ok().zip(reply.sought()).is_some_and(|(root, name)| root.tracked_but_ignored_holds(name));
     reply.elapsed_ms = t0.elapsed().as_millis() as u64;
     let shadowable = !matches!(reply.reason(), Some(Reason::OutsideRoot | Reason::NotListed | Reason::NoGit));
     if reply.mode == Mode::Shadow && reply.op.queries() && shadowable {
@@ -497,7 +501,7 @@ fn serve(command: Command, as_json: bool, t0: Instant) -> ExitCode {
     }
     let output = if as_json { reply.json().to_string() } else { reply.text() };
     let _ = writeln!(std::io::stdout(), "{output}");
-    if let Some(root) = &call.root {
+    if let Ok(root) = &call.root {
         log::append(root, &reply, &cost, output.len() + 1);
     }
     ExitCode::from(reply.state().exit())

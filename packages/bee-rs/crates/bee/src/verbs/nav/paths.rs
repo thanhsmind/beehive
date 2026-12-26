@@ -33,6 +33,30 @@ pub(crate) fn input(limit: u64, silence: Duration) -> (Vec<u8>, bool) {
     (held, true)
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum Git {
+    Hung,
+    Failed,
+}
+
+impl Git {
+    pub(crate) fn or(self, failed: Reason) -> Reason {
+        match self {
+            Git::Hung => Reason::GitHung,
+            Git::Failed => failed,
+        }
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        if matches!(self.child.try_wait(), Ok(None)) {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
 pub(crate) struct Running {
     child: Child,
     out: Receiver<Vec<u8>>,
@@ -60,28 +84,28 @@ impl Running {
         }
         match (out, self.child.try_wait()) {
             (Some(out), Ok(Some(status))) => Some((status.code(), out)),
-            _ => {
-                let _ = self.child.kill();
-                let _ = self.child.wait();
-                None
-            }
+            _ => None,
         }
     }
 }
 
-pub(crate) fn git(dir: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    let (code, out) = Running::of(Command::new("git").current_dir(dir).args(args))?.within(GIT_LIMIT)?;
-    (code == Some(0)).then_some(out)
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<Vec<u8>, Git> {
+    let running = Running::of(Command::new("git").current_dir(dir).args(args)).ok_or(Git::Failed)?;
+    let (code, out) = running.within(GIT_LIMIT).ok_or(Git::Hung)?;
+    match code {
+        Some(0) => Ok(out),
+        _ => Err(Git::Failed),
+    }
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct Root(PathBuf);
 
 impl Root {
-    pub(crate) fn of(cwd: &Path) -> Option<Root> {
-        let out = git(cwd, &["rev-parse", "--show-toplevel"])?;
-        let top = String::from_utf8(out).ok()?;
-        Path::new(top.trim_end_matches('\n')).canonicalize().ok().map(Root)
+    pub(crate) fn of(cwd: &Path) -> Result<Root, Reason> {
+        let out = git(cwd, &["rev-parse", "--show-toplevel"]).map_err(|lost| lost.or(Reason::NoGit))?;
+        let top = String::from_utf8(out).map_err(|_| Reason::NoGit)?;
+        Path::new(top.trim_end_matches('\n')).canonicalize().map(Root).map_err(|_| Reason::NoGit)
     }
 
     pub(crate) fn path(&self) -> &Path {
@@ -100,8 +124,8 @@ impl Root {
         (full.canonicalize().ok()? == full && full.is_file()).then(|| RepoFile { relative: relative.to_string(), full })
     }
 
-    pub(crate) fn everything(&self) -> HashSet<String> {
-        self.listed(&[]).into_iter().collect()
+    pub(crate) fn everything(&self) -> Result<HashSet<String>, Reason> {
+        Ok(self.listed(&[])?.into_iter().collect())
     }
 
     pub(crate) fn tracked_but_ignored_holds(&self, name: &str) -> bool {
@@ -112,17 +136,17 @@ impl Root {
         }
         let mut args = vec!["--literal-pathspecs", "grep", "-q", "-I", "-w", "-F", "-e", name, "--"];
         args.extend(ignored);
-        git(&self.0, &args).is_some()
+        git(&self.0, &args).is_ok()
     }
 
-    pub(crate) fn listed(&self, specs: &[&str]) -> Vec<String> {
+    pub(crate) fn listed(&self, specs: &[&str]) -> Result<Vec<String>, Reason> {
         let mut args = vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--"];
         args.extend_from_slice(specs);
-        let out = git(&self.0, &args).unwrap_or_default();
-        out.split(|b| *b == 0)
+        let out = git(&self.0, &args).map_err(|lost| lost.or(Reason::NotListed))?;
+        Ok(out.split(|b| *b == 0)
             .filter(|p| !p.is_empty())
             .filter_map(|p| String::from_utf8(p.to_vec()).ok())
-            .collect()
+            .collect())
     }
 }
 
@@ -187,7 +211,7 @@ pub(crate) fn readable(root: &Root, cwd: &Path, argument: &str) -> Option<String
 pub(crate) fn question(root: &Root, cwd: &Path, argument: &str) -> Result<RepoFile, Reason> {
     let (full, relative) = inside(root, cwd, argument)?;
     let spec = format!(":(literal){relative}");
-    if !full.is_file() || !root.listed(&[&spec]).contains(&relative) {
+    if !full.is_file() || !root.listed(&[&spec])?.contains(&relative) {
         return Err(Reason::NotListed);
     }
     Ok(RepoFile { relative, full })

@@ -157,6 +157,22 @@ class Server(LanguageServerProcess):
     def did_close_text_document(self, params):
         self.open.pop(params["textDocument"]["uri"], None)
 
+    def send_request(self, method, params=None):
+        if method != "workspace/executeCommand":
+            return super().send_request(method, params)
+        command, arguments = params["arguments"]
+        assert params["command"] == "typescript.tsserverRequest" and command == "projectInfo" and arguments["needFileNameList"]
+        config = os.path.join(self.root, "tsconfig.json")
+        text = open(config).read() if os.path.exists(config) else ""
+        included = re.search(r'"include"\s*:\s*\["(\w+)"\]', text)
+        files = [
+            os.path.join(folder, name)
+            for folder, _, names in os.walk(os.path.join(self.root, included.group(1) if included else ""))
+            for name in names
+            if name.endswith((".ts", ".js"))
+        ]
+        return {"body": {"fileNames": files, "languageServiceDisabled": "@disabled" in text}}
+
     def document_symbol(self, params):
         uri = params["textDocument"]["uri"]
         text = self.open[uri]
@@ -175,6 +191,9 @@ class Server(LanguageServerProcess):
                 handle.write("function late() {}\n")
         found = symbols(text)
         for number, line in enumerate(lines_of(text)):
+            if re.match(r"export default (\(|function\s*\(|class\s*\{)", line):
+                value = {"start": {"line": number, "character": 0}, "end": {"line": number, "character": units(line)}}
+                found.append({"name": "default", "kind": 12, "range": value, "selectionRange": value, "children": []})
             held = re.match(r"^\w+\.(\w+) = ", line)
             if held:
                 value = {"start": {"line": number, "character": held.end()}, "end": {"line": number, "character": units(line)}}
@@ -219,6 +238,14 @@ class Server(LanguageServerProcess):
         name = next(m.group() for m in WORD.finditer(line) if units(line[: m.end()]) > params["position"]["character"])
         if any("@deaf" in text for text in self.open.values()):
             return []
+        if name == "default":
+            return [
+                location(target, number, held, m.start())
+                for target, text in self.open.items()
+                for number, held in enumerate(lines_of(text))
+                for m in WORD.finditer(held)
+                if target != uri and m.group() in re.findall(r"^import (\w+) from", text, re.M)
+            ]
         declared = self.declarations(name)
         uses = [
             location(target, number, held, m.start())
@@ -251,6 +278,7 @@ class TypeScriptLanguageServer:
         assert options["disableAutomaticTypingAcquisition"] and os.path.isfile(options["tsserver"]["path"])
         assert options["tsserver"]["useSyntaxServer"] == "never", "a loading project answers from the open files only"
         self.server = Server()
+        self.server.root = root
         self.server.send_request("initialize")
 
     def _get_initialize_params(self, root):
@@ -1306,7 +1334,11 @@ fn a_default_export_with_an_importer_that_has_no_confirmed_use_is_never_empty() 
     write(&root.join("src/made.ts"), made);
     write(&root.join("scripts/user.ts"), "import build from './other'\n");
     let (_, value) = bench.symbol(&root, "references", "src/made.ts", "makeThing", &[]);
+    assert_eq!((value["status"].as_str(), value["coverage"]["state"].as_str()), (Some("ok"), Some("partial")), "{value}");
+    write(&root.join("tsconfig.json"), "{}");
+    let (_, value) = bench.symbol(&root, "references", "src/made.ts", "makeThing", &[]);
     assert_eq!((value["status"].as_str(), value["coverage"]["state"].as_str()), (Some("empty"), Some("complete")), "{value}");
+    write(&root.join("tsconfig.json"), config);
     write(&root.join("scripts/user.ts"), "import makeThing from '../src/made'\nmakeThing()\n");
     let (_, value) = bench.symbol(&root, "references", "src/made.ts", "makeThing", &[]);
     assert_eq!((value["data"]["total"].as_u64(), value["coverage"]["state"].as_str()), (Some(2), Some("complete")), "{value}");
@@ -1415,4 +1447,110 @@ fn the_fallback_finds_a_file_that_an_rg_ignore_file_names() {
     let search = value["fallback"]["commands"][0].as_str().unwrap_or_else(|| panic!("{value}"));
     let found = Command::new("sh").args(["-c", search]).current_dir(&root).stdin(Stdio::null()).output().unwrap();
     assert!(String::from_utf8_lossy(&found.stdout).contains("gen/made.ts:1:"), "{found:?}");
+}
+
+fn answered(bench: &Bench, root: &Path, file: &str, symbol: &str) -> (String, String, Vec<String>, u64) {
+    let (_, value) = bench.symbol(root, "references", file, symbol, &[]);
+    let text = |key: &Value| key.as_str().unwrap_or_default().to_string();
+    let held = gaps(&value).into_iter().map(str::to_string).collect();
+    (text(&value["status"]), text(&value["coverage"]["state"]), held, value["data"]["total"].as_u64().unwrap_or_default())
+}
+
+fn told(status: &str, coverage: &str, reasons: &[&str], total: u64) -> (String, String, Vec<String>, u64) {
+    (status.to_string(), coverage.to_string(), reasons.iter().map(|r| r.to_string()).collect(), total)
+}
+
+#[test]
+fn a_default_export_without_a_name_gives_its_uses() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("tsconfig.json"), r#"{"include": ["src"]}"#);
+    write(&root.join("tests/next.ts"), "import build from '../src/next'\nbuild()\n");
+    for made in ["export default () => 1\n", "export default function () {}\n", "export default class {}\n"] {
+        write(&root.join("src/next.ts"), made);
+        assert_eq!(answered(&bench, &root, "src/next.ts", "default"), told("ok", "complete", &[], 2), "{made}");
+    }
+}
+
+#[test]
+fn a_symbol_with_a_second_name_is_complete_only_when_each_file_is_loaded_or_opened() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("scripts/other.ts"), "export const other = 1\n");
+    for made in [
+        "export default function makeThing() {}\n",
+        "function makeThing() {}\nexport { makeThing as build }\n",
+        "function makeThing() {}\nexports.build = makeThing\n",
+        "function makeThing() {}\nmodule.exports = { build: makeThing }\n",
+        "function makeThing() {}\nexport = makeThing\n",
+    ] {
+        write(&root.join("src/made.ts"), made);
+        let mine = |config: &str| {
+            write(&root.join("tsconfig.json"), config);
+            answered(&bench, &root, "src/made.ts", "makeThing")
+        };
+        let narrow = mine(r#"{"include": ["src"]}"#);
+        assert_eq!((narrow.1.as_str(), narrow.2.contains(&"default_export".to_string())), ("partial", true), "{made}: {narrow:?}");
+        assert_eq!(narrow.0, "ok", "{made}");
+        let whole = mine("{}");
+        assert!(!whole.2.contains(&"default_export".to_string()), "{made}: {whole:?}");
+        let disabled = mine("{} // @disabled");
+        assert!(disabled.2.contains(&"default_export".to_string()), "{made}: {disabled:?}");
+        let suffixed = mine(r#"{"compilerOptions": {"moduleSuffixes": [".ios", ""]}}"#);
+        if made.starts_with("export default") {
+            assert!(suffixed.2.contains(&"default_export".to_string()), "{made}: {suffixed:?}");
+        }
+    }
+    write(&root.join("tsconfig.json"), r#"{"include": ["src"]}"#);
+    write(&root.join("src/made.ts"), "export function makeThing() {}\n");
+    assert_eq!(answered(&bench, &root, "src/made.ts", "makeThing"), told("empty", "complete", &[], 0));
+}
+
+#[test]
+fn a_rename_in_another_file_gives_the_symbol_a_second_name() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("tsconfig.json"), r#"{"include": ["src"]}"#);
+    write(&root.join("scripts/other.ts"), "export const other = 1\n");
+    write(&root.join("src/made.ts"), "export function makeThing() {}\n");
+    for barrel in [
+        "export { makeThing as build } from './made'\n",
+        "import { makeThing } from './made'\nexport default makeThing\n",
+        "import { makeThing as held } from './made'\nexport { held }\n",
+    ] {
+        write(&root.join("src/barrel.ts"), barrel);
+        let found = answered(&bench, &root, "src/made.ts", "makeThing");
+        assert!(found.2.contains(&"default_export".to_string()), "{barrel}: {found:?}");
+    }
+}
+
+#[test]
+fn a_git_that_hangs_is_a_timeout_and_does_not_stay() {
+    for (word, mark) in [("--show-toplevel", "nav-hung-top"), ("ls-files", "nav-hung-list"), ("grep", "nav-hung-grep"), ("--absolute-git-dir", "nav-hung-head")] {
+        let bench = Bench::new();
+        let root = bench.sources();
+        let tools = bench.base.join("hung");
+        let path = std::env::var("PATH").unwrap();
+        script(
+            &tools.join("git"),
+            &format!("#!/bin/bash\nfor w in \"$@\"; do [ \"$w\" = '{word}' ] && exec -a {mark} sleep 60; done\nPATH='{path}' exec git \"$@\"\n"),
+        );
+        let mut command = bench.command(&root, &["nav", "references", "--file", "src/lib.ts", "--symbol", "beltEnv", "--json"]);
+        let out = command.env("PATH", format!("{}:{path}", tools.display())).output().unwrap();
+        let value: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!((out.status.code(), value["status"].as_str(), value["reason"].as_str()), (Some(6), Some("timeout"), Some("query")), "{word}: {value}");
+        let left = Command::new("pgrep").args(["-f", &format!("^{mark}")]).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&left.stdout), "", "{word}");
+    }
+}
+
+#[test]
+fn annotate_that_stopped_to_read_is_partial_and_never_empty() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    let mut child = bench.command(&root, &["nav", "annotate", "--json"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let held = child.stdin.take();
+    let (code, value) = finished(child);
+    drop(held);
+    assert_eq!((code, value["status"].as_str(), value["coverage"]["state"].as_str()), (0, Some("ok"), Some("partial")), "{value}");
 }
