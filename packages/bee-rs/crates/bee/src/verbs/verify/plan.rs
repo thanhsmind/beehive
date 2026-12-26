@@ -1,7 +1,7 @@
 use super::config::{Config, Required, Stage};
 use super::cost::Sign;
 use super::map::{any_match, Behavior, Block, Body, Check, CheckStage, Cost, Expect, Method, Page, Pattern, Risk, Start};
-use super::packages::Graph;
+use super::packages::{join, Graph};
 use crate::verbs::test_impact::is_code_path;
 use serde::ser::{SerializeMap, Serializer};
 use serde::Serialize;
@@ -359,6 +359,23 @@ impl Input<'_> {
         files.iter().any(|f| any_match(patterns, f))
     }
 
+    fn retired(&self, block: &Block, behavior: &Behavior) -> bool {
+        let paths = block.paths_of(behavior);
+        !paths.is_empty() && !self.matches_a_file(paths, self.candidate_files)
+    }
+
+    fn rewritten<'a>(&self, changed: &[String], expect: &'a [Expect]) -> Vec<&'a str> {
+        expect
+            .iter()
+            .filter_map(|e| match e {
+                Expect::SameAs(file) => Some((file.as_str(), join("", file))),
+                Expect::Exit(_) | Expect::Json { .. } | Expect::Contains(_) | Expect::Absent(_) => None,
+            })
+            .filter(|(_, path)| self.base_files.contains(path) && changed.contains(path))
+            .map(|(file, _)| file)
+            .collect()
+    }
+
     fn hits(&self, changed: &[String], sides: &[Seen]) -> Vec<Why> {
         let own: BTreeSet<&str> = self
             .candidate_files
@@ -423,9 +440,9 @@ impl Input<'_> {
         }
     }
 
-    fn duty(&self, changed: &[String], behavior: &Behavior, check: &Check, why: &Why) -> State {
+    fn duty(&self, stage: Stage, changed: &[String], behavior: &Behavior, check: &Check, why: &Why) -> State {
         let full_only = check.stage == CheckStage::Full;
-        match (self.stage, check.method) {
+        match (stage, check.method) {
             (Stage::Full, _) => State::Planned,
             (_, _) if full_only => State::Deferred(Defer::FullOnly),
             (Stage::Quick, Method::E2e) => State::Deferred(Defer::NeedsE2e),
@@ -444,12 +461,12 @@ impl Input<'_> {
         }
     }
 
-    fn behavior_items(&self, changed: &[String], feature: &str, sides: &[Seen], why: &Why, out: &mut Plan) {
+    fn behavior_items(&self, changed: &[String], feature: &str, sides: &[&Seen], why: &Why, out: &mut Plan) {
         let mut items: Vec<(Item, &Check)> = Vec::new();
         let ordered = sides.iter().filter(|s| s.side == Side::Candidate).chain(sides.iter().filter(|s| s.side == Side::Base));
         for seen in ordered {
             for check in &seen.behavior.checks {
-                let state = self.duty(changed, seen.behavior, check, why);
+                let state = self.duty(self.stage, changed, seen.behavior, check, why);
                 let same = items.iter().position(|(i, _)| i.check == check.id);
                 match (seen.side, same) {
                     (Side::Base, Some(at)) if state != State::Planned || (items[at].0.state == State::Planned && items[at].1.keeps(check)) => {}
@@ -474,16 +491,16 @@ impl Input<'_> {
         }
     }
 
-    fn weakened(&self, feature: &str) -> Vec<(String, String)> {
+    fn weakened(&self, changed: &[String], feature: &str) -> Vec<(String, String)> {
         let Some(base) = block(self.base.get(feature)) else { return Vec::new() };
         let candidate = block(self.candidate.get(feature));
         let texts = |patterns: &[Pattern]| patterns.iter().map(|p| p.text.clone()).collect::<BTreeSet<_>>();
         let mut out = Vec::new();
         for was in &base.behaviors {
-            let paths = base.paths_of(was);
-            if !paths.is_empty() && !self.matches_a_file(paths, self.candidate_files) {
+            if self.retired(base, was) {
                 continue;
             }
+            let paths = base.paths_of(was);
             let mut add = |why: String| out.push((was.id.clone(), why));
             let (Some(now), Some(block)) = (find(candidate, &was.id), candidate) else {
                 add("the behavior is absent at the candidate".to_string());
@@ -499,6 +516,9 @@ impl Input<'_> {
                 add("a criterion is gone".to_string());
             }
             for check in &was.checks {
+                for file in self.rewritten(changed, &check.expect) {
+                    add(format!("the expected file {file} of check {} is edited or deleted", check.id));
+                }
                 match now.checks.iter().find(|c| c.id == check.id) {
                     None => add(format!("check {} is absent", check.id)),
                     Some(is) if !is.keeps(check) => add(format!("check {} is different", check.id)),
@@ -523,7 +543,7 @@ impl Input<'_> {
         let base = block(self.base.get(feature));
         let candidate = block(self.candidate.get(feature));
         let gap = |kind, behavior: Option<&str>, detail: String| Gap::new(kind, Some(feature), behavior, detail);
-        let weakened = self.weakened(feature);
+        let weakened = self.weakened(changed, feature);
         out.gaps.extend(weakened.iter().map(|(id, why)| gap(GapKind::MapWeakened, Some(id), why.clone())));
         let mut ids: Vec<&str> = candidate.into_iter().chain(base).flat_map(|b| b.behaviors.iter().map(|b| b.id.as_str())).collect();
         let mut listed = BTreeSet::new();
@@ -538,10 +558,7 @@ impl Input<'_> {
                 }
             }
             let gone = find(candidate, id).is_none()
-                && sides.iter().all(|s| {
-                    let paths = s.block.paths_of(s.behavior);
-                    !paths.is_empty() && !self.matches_a_file(paths, self.candidate_files)
-                });
+                && sides.iter().all(|s| self.retired(s.block, s.behavior));
             let hits = self.hits(changed, &sides);
             covered.extend(hits.iter().filter(|why| !gone || why.hit == Hit::Direct).filter_map(|why| why.file.clone()));
             let hit = hits.into_iter().min_by_key(|why| why.hit);
@@ -554,7 +571,8 @@ impl Input<'_> {
                 continue;
             }
             hit_page = true;
-            self.behavior_items(changed, feature, &sides, &why, out);
+            let owing: Vec<&Seen> = sides.iter().filter(|s| s.side == Side::Candidate || !self.retired(s.block, s.behavior)).collect();
+            self.behavior_items(changed, feature, &owing, &why, out);
             let Some(first) = sides.first() else { continue };
             let now = first.behavior;
             if first.block.paths_of(now).is_empty() {
@@ -563,9 +581,15 @@ impl Input<'_> {
             if now.checks.is_empty() && now.incomplete.is_empty() {
                 out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("the behavior has no check; hit {}", why.text())));
             }
-            let mut checks = sides.iter().flat_map(|side| &side.behavior.checks).peekable();
-            if self.stage != Stage::Full && checks.peek().is_some() && checks.all(|c| c.stage == CheckStage::Full) {
-                out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("each check of the behavior waits for full; hit {}", why.text())));
+            let checks: Vec<(&Behavior, &Check)> = owing.iter().flat_map(|s| s.behavior.checks.iter().map(|c| (s.behavior, c))).collect();
+            let proven = checks.iter().any(|(behavior, check)| self.duty(Stage::Affected, changed, behavior, check, &why) == State::Planned);
+            if self.stage != Stage::Full && !checks.is_empty() && !proven {
+                let cause = if checks.iter().all(|(_, c)| c.stage == CheckStage::Full) {
+                    "each check of the behavior waits for full"
+                } else {
+                    "each check of the behavior waits for full or is an e2e check that is not needed"
+                };
+                out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("{cause}; hit {}", why.text())));
             }
             for (check, field) in &now.incomplete {
                 out.gaps.push(gap(GapKind::NoCheck, Some(id), format!("check {check} has no {field}; hit {}", why.text())));
@@ -683,6 +707,9 @@ pub(crate) fn plan(input: &Input) -> Plan {
     let mut duties: Vec<(&Required, bool)> = input.config.required.iter().map(|r| (r, false)).collect();
     for was in input.base_required {
         let now = input.config.required.iter().find(|r| r.id == was.id);
+        for file in input.rewritten(&changed, &was.expect) {
+            out.gaps.push(Gap::new(GapKind::MapWeakened, None, Some(&was.id), format!("the expected file {file} of the required item is edited or deleted")));
+        }
         if now.is_some_and(|now| now.keeps(was)) {
             continue;
         }

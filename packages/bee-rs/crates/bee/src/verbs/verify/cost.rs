@@ -165,6 +165,8 @@ fn signs_at(tokens: &[String], at: usize) -> Vec<Start> {
         "celery" if words.contains(&"worker") => out.push(Start::Worker),
         "bee" => match first {
             "onboard" => out.push(Start::Install),
+            "verify" if second == "affected" => out.push(Start::E2e),
+            "verdict" if second == "run" => out.push(Start::E2e),
             "herding" | "dispatch" => out.push(Start::Worker),
             "deep-verify" => out.push(Start::FullSuite),
             "test" if !has("--affected") => out.push(Start::FullSuite),
@@ -379,66 +381,117 @@ impl Walk<'_> {
     }
 
     fn make(&mut self, rest: &[String], depth: usize, cwd: &str) {
-        let dir = flag_value(rest, &["-C", "--directory"]).map_or_else(|| cwd.to_string(), |d| join(cwd, d));
-        let found = ["GNUmakefile", "makefile", "Makefile"].iter().find_map(|name| {
-            let file = join(&dir, name);
-            (self.project.read)(&file).map(|text| (file, text))
-        });
-        let Some((file, text)) = found else { return };
-        let mut wanted: Vec<String> = operands(rest).into_iter().filter(|w| Some(*w) != flag_value(rest, &["--directory"])).map(str::to_string).collect();
-        let rules = make_rules(&text);
+        let call = make_call(rest);
+        let dir = call.dir.map_or_else(|| cwd.to_string(), |d| join(cwd, d));
+        let mut book = MakeBook::default();
+        if call.files.is_empty() {
+            let found = ["GNUmakefile", "makefile", "Makefile"].iter().map(|name| join(&dir, name)).find(|file| (self.project.read)(file).is_some());
+            if let Some(file) = found {
+                self.makefile(&file, &dir, &mut book);
+            }
+        }
+        for name in &call.files {
+            self.makefile(&join(&dir, name), &dir, &mut book);
+        }
+        let mut wanted: Vec<String> = call.targets.iter().map(|w| w.to_string()).collect();
         if wanted.is_empty() {
-            wanted.extend(rules.first().map(|r| r.target.clone()));
+            wanted.extend(book.rules.first().map(|r| r.target.clone()));
         }
         while let Some(target) = wanted.pop() {
-            if !self.seen.insert(format!("{file}\n:{target}")) {
+            if !self.seen.insert(format!("{dir}\n{}\n:{target}", book.read.iter().cloned().collect::<Vec<_>>().join("\n"))) {
                 continue;
             }
-            for rule in rules.iter().filter(|r| r.target == target) {
+            for rule in book.rules.iter().filter(|r| r.target == target) {
                 wanted.extend(rule.needs.iter().cloned());
                 let mut at = dir.clone();
-                for (number, line) in logical_lines(rule.recipe.iter().copied()) {
+                for (number, line) in logical_lines(rule.recipe.iter().map(|(number, line)| (*number, line.as_str()))) {
                     let line = line.trim_start().trim_start_matches(['@', '-', '+']).replace("$(MAKE)", "make");
-                    self.line(&line, &Source { file: Some(&file), line: number, depth }, &mut at, &dir);
+                    self.line(&line, &Source { file: Some(&rule.file), line: number, depth }, &mut at, &dir);
                 }
             }
         }
     }
-}
 
-struct MakeRule<'a> {
-    target: String,
-    needs: Vec<String>,
-    recipe: Vec<(usize, &'a str)>,
-}
-
-fn make_rules(text: &str) -> Vec<MakeRule<'_>> {
-    let mut rules: Vec<MakeRule> = Vec::new();
-    let mut open = 0;
-    for (index, line) in text.lines().enumerate() {
-        if line.starts_with('\t') {
-            let from = rules.len() - open;
-            for rule in &mut rules[from..] {
-                rule.recipe.push((index + 1, line));
-            }
-            continue;
+    fn makefile(&self, file: &str, dir: &str, book: &mut MakeBook) {
+        if !book.read.insert(file.to_string()) {
+            return;
         }
-        let Some((targets, needs)) = line.split_once(':') else {
-            if !line.trim().is_empty() && !comment(line) {
+        let Some(text) = (self.project.read)(file) else { return };
+        let mut open = 0;
+        for (index, line) in text.lines().enumerate() {
+            if line.starts_with('\t') {
+                let from = book.rules.len() - open;
+                for rule in &mut book.rules[from..] {
+                    rule.recipe.push((index + 1, line.to_string()));
+                }
+                continue;
+            }
+            let mut words = line.split('#').next().unwrap_or("").split_whitespace();
+            if matches!(words.next(), Some("include" | "-include" | "sinclude")) {
                 open = 0;
+                for name in words {
+                    let name = name.replace("$(CURDIR)/", "").replace("${CURDIR}/", "");
+                    self.makefile(&join(dir, &name), dir, book);
+                }
+                continue;
             }
-            continue;
-        };
-        if comment(line) || needs.starts_with('=') || targets.contains('=') || targets.starts_with('.') {
+            let Some((targets, needs)) = line.split_once(':') else {
+                if !line.trim().is_empty() && !comment(line) {
+                    open = 0;
+                }
+                continue;
+            };
+            if comment(line) || needs.starts_with('=') || targets.contains('=') || targets.starts_with('.') {
+                open = 0;
+                continue;
+            }
+            let needs: Vec<String> = needs.split(';').next().unwrap_or("").split_whitespace().map(str::to_string).collect();
             open = 0;
-            continue;
-        }
-        let needs: Vec<String> = needs.split(';').next().unwrap_or("").split_whitespace().map(str::to_string).collect();
-        open = 0;
-        for target in targets.split_whitespace() {
-            rules.push(MakeRule { target: target.to_string(), needs: needs.clone(), recipe: Vec::new() });
-            open += 1;
+            for target in targets.split_whitespace() {
+                book.rules.push(MakeRule { file: file.to_string(), target: target.to_string(), needs: needs.clone(), recipe: Vec::new() });
+                open += 1;
+            }
         }
     }
-    rules
+}
+
+#[derive(Default)]
+struct MakeBook {
+    read: BTreeSet<String>,
+    rules: Vec<MakeRule>,
+}
+
+struct MakeRule {
+    file: String,
+    target: String,
+    needs: Vec<String>,
+    recipe: Vec<(usize, String)>,
+}
+
+#[derive(Default)]
+struct MakeCall<'a> {
+    dir: Option<&'a str>,
+    files: Vec<&'a str>,
+    targets: Vec<&'a str>,
+}
+
+fn make_call(rest: &[String]) -> MakeCall<'_> {
+    let mut call = MakeCall::default();
+    let mut words = rest.iter().map(String::as_str);
+    while let Some(word) = words.next() {
+        if matches!(word, "-f" | "--file" | "--makefile") {
+            call.files.extend(words.next());
+        } else if matches!(word, "-C" | "--directory") {
+            call.dir = words.next();
+        } else if let Some(file) = word.strip_prefix("--file=").or_else(|| word.strip_prefix("--makefile=")).or_else(|| word.strip_prefix("-f")) {
+            call.files.push(file);
+        } else if let Some(dir) = word.strip_prefix("--directory=").or_else(|| word.strip_prefix("-C")) {
+            call.dir = Some(dir);
+        } else if VALUE_FLAGS.contains(&word) || matches!(word, "-I" | "-o" | "-W") {
+            words.next();
+        } else if !word.starts_with('-') && !word.contains('=') {
+            call.targets.push(word);
+        }
+    }
+    call
 }

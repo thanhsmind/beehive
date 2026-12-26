@@ -24,6 +24,8 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - A declared cost is a claim, and a script name proves nothing, so the scan follows what the command calls. A false sign only defers a check in quick; a missed sign starts a stack in a DEV turn. Where the scan can read a line two ways, it takes the expensive one.
 - The duties of the base and the candidate map are joined, and a base check is kept beside a changed one as `<check>@base`. Rejected: compare the two maps and report only, because then an edited expected value passes the change that made it.
 - A behavior that the candidate removes together with its files owes nothing, but it then covers only its own paths. It does not cover a shared file it merely depended on, or that file would get neither a duty nor a gap.
+- A folder that moves together with its page leaves no file at the old paths, so the old checks of the base are no duty even though the behavior keeps its id. Rejected: drop them only when the behavior is gone, because a right build was then `rejected` by a command that reads a moved file. The old paths still count as hits, so a deleted file is not `unmapped`.
+- The expected file of a `same_as` item is part of the expectation. An edit or a delete of it is `map_weakened`, or a wrong output passes together with its new expected file.
 - A page without a block is a `no_data` gap for every change, so a half-filled map never reads as complete. The gap is advice and does not stop a result; `map_missing` for a code change does.
 
 - The prompt and the cap are callers, not planners. The prompt block holds only the files of the cell and at most 12 items, because a whole map makes a worker pick the expensive drive. Gaps that are only advice go last, so the cut drops them first.
@@ -47,9 +49,11 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - `contains` and `absent` look at stdout and stderr, because many test tools print their summary on stderr. `json` and `same_as` look at stdout only.
 - A full suite that is only the fallback stays unstarted also for a change with no code file, so a project with no test map reads `unverified` until `--with-full-tests`.
 - `full` runs the checks of the pages and the `control-*` driver, not the declared test commands.
-- A hit behavior whose checks all wait for `full` gives the open gap `no_check` in `affected`. A hit behavior whose only checks are `e2e` checks that no rule asks for still owes nothing, so read the deferred list beside a `verified`.
+- A hit behavior with no duty in `affected` gives the open gap `no_check`, also when a `full` check or an `e2e` check that no rule asks for is listed: nothing would prove the behavior.
 - A run whose scratch folder is not reclaimed is no pass (`not_reclaimed`).
-- One `--check` counts for each run; with several, only one applies.
+- A second `--check` is a usage error. Rejected: keep the last one, because the earlier forced check then silently does not run.
+- An uncommitted `.bee/config.json` or `.bee/verify/` file makes the `affected` candidate dirty, although the rest of `.bee/` does not count. Rejected: skip all of `.bee/`, because an edit of the test command in the checkout then turned `rejected` into `verified` with no reason printed.
+- The test selection of `impact --stage affected` is the one of `bee test --affected`, which matches `test_impact` globs on repository paths, also for a project in a subfolder. Rejected: a second selection on project paths, because `impact` then printed tests that `affected` did not run.
 - SIGINT and SIGTERM mark the running and the remaining checks `cancelled` and still write the record. SIGKILL leaves the scratch folder to `bee verdict reclaim`.
 
 ## Boundaries
@@ -57,6 +61,8 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - `impact` and `upkeep` write nothing, also no timing line.
 - A base is compared only where the pages are tracked by git. A project that ignores `.bee/verify/` gets no weakening check.
 - A required item of `verify` at the base that is absent or different now is kept as a duty and raises `map_weakened`, like a base check.
+- The scan follows `make` through `-f`, `--file`, `--makefile` and `include`. An `include` whose name comes from a variable or a wildcard is not followed; this is a known hole, not a safe case.
+- `bee verify affected` and `bee verdict run` count as an `e2e` start, because either one can start the end-to-end checks of the map.
 - The scan sees text. A script whose path comes from a variable, an import of another module, and compiled code are not followed.
 - `upkeep` reads the pages of the checkout, so an edit counts before its commit. `affected` and `full` plans read HEAD.
 - The snapshot does not hold ignored build output, so a check on a built program must build it or name `build` in `starts`.
