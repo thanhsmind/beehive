@@ -976,7 +976,7 @@ fn a_dead_merge_stays_when_the_branch_or_main_moved_or_its_owner_lives() {
 
     let (project, id) = dead_merge(true);
     let lock = std::fs::File::options().write(true).open(project.root.join(".bee/runtime/integration/queue/000001.lock")).unwrap();
-    lock.try_lock().unwrap();
+    lock.lock().unwrap();
     expire_leases(&project.root.join(".bee/runtime/leases"));
     refuses_and_changes_nothing(&project, &id, "the owner lives");
     drop(lock);
