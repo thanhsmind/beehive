@@ -596,7 +596,8 @@ Two slices. ata-1 and ata-2 came before the evaluation. ata-4 to ata-7 and ata-3
    "D2",
    "D5",
    "2274227c-6c7a-457b-9480-df07e500ecf9",
-   "2086ea24-2179-4fe7-b812-80839da3a5a9"
+   "2086ea24-2179-4fe7-b812-80839da3a5a9",
+   "bb10698a-2809-46a8-a815-29596118c343"
   ],
   "files": [
    "scripts/tests/own-profile-guards.sh"
