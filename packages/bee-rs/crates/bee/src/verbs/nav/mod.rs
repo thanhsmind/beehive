@@ -193,6 +193,7 @@ impl Call {
     }
 
     fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, RepoFile, String), Reason> {
+        reply.file = self.root.as_ref().and_then(|root| paths::readable(root, &self.cwd, argument));
         self.gate()?;
         let (root, file) = self.file(argument)?;
         reply.file = Some(file.relative().to_string());

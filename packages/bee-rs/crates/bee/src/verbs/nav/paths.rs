@@ -95,6 +95,11 @@ pub(crate) fn inside(root: &Root, cwd: &Path, argument: &str) -> Result<(PathBuf
     Ok((full, relative))
 }
 
+pub(crate) fn readable(root: &Root, cwd: &Path, argument: &str) -> Option<String> {
+    let (full, relative) = inside(root, cwd, argument).ok()?;
+    full.is_file().then_some(relative)
+}
+
 pub(crate) fn question(root: &Root, cwd: &Path, argument: &str) -> Result<RepoFile, Reason> {
     let (full, relative) = inside(root, cwd, argument)?;
     let spec = format!(":(literal){relative}");

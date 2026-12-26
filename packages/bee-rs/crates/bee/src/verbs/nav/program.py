@@ -210,7 +210,7 @@ def need(owner, name):
 
 
 class Upstream:
-    def __init__(self, config):
+    def __init__(self, config, seen):
         self.root = config["root"]
         self.commits = versions()["commits"]
         self.encoding = "utf-16"
@@ -247,7 +247,7 @@ class Upstream:
             value = dict(initialize_params(server, root))
             value["initializationOptions"] = {
                 "disableAutomaticTypingAcquisition": True,
-                "tsserver": {"path": config["tsserver"]},
+                "tsserver": {"path": config["tsserver"], "useSyntaxServer": "never"},
             }
             return value
 
@@ -265,7 +265,14 @@ class Upstream:
         process.send_request = watched
         build = need(bridge, "_build_agent")
         self.agent = build(self.root)
-        manager = self.agent.get_language_server_manager_or_raise()
+        ready = need(self.agent, "get_language_server_manager")
+        while (manager := ready()) is None:
+            project = getattr(self.agent, "get_active_project", lambda: None)()
+            failure = getattr(project, "_language_server_manager_init_error", None)
+            if failure is not None:
+                raise Fail("backend_failed", str(failure))
+            seen()
+            time.sleep(0.05)
         self.server = manager.get_language_server(config["sample"])
 
     def uri(self, relative):
@@ -503,7 +510,7 @@ def serve(config):
                 raise Fail("backend_version", f"{name} is at commit {found['commits'][name]}, the pin is {commit}")
         if not os.path.isfile(config["tsserver"]):
             raise Fail("backend_incompatible", "tsserver.path is not a file")
-        upstream = Upstream(config)
+        upstream = Upstream(config, record.refresh)
         record.refresh()
         backend = Backend(config, record, upstream)
         signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=backend.stop).start())

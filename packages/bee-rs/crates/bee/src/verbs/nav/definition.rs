@@ -340,6 +340,9 @@ pub(crate) fn resolve(client: &mut Client, ask: &Question) -> Result<Resolution,
             (found, Via::Use)
         }
     };
+    if offsets.is_empty() {
+        resolution.gaps.insert(Gap::NoDeclaration);
+    }
     let followed = follow(client, ask, &offsets, &mut resolution)?;
     resolution.anchor = followed.anchor;
     resolution.found = match followed.declarations.as_slice() {
@@ -362,7 +365,9 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor) -> Resu
             verdict = why;
         }
         Found::Nothing => {
-            gaps.insert(Gap::TextOnlyMatches);
+            if !gaps.contains(&Gap::NoDeclaration) || !resolution.open.is_empty() {
+                gaps.insert(Gap::TextOnlyMatches);
+            }
         }
         Found::One { declaration, via } => {
             let file = client.load(&declaration.file)?;
@@ -375,26 +380,25 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor) -> Resu
             if offset >= total {
                 return Err(Reason::BadCursor);
             }
-            let mut text: Vec<&str> = Vec::new();
-            let mut bytes = 0;
+            let from = source.line_start(first + offset).ok_or(Reason::BadCursor)?;
+            let (mut shown, mut to) = (0, from);
             for line in first + offset..=last {
-                let held = source.line_text(line);
-                bytes += held.len() as u64 + 1;
-                if bytes > client.spec.settings.page_bytes && !text.is_empty() {
+                let end = source.line_end(line);
+                if (end - from) as u64 > client.spec.settings.page_bytes && shown > 0 {
                     break;
                 }
-                text.push(held);
+                (shown, to) = (shown + 1, end);
             }
-            let remaining = total - offset - text.len();
+            let remaining = total - offset - shown;
             if remaining > 0 {
                 gaps.insert(Gap::PageLimit);
-                next = Some(page.next(offset + text.len(), &versions));
+                next = Some(page.next(offset + shown, &versions));
             }
             data["body"] = json!({
-                "lines": [first + offset, first + offset + text.len() - 1],
+                "lines": [first + offset, first + offset + shown - 1],
                 "of_lines": total,
                 "remaining_lines": remaining,
-                "text": text.join("\n"),
+                "text": source.slice(from, to),
             });
             data["declaration"] = json!(declaration);
             data["via"] = json!(via);

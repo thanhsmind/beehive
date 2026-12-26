@@ -30,11 +30,12 @@ import swelsp_core.analysis_scope
 
 
 class Agent:
-    def __init__(self, server):
+    def __init__(self, server, ready):
         self.server = server
+        self.ready = ready
 
-    def get_language_server_manager_or_raise(self):
-        return self
+    def get_language_server_manager(self):
+        return self if time.monotonic() >= self.ready else None
 
     def get_language_server(self, relative):
         return self.server
@@ -47,7 +48,9 @@ def _build_agent(root):
     if os.path.exists(os.path.join(root, "slow-start")):
         time.sleep(30)
     swelsp_core.analysis_scope.prepare(root)
-    return Agent(TypeScriptLanguageServer(root))
+    late = os.path.join(root, "late-manager")
+    wait = float(open(late).read()) if os.path.exists(late) else 0
+    return Agent(TypeScriptLanguageServer(root), time.monotonic() + wait)
 "#;
 
 const SCOPE: &str = r#"
@@ -93,6 +96,10 @@ WORD = re.compile(r"[\w$]+")
 
 def lines_of(text):
     return re.split("\r\n|\r|\n|\u2028|\u2029", text)
+
+
+def held_by(text):
+    return " ".join(re.findall(r"(?:import|export) \{[^}]*\}", text))
 
 
 def location(uri, number, line, start):
@@ -157,10 +164,17 @@ class Server(LanguageServerProcess):
             time.sleep(4)
         if "@wait" in text:
             self.wait()
+        if "@crash" in text:
+            raise RuntimeError("the server is gone")
         if "@edit" in text:
             with open(unquote(urlparse(uri).path), "a") as handle:
                 handle.write("function late() {}\n")
         found = symbols(text)
+        for number, line in enumerate(lines_of(text)):
+            held = re.match(r"^\w+\.(\w+) = ", line)
+            if held:
+                value = {"start": {"line": number, "character": held.end()}, "end": {"line": number, "character": units(line)}}
+                found.append({"name": held.group(1), "kind": 12, "range": value, "selectionRange": value, "children": []})
         if "@blocks" in text:
             stretch(found, lines_of(text))
         return found
@@ -207,7 +221,7 @@ class Server(LanguageServerProcess):
             for target, text in self.open.items()
             for number, held in enumerate(lines_of(text))
             for m in WORD.finditer(held)
-            if m.group() == name
+            if m.group() == name or m.group() in re.findall(rf"\b{name} as (\w+)", held_by(text))
         ]
         found = [use for use in uses if use not in declared]
         if "@away" in self.open[uri]:
@@ -231,6 +245,7 @@ class TypeScriptLanguageServer:
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, start_new_session=True)
         options = self._get_initialize_params(root)["initializationOptions"]
         assert options["disableAutomaticTypingAcquisition"] and os.path.isfile(options["tsserver"]["path"])
+        assert options["tsserver"]["useSyntaxServer"] == "never", "a loading project answers from the open files only"
         self.server = Server()
         self.server.send_request("initialize")
 
@@ -940,4 +955,125 @@ fn two_starts_at_one_time_give_one_backend() {
     assert_eq!(bench.folders().len(), 1);
     let grandchildren = std::fs::read_to_string(bench.base.join("tools/grandchildren")).unwrap();
     assert_eq!(grandchildren.lines().count(), 1, "a second server started: {grandchildren}");
+}
+
+#[test]
+fn a_use_under_another_local_name_is_a_use() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/app.ts"), "");
+    write(&root.join("src/use.ts"), "import { beltEnv as belt } from \"./lib\"\nbelt()\nexport { beltEnv as strap } from \"./lib\"\n");
+    let (_, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!(
+        uses(&value),
+        ["src/use.ts - 1:10 import", "src/use.ts - 1:21 import", "src/use.ts - 2:1 call", "src/use.ts - 3:10 import", "src/use.ts - 3:21 import"],
+        "{value}"
+    );
+    assert_eq!(value["coverage"]["state"], "complete", "{value}");
+}
+
+#[test]
+fn a_type_in_an_annotation_is_a_type_and_an_object_literal_is_not() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/app.ts"), "");
+    write(&root.join("src/lib.ts"), "export class Actor {}\n");
+    write(
+        &root.join("src/use.ts"),
+        "function a(x: Actor) {}\nfunction b(x: number): Actor {}\nconst c: Actor = x\nlet d: Map<string, Actor>\nfunction e(y: null | Actor[]) {}\ninterface F { g: Actor }\nconst h = { i: Actor }\nconst j = k ? l : Actor\nm({ n: Actor })\n",
+    );
+    let (_, value) = bench.symbol(&root, "references", "src/lib.ts", "Actor", &[]);
+    let mut kinds: Vec<(u64, String)> = uses(&value)
+        .iter()
+        .map(|u| {
+            let words: Vec<&str> = u.split(' ').collect();
+            (words[2].split(':').next().unwrap().parse().unwrap(), words[3].to_string())
+        })
+        .collect();
+    kinds.sort();
+    let kinds: Vec<&str> = kinds.iter().map(|(_, kind)| kind.as_str()).collect();
+    assert_eq!(kinds, ["type", "type", "type", "type", "type", "type", "reference", "reference", "reference"], "{value}");
+}
+
+#[test]
+fn the_text_of_a_definition_keeps_crlf_over_pages() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    bench.config(json!({"page_bytes": 512}));
+    let body: String = (0..60).map(|n| format!("  const v{n} = {n}\r\n")).collect();
+    let text = format!("// @blocks\r\nexport function long() {{\r\n{body}}}\r\n");
+    write(&root.join("src/long.ts"), &text);
+    let mut pages = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let more: Vec<&str> = cursor.as_deref().map(|c| vec!["--cursor", c]).unwrap_or_default();
+        let (_, page) = bench.symbol(&root, "definition", "src/long.ts", "long", &more);
+        pages.push(page["data"]["body"]["text"].as_str().unwrap().to_string());
+        cursor = page["cursor"].as_str().map(str::to_string);
+        if cursor.is_none() {
+            break;
+        }
+    }
+    assert!(pages.len() > 1);
+    assert_eq!(format!("{}\r\n", pages.join("\r\n")), text.strip_prefix("// @blocks\r\n").unwrap());
+}
+
+#[test]
+fn a_name_that_is_not_in_the_file_is_never_empty() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    for op in ["definition", "references"] {
+        let (code, value) = bench.symbol(&root, op, "src/lib.ts", "noSuchName", &[]);
+        assert_eq!((code, value["status"].as_str()), (0, Some("ok")), "{value}");
+        assert!(value["data"]["declaration"].is_null() && gaps(&value) == ["no_declaration"], "{value}");
+    }
+}
+
+#[test]
+fn a_server_that_is_not_ready_at_the_start_limit_is_a_timeout() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("late-manager"), "0.5");
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!(code, 0, "{value}");
+    bench.nav(&root, &["stop"]);
+    bench.config(json!({"start_secs": 1}));
+    write(&root.join("late-manager"), "600");
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (6, Some("timeout"), Some("start")), "{value}");
+    all_gone(&bench.processes(), 10);
+}
+
+#[test]
+fn a_backend_whose_server_fails_does_not_stay() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("crash.ts"), "// @crash\n");
+    bench.overview(&root, "src/app.ts");
+    let pids = bench.processes();
+    let (code, value) = bench.overview(&root, "crash.ts");
+    assert_eq!((code, value["reason"].as_str()), (1, Some("backend_failed")), "{value}");
+    all_gone(&pids, 10);
+}
+
+#[test]
+fn a_refused_query_names_the_file_of_the_question() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    bench.config(json!({"mode": "off"}));
+    let commands = |file: &str| bench.symbol(&root, "references", file, "beltEnv", &[]).1["fallback"]["commands"].to_string();
+    assert!(commands("src/lib.ts").contains("sed -n '1,200p' -- 'src/lib.ts'"));
+    write(&bench.base.join("secret.ts"), "");
+    assert!(!commands("../secret.ts").contains("secret"));
+}
+
+#[test]
+fn an_assigned_function_is_a_symbol_and_unparsed_lines_are_no_location() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("api.ts"), "api.setState = (x) => x\n");
+    let (_, value) = bench.overview(&root, "api.ts");
+    assert_eq!((symbols(&value), value["coverage"]["state"].as_str()), (vec!["function setState 1-1".to_string()], Some("complete")), "{value}");
+    let (code, none) = bench.annotate(&root, "no location here\n");
+    assert_eq!((code, none["status"].as_str(), none["data"]["skipped"].as_u64()), (0, Some("empty"), Some(1)), "{none}");
 }

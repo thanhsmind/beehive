@@ -115,6 +115,6 @@ pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input) -> Result<An
     if outlines.values().any(|o| o.mismatch) {
         gaps.insert(Gap::PositionMismatch);
     }
-    let verdict = if none && skipped == 0 { Verdict::NoLocation } else { Verdict::Found };
+    let verdict = if none { Verdict::NoLocation } else { Verdict::Found };
     Ok(Answer { data: json!({"annotations": annotations, "skipped": skipped}), gaps, cursor: None, verdict })
 }

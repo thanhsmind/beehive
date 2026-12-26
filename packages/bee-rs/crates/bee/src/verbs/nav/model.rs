@@ -224,6 +224,7 @@ pub(crate) enum Gap {
     PageLimit,
     PositionMismatch,
     ConfigLimit,
+    NoDeclaration,
 }
 
 impl Gap {
@@ -238,6 +239,7 @@ impl Gap {
             Gap::PageLimit => "page_limit",
             Gap::PositionMismatch => "position_mismatch",
             Gap::ConfigLimit => "config_limit",
+            Gap::NoDeclaration => "no_declaration",
         }
     }
 }

@@ -95,6 +95,10 @@ impl<'a> Source<'a> {
         self.public_lines.get(line.checked_sub(1)?).copied()
     }
 
+    pub(crate) fn line_end(&self, line: usize) -> usize {
+        self.line_start(line).map_or(self.text.len(), |start| start + self.line_text(line).len())
+    }
+
     pub(crate) fn line_text(&self, line: usize) -> &'a str {
         let Some(start) = self.line_start(line) else { return "" };
         let end = self.public_lines.get(line).map_or(self.text.len(), |next| next - 1);
@@ -166,7 +170,169 @@ impl Use {
     }
 }
 
+fn leading_word(held: &[u8]) -> &[u8] {
+    let end = held.iter().position(|b| !word_byte(*b)).unwrap_or(held.len());
+    &held[..end]
+}
+
+fn without_word(held: &[u8]) -> &[u8] {
+    held[..held.len() - last_word(held).len()].trim_ascii_end()
+}
+
+fn opening(held: &[u8], open: u8, close: u8) -> Option<usize> {
+    let mut depth = 0usize;
+    for (at, byte) in held.iter().enumerate().rev() {
+        if *byte == close && !(close == b'>' && at > 0 && held[at - 1] == b'=') {
+            depth += 1;
+        } else if *byte == open {
+            depth = depth.checked_sub(1)?;
+            if depth == 0 {
+                return Some(at);
+            }
+        }
+    }
+    None
+}
+
+fn term_start(held: &[u8]) -> usize {
+    let mut held = held.trim_ascii_end();
+    loop {
+        let shorter = match held.last() {
+            Some(b'>') => opening(held, b'<', b'>'),
+            Some(b']') if held.ends_with(b"[]") => Some(held.len() - 2),
+            Some(b']') => return opening(held, b'[', b']').unwrap_or(0),
+            Some(b')') => return opening(held, b'(', b')').unwrap_or(0),
+            Some(b'}') => return opening(held, b'{', b'}').unwrap_or(0),
+            _ => return held.len() - last_word(held).len(),
+        };
+        match shorter {
+            Some(at) => held = held[..at].trim_ascii_end(),
+            None => return 0,
+        }
+    }
+}
+
+fn enclosure(held: &[u8]) -> (Option<usize>, bool) {
+    let (mut depth, mut ternary, mut segment) = (0usize, false, true);
+    for (at, byte) in held.iter().enumerate().rev() {
+        match byte {
+            b')' | b']' | b'}' => depth += 1,
+            b'(' | b'[' | b'{' if depth == 0 => return (Some(at), ternary),
+            b'(' | b'[' | b'{' => depth -= 1,
+            b',' | b';' if depth == 0 => segment = false,
+            b'?' if depth == 0 && segment => {
+                let chained = matches!(held.get(at + 1), Some(b'.' | b':' | b'?' | b')' | b',')) || (at > 0 && held[at - 1] == b'?');
+                ternary |= !chained;
+            }
+            _ => {}
+        }
+    }
+    (None, ternary)
+}
+
+fn colon_annotates(held: &[u8]) -> bool {
+    let held = held.trim_ascii_end();
+    if held.ends_with(b"?") {
+        return true;
+    }
+    let lead = held[..term_start(held)].trim_ascii_end();
+    if matches!(last_word(lead), b"const" | b"let" | b"var") {
+        return true;
+    }
+    let (open, ternary) = enclosure(held);
+    if ternary {
+        return false;
+    }
+    if held.ends_with(b")") {
+        return true;
+    }
+    match open.map(|at| (held[at], at)) {
+        Some((b'(', _)) => true,
+        Some((b'{', at)) => type_braces(&held[..at]),
+        _ => false,
+    }
+}
+
+fn type_braces(head: &[u8]) -> bool {
+    let head = head.trim_ascii_end();
+    if let Some(before) = head.strip_suffix(b":") {
+        return colon_annotates(before);
+    }
+    if head.ends_with(b"||") || head.ends_with(b"&&") {
+        return false;
+    }
+    if head.ends_with(b"|") || head.ends_with(b"&") || head.ends_with(b"<") {
+        return true;
+    }
+    if let Some(before) = head.strip_suffix(b"=") {
+        let name = &before[..term_start(before)];
+        return last_word(name.trim_ascii_end()) == b"type";
+    }
+    let from = head.iter().rposition(|b| matches!(b, b';' | b'{' | b'}')).map_or(0, |at| at + 1);
+    head[from..].split(|b| !word_byte(*b)).any(|word| matches!(word, b"interface" | b"class"))
+}
+
+fn annotated(before: &[u8]) -> bool {
+    let mut held = before.trim_ascii_end();
+    loop {
+        if let Some(rest) = held.strip_suffix(b":") {
+            return colon_annotates(rest);
+        }
+        if held.ends_with(b"||") || held.ends_with(b"&&") {
+            return false;
+        }
+        let next = if let Some(rest) = held.strip_suffix(b"|").or_else(|| held.strip_suffix(b"&")) {
+            let rest = rest.trim_ascii_end();
+            if rest.ends_with(b":") { rest } else { &rest[..term_start(rest)] }
+        } else if let Some(rest) = held.strip_suffix(b".").or_else(|| held.strip_suffix(b"<")) {
+            &rest[..term_start(rest)]
+        } else if held.ends_with(b",") {
+            match generic_open(held) {
+                Some(at) => &held[..term_start(&held[..at])],
+                None => return false,
+            }
+        } else if matches!(last_word(held), b"keyof" | b"readonly") {
+            without_word(held)
+        } else {
+            return false;
+        };
+        held = next.trim_ascii_end();
+    }
+}
+
+fn generic_open(held: &[u8]) -> Option<usize> {
+    let (mut angles, mut others) = (0usize, 0usize);
+    for (at, byte) in held.iter().enumerate().rev() {
+        match byte {
+            b'>' if !(at > 0 && held[at - 1] == b'=') => angles += 1,
+            b'<' if angles == 0 => return (others == 0).then_some(at),
+            b'<' => angles -= 1,
+            b')' | b']' | b'}' => others += 1,
+            b'(' | b'[' | b'{' => others = others.checked_sub(1)?,
+            b';' if others == 0 => return None,
+            _ => {}
+        }
+    }
+    None
+}
+
+fn in_clause(code: &[u8], at: usize) -> bool {
+    let Some(brace) = code[..at].iter().rposition(|b| matches!(b, b'{' | b'}' | b';' | b'(' | b')' | b'=')) else { return false };
+    if code[brace] != b'{' {
+        return false;
+    }
+    let mut head = code[..brace].trim_ascii_end();
+    if let Some(rest) = head.strip_suffix(b",") {
+        head = without_word(rest.trim_ascii_end());
+    }
+    if last_word(head) == b"type" {
+        head = without_word(head);
+    }
+    matches!(last_word(head), b"import" | b"export")
+}
+
 pub(crate) struct Script {
+    text: String,
     code: Vec<u8>,
     regions: Vec<(usize, usize, Region)>,
     imports: Vec<(usize, usize)>,
@@ -229,7 +395,7 @@ fn last_word(held: &[u8]) -> &[u8] {
 impl Script {
     pub(crate) fn of(text: &str) -> Script {
         let bytes = text.as_bytes();
-        let mut script = Script { code: bytes.to_vec(), regions: Vec::new(), imports: Vec::new() };
+        let mut script = Script { text: text.to_string(), code: bytes.to_vec(), regions: Vec::new(), imports: Vec::new() };
         let mut templates: Vec<usize> = Vec::new();
         let mut at = 0;
         while at < bytes.len() {
@@ -350,6 +516,31 @@ impl Script {
         self.imports = found;
     }
 
+    pub(crate) fn local_names(&self, name: &str) -> Vec<&str> {
+        let code = &self.code;
+        let name = name.as_bytes();
+        if name.is_empty() {
+            return Vec::new();
+        }
+        let mut found = Vec::new();
+        for (at, window) in code.windows(name.len()).enumerate() {
+            let end = at + name.len();
+            if window != name || (at > 0 && word_byte(code[at - 1])) || code.get(end).is_some_and(|b| word_byte(*b)) {
+                continue;
+            }
+            let rest = code[end..].trim_ascii_start();
+            if leading_word(rest) != b"as" || !in_clause(code, at) {
+                continue;
+            }
+            let after = rest[2..].trim_ascii_start();
+            let start = code.len() - after.len();
+            if let Some(local) = self.text.get(start..start + leading_word(after).len()).filter(|local| !local.is_empty()) {
+                found.push(local);
+            }
+        }
+        found
+    }
+
     pub(crate) fn region(&self, offset: usize) -> Option<Region> {
         let index = self.regions.partition_point(|(from, _, _)| *from <= offset);
         let (_, to, region) = self.regions.get(index.checked_sub(1)?)?;
@@ -366,14 +557,8 @@ impl Script {
         }
         let after = self.code[end..].trim_ascii_start();
         let before = self.code[..start].trim_ascii_end();
-        let typed = matches!(last_word(before), b"extends" | b"implements" | b"keyof" | b"satisfies" | b"infer" | b"as")
-            || before.strip_suffix(b":").is_some_and(|b| matches!(b.trim_ascii_end().last(), Some(b')' | b'?')));
-        let declared = before
-            .strip_suffix(b":")
-            .map(|b| b.trim_ascii_end())
-            .map(|b| b[..b.len() - last_word(b).len()].trim_ascii_end())
-            .is_some_and(|b| matches!(last_word(b), b"const" | b"let" | b"var"));
-        if typed || declared {
+        let renamed = last_word(before) == b"as" && in_clause(&self.code, start);
+        if !renamed && (matches!(last_word(before), b"extends" | b"implements" | b"keyof" | b"satisfies" | b"infer" | b"as") || annotated(before)) {
             return Use::Type;
         }
         if after.starts_with(b"(") || after.starts_with(b"?.(") || last_word(before) == b"new" {

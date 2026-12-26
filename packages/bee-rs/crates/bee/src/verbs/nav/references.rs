@@ -17,7 +17,7 @@ struct Group {
 
 #[derive(Default)]
 struct Confirmed {
-    spans: BTreeMap<String, BTreeSet<usize>>,
+    spans: BTreeMap<String, BTreeMap<usize, usize>>,
     outside: usize,
     ignored: usize,
 }
@@ -71,11 +71,14 @@ fn confirmed(
             let character = usize::try_from(at["character"].as_u64()?).ok()?;
             source.offset(client.unit, line, character)
         };
+        let script = Script::of(source.text());
+        let local = script.local_names(ask.name());
+        let named = |held: &str| held == ask.name() || local.contains(&held);
         for range in ranges {
             let span = point(&range["start"]).zip(point(&range["end"]));
-            match span.filter(|(from, to)| source.slice(*from, *to) == Some(ask.name())) {
-                Some((from, _)) => {
-                    found.spans.entry(name.clone()).or_default().insert(from);
+            match span.filter(|(from, to)| source.slice(*from, *to).is_some_and(named)) {
+                Some((from, to)) => {
+                    found.spans.entry(name.clone()).or_default().insert(from, to);
                 }
                 None => {
                     gaps.insert(Gap::PositionMismatch);
@@ -118,7 +121,7 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
         }
     }
     for (name, spans) in &mut found.spans {
-        spans.retain(|at| !declared.contains(&(name.clone(), *at)));
+        spans.retain(|at, _| !declared.contains(&(name.clone(), *at)));
     }
     found.spans.retain(|_, spans| !spans.is_empty());
 
@@ -132,7 +135,7 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
         let script = Script::of(source.text());
         let outline = outlines.get(name).ok_or(Reason::BackendFailed)?;
         let first = groups.len();
-        for at in &found.spans[name] {
+        for (at, end) in &found.spans[name] {
             let symbol = enclosing(outline, *at);
             let head = json!({
                 "file": name,
@@ -144,7 +147,7 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
             let used = json!({
                 "line": line,
                 "column": source.column(*at),
-                "kind": script.kind(*at, *at + ask.name().len()).word(),
+                "kind": script.kind(*at, *end).word(),
                 "text": definition::line_shown(&source, line),
             });
             total += 1;
@@ -179,7 +182,7 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
             if script.as_ref().is_some_and(|s| s.region(at) == Some(Region::Quoted)) {
                 gaps.insert(Gap::DynamicName);
             }
-            if known.is_some_and(|k| k.contains(&at)) || declared.contains(&(name.clone(), at)) {
+            if known.is_some_and(|k| k.contains_key(&at)) || declared.contains(&(name.clone(), at)) {
                 continue;
             }
             count += 1;
@@ -204,7 +207,7 @@ pub(crate) fn answer(client: &mut Client, ask: &Question, page: &Cursor, save: O
     if client.config_limit {
         gaps.insert(Gap::ConfigLimit);
     }
-    let unsure = [Gap::OpenLimit, Gap::PositionMismatch, Gap::DynamicName].iter().any(|g| gaps.contains(g));
+    let unsure = [Gap::OpenLimit, Gap::PositionMismatch, Gap::DynamicName, Gap::NoDeclaration].iter().any(|g| gaps.contains(g));
     let nothing = total == 0 && unconfirmed.is_empty() && found.outside == 0 && found.ignored == 0 && !unsure;
     let verdict = if nothing { Verdict::NoReference } else { Verdict::Found };
 

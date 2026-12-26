@@ -346,6 +346,9 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str) -
         });
         match outcome {
             Ok(Some(value)) => {
+                if value["ok"] != true && !matches!(value["reason"].as_str(), Some("content_changed" | "encoding")) {
+                    prepared.interrupt();
+                }
                 let resident = Record::read(&prepared.folder)
                     .map_or(0, |r| r.processes.iter().filter(|p| p.alive()).map(|p| process::resident_kb(p.pid)).sum::<u64>());
                 return Ok(Answered { value, started, config_limit, resident_mb: resident / 1024 });

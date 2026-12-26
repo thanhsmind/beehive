@@ -60,6 +60,14 @@ impl Walk<'_> {
         Some((point("start")?, point("end")?))
     }
 
+    fn assigned(&self, name: &str, start: usize) -> Option<usize> {
+        let line = self.source.line_start(self.source.line(start))?;
+        let before = self.source.slice(line, start)?.trim_end();
+        let target = before.strip_suffix('=').or_else(|| before.strip_suffix(':'))?.trim_end();
+        let at = line + target.strip_suffix(name).map(str::len)?;
+        self.source.names(at, name).then_some(at)
+    }
+
     fn visit(&mut self, nodes: &Value, parents: &mut Vec<String>) -> Result<(), Reason> {
         let mut ordered: Vec<(usize, usize, &Value)> = Vec::new();
         for node in nodes.as_array().into_iter().flatten() {
@@ -79,10 +87,11 @@ impl Walk<'_> {
                 self.visit(children, parents)?;
                 continue;
             }
-            let named = node.get("selectionRange").and_then(|r| self.span(r)).and_then(|(from, to)| {
+            let selected = node.get("selectionRange").and_then(|r| self.span(r)).and_then(|(from, to)| {
                 let held = self.source.slice(from, to)?.find(name)?;
                 Some(from + held)
             });
+            let named = selected.or_else(|| self.assigned(name, start));
             let Some(name_at) = named else {
                 self.mismatch = true;
                 continue;
