@@ -305,7 +305,7 @@ class World:
         put(self.project / "a.ts", "export const a = 1;\n")
         body = FAKE
         for mark, value in (
-            ("@PYTHON@", os.path.realpath(sys.executable)), ("@WORLD@", self.root), ("@BEE@", case.program), ("@SWELSP@", SWELSP),
+            ("@PYTHON@", os.path.realpath(sys.executable)), ("@WORLD@", self.root), ("@BEE@", case.work / "bee"), ("@SWELSP@", SWELSP),
             ("@SERENA@", SERENA), ("@GOPLS_HASH@", GOPLS_HASH), ("@GIT@", git or shutil.which("git")),
             ("@REAL_GIT@", shutil.which("git")),
         ):
@@ -354,7 +354,7 @@ class World:
 
     def calls(self, **wanted):
         path = self.root / "calls.jsonl"
-        rows = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+        rows = [json.loads(line) for line in path.read_text().split("\n")[:-1]] if path.exists() else []
         return [row for row in rows if all(row.get(key) == value for key, value in wanted.items())]
 
     def builds(self):

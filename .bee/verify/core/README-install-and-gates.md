@@ -7,7 +7,7 @@ These cases drive the real `bee` program through the CLI, a hook event on stdin,
 
 The first command also runs `K5-first-onboard`. The second leaves it out and gives exit 3.
 
-Two files are helpers, not cases. `cases/K5_shared.py` runs commands, writes `transcript.txt` (each command, its input, its output, its exit code and each check) and leaves the project as it was. `cases/K5_host.py` holds the fakes for the installer.
+Two files are helpers, not cases. `cases/K5_shared.py` runs commands, writes `transcript.txt` (each command, its input, its output, its exit code and each check) and leaves the project as it was. `cases/K5_host.py` holds the fakes for the installer. It takes each whole copy of the program from a copy on the drive of the run, because a drive that can share blocks (btrfs, APFS) then stores the program one time. A copy from the cargo folder on another drive, or a write of bytes from memory, shares nothing.
 
 At the end, also after a failed check, a case writes the config back, ends its features, releases its sessions and commits what is left on main. K7 also puts the test record back, because a red record stops the next claim. K5 takes away each file that it or the program under test added, one by one.
 
