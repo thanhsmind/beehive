@@ -321,3 +321,18 @@ fn an_old_page_with_no_block_is_information_and_not_a_reason_to_run() {
     let map = bee(&project, &project.root, &["verify", "map"]);
     assert!(said(&map).contains("gap drafts: the page has no bee-map block"), "{}", said(&map));
 }
+
+#[test]
+fn a_missing_cost_does_not_make_upkeep_due_and_does_not_refuse_clean() {
+    let project = seeded();
+    project.write(".bee/verify/verify-app/SKILL.md", "# Verify\n");
+    let block = json!({"paths": ["src/**"], "behaviors": [{"id": "open-draft", "line": "Button open-draft", "criteria": ["the draft opens"], "result": "seen", "risk": "low", "checks": [{"id": "open", "method": "command", "run": "cat src/send.js", "expect": [{"contains": "export"}]}]}]});
+    project.write(&format!("{FEATURES}/drafts.md"), &format!("# Drafts\n\n## How to get to it\n\n- Button open-draft\n\n## Driving it\n\n```json bee-map\n{block}\n```\n"));
+    project.commit();
+    let report = answer(&bee(&project, &project.root, &["verify", "map", "--json"]));
+    assert!(report["gaps"].to_string().contains("check open has no cost"), "{report}");
+    let item = due(&project);
+    assert!(!codes(&item, "reasons").contains(&"map_gaps".to_string()), "{item}");
+    let out = record(&project, &["--outcome", "clean"]);
+    assert!(out.status.success(), "{}", said(&out));
+}

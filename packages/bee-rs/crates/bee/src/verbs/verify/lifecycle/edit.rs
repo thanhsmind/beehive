@@ -58,6 +58,7 @@ pub(crate) struct MapGap {
 pub(crate) enum Note {
     Plain,
     DeadCheck,
+    NoCost,
     Missing(Vec<String>),
     Waits { fields: Vec<String>, token: Option<String> },
 }

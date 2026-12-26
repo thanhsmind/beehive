@@ -528,6 +528,18 @@ fn quality(tree: &Tree) -> Vec<MapGap> {
     open_quality(tree).into_iter().chain(old).collect()
 }
 
+fn cost_advice(tree: &Tree) -> Vec<MapGap> {
+    blocks_of(&tree.pages)
+        .flat_map(|(name, block)| block.behaviors.iter().filter(|b| !state::deprecated(b)).map(move |b| (name, b)))
+        .flat_map(|(name, behavior)| {
+            behavior.checks.iter().filter(|check| check.cost.is_none()).map(move |check| {
+                let detail = format!("check {} has no cost, so quick leaves it out until it has \"cost\":{{\"secs\":<n>,\"starts\":[]}}", check.id);
+                MapGap { feature: name.clone(), behavior: Some(behavior.id.to_string()), detail, note: Note::NoCost }
+            })
+        })
+        .collect()
+}
+
 pub(crate) fn overview(root: &Path) -> Overview {
     let tree = apply::read(root);
     let (baseline, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
@@ -655,7 +667,7 @@ fn unnamed(found: Vec<MapGap>, planned: &[MapGap]) -> Vec<MapGap> {
                 .filter(|other| other.feature == gap.feature && other.behavior == gap.behavior)
                 .flat_map(|other| match &other.note {
                     Note::Missing(fields) | Note::Waits { fields, .. } => fields.as_slice(),
-                    Note::Plain | Note::DeadCheck => &[],
+                    Note::Plain | Note::DeadCheck | Note::NoCost => &[],
                 })
                 .map(String::as_str)
                 .collect();
@@ -737,6 +749,7 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     let mut gaps = plan.gaps;
     let found = unnamed(quality(&tree), &gaps);
     gaps.extend(found);
+    gaps.extend(cost_advice(&tree));
     let scope = (!repairs).then_some(pages);
     let in_scope = |feature: &str| scope.as_ref().is_none_or(|pages| feature.is_empty() || feature == apply::SKILL_NAME || pages.contains(feature));
     let other = scope.as_ref().map_or(0, |_| {
@@ -775,7 +788,7 @@ fn command(options: &Options, root: &Path, main: &Path) -> Result<(Report, u8), 
     let asked = plan.actions.iter().filter(|a| a.action == Act::NeedsDecision).filter_map(|a| a.token.as_deref());
     let held = gaps.iter().filter_map(|g| match &g.note {
         Note::Waits { token, .. } => token.as_deref(),
-        Note::Plain | Note::DeadCheck | Note::Missing(_) => None,
+        Note::Plain | Note::DeadCheck | Note::NoCost | Note::Missing(_) => None,
     });
     let mut named = BTreeSet::new();
     let mut next: Vec<String> = asked

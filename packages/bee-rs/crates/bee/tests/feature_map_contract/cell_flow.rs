@@ -443,3 +443,36 @@ fn the_next_command_after_a_preview_names_the_same_input() {
     let shown = ok(&project, &["verify", "map", "--proposal", &path]);
     assert!(shown.contains(&format!("next: bee verify map --proposal {path} --apply")), "{shown}");
 }
+
+#[test]
+fn a_check_with_no_cost_is_advice_and_its_pass_proves_the_behavior() {
+    let project = project("{}");
+    let mut part = cell("one", "code", &["src/send.js"], "a mail leaves");
+    part["map"] = proven("src/send.js");
+    part["map"]["behaviors"][0]["checks"][0].as_object_mut().unwrap().remove("cost");
+    claim(&project, &part);
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let map = || serde_json::from_str::<Value>(&ok(&project, &["verify", "map", "--json"])).unwrap();
+    let state = |report: &Value| report["behaviors"].as_array().unwrap().iter().find(|b| b["behavior"] == "send").unwrap()["state"].clone();
+    let advice = |report: &Value| -> Vec<String> {
+        report["gaps"].as_array().unwrap().iter().filter_map(|g| g["detail"].as_str()).filter(|d| d.contains("quick leaves it out")).map(str::to_string).collect()
+    };
+    let before = map();
+    assert_eq!(state(&before), "verifiable", "{before}");
+    assert_eq!(advice(&before), [r#"check run has no cost, so quick leaves it out until it has "cost":{"secs":<n>,"starts":[]}"#], "{before}");
+
+    let mut proof = cell("check", "test", &["src/send.js"], "the send is proven");
+    proof["deps"] = json!(["one"]);
+    claim(&project, &proof);
+    work(&project, "check", "src/send.js");
+    let run = affected(&project);
+    assert!(run["planned"].as_array().unwrap().iter().any(|i| i["check"] == "run" && i["state"] == "passed"), "{run}");
+    let after = map();
+    assert_eq!(state(&after), "verified", "{after}");
+    assert_eq!(advice(&after).len(), 1, "{after}");
+
+    let printed = cap(&project, "check", "src/send.js", json!({}));
+    assert!(!printed.contains("acceptance unverified fx/send"), "{printed}");
+    assert!(trace(&project, "check")["verify"]["behaviors"].is_null(), "{}", trace(&project, "check"));
+}
