@@ -57,7 +57,7 @@ One shape serves the planner (key `map` of a cell), the worker and the tester (k
 
 ### Draft from a cell
 
-A cell with a code file and no proposal still gets a draft. A cell with the role `test` or `docs`, or with no code file, gets none.
+A cell with a code file and no proposal still gets a draft. A cell with the role `test` or `docs`, with no code file, or with `behavior_change: false` and no `map`, gets none: a cleanup makes no new behavior and gives no `request_missing`.
 
 - **Page.** The first rule that fits: (1) `map.feature`; (2) the page that a file of the cell hits directly, the one with the most hits; (3) the page that it hits as a dependency or a consumer, or that has a path in the same package, when a word of the title of the page is in the cell. When more than one page fits, the page with the slug of the bee feature comes first, then the page with the most such words; (4) a new page with the slug of the bee feature. When that name exists with paths in another package, the new name gets the name of its package in front. The result names the rule.
 - **Behavior.** The ids of `map.behaviors`, else the slug of the title of the cell. The slug maps letters with marks to ASCII; an empty slug becomes the cell id.
@@ -137,6 +137,7 @@ After a good cap or finish of a code cell, bee applies the draft with the change
 
 ### Upkeep
 
+- A page with no `bee-map` block is an old page. It is the info `map_no_data`, never a reason, and it does not refuse `clean`, so an upgrade forces no owner to change a page.
 - `bee upkeep due --kind verify` is due on: `never_run` when a behavior with a check exists and nothing has passed, `map_gaps`, `related_change` (a behavior is `stale`), and `driver_failed` (the newest full record has a failure). An owner who wants upkeep asks in chat and the skill starts, so that needs no due row. A passed full record is a success too, so a project that runs full needs no skill to close it. A release tag stays an `info`.
 - `bee upkeep record --kind verify --outcome <clean|changed|blocked> [--scope <a,b>] [--note <text>]` appends the audit row `verify-upkeep` with the commit, the scope and a digest of the condition. `clean` is refused while its scope has an open gap, a stale behavior or a failure or a missing check in the newest full record. A run with a scope is no success of the whole project.
 - After `blocked`, the kind is not due while the digest of the condition is the same; `info` shows `blocked_pending`.
