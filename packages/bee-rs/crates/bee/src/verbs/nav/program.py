@@ -33,11 +33,20 @@ def versions():
     from importlib import metadata
 
     found = {"python": sys.version.split()[0]}
+    found["commits"] = {}
     for name in ("serena-agent", "swelsp-workspace"):
+        found[name] = None
+        found["commits"][name] = None
         try:
-            found[name] = metadata.version(name)
+            package = metadata.distribution(name)
         except metadata.PackageNotFoundError:
-            found[name] = None
+            continue
+        found[name] = package.version
+        try:
+            origin = json.loads(package.read_text("direct_url.json") or "{}")
+            found["commits"][name] = origin.get("vcs_info", {}).get("commit_id")
+        except (OSError, ValueError, AttributeError):
+            pass
     return found
 
 
@@ -203,6 +212,7 @@ def need(owner, name):
 class Upstream:
     def __init__(self, config):
         self.root = config["root"]
+        self.commits = versions()["commits"]
         self.encoding = "utf-16"
         folder = os.path.join(os.environ["SERENA_HOME"], "projects", "nav")
         os.makedirs(folder, exist_ok=True)
@@ -302,18 +312,31 @@ class Upstream:
                     {"textDocument": {"uri": uri, "languageId": language, "version": 0, "text": text}}
                 )
                 opened.append(uri)
-            target = {"textDocument": {"uri": self.uri(relative)}}
+            at = request.get("at", relative)
+            if at != relative and self.uri(at) not in opened:
+                raise Fail("content_changed", "the file of the position is not open")
+            target = {"textDocument": {"uri": self.uri(at)}}
             send = self.server.server.send
+            answer = {"ok": True, "encoding": self.encoding, "files": digests, "commits": self.commits}
             if operation == "symbols":
-                raw = send.document_symbol(target)
+                if request.get("outline"):
+                    answer["outlines"] = {
+                        name: send.document_symbol({"textDocument": {"uri": self.uri(name)}})
+                        for name in names
+                        if self.uri(name) in opened
+                    }
+                else:
+                    answer["raw"] = send.document_symbol({"textDocument": {"uri": self.uri(relative)}})
+            elif operation == "definition":
+                answer["raw"] = [
+                    send.definition(dict(target, position={"line": line, "character": character}))
+                    for line, character in request["positions"]
+                ]
             else:
                 target["position"] = {"line": request["line"], "character": request["character"]}
-                if operation == "definition":
-                    raw = send.definition(target)
-                else:
-                    target["context"] = {"includeDeclaration": False}
-                    raw = send.references(target)
-            return {"ok": True, "encoding": self.encoding, "files": digests, "raw": raw}
+                target["context"] = {"includeDeclaration": False}
+                answer["raw"] = send.references(target)
+            return answer
         finally:
             for uri in opened:
                 try:
@@ -473,9 +496,11 @@ def serve(config):
     record_spawns(record)
     try:
         found = versions()
-        for name, pinned in config["pins"].items():
+        for name, (pinned, commit) in config["pins"].items():
             if found.get(name) != pinned:
                 raise Fail("backend_version", f"{name} is {found.get(name)}, the pin is {pinned}")
+            if found["commits"].get(name) not in (None, commit):
+                raise Fail("backend_version", f"{name} is at commit {found['commits'][name]}, the pin is {commit}")
         if not os.path.isfile(config["tsserver"]):
             raise Fail("backend_incompatible", "tsserver.path is not a file")
         upstream = Upstream(config)

@@ -79,4 +79,330 @@ impl<'a> Source<'a> {
     pub(crate) fn slice(&self, start: usize, end: usize) -> Option<&'a str> {
         self.text.get(start..end)
     }
+
+    pub(crate) fn text(&self) -> &'a str {
+        self.text
+    }
+
+    pub(crate) fn lines(&self) -> usize {
+        match self.public_lines.last() {
+            Some(start) if *start == self.text.len() => self.public_lines.len() - 1,
+            _ => self.public_lines.len(),
+        }
+    }
+
+    pub(crate) fn line_start(&self, line: usize) -> Option<usize> {
+        self.public_lines.get(line.checked_sub(1)?).copied()
+    }
+
+    pub(crate) fn line_text(&self, line: usize) -> &'a str {
+        let Some(start) = self.line_start(line) else { return "" };
+        let end = self.public_lines.get(line).map_or(self.text.len(), |next| next - 1);
+        let held = &self.text[start..end];
+        held.strip_suffix('\r').unwrap_or(held)
+    }
+
+    pub(crate) fn column(&self, offset: usize) -> usize {
+        let start = self.line_start(self.line(offset)).unwrap_or(0);
+        self.text[start..offset].chars().count() + 1
+    }
+
+    pub(crate) fn at(&self, line: usize, column: usize) -> Option<usize> {
+        if line > self.lines() {
+            return None;
+        }
+        let start = self.line_start(line)?;
+        let (at, _) = self.line_text(line).char_indices().nth(column.checked_sub(1)?)?;
+        Some(start + at)
+    }
+
+    pub(crate) fn position(&self, unit: Unit, offset: usize) -> (usize, usize) {
+        let line = self.server_lines.partition_point(|start| *start <= offset) - 1;
+        let start = self.server_lines[line];
+        (line, self.text[start..offset].chars().map(|c| unit.width(c)).sum())
+    }
+
+    pub(crate) fn names(&self, offset: usize, name: &str) -> bool {
+        self.text.get(offset..).is_some_and(|rest| rest.starts_with(name))
+            && !self.text[..offset].chars().next_back().is_some_and(name_part)
+            && !self.text[offset + name.len()..].chars().next().is_some_and(name_part)
+    }
+
+    pub(crate) fn occurrences<'s>(&'s self, name: &'s str) -> impl Iterator<Item = usize> + 's {
+        self.text.match_indices(name).map(|(at, _)| at).filter(move |at| self.names(*at, name))
+    }
+}
+
+fn name_part(c: char) -> bool {
+    c.is_alphanumeric()
+        || matches!(c, '_' | '$' | '\u{200c}' | '\u{200d}')
+        || matches!(c, '\u{300}'..='\u{36f}' | '\u{1ab0}'..='\u{1aff}' | '\u{1dc0}'..='\u{1dff}' | '\u{20d0}'..='\u{20ff}' | '\u{fe20}'..='\u{fe2f}')
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Region {
+    Comment,
+    Quoted,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Use {
+    Import,
+    Call,
+    Type,
+    Write,
+    Reference,
+}
+
+impl Use {
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Use::Import => "import",
+            Use::Call => "call",
+            Use::Type => "type",
+            Use::Write => "write",
+            Use::Reference => "reference",
+        }
+    }
+}
+
+pub(crate) struct Script {
+    code: Vec<u8>,
+    regions: Vec<(usize, usize, Region)>,
+    imports: Vec<(usize, usize)>,
+}
+
+fn word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_' || b == b'$' || b >= 0x80
+}
+
+fn quoted_end(bytes: &[u8], from: usize, quote: u8) -> usize {
+    let mut at = from;
+    while at < bytes.len() {
+        match bytes[at] {
+            b'\\' => at += 2,
+            b'\n' => return at,
+            b if b == quote => return at,
+            _ => at += 1,
+        }
+    }
+    bytes.len()
+}
+
+fn regex_end(bytes: &[u8], from: usize) -> Option<usize> {
+    let mut at = from;
+    let mut class = false;
+    while at < bytes.len() {
+        match bytes[at] {
+            b'\\' => at += 1,
+            b'\n' => return None,
+            b'[' => class = true,
+            b']' => class = false,
+            b'/' if !class => return Some(at),
+            _ => {}
+        }
+        at += 1;
+    }
+    None
+}
+
+fn value_before(code: &[u8]) -> bool {
+    let held = code.trim_ascii_end();
+    match held.last() {
+        Some(b')' | b']') => true,
+        Some(b) if word_byte(*b) => {
+            let start = held.iter().rposition(|b| !word_byte(*b)).map_or(0, |p| p + 1);
+            !matches!(
+                &held[start..],
+                b"return" | b"typeof" | b"instanceof" | b"in" | b"of" | b"new" | b"delete" | b"void" | b"throw" | b"case" | b"yield" | b"await"
+            )
+        }
+        _ => false,
+    }
+}
+
+fn last_word(held: &[u8]) -> &[u8] {
+    let start = held.iter().rposition(|b| !word_byte(*b)).map_or(0, |p| p + 1);
+    &held[start..]
+}
+
+impl Script {
+    pub(crate) fn of(text: &str) -> Script {
+        let bytes = text.as_bytes();
+        let mut script = Script { code: bytes.to_vec(), regions: Vec::new(), imports: Vec::new() };
+        let mut templates: Vec<usize> = Vec::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let next = bytes.get(at + 1).copied();
+            match bytes[at] {
+                b'/' if next == Some(b'/') => {
+                    let end = bytes[at..].iter().position(|b| *b == b'\n').map_or(bytes.len(), |p| at + p);
+                    script.blank(at, end, Region::Comment);
+                    at = end;
+                }
+                b'/' if next == Some(b'*') => {
+                    let end = text[at + 2..].find("*/").map_or(bytes.len(), |p| at + 2 + p + 2);
+                    script.blank(at, end, Region::Comment);
+                    at = end;
+                }
+                b'/' if !value_before(&script.code[..at]) => match regex_end(bytes, at + 1) {
+                    Some(end) => {
+                        script.blank(at + 1, end, Region::Quoted);
+                        at = end + 1;
+                    }
+                    None => at += 1,
+                },
+                quote @ (b'\'' | b'"') => {
+                    let end = quoted_end(bytes, at + 1, quote).min(bytes.len());
+                    script.blank(at + 1, end, Region::Quoted);
+                    at = end + 1;
+                }
+                b'`' => at = script.template(bytes, at + 1, &mut templates),
+                b'{' => {
+                    if let Some(depth) = templates.last_mut() {
+                        *depth += 1;
+                    }
+                    at += 1;
+                }
+                b'}' => match templates.last_mut() {
+                    Some(0) => {
+                        templates.pop();
+                        at = script.template(bytes, at + 1, &mut templates);
+                    }
+                    Some(depth) => {
+                        *depth -= 1;
+                        at += 1;
+                    }
+                    None => at += 1,
+                },
+                _ => at += 1,
+            }
+        }
+        script.find_imports();
+        script
+    }
+
+    fn template(&mut self, bytes: &[u8], from: usize, open: &mut Vec<usize>) -> usize {
+        let mut at = from;
+        while at < bytes.len() {
+            match bytes[at] {
+                b'\\' => at += 2,
+                b'`' => {
+                    self.blank(from, at, Region::Quoted);
+                    return at + 1;
+                }
+                b'$' if bytes.get(at + 1) == Some(&b'{') => {
+                    self.blank(from, at, Region::Quoted);
+                    open.push(0);
+                    return at + 2;
+                }
+                _ => at += 1,
+            }
+        }
+        self.blank(from, bytes.len(), Region::Quoted);
+        bytes.len()
+    }
+
+    fn blank(&mut self, from: usize, to: usize, region: Region) {
+        let to = to.min(self.code.len());
+        if from >= to {
+            return;
+        }
+        for byte in &mut self.code[from..to] {
+            if *byte != b'\n' {
+                *byte = b' ';
+            }
+        }
+        self.regions.push((from, to, region));
+    }
+
+    fn find_imports(&mut self) {
+        let code = &self.code;
+        let mut found = Vec::new();
+        for (at, window) in code.windows(6).enumerate() {
+            let export = window == b"export";
+            if !(export || window == b"import") || (at > 0 && (word_byte(code[at - 1]) || code[at - 1] == b'.')) {
+                continue;
+            }
+            if code.get(at + 6).is_some_and(|b| word_byte(*b)) {
+                continue;
+            }
+            let rest = code[at + 6..].trim_ascii_start();
+            let rest = rest.strip_prefix(b"type ").map_or(rest, <[u8]>::trim_ascii_start);
+            if export && !matches!(rest.first(), Some(b'{' | b'*')) {
+                continue;
+            }
+            if !export && matches!(rest.first(), Some(b'(' | b'.')) {
+                continue;
+            }
+            let mut end = at + 6;
+            while end < code.len() && !matches!(code[end], b';' | b'\'' | b'"') {
+                if code[end] == b'}' && export && !code[end + 1..].trim_ascii_start().starts_with(b"from") {
+                    end = at;
+                    break;
+                }
+                end += 1;
+            }
+            if end > at && end < code.len() && code[end] != b';' {
+                found.push((at, end));
+            }
+        }
+        self.imports = found;
+    }
+
+    pub(crate) fn region(&self, offset: usize) -> Option<Region> {
+        let index = self.regions.partition_point(|(from, _, _)| *from <= offset);
+        let (_, to, region) = self.regions.get(index.checked_sub(1)?)?;
+        (offset < *to).then_some(*region)
+    }
+
+    pub(crate) fn imported(&self, offset: usize) -> bool {
+        self.imports.iter().any(|(from, to)| *from < offset && offset < *to)
+    }
+
+    pub(crate) fn kind(&self, start: usize, end: usize) -> Use {
+        if self.imported(start) {
+            return Use::Import;
+        }
+        let after = self.code[end..].trim_ascii_start();
+        let before = self.code[..start].trim_ascii_end();
+        let typed = matches!(last_word(before), b"extends" | b"implements" | b"keyof" | b"satisfies" | b"infer" | b"as")
+            || before.strip_suffix(b":").is_some_and(|b| matches!(b.trim_ascii_end().last(), Some(b')' | b'?')));
+        let declared = before
+            .strip_suffix(b":")
+            .map(|b| b.trim_ascii_end())
+            .map(|b| b[..b.len() - last_word(b).len()].trim_ascii_end())
+            .is_some_and(|b| matches!(last_word(b), b"const" | b"let" | b"var"));
+        if typed || declared {
+            return Use::Type;
+        }
+        if after.starts_with(b"(") || after.starts_with(b"?.(") || last_word(before) == b"new" {
+            return Use::Call;
+        }
+        if after.starts_with(b"<") {
+            let mut depth = 0;
+            for (at, byte) in after.iter().enumerate() {
+                match byte {
+                    b'<' => depth += 1,
+                    b'>' => depth -= 1,
+                    b';' | b'\n' => break,
+                    _ => {}
+                }
+                if depth == 0 {
+                    if after[at + 1..].starts_with(b"(") {
+                        return Use::Call;
+                    }
+                    break;
+                }
+            }
+        }
+        let assigns = (after.starts_with(b"=") && !after.starts_with(b"==") && !after.starts_with(b"=>"))
+            || [&b"+="[..], b"-=", b"*=", b"/=", b"%=", b"&=", b"|=", b"^=", b"??=", b"||=", b"&&=", b"++", b"--"]
+                .iter()
+                .any(|op| after.starts_with(op));
+        if assigns || before.ends_with(b"++") || before.ends_with(b"--") {
+            return Use::Write;
+        }
+        Use::Reference
+    }
 }

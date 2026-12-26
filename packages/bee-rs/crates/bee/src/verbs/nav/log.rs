@@ -1,4 +1,4 @@
-use super::model::{Mode, Reason, Reply, BACKEND_NAME};
+use super::model::{Mode, Op, Reason, Reply, BACKEND_NAME};
 use super::paths::Root;
 use serde_json::json;
 
@@ -6,13 +6,14 @@ use serde_json::json;
 pub(crate) struct Cost {
     pub(crate) started: bool,
     pub(crate) resident_mb: u64,
+    pub(crate) groups: usize,
     pub(crate) shadowed: Option<Box<Reply>>,
 }
 
 pub(crate) fn append(root: &Root, reply: &Reply, cost: &Cost, bytes: usize) {
     let store = root.path().join(".bee");
     let plain = |p: &std::path::Path| std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir());
-    if reply.mode == Mode::Off || !plain(&store) {
+    if reply.mode == Mode::Off || reply.op == Op::Report || !plain(&store) {
         return;
     }
     let logs = store.join("logs");
@@ -31,7 +32,7 @@ pub(crate) fn append(root: &Root, reply: &Reply, cost: &Cost, bytes: usize) {
         "shadow": reply.mode == Mode::Shadow,
         "elapsed_ms": reply.elapsed_ms,
         "bytes": bytes,
-        "groups": 0,
+        "groups": cost.groups,
         "truncated": seen.truncated(),
         "coverage": seen.coverage(),
         "started": cost.started,

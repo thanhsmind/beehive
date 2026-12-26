@@ -3,7 +3,6 @@ use crate::config_layers::{self, CorruptPolicy, Layer};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Settings {
     pub(crate) mode: Mode,

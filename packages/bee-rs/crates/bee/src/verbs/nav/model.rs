@@ -4,7 +4,9 @@ use std::collections::BTreeSet;
 
 pub(crate) const SCHEMA: &str = "bee-nav/1";
 pub(crate) const BACKEND_NAME: &str = "swelsp";
-pub(crate) const BACKEND_VERSION: &str = "7248816+daa98c4";
+pub(crate) const WORKSPACE_COMMIT: &str = "7248816ac053cc0fb774b542f06b0954fd16cae0";
+pub(crate) const SERENA_COMMIT: &str = "daa98c404a96a9b2afc0a307defb3e872cc797b4";
+pub(crate) const UNPROVEN: &str = "commit not proven by the install";
 pub(crate) const SERVER_PIN: &str = "5.1.3";
 pub(crate) const TYPESCRIPT_PIN: &str = "5.9.3";
 pub(crate) const SERENA_PIN: &str = "1.1.2";
@@ -14,8 +16,12 @@ pub(crate) const WORKSPACE_PIN: &str = "0.1.0";
 pub(crate) enum Op {
     Capabilities,
     Overview,
+    Definition,
+    References,
+    Annotate,
     Status,
     Stop,
+    Report,
 }
 
 impl Op {
@@ -23,8 +29,19 @@ impl Op {
         match self {
             Op::Capabilities => "capabilities",
             Op::Overview => "overview",
+            Op::Definition => "definition",
+            Op::References => "references",
+            Op::Annotate => "annotate",
+            Op::Report => "report",
             Op::Status => "status",
             Op::Stop => "stop",
+        }
+    }
+
+    pub(crate) fn queries(self) -> bool {
+        match self {
+            Op::Overview | Op::Definition | Op::References | Op::Annotate => true,
+            Op::Capabilities | Op::Status | Op::Stop | Op::Report => false,
         }
     }
 }
@@ -47,7 +64,6 @@ impl Mode {
     }
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum State {
     Ok,
@@ -84,7 +100,6 @@ impl State {
     }
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Reason {
     ModeOff,
@@ -115,6 +130,28 @@ pub(crate) enum Reason {
     Targets,
     NoReference,
     NoLocation,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub(crate) enum Verdict {
+    #[default]
+    Found,
+    NoReference,
+    NoLocation,
+    Declarations,
+    Targets,
+}
+
+impl Verdict {
+    pub(crate) fn reason(self) -> Option<Reason> {
+        match self {
+            Verdict::Found => None,
+            Verdict::NoReference => Some(Reason::NoReference),
+            Verdict::NoLocation => Some(Reason::NoLocation),
+            Verdict::Declarations => Some(Reason::Declarations),
+            Verdict::Targets => Some(Reason::Targets),
+        }
+    }
 }
 
 impl Reason {
@@ -178,6 +215,12 @@ impl Reason {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Gap {
+    TextOnlyMatches,
+    OpenLimit,
+    OutsideRoot,
+    IgnoredFile,
+    NoProjectConfig,
+    DynamicName,
     PageLimit,
     PositionMismatch,
     ConfigLimit,
@@ -186,6 +229,12 @@ pub(crate) enum Gap {
 impl Gap {
     pub(crate) fn word(self) -> &'static str {
         match self {
+            Gap::TextOnlyMatches => "text_only_matches",
+            Gap::OpenLimit => "open_limit",
+            Gap::OutsideRoot => "outside_root",
+            Gap::IgnoredFile => "ignored_file",
+            Gap::NoProjectConfig => "no_project_config",
+            Gap::DynamicName => "dynamic_name",
             Gap::PageLimit => "page_limit",
             Gap::PositionMismatch => "position_mismatch",
             Gap::ConfigLimit => "config_limit",
@@ -193,18 +242,55 @@ impl Gap {
     }
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Commits {
+    pub(crate) workspace: Option<String>,
+    pub(crate) serena: Option<String>,
+}
+
+impl Commits {
+    pub(crate) fn of(value: &Value) -> Commits {
+        let read = |name: &str| value.get(name).and_then(Value::as_str).map(str::to_string);
+        Commits { workspace: read("swelsp-workspace"), serena: read("serena-agent") }
+    }
+
+    pub(crate) fn refused(&self) -> bool {
+        let other = |seen: &Option<String>, pin: &str| seen.as_deref().is_some_and(|c| c != pin);
+        other(&self.workspace, WORKSPACE_COMMIT) || other(&self.serena, SERENA_COMMIT)
+    }
+
+    pub(crate) fn proven(&self) -> bool {
+        self.workspace.is_some() && self.serena.is_some()
+    }
+
+    fn version(&self) -> String {
+        if self.proven() {
+            return format!("{}+{}", &WORKSPACE_COMMIT[..7], &SERENA_COMMIT[..7]);
+        }
+        let part = |seen: &Option<String>, pin: &str, package: &str| match seen {
+            Some(_) => pin[..7].to_string(),
+            None => package.to_string(),
+        };
+        format!(
+            "{}+{}",
+            part(&self.workspace, WORKSPACE_COMMIT, WORKSPACE_PIN),
+            part(&self.serena, SERENA_COMMIT, SERENA_PIN)
+        )
+    }
+}
+
 #[derive(Debug, Serialize)]
 pub(crate) struct BackendId {
     pub(crate) name: &'static str,
-    pub(crate) version: &'static str,
+    pub(crate) version: String,
     pub(crate) server: String,
 }
 
 impl BackendId {
-    pub(crate) fn pinned() -> BackendId {
+    pub(crate) fn of(commits: &Commits) -> BackendId {
         BackendId {
             name: BACKEND_NAME,
-            version: BACKEND_VERSION,
+            version: commits.version(),
             server: format!("typescript-language-server {SERVER_PIN}, typescript {TYPESCRIPT_PIN}"),
         }
     }
@@ -221,11 +307,12 @@ pub(crate) struct Answer {
     pub(crate) data: Value,
     pub(crate) gaps: BTreeSet<Gap>,
     pub(crate) cursor: Option<String>,
+    pub(crate) verdict: Verdict,
 }
 
 impl Answer {
     pub(crate) fn complete(data: Value) -> Answer {
-        Answer { data, gaps: BTreeSet::new(), cursor: None }
+        Answer { data, gaps: BTreeSet::new(), cursor: None, verdict: Verdict::Found }
     }
 }
 
@@ -244,6 +331,7 @@ pub(crate) struct Reply {
     pub(crate) backend: Option<BackendId>,
     pub(crate) notes: Vec<String>,
     pub(crate) file: Option<String>,
+    pub(crate) symbol: Option<String>,
     pub(crate) elapsed_ms: u64,
 }
 
@@ -254,14 +342,14 @@ fn quote(word: &str) -> String {
 impl Reply {
     pub(crate) fn state(&self) -> State {
         match &self.outcome {
-            Outcome::Answered(_) => State::Ok,
+            Outcome::Answered(answer) => answer.verdict.reason().map_or(State::Ok, Reason::state),
             Outcome::Refused(reason) => reason.state(),
         }
     }
 
     pub(crate) fn reason(&self) -> Option<Reason> {
         match &self.outcome {
-            Outcome::Answered(_) => None,
+            Outcome::Answered(answer) => answer.verdict.reason(),
             Outcome::Refused(reason) => Some(*reason),
         }
     }
@@ -285,23 +373,30 @@ impl Reply {
     }
 
     fn fallback(&self) -> Option<Value> {
-        if self.coverage() == "complete" {
+        if self.coverage() == "complete" && self.state() == State::Ok {
             return None;
         }
         let why = match self.reason() {
             Some(reason) => reason.word().to_string(),
             None => self.gaps().join(", "),
         };
-        let commands = match &self.file {
-            Some(file) => vec![
-                format!(
-                    r"rg -n '^\s*(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?(function|class|interface|type|enum|const|let)\b' -- {}",
-                    quote(file)
-                ),
-                format!("sed -n '1,200p' -- {}", quote(file)),
-            ],
-            None => vec!["git ls-files -co --exclude-standard".to_string()],
-        };
+        let mut commands = Vec::new();
+        if let Some(symbol) = &self.symbol {
+            let name = symbol.rsplit(['.', '/', ':']).next().unwrap_or(symbol);
+            commands.push(format!("rg -n -w -F -- {}", quote(name)));
+        }
+        match &self.file {
+            Some(file) => {
+                if self.symbol.is_none() {
+                    commands.push(format!(
+                        r"rg -n '^\s*(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?(function|class|interface|type|enum|const|let)\b' -- {}",
+                        quote(file)
+                    ));
+                }
+                commands.push(format!("sed -n '1,200p' -- {}", quote(file)));
+            }
+            None => commands.push("git ls-files -co --exclude-standard".to_string()),
+        }
         Some(json!({"why": why, "commands": commands}))
     }
 
@@ -363,11 +458,46 @@ fn scalar(value: &Value) -> String {
     value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string())
 }
 
+fn each(value: &Value) -> impl Iterator<Item = &Value> {
+    value.as_array().into_iter().flatten()
+}
+
+fn declaration_line(value: &Value) -> String {
+    format!(
+        "{}:{}:{} {} {} {}-{}",
+        scalar(&value["file"]),
+        value["line"],
+        value["column"],
+        scalar(&value["kind"]),
+        scalar(&value["path"]),
+        value["start_line"],
+        value["end_line"]
+    )
+}
+
+fn candidates_text(data: &Value, out: &mut String) {
+    for candidate in each(&data["candidates"]) {
+        out.push_str(&format!(
+            "\ncandidate {}:{}:{} {} {}: {}",
+            scalar(&candidate["file"]),
+            candidate["line"],
+            candidate["column"],
+            scalar(&candidate["kind"]),
+            scalar(&candidate["path"]),
+            scalar(&candidate["text"])
+        ));
+    }
+}
+
+fn lines_of(value: &Value) -> String {
+    each(value).map(scalar).collect::<Vec<_>>().join(",")
+}
+
 fn data_text(op: Op, data: &Value, out: &mut String) {
     let Some(map) = data.as_object() else { return };
     match op {
         Op::Overview => {
-            for symbol in data["symbols"].as_array().into_iter().flatten() {
+            for symbol in each(&data["symbols"]) {
                 let indent = "  ".repeat(symbol["depth"].as_u64().unwrap_or(0) as usize);
                 out.push_str(&format!(
                     "\n{indent}{} {} {}-{}",
@@ -381,7 +511,81 @@ fn data_text(op: Op, data: &Value, out: &mut String) {
                 out.push_str(&format!("\nunnamed: {}", data["unnamed"]));
             }
         }
-        Op::Capabilities | Op::Status | Op::Stop => {
+        Op::Definition => {
+            candidates_text(data, out);
+            if !data["declaration"].is_null() {
+                out.push_str(&format!("\n{} via {}", declaration_line(&data["declaration"]), scalar(&data["via"])));
+            }
+            if let Some(text) = data["body"]["text"].as_str() {
+                let body = &data["body"];
+                out.push_str(&format!(
+                    "\nlines {}-{} of {}, {} left\n{text}",
+                    body["lines"][0], body["lines"][1], body["of_lines"], body["remaining_lines"]
+                ));
+            }
+            if data["external"].as_u64().unwrap_or(0) > 0 {
+                out.push_str(&format!("\nexternal: {}", data["external"]));
+            }
+        }
+        Op::References => {
+            candidates_text(data, out);
+            if !data["declaration"].is_null() {
+                out.push_str(&format!("\ndeclaration {}", declaration_line(&data["declaration"])));
+            }
+            out.push_str(&format!("\ntotal: {}", data["total"]));
+            for group in each(&data["groups"]) {
+                match group["symbol"].as_str() {
+                    Some(symbol) => out.push_str(&format!(
+                        "\n{} {symbol} {}-{}",
+                        scalar(&group["file"]),
+                        group["start_line"],
+                        group["end_line"]
+                    )),
+                    None => out.push_str(&format!("\n{}", scalar(&group["file"]))),
+                }
+                for used in each(&group["uses"]) {
+                    out.push_str(&format!(
+                        "\n  {}:{} {} {}",
+                        used["line"],
+                        used["column"],
+                        scalar(&used["kind"]),
+                        scalar(&used["text"])
+                    ));
+                }
+            }
+            for entry in each(&data["unconfirmed"]) {
+                out.push_str(&format!(
+                    "\nunconfirmed {} count={} lines={}",
+                    scalar(&entry["file"]),
+                    entry["count"],
+                    lines_of(&entry["lines"])
+                ));
+            }
+            for key in ["outside", "ignored"] {
+                if data[key].as_u64().unwrap_or(0) > 0 {
+                    out.push_str(&format!("\n{key}: {}", data[key]));
+                }
+            }
+            if let Some(saved) = data["saved"].as_str() {
+                out.push_str(&format!("\nsaved: {saved}"));
+            }
+        }
+        Op::Annotate => {
+            for note in each(&data["annotations"]) {
+                out.push_str(&format!("\n{}:{}", scalar(&note["file"]), note["line"]));
+                if !note["symbol"].is_null() {
+                    out.push_str(&format!(
+                        " {} {} {}-{}",
+                        scalar(&note["kind"]),
+                        scalar(&note["symbol"]),
+                        note["start_line"],
+                        note["end_line"]
+                    ));
+                }
+            }
+            out.push_str(&format!("\nskipped: {}", data["skipped"]));
+        }
+        Op::Capabilities | Op::Status | Op::Stop | Op::Report => {
             for (key, value) in map {
                 match value.as_array() {
                     Some(items) => {

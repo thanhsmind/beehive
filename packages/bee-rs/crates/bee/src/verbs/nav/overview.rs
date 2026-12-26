@@ -1,17 +1,31 @@
+use super::cursor::Cursor;
 use super::model::{Answer, Gap, Reason};
-use super::paths;
 use super::text::{Source, Unit};
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
 
-#[derive(Serialize)]
-struct Symbol {
-    path: String,
-    kind: &'static str,
-    start_line: usize,
-    end_line: usize,
-    depth: usize,
+#[derive(Clone, Debug, Serialize)]
+pub(crate) struct Symbol {
+    pub(crate) path: String,
+    pub(crate) kind: &'static str,
+    pub(crate) start_line: usize,
+    pub(crate) end_line: usize,
+    pub(crate) depth: usize,
+    #[serde(skip)]
+    pub(crate) name_at: usize,
+    #[serde(skip)]
+    pub(crate) name_end: usize,
+    #[serde(skip)]
+    pub(crate) from: usize,
+    #[serde(skip)]
+    pub(crate) to: usize,
+}
+
+impl Symbol {
+    pub(crate) fn named_by(&self, names: &[&str]) -> bool {
+        let mut own = self.path.rsplit('.');
+        names.iter().rev().all(|name| own.next() == Some(*name))
+    }
 }
 
 fn kind(number: u64) -> &'static str {
@@ -65,15 +79,14 @@ impl Walk<'_> {
                 self.visit(children, parents)?;
                 continue;
             }
-            let named = node
-                .get("selectionRange")
-                .and_then(|r| self.span(r))
-                .and_then(|(from, to)| self.source.slice(from, to))
-                .is_some_and(|slice| slice.contains(name));
-            if !named {
+            let named = node.get("selectionRange").and_then(|r| self.span(r)).and_then(|(from, to)| {
+                let held = self.source.slice(from, to)?.find(name)?;
+                Some(from + held)
+            });
+            let Some(name_at) = named else {
                 self.mismatch = true;
                 continue;
-            }
+            };
             parents.push(name.to_string());
             self.symbols.push(Symbol {
                 path: parents.join("."),
@@ -81,6 +94,10 @@ impl Walk<'_> {
                 start_line: self.source.line(start),
                 end_line: self.source.last_line(start, end),
                 depth: parents.len() - 1,
+                name_at,
+                name_end: name_at + name.len(),
+                from: start,
+                to: end,
             });
             self.visit(children, parents)?;
             parents.pop();
@@ -89,65 +106,44 @@ impl Walk<'_> {
     }
 }
 
-fn query_digest(file: &str) -> String {
-    paths::digest(file.as_bytes()).chars().take(16).collect()
+pub(crate) struct Outline {
+    pub(crate) symbols: Vec<Symbol>,
+    pub(crate) unnamed: usize,
+    pub(crate) mismatch: bool,
 }
 
-pub(crate) struct Page {
-    offset: usize,
-}
-
-impl Page {
-    pub(crate) fn of(cursor: Option<&str>, file: &str, version: &str) -> Result<Page, Reason> {
-        let Some(cursor) = cursor else { return Ok(Page { offset: 0 }) };
-        let parts: Vec<&str> = cursor.split('.').collect();
-        let ["c1", "overview", query, offset, seen] = parts.as_slice() else { return Err(Reason::BadCursor) };
-        if *query != query_digest(file) {
-            return Err(Reason::BadCursor);
-        }
-        let offset = offset.parse().map_err(|_| Reason::BadCursor)?;
-        if *seen != version {
-            return Err(Reason::CursorExpired);
-        }
-        Ok(Page { offset })
-    }
-}
-
-pub(crate) fn answer(
-    raw: &Value,
-    text: &str,
-    unit: Unit,
-    page: Page,
-    page_bytes: u64,
-    file: &str,
-    version: &str,
-) -> Result<Answer, Reason> {
+pub(crate) fn outline(raw: &Value, text: &str, unit: Unit) -> Result<Outline, Reason> {
     if !raw.is_array() && !raw.is_null() {
         return Err(Reason::BackendFailed);
     }
     let mut walk = Walk { source: Source::new(text), unit, symbols: Vec::new(), unnamed: 0, mismatch: false };
     walk.visit(raw, &mut Vec::new())?;
-    let total = walk.symbols.len();
-    if page.offset > total {
+    Ok(Outline { symbols: walk.symbols, unnamed: walk.unnamed, mismatch: walk.mismatch })
+}
+
+pub(crate) fn answer(outline: Outline, page: Cursor, page_bytes: u64, version: &str) -> Result<Answer, Reason> {
+    let offset = page.offset(version)?;
+    let total = outline.symbols.len();
+    if offset > total {
         return Err(Reason::BadCursor);
     }
     let mut bytes = 0;
     let mut shown = Vec::new();
-    for symbol in walk.symbols.iter().skip(page.offset) {
+    for symbol in outline.symbols.iter().skip(offset) {
         bytes += serde_json::to_string(symbol).map_or(0, |s| s.len() as u64 + 1);
         if bytes > page_bytes && !shown.is_empty() {
             break;
         }
         shown.push(symbol);
     }
-    let next = page.offset + shown.len();
-    let cursor = (next < total).then(|| format!("c1.overview.{}.{next}.{version}", query_digest(file)));
-    let mut gaps = BTreeSet::new();
-    if cursor.is_some() {
-        gaps.insert(Gap::PageLimit);
+    let next = offset + shown.len();
+    let mut answer = Answer::complete(json!({"symbols": shown, "unnamed": outline.unnamed}));
+    if next < total {
+        answer.cursor = Some(page.next(next, version));
+        answer.gaps.insert(Gap::PageLimit);
     }
-    if walk.mismatch {
-        gaps.insert(Gap::PositionMismatch);
+    if outline.mismatch {
+        answer.gaps.insert(Gap::PositionMismatch);
     }
-    Ok(Answer { data: json!({"symbols": shown, "unnamed": walk.unnamed}), gaps, cursor })
+    Ok(answer)
 }

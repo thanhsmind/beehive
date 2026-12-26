@@ -22,6 +22,9 @@ exec cat >/dev/null
 "#;
 
 const BRIDGE: &str = r#"
+import os
+import time
+
 from solidlsp.language_servers.typescript_language_server import TypeScriptLanguageServer
 import swelsp_core.analysis_scope
 
@@ -41,6 +44,8 @@ class Agent:
 
 
 def _build_agent(root):
+    if os.path.exists(os.path.join(root, "slow-start")):
+        time.sleep(30)
     swelsp_core.analysis_scope.prepare(root)
     return Agent(TypeScriptLanguageServer(root))
 "#;
@@ -83,9 +88,32 @@ def units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
+WORD = re.compile(r"[\w$]+")
+
+
+def lines_of(text):
+    return re.split("\r\n|\r|\n|\u2028|\u2029", text)
+
+
+def location(uri, number, line, start):
+    begin = units(line[:start])
+    end = begin + units(WORD.match(line, start).group())
+    return {"uri": uri, "range": {"start": {"line": number, "character": begin}, "end": {"line": number, "character": end}}}
+
+
+def stretch(nodes, lines):
+    for node in nodes:
+        first = node["range"]["start"]["line"]
+        if lines[first].endswith("{"):
+            indent = lines[first][: len(lines[first]) - len(lines[first].lstrip())]
+            last = next(n for n in range(first + 1, len(lines)) if lines[n] == indent + "}")
+            node["range"]["end"] = {"line": last, "character": units(lines[last])}
+        stretch(node["children"], lines)
+
+
 def symbols(text):
     roots, stack = [], []
-    for number, line in enumerate(re.split("\r\n|\r|\n|\u2028|\u2029", text)):
+    for number, line in enumerate(lines_of(text)):
         found = DECLARATION.match(line)
         if not found:
             continue
@@ -125,10 +153,68 @@ class Server(LanguageServerProcess):
         text = self.open[uri]
         if "@hang" in text:
             time.sleep(600)
+        if "@slow" in text:
+            time.sleep(4)
+        if "@wait" in text:
+            self.wait()
         if "@edit" in text:
             with open(unquote(urlparse(uri).path), "a") as handle:
                 handle.write("function late() {}\n")
-        return symbols(text)
+        found = symbols(text)
+        if "@blocks" in text:
+            stretch(found, lines_of(text))
+        return found
+
+    def wait(self):
+        cancelled = []
+
+        class Pending:
+            def on_error(self, error):
+                cancelled.append(error)
+
+        self._pending_requests[1] = Pending()
+        until = time.monotonic() + 30
+        while not cancelled and time.monotonic() < until:
+            time.sleep(0.02)
+        self._pending_requests.clear()
+
+    def definition(self, params):
+        uri = params["textDocument"]["uri"]
+        position = params["position"]
+        line = lines_of(self.open[uri])[position["line"]]
+        name = next((m.group() for m in WORD.finditer(line) if units(line[: m.start()]) <= position["character"] < units(line[: m.end()])), None)
+        found = [place for place in self.declarations(name) if place["uri"] == uri]
+        return found or self.declarations(name)
+
+    def declarations(self, name):
+        return [
+            location(uri, number, line, found.start(3))
+            for uri, text in self.open.items()
+            for number, line in enumerate(lines_of(text))
+            for found in [DECLARATION.match(line)]
+            if found and found.group(3) == name
+        ]
+
+    def references(self, params):
+        uri = params["textDocument"]["uri"]
+        line = lines_of(self.open[uri])[params["position"]["line"]]
+        name = next(m.group() for m in WORD.finditer(line) if units(line[: m.end()]) > params["position"]["character"])
+        if any("@deaf" in text for text in self.open.values()):
+            return []
+        declared = self.declarations(name)
+        uses = [
+            location(target, number, held, m.start())
+            for target, text in self.open.items()
+            for number, held in enumerate(lines_of(text))
+            for m in WORD.finditer(held)
+            if m.group() == name
+        ]
+        found = [use for use in uses if use not in declared]
+        if "@away" in self.open[uri]:
+            root = uri.rsplit("/src/", 1)[0]
+            for target in ("file:///etc/hosts", root + "/hidden/h.ts"):
+                found.append({"uri": target, "range": found[0]["range"]})
+        return found
 
 
 class TypeScriptLanguageServer:
@@ -538,4 +624,320 @@ fn pages_shadow_and_usage() {
     for args in [&["nav", "overview"][..], &["nav", "status", "--file", "a"], &["nav", "stop", "--x"]] {
         assert_eq!(bench.bee(&root, args).status.code(), Some(2), "{args:?}");
     }
+}
+
+const LIB: &str = "// @blocks\nexport function beltEnv() {\n  return 1\n}\n";
+const USES: &str = "// @blocks\nimport { beltEnv } from \"./lib\"\nfunction run() {\n  const env = beltEnv()\n  beltEnv()\n}\n";
+
+fn uses(value: &Value) -> Vec<String> {
+    value["data"]["groups"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{value}"))
+        .iter()
+        .flat_map(|group| {
+            group["uses"].as_array().unwrap().iter().map(move |used| {
+                format!(
+                    "{} {} {}:{} {}",
+                    group["file"].as_str().unwrap(),
+                    group["symbol"].as_str().unwrap_or("-"),
+                    used["line"],
+                    used["column"],
+                    used["kind"].as_str().unwrap()
+                )
+            })
+        })
+        .collect()
+}
+
+fn gaps(value: &Value) -> Vec<&str> {
+    value["coverage"]["reasons"].as_array().unwrap().iter().map(|r| r.as_str().unwrap()).collect()
+}
+
+impl Bench {
+    fn symbol(&self, root: &Path, op: &str, file: &str, symbol: &str, more: &[&str]) -> (i32, Value) {
+        let mut args = vec![op, "--file", file, "--symbol", symbol];
+        args.extend_from_slice(more);
+        self.nav(root, &args)
+    }
+
+    fn annotate(&self, root: &Path, input: &str) -> (i32, Value) {
+        use std::io::Write;
+        let mut child =
+            self.command(root, &["nav", "annotate", "--json"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+        let out = child.wait_with_output().unwrap();
+        (out.status.code().unwrap(), serde_json::from_slice(&out.stdout).unwrap())
+    }
+
+    fn sources(&self) -> PathBuf {
+        let root = self.project("repo");
+        write(&root.join("tsconfig.json"), "{}");
+        write(&root.join("src/lib.ts"), LIB);
+        write(&root.join("src/use.ts"), USES);
+        root
+    }
+
+    fn started(&self, root: &Path, args: &[&str]) -> std::process::Child {
+        let mut full = vec!["nav"];
+        full.extend_from_slice(args);
+        full.push("--json");
+        self.command(root, &full).stdout(Stdio::piped()).spawn().unwrap()
+    }
+}
+
+fn finished(child: std::process::Child) -> (i32, Value) {
+    let out = child.wait_with_output().unwrap();
+    (out.status.code().unwrap(), serde_json::from_slice(&out.stdout).unwrap())
+}
+
+#[test]
+fn references_name_each_use_by_file_and_symbol_and_save_the_result() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    let (code, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &["--save"]);
+    assert_eq!((code, value["status"].as_str()), (0, Some("ok")), "{value}");
+    assert_eq!(uses(&value), ["src/use.ts - 2:10 import", "src/use.ts run 4:15 call", "src/use.ts run 5:3 call"]);
+    assert_eq!(value["data"]["total"], 3);
+    assert_eq!(value["coverage"]["state"], "partial", "src/app.ts declares a second beltEnv: {value}");
+    assert_eq!(value["data"]["unconfirmed"], json!([{"file": "src/app.ts", "count": 1, "lines": [5]}]));
+    let saved: Value = serde_json::from_slice(&std::fs::read(root.join(value["data"]["saved"].as_str().unwrap())).unwrap()).unwrap();
+    assert_eq!((saved["root"].as_str(), saved["branch"].as_str()), (root.to_str(), Some("main")), "{saved}");
+    assert_eq!(saved["result"]["total"], 3);
+
+    write(&root.join("src/app.ts"), "");
+    let (_, from_use) = bench.symbol(&root, "references", "src/use.ts", "beltEnv", &[]);
+    assert_eq!(uses(&from_use), uses(&value), "{from_use}");
+
+    let (_, complete) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!((complete["coverage"]["state"].as_str(), complete["fallback"].is_null()), (Some("complete"), true), "{complete}");
+    let log = std::fs::read_to_string(root.join(".bee/logs/nav.jsonl")).unwrap();
+    assert!(!log.contains("beltEnv") && !log.contains("lib.ts"), "the log names content: {log}");
+}
+
+#[test]
+fn no_location_with_other_text_uses_is_partial_and_only_clean_text_is_empty() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/app.ts"), "");
+    write(&root.join("src/use.ts"), "// @deaf\nbeltEnv()\nconst t = 'beltEnv'\n");
+    let (code, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!((code, value["status"].as_str(), value["data"]["total"].as_u64()), (0, Some("ok"), Some(0)), "{value}");
+    assert_eq!(gaps(&value), ["text_only_matches", "dynamic_name"]);
+    assert!(value["fallback"]["commands"][0].as_str().unwrap().starts_with("rg -n -w -F -- 'beltEnv'"), "{value}");
+
+    write(&root.join("src/use.ts"), "// @deaf\n");
+    let (code, value) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (0, Some("empty"), Some("no_reference")), "{value}");
+
+    write(&root.join("src/use.ts"), "beltEnv()\n");
+    write(&root.join("hidden/h.ts"), "beltEnv()\n");
+    write(&root.join("src/lib.ts"), "// @away\nexport function beltEnv() {}\n");
+    let (_, away) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!((away["data"]["outside"].as_u64(), away["data"]["ignored"].as_u64()), (Some(1), Some(1)), "{away}");
+    assert_eq!(gaps(&away), ["outside_root", "ignored_file"]);
+    assert!(!away.to_string().contains("hosts") && !away.to_string().contains("hidden"), "{away}");
+}
+
+#[test]
+fn two_declarations_are_ambiguous_until_a_position_selects_one() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/two.ts"), "export function twin(a: number) {}\nexport function twin(a: string) {}\n");
+    for op in ["definition", "references"] {
+        let (code, value) = bench.symbol(&root, op, "src/two.ts", "twin", &[]);
+        assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (3, Some("ambiguous"), Some("declarations")), "{value}");
+        assert_eq!(
+            value["data"]["candidates"][1],
+            json!({"file": "src/two.ts", "path": "twin", "kind": "function", "line": 2, "column": 17, "text": "export function twin(a: string) {}"})
+        );
+    }
+    let (code, value) = bench.symbol(&root, "definition", "src/two.ts", "twin", &["--line", "2", "--column", "17"]);
+    assert_eq!((code, value["data"]["via"].as_str()), (0, Some("position")), "{value}");
+    assert_eq!(value["data"]["body"]["text"], "export function twin(a: string) {}");
+
+    write(&root.join("src/call.ts"), "twin(1)\n");
+    let (code, value) = bench.symbol(&root, "definition", "src/call.ts", "twin", &[]);
+    assert_eq!((code, value["reason"].as_str()), (3, Some("targets")), "{value}");
+
+    let (_, value) = bench.symbol(&root, "definition", "src/use.ts", "run.beltEnv", &[]);
+    assert!(value["data"]["declaration"].is_null() && value["coverage"]["state"] == "partial", "{value}");
+    let (code, value) = bench.symbol(&root, "definition", "src/two.ts", "twin", &["--line", "9", "--column", "1"]);
+    assert_eq!((code, value["reason"].as_str()), (1, Some("position_outside_file")), "{value}");
+    let (code, _) = bench.symbol(&root, "definition", "src/two.ts", "twin", &["--line", "1"]);
+    assert_eq!(code, 2);
+}
+
+#[test]
+fn pages_of_a_body_and_of_references_expire_after_an_edit() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    bench.config(json!({"page_bytes": 512, "max_groups": 1}));
+    let body: String = (0..60).map(|n| format!("  const v{n} = {n}\n")).collect();
+    write(&root.join("src/long.ts"), &format!("// @blocks\nexport function long() {{\n{body}}}\n"));
+    let (_, first) = bench.symbol(&root, "definition", "src/long.ts", "long", &[]);
+    assert_eq!((first["data"]["body"]["of_lines"].as_u64(), first["coverage"]["reasons"][0].as_str()), (Some(62), Some("page_limit")), "{first}");
+    let cursor = first["cursor"].as_str().unwrap();
+    let (_, second) = bench.symbol(&root, "definition", "src/long.ts", "long", &["--cursor", cursor]);
+    assert_eq!(second["data"]["body"]["lines"][0].as_u64(), first["data"]["body"]["lines"][1].as_u64().map(|n| n + 1), "{second}");
+
+    let (_, page) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &[]);
+    assert_eq!(uses(&page), ["src/use.ts - 2:10 import"], "{page}");
+    let next = page["cursor"].as_str().unwrap();
+    let (_, after) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &["--cursor", next]);
+    assert_eq!(uses(&after), ["src/use.ts run 4:15 call", "src/use.ts run 5:3 call"], "{after}");
+
+    write(&root.join("src/use.ts"), &format!("{USES}\n"));
+    let (code, stale) = bench.symbol(&root, "references", "src/lib.ts", "beltEnv", &["--cursor", next]);
+    assert_eq!((code, stale["status"].as_str(), stale["reason"].as_str()), (4, Some("stale"), Some("cursor_expired")), "{stale}");
+    let (_, bad) = bench.symbol(&root, "definition", "src/long.ts", "long", &["--cursor", next]);
+    assert_eq!(bad["reason"], "bad_cursor");
+}
+
+#[test]
+fn crlf_astral_letters_marks_and_a_byte_order_mark_keep_line_column_and_text() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join("src/marks.ts"), "\u{feff}export function beltEnv𝒜() {}; beltEnv𝒜()\r\n/* e\u{301} 𝒜 \u{2028} */ beltEnv𝒜()\r\n");
+    let (_, value) = bench.symbol(&root, "references", "src/marks.ts", "beltEnv𝒜", &[]);
+    assert_eq!(uses(&value), ["src/marks.ts beltEnv𝒜 1:32 call", "src/marks.ts - 2:14 call"], "{value}");
+    assert_eq!(value["data"]["groups"][1]["uses"][0]["text"], "/* e\u{301} 𝒜 \u{2028} */ beltEnv𝒜()");
+    assert_eq!(value["data"]["declaration"]["column"], 17);
+    let (_, at) = bench.symbol(&root, "definition", "src/marks.ts", "beltEnv𝒜", &["--line", "1", "--column", "32"]);
+    assert_eq!((at["data"]["declaration"]["line"].as_u64(), at["data"]["declaration"]["column"].as_u64()), (Some(1), Some(17)), "{at}");
+}
+
+#[test]
+fn annotate_names_the_innermost_symbol_and_counts_what_it_skips() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    let (code, value) = bench.annotate(&root, "src/use.ts:5:  beltEnv()\nsrc/lib.ts:1\nnoise\n../x.ts:1\n");
+    assert_eq!((code, value["data"]["skipped"].as_u64()), (0, Some(2)), "{value}");
+    assert_eq!(value["data"]["annotations"][0], json!({"file": "src/use.ts", "line": 5, "symbol": "run", "kind": "function", "start_line": 3, "end_line": 6}));
+    assert_eq!(value["data"]["annotations"][1]["symbol"], Value::Null);
+    let (_, listed) = bench.annotate(&root, r#"[{"file":"src/lib.ts","line":3}]"#);
+    assert_eq!(listed["data"]["annotations"][0]["symbol"], "beltEnv", "{listed}");
+    let (code, none) = bench.annotate(&root, "");
+    assert_eq!((code, none["status"].as_str(), none["reason"].as_str()), (0, Some("empty"), Some("no_location")), "{none}");
+
+    let (code, report) = bench.nav(&root, &["report"]);
+    assert_eq!((code, report["data"]["queries"].as_u64()), (0, Some(3)), "{report}");
+    assert_eq!(report["data"]["operations"]["annotate"], 3);
+    let (_, later) = bench.nav(&root, &["report", "--since", "2999-01-01T00:00:00Z"]);
+    assert_eq!(later["data"]["queries"], 0);
+}
+
+#[test]
+fn two_failures_pause_the_session_and_are_named_one_time() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    bench.config(json!({"query_secs": 1}));
+    write(&root.join("hang.ts"), "// @hang\n");
+    let note = |value: &Value| value["notes"].to_string().contains("paused");
+    for named in [false, true] {
+        let (_, value) = bench.overview(&root, "hang.ts");
+        assert_eq!((value["reason"].as_str(), note(&value)), (Some("query"), named), "{value}");
+    }
+    for _ in 0..2 {
+        let (code, value) = bench.symbol(&root, "definition", "src/lib.ts", "beltEnv", &[]);
+        assert_eq!((code, value["reason"].as_str(), note(&value)), (5, Some("backend_paused"), false), "{value}");
+    }
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["running"], false);
+}
+
+#[test]
+fn the_install_commit_is_compared_with_the_pin_when_it_is_recorded() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    let (_, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!(value["backend"]["version"], "0.1.0+1.1.2", "{value}");
+    assert_eq!(value["notes"], json!(["commit not proven by the install"]));
+
+    let record = |package: &str, commit: &str| {
+        write(
+            &bench.base.join("tools/stubs").join(package).join("direct_url.json"),
+            &json!({"url": "https://example.invalid", "vcs_info": {"commit_id": commit}}).to_string(),
+        );
+        bench.nav(&root, &["stop"]);
+        bench.overview(&root, "src/app.ts").1
+    };
+    record("serena_agent-1.1.2.dist-info", "daa98c404a96a9b2afc0a307defb3e872cc797b4");
+    let proven = record("swelsp_workspace-0.1.0.dist-info", "7248816ac053cc0fb774b542f06b0954fd16cae0");
+    assert_eq!((proven["backend"]["version"].as_str(), proven["notes"].clone()), (Some("7248816+daa98c4"), json!([])), "{proven}");
+    let other = record("swelsp_workspace-0.1.0.dist-info", "0000000000000000000000000000000000000000");
+    assert_eq!(other["reason"], "backend_version", "{other}");
+    let (_, value) = bench.nav(&root, &["capabilities"]);
+    assert_eq!(value["data"]["operations"][1]["reason"], "backend_version", "{value}");
+}
+
+#[test]
+fn a_wait_in_the_line_is_busy_and_stops_nothing() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("slow.ts"), "// @slow\nfunction late() {}\n");
+    bench.overview(&root, "src/app.ts");
+    let pid = bench.nav(&root, &["status"]).1["data"]["pid"].clone();
+    let slow = bench.started(&root, &["overview", "--file", "slow.ts"]);
+    std::thread::sleep(Duration::from_millis(800));
+    bench.config(json!({"query_secs": 1}));
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (6, Some("timeout"), Some("busy")), "{value}");
+    assert_eq!(finished(slow).0, 0);
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["pid"], pid);
+}
+
+#[test]
+fn a_client_that_goes_away_cancels_its_query() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("wait.ts"), "// @wait\n");
+    bench.overview(&root, "src/app.ts");
+    let pid = bench.nav(&root, &["status"]).1["data"]["pid"].clone();
+    let mut waiting = bench.started(&root, &["overview", "--file", "wait.ts"]);
+    std::thread::sleep(Duration::from_millis(800));
+    waiting.kill().unwrap();
+    waiting.wait().unwrap();
+    bench.config(json!({"query_secs": 2}));
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!(code, 0, "{value}");
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["pid"], pid);
+}
+
+#[test]
+fn a_query_that_another_client_stopped_is_tried_one_more_time() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    bench.config(json!({"query_secs": 2}));
+    write(&root.join("hang.ts"), "// @hang\n");
+    bench.overview(&root, "src/app.ts");
+    let pid = bench.nav(&root, &["status"]).1["data"]["pid"].clone();
+    let hung = bench.started(&root, &["overview", "--file", "hang.ts"]);
+    std::thread::sleep(Duration::from_millis(1200));
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!(code, 0, "{value}");
+    assert_eq!(finished(hung).1["reason"], "query");
+    assert_ne!(bench.nav(&root, &["status"]).1["data"]["pid"], pid);
+}
+
+#[test]
+fn a_start_over_its_limit_is_a_timeout_and_leaves_no_process() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    bench.config(json!({"start_secs": 1}));
+    write(&root.join("slow-start"), "");
+    let (code, value) = bench.overview(&root, "src/app.ts");
+    assert_eq!((code, value["status"].as_str(), value["reason"].as_str()), (6, Some("timeout"), Some("start")), "{value}");
+    all_gone(&bench.processes(), 10);
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["running"], false);
+}
+
+#[test]
+fn two_starts_at_one_time_give_one_backend() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    let args = ["overview", "--file", "src/app.ts"];
+    let (one, two) = (bench.started(&root, &args), bench.started(&root, &args));
+    assert_eq!((finished(one).0, finished(two).0), (0, 0));
+    assert_eq!(bench.folders().len(), 1);
+    let grandchildren = std::fs::read_to_string(bench.base.join("tools/grandchildren")).unwrap();
+    assert_eq!(grandchildren.lines().count(), 1, "a second server started: {grandchildren}");
 }

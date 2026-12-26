@@ -1,16 +1,20 @@
 use super::config::{Programs, Settings};
-use super::model::{Reason, SERENA_PIN, SERVER_PIN, TYPESCRIPT_PIN, WORKSPACE_PIN};
-use super::paths::{self, Root};
+use super::model::{Commits, Reason, SERENA_COMMIT, SERENA_PIN, SERVER_PIN, TYPESCRIPT_PIN, WORKSPACE_COMMIT, WORKSPACE_PIN};
+use super::overview::{self, Outline};
+use super::paths::{self, Content, Root};
 use super::process::{self, Proc};
+use super::text::Unit;
 use crate::verbs::verdict::{git, History};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use std::collections::{BTreeMap, HashSet};
 use std::io::{Read, Write};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::rc::Rc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PROGRAM: &str = include_str!("program.py");
@@ -89,19 +93,31 @@ pub(crate) struct Answered {
     pub(crate) resident_mb: u64,
 }
 
-fn config_digest(root: &Root, idle_secs: u64) -> (String, bool) {
+fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> (String, bool) {
     let mut seen = format!("idle {idle_secs}\n").into_bytes();
     let head = git(root.path(), History::AsShown, &["rev-parse", "--absolute-git-dir"])
         .and_then(|out| String::from_utf8(out).ok())
         .and_then(|dir| std::fs::read(Path::new(dir.trim_end_matches('\n')).join("HEAD")).ok());
     seen.extend(head.unwrap_or_default());
-    let files = root.listed(&[":(glob)**/tsconfig*.json", ":(glob)**/jsconfig.json"]);
+    let files = project_configs(listed);
     for name in files.iter().take(CONFIG_FILES) {
-        if let Ok(content) = paths::question(root, root.path(), name).and_then(|file| file.read()) {
+        if let Some(Ok(content)) = root.member(listed, name).map(|file| file.read()) {
             seen.extend(format!("\n{name} {}", content.digest).into_bytes());
         }
     }
     (paths::digest(&seen), files.len() > CONFIG_FILES)
+}
+
+pub(crate) fn project_configs(listed: &HashSet<String>) -> Vec<&String> {
+    let mut found: Vec<&String> = listed
+        .iter()
+        .filter(|path| {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            name == "jsconfig.json" || (name.starts_with("tsconfig") && name.ends_with(".json"))
+        })
+        .collect();
+    found.sort();
+    found
 }
 
 fn key(root: &str, programs: &Programs) -> String {
@@ -113,17 +129,23 @@ fn key(root: &str, programs: &Programs) -> String {
     paths::digest(seen.as_bytes()).chars().take(16).collect()
 }
 
-fn prepare<'a>(spec: &'a Spec<'a>) -> Result<(Prepared<'a>, bool), Reason> {
+fn folder_of(spec: &Spec) -> Result<PathBuf, Reason> {
     let root = spec.root.text().ok_or(Reason::RuntimeUnusable)?;
     let base = base();
     private_directory(&base)?;
     let folder = base.join(key(root, spec.programs));
     private_directory(&folder)?;
+    Ok(folder)
+}
+
+fn prepare<'a>(spec: &'a Spec<'a>, listed: &HashSet<String>) -> Result<(Prepared<'a>, bool), Reason> {
+    let root = spec.root.text().ok_or(Reason::RuntimeUnusable)?;
+    let folder = folder_of(spec)?;
     let socket = folder.join("s");
     if socket.as_os_str().len() > SOCKET_LIMIT {
         return Err(Reason::RuntimeUnusable);
     }
-    let (digest, config_limit) = config_digest(spec.root, spec.settings.idle_secs);
+    let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs);
     Ok((Prepared { spec, root, folder, socket, digest }, config_limit))
 }
 
@@ -211,7 +233,7 @@ impl Prepared<'_> {
             "tsserver": programs.tsserver.to_str(),
             "idle_secs": settings.idle_secs,
             "digest": self.digest,
-            "pins": {"serena-agent": SERENA_PIN, "swelsp-workspace": WORKSPACE_PIN},
+            "pins": {"serena-agent": [SERENA_PIN, SERENA_COMMIT], "swelsp-workspace": [WORKSPACE_PIN, WORKSPACE_COMMIT]},
         });
         let log = std::fs::OpenOptions::new()
             .write(true)
@@ -305,8 +327,8 @@ fn now_nanos() -> u128 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos())
 }
 
-pub(crate) fn query(spec: &Spec, request: &Value, sample: &str) -> Result<Answered, Reason> {
-    let (prepared, config_limit) = prepare(spec)?;
+fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str) -> Result<Answered, Reason> {
+    let (prepared, config_limit) = prepare(spec, listed)?;
     let limit = Duration::from_secs(spec.settings.query_secs);
     let mut request = request.clone();
     request["limit"] = json!(spec.settings.query_secs);
@@ -342,6 +364,167 @@ pub(crate) fn query(spec: &Spec, request: &Value, sample: &str) -> Result<Answer
     }
     stop_folder(&prepared.folder);
     Err(Reason::BackendFailed)
+}
+
+const PAUSE_AFTER: u32 = 2;
+const PAUSED_NOTE: &str = "the backend is paused for this session after two failures in a row; a new session asks it again";
+
+#[derive(Default, Deserialize, Serialize)]
+struct Failures {
+    count: u32,
+    named: bool,
+}
+
+fn failures_file(folder: &Path) -> PathBuf {
+    let session = crate::session_identity::env_session_id().unwrap_or_else(|| format!("parent {}", std::os::unix::process::parent_id()));
+    folder.join(format!("failures-{}", &paths::digest(session.as_bytes())[..16]))
+}
+
+fn failures(file: &Path) -> Failures {
+    std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn keep(file: &Path, held: &Failures) {
+    let _ = serde_json::to_value(held).map(|value| crate::fsutil::write_json_atomic(file, &value));
+}
+
+pub(crate) struct File {
+    pub(crate) content: Content,
+}
+
+pub(crate) struct Client<'a> {
+    pub(crate) spec: Spec<'a>,
+    pub(crate) listed: HashSet<String>,
+    files: BTreeMap<String, Rc<File>>,
+    pub(crate) unit: Unit,
+    pub(crate) commits: Option<Commits>,
+    pub(crate) started: bool,
+    pub(crate) config_limit: bool,
+    pub(crate) resident_mb: u64,
+    pub(crate) notes: Vec<String>,
+    asked: bool,
+}
+
+impl<'a> Client<'a> {
+    pub(crate) fn new(spec: Spec<'a>) -> Client<'a> {
+        let listed = spec.root.everything();
+        Client {
+            spec,
+            listed,
+            files: BTreeMap::new(),
+            unit: Unit::Utf16,
+            commits: None,
+            started: false,
+            config_limit: false,
+            resident_mb: 0,
+            notes: Vec::new(),
+            asked: false,
+        }
+    }
+
+    pub(crate) fn load(&mut self, name: &str) -> Result<Rc<File>, Reason> {
+        if let Some(file) = self.files.get(name) {
+            return Ok(file.clone());
+        }
+        let content = self.spec.root.member(&self.listed, name).ok_or(Reason::NotListed)?.read()?;
+        let file = Rc::new(File { content });
+        self.files.insert(name.to_string(), file.clone());
+        Ok(file)
+    }
+
+    pub(crate) fn seen(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.files.iter().map(|(name, file)| (name.as_str(), &file.content.digest[..16]))
+    }
+
+    pub(crate) fn unchanged(&self) -> Result<(), Reason> {
+        for (name, file) in &self.files {
+            let now = self.spec.root.member(&self.listed, name).ok_or(Reason::ContentChanged)?.read();
+            if now.is_ok_and(|now| now.digest == file.content.digest) {
+                continue;
+            }
+            return Err(Reason::ContentChanged);
+        }
+        Ok(())
+    }
+
+    fn unpaused(&mut self) -> Result<(), Reason> {
+        let file = failures_file(&folder_of(&self.spec)?);
+        let held = failures(&file);
+        if held.count < PAUSE_AFTER {
+            return Ok(());
+        }
+        if !held.named {
+            self.notes.push(PAUSED_NOTE.to_string());
+            keep(&file, &Failures { named: true, ..held });
+        }
+        Err(Reason::BackendPaused)
+    }
+
+    pub(crate) fn settle(&mut self, failed: Option<Reason>) {
+        if !self.asked {
+            return;
+        }
+        let Ok(folder) = folder_of(&self.spec) else { return };
+        let file = failures_file(&folder);
+        match failed {
+            Some(Reason::Start | Reason::Query | Reason::BackendFailed | Reason::BackendIncompatible | Reason::BackendMissing) => {
+                let count = failures(&file).count + 1;
+                let named = count >= PAUSE_AFTER;
+                if named {
+                    self.notes.push(PAUSED_NOTE.to_string());
+                }
+                keep(&file, &Failures { count, named });
+            }
+            Some(_) => {}
+            None => {
+                let _ = std::fs::remove_file(file);
+            }
+        }
+    }
+
+    pub(crate) fn ask(&mut self, request: Value) -> Result<Value, Reason> {
+        if !self.asked {
+            self.unpaused()?;
+            self.asked = true;
+        }
+        let sample = request["file"].as_str().ok_or(Reason::BackendFailed)?.to_string();
+        let answered = query(&self.spec, &self.listed, &request, &sample)?;
+        self.started |= answered.started;
+        self.config_limit |= answered.config_limit;
+        self.resident_mb = answered.resident_mb;
+        let value = answered.value;
+        if value["ok"] != true {
+            return Err(match value["reason"].as_str() {
+                Some("content_changed") => Reason::ContentChanged,
+                Some("encoding") => Reason::Encoding,
+                _ => Reason::BackendFailed,
+            });
+        }
+        let commits = Commits::of(&value["commits"]);
+        if commits.refused() {
+            return Err(Reason::BackendVersion);
+        }
+        self.commits = Some(commits);
+        for (name, digest) in value["files"].as_object().into_iter().flatten() {
+            if digest.as_str() != Some(self.load(name)?.content.digest.as_str()) {
+                return Err(Reason::ContentChanged);
+            }
+        }
+        self.unit = value["encoding"].as_str().and_then(Unit::parse).ok_or(Reason::BackendIncompatible)?;
+        Ok(value)
+    }
+
+    pub(crate) fn outlines(&mut self, names: &[String]) -> Result<BTreeMap<String, Outline>, Reason> {
+        let mut found = BTreeMap::new();
+        let Some((first, rest)) = names.split_first() else { return Ok(found) };
+        let value = self.ask(json!({"op": "symbols", "file": first, "open": rest, "outline": true}))?;
+        for name in names {
+            let file = self.load(name)?;
+            let raw = value["outlines"].get(name).ok_or(Reason::BackendFailed)?;
+            found.insert(name.clone(), overview::outline(raw, &file.content.text, self.unit)?);
+        }
+        Ok(found)
+    }
 }
 
 fn folders(root: Option<&Root>) -> Vec<PathBuf> {

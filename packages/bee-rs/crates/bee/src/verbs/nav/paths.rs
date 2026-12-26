@@ -1,6 +1,7 @@
 use super::model::Reason;
 use crate::verbs::verdict::{git, History};
 use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
@@ -22,6 +23,18 @@ impl Root {
 
     pub(crate) fn text(&self) -> Option<&str> {
         self.0.to_str()
+    }
+
+    pub(crate) fn member(&self, listed: &HashSet<String>, relative: &str) -> Option<RepoFile> {
+        if !listed.contains(relative) {
+            return None;
+        }
+        let full = self.0.join(relative);
+        (full.canonicalize().ok()? == full && full.is_file()).then(|| RepoFile { relative: relative.to_string(), full })
+    }
+
+    pub(crate) fn everything(&self) -> HashSet<String> {
+        self.listed(&[]).into_iter().collect()
     }
 
     pub(crate) fn listed(&self, specs: &[&str]) -> Vec<String> {
@@ -70,7 +83,7 @@ fn lexical(path: &Path) -> PathBuf {
     out
 }
 
-pub(crate) fn question(root: &Root, cwd: &Path, argument: &str) -> Result<RepoFile, Reason> {
+pub(crate) fn inside(root: &Root, cwd: &Path, argument: &str) -> Result<(PathBuf, String), Reason> {
     let joined = cwd.join(argument);
     let full = match joined.canonicalize() {
         Ok(full) => full,
@@ -79,6 +92,11 @@ pub(crate) fn question(root: &Root, cwd: &Path, argument: &str) -> Result<RepoFi
     };
     let relative = crate::path_identity::strip_root_lexical(&full, root.path()).ok_or(Reason::OutsideRoot)?;
     let relative = relative.to_str().ok_or(Reason::NotListed)?.to_string();
+    Ok((full, relative))
+}
+
+pub(crate) fn question(root: &Root, cwd: &Path, argument: &str) -> Result<RepoFile, Reason> {
+    let (full, relative) = inside(root, cwd, argument)?;
     let spec = format!(":(literal){relative}");
     if !full.is_file() || !root.listed(&[&spec]).contains(&relative) {
         return Err(Reason::NotListed);
