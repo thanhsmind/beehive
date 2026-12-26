@@ -1,14 +1,152 @@
-# Verification of bee nav: matrix N01 to N11, break attempts and numbers
+# Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**Result of round 3, commit 5f2823459: rejected.** Faults 8 and 9 are repaired. Fault 7 is repaired for a default export that has a name, but not for one without a name: `bee nav references` still gives `empty` with the coverage `complete` for a symbol that a listed file uses. That is a wrong answer in normal use.
+**Result of the final round, merged commit 2820bfa76: rejected, because the test suite of the merged commit is red.** Four tests fail and `bee verify affected` ends with `rejected`. No failure is a fault of `bee nav`: each case that ran passes, N03 is met, and L01 to L11 pass. N10 did not run in full and is not a pass.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| final | 2820bfa76, all four branches merged | `e44a80b9…0482` | rejected, 4 red tests in the merged tree; no fault in `bee nav` |
 | 3 | 5f2823459 (code of 9b9e3f6ac) | `a22f4311…b8de` | rejected, faults 10 to 12 |
 | 2 | e22f45be4 | `abacd8af…e8dd` | rejected, faults 7 to 9 |
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
-All rounds: 2026-12-26, Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the final round is of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Final round, commit 2820bfa76
+
+Full SHA-256: `e44a80b92f256d2e80cbbacdcfdaae4efe35a831412088a0414c43575fc30482`. The commit holds v3.4 7cb99efae, smallest-proof-orders de01c04a3, the installer d525afc57 and storage-budget 6fcad196f. Each case ran one time. No case was repeated.
+
+### What rejects: four red tests
+
+The full suite gave 439 passed, 4 failed, 8 ignored.
+
+| Test | What fails | Cause | Comes from |
+|---|---|---|---|
+| `critical_signatures`, `doctrine_patterns_quote_a_tracked_file_near_the_given_line` | the pattern `20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md` quotes "To show that a test can fail, break the production code on", and `.bee/expertise/tests/patterns/proving-the-code-under-test-ran.md:58` no longer has it | certain: 03d015a09 removed the sentence and left the quote. The sentence is in main and in the other three branches, and absent at de01c04a3 and here | smallest-proof-orders |
+| `core_journeys`, case `K5-code-nav`: 15 of 16 cases pass, 17 of 74 checks of this case are wrong | after a faked clone the installer says "Not a bee checkout" | certain, from `calls.jsonl` of the case: the fake `git` in `K5_host.py` answers each clone that has the letters `swelsp` in an argument. The storage limits now put the data of a run below the worktree, and this worktree has the name `swelsp-navigation`. So the fake takes the clone of bee for the clone of SWELSP and copies nothing | the installer case and storage-budget together |
+| `verdict_acceptance_contract`, `a_live_run_is_known_by_its_lock_and_not_by_the_process_table` | "the journey holds the lock of the run" | likely, from the code: the suite runs inside a storage run, which lends its own `alive.lock` to each child. The test looks for any open file with that name | storage-budget together with an older test |
+| `storage_contract`, `a_long_checkout_gets_a_short_temp_path_and_git_does_not_leave_data` | the path is too long for a socket | likely, from the code: inside a storage run the test makes its short path below the long folder of that run | storage-budget |
+
+- The last two passed in the same `verify affected`, where their test files ran alone. They fail only inside the full suite. So no repeat was made.
+- Repair, not done here: correct the quote or its line; let the fake `git` look at the address of the clone only; let the two tests stand a storage run around them.
+- **Not verified on this build because of `K5-code-nav`:** the setup of the backend by `scripts/install.sh` after a network fault, at a second install, and at an upgrade from the four TypeScript keys. After d525afc57 only help text of `install.sh` changed, and nothing in `scripts/code-nav/`. A repeat in a folder without `swelsp` in its path can close this.
+
+### The matrix N01 to N11
+
+One run, inside L11.
+
+| Case | Result | Parts that pass | Note |
+|---|---|---|---|
+| N01 | pass | 4 of 4 | `entry_from_old_map`: the prompt offers one `overview` for an entry with only a file, and the page keeps its bytes |
+| N02 | pass | 4 of 4 | |
+| N03 | pass | 5 of 5 | `same_id_one_write` ran with the case of PRD.md line 63, see below |
+| N04 | pass | 7 of 7 | |
+| N05 | pass | 18 of 18 | |
+| N06 | pass | 11 of 11 | faults 10 to 12 are repaired; `old_checks_stay`: both old duties stay and one duty with the reason `reference` comes |
+| N07 | pass | 6 of 6 | |
+| N08 | pass | 6 of 6 | |
+| N09 | pass | 7 of 7 | |
+| N10 | **not_run** | 1 of 2 | `live_application` needs a running application with this flow and permitted test data. The valid flow and the refusal are not verified |
+| N11 | pass | 8 of 8 | `map_is_readable` |
+
+**N03 is met.** The fixture is the case of the PRD: `notifyAuthor` in `src/shared/notify.ts` becomes `notifyWriter` in `src/shared/messages/writer.ts`, the body is the same, and the two callers follow. The git history of the sample shows it: one changed line in the moved file, and one commit of Bee that changes the page. The id and the checks stay, the new entry stands in place of the old one, and no gap `entry_unresolved` stays, also not in `verify impact`. The cap records two changes of the page, the criterion and the entry, and writes both in the one commit.
+
+**The variant with a changed line in the body is a limit, not a part of N03.** v3.4 then keeps the old entry and its gap, and a person corrects the entry. This is from the contract and was not run.
+
+### The language cases L01 to L11
+
+| Case | Result | Parts that pass | Note |
+|---|---|---|---|
+| L01 | pass | 15 of 15 | |
+| L02 | pass | 6 of 6 | |
+| L03 | pass | 2 of 2 | |
+| L04 | pass | 8 of 8 | |
+| L05 | pass | 6 of 6 | |
+| L06 | pass | 16 of 16 | the trap for `rust-toolchain.toml` is a stand-in, because this machine has no rustup |
+| L07 | pass | 6 of 6 | |
+| L08 | pass | 6 of 6 | |
+| L09 | pass | 6 of 6 | |
+| L10 | pass | 3 of 3 | one use is missing, in a `partial` answer: `node_fs_error_message` 5 of 6 |
+| L11 | pass | 4 of 4 | 78 parts of the matrix, 22 probes; it accepts N10 because N10 was `not_run` in its baseline too |
+
+### Numbers
+
+All from this run, 16 cores. L10 ran beside other cases. The warm time of L11 ran alone.
+
+| Real project, L10 | Start with the first answer | Warm `references`, median | Memory, RSS |
+|---|---|---|---|
+| Rust, `packages/bee-rs` | 5.2 s | 159 ms | 752 MB |
+| Python, click | 3.8 s | 185 ms | 395 MB |
+| Go, mux | 3.0 s | 190 ms | 443 MB |
+
+| Warm p95 on TypeScript, L11, median of 5 runs of 50 queries | ms |
+|---|---|
+| merged build | 52.0 |
+| ac59f4e1f, before the languages | 51.0 |
+| ac59f4e1f again, as control | 52.0 |
+| limit | 56.1 |
+
+### The other checks
+
+| Check | Result |
+|---|---|
+| `bee verify affected --base main`, one run, 511 s, record `run-20261226T193907246300Z-97303` | **`rejected`, exit 1**: 84 of 85 planned checks pass, the failed one is `K5-code-nav`; the full suite is red |
+| Contract tests alone in that run | `nav_contract` 54, `nav_map` 5, `nav_rust` 7 and 1 ignored, `nav_go` 4 and 1 ignored, `feature_map_contract` 119; none failed |
+| Clippy with `-D warnings` | clean |
+| Exit code 90 of the storage limit | did not occur; this branch keeps 629 MB of 1 GB, so one more full run can pass the limit |
+| New install, and upgrade from 2.140.0, one folder each | 33 of 33 checks |
+| One real query through the backend of the global config, `smoke.py` | `ok`, `partial`, 194 uses, 66 on the first page, no wrong position, 3.9 s with the start while other checks ran; `stop` ended it |
+| `verify impact` with the mode off, against the program of v3.4 at 7cb99efae | the same bytes in JSON and in text, on the sample of N11 |
+| Processes that stay | none |
+
+- Install and upgrade used `bee onboard` with the scenarios of the v3.4 checker. After both, the mode is `off`, a question gives `mode_off` with exit 5, no backend runs, no log is made, the hook is silent, and the session start does not speak of `bee nav`. The upgrade changed no page and no setting of the owner.
+- The global config of this machine has only the four TypeScript keys. So the shared backend is proven for TypeScript. Python, Rust and Go are proven with the config of the runners.
+
+`verify affected` also names reasons that alone give `unverified`:
+
+| Reason | Comes from |
+|---|---|
+| `over_affected_budget`, 1566 s planned and 180 s allowed | the merge: it touches `.bee/config.json`, which selects the whole suite |
+| `not_reclaimed` | storage-budget: an agent may not remove test data on this machine |
+| 9 files without a behavior: `hooks/{adapter,compaction,model_guard,prompt_context}.rs`, `verbs/blind/mod.rs`, `eval_proposals.rs`, `feedback.rs`, `knowledge/report.rs`, `report_errors.rs` | storage-budget alone |
+| 16 files without a behavior: the hook files of both hosts and of the package, `hook_manifests.rs`, `release_manifest.rs`, `hooks/mod.rs`, `lock.rs`, `hooks_wiring.rs`, six files of `scripts/code-nav/`, `install.ps1` | the installer with the early commits of `bee nav`; storage-budget holds them too |
+| `.claude/skills/.bee-render.json` | smallest-proof-orders and this branch |
+| `tests/agent_context_surface/mod.rs` | this branch |
+
+### Judgment on the changed check programs
+
+| Change | Weaker? |
+|---|---|
+| One shared Node copy in `kept/` | no: a hard link to a file with the same SHA-256 as `/usr/bin/node` |
+| `git init --template=` | no: it leaves out only sample files of git |
+| `git status` without `.bee` in L07 | **yes, a little**: the comparison of the bytes already left out `.bee`, so now nothing in the case sees a write there. Closed by hand on the samples of this run: `.bee` has one new file, `logs/nav.jsonl`, and all configs are equal |
+| L06 names the process that stays | no: the same condition with a better message |
+| L08 `nested_worktree` leaves out the log folder of the inner worktree | **yes, a little**. Closed by hand: that folder has only `nav.jsonl`, which the contract puts there |
+| N01 `entry_from_old_map`, N06 `old_checks_stay`, N11 `map_is_readable` | they were `not_run` before and test the contract. N11 looks for new keys and does not compare all bytes, so the comparison with v3.4 above was added |
+
+**The two readings of the leader: agreed.**
+
+- N03: each old criterion must stay, and a new one must be a truth of the capped cell. The contract asks for exactly this, and v3.4 adds each truth for each code cell. The first form of the check asked for an unchanged list, which no code cell can give.
+- The first query of a group waits for the load inside the shared limit. Without the wait each cold start gives only gaps. The cost has an end, 18 s with the defaults, and the end stops no backend.
+
+### Not run
+
+- N10 `live_application`, and the A/B run.
+- `K5-code-nav-full`, 55 scenarios of the setup: only on request.
+- The 8 ignored tests.
+- macOS and Windows: no machine.
+- The variant of N03 with a changed body.
+
+### Known limits of the contract
+
+- A reference is not a proof of behavior. Dynamic names, templates, events and dependency injection are not seen.
+- `.vue`, `.svelte` and other languages have no support.
+- Rust: names from a macro or a build script are not seen. Python: names from `getattr`, `importlib` or an assignment are not followed. Go: files with `import "C"` or an inactive build tag are not loaded.
+- Two sandboxes on one worktree have two backends. Bee and the agent are one system user.
+- A process that is suspended between its start and its first record holds the lock while it stays suspended.
+
+### Where the evidence is
+
+Below `.bee/tmp/nav/`: `langmatrix/out/r6.jsonl` and `langmatrix/out/r6/` with the folder `matrix` of L11; in `live/`, `r6-affected.json`, `r6-suite-failure.log`, `r6_install.py` with `r6-install.out`, `r6-smoke.out`, and `r6-off/`. The program is `live/bin/bee.2820bfa76`.
 
 ## Round 3, commit 5f2823459
 
