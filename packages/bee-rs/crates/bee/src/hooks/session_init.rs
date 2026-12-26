@@ -104,6 +104,8 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         return Outcome::Done(ExitCode::SUCCESS);
     }
 
+    reclaim_finished_runs(&root);
+
     let navigation = crate::verbs::nav::agent_text(&root);
     if crate::hooks::thin_peer_boot(&root) {
         use std::io::Write;
@@ -181,6 +183,26 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         let _ = std::io::stdout().write_all(output.as_bytes());
     }
     Outcome::Done(ExitCode::SUCCESS)
+}
+
+fn reclaim_finished_runs(root: &Path) {
+    if crate::storage::Store::of(root).features().is_empty() {
+        return;
+    }
+    let Ok(program) = std::env::current_exe() else { return };
+    if program.file_stem().is_none_or(|name| name != "bee") {
+        return;
+    }
+    let mut command = std::process::Command::new(program);
+    command
+        .args(["storage", "clean", "--apply"])
+        .current_dir(root)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let _ = command.spawn();
 }
 
 fn handoff_check_lines(root: &Path) -> Vec<String> {

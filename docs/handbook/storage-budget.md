@@ -143,6 +143,36 @@ A kept path is relative and passes through no link.
 | 130 | A signal stopped bee, and bee stopped the run. |
 | other | The exit code of the command. |
 
+## Tests that bee starts
+
+`bee test`, `bee test --affected` and the tests of `bee verify` use one managed run for all their commands.
+The feature is the feature of the checkout, or `bee-test` when it has none.
+A refused start and a stop at the limit make the record red. The excerpt starts with `storage_limit:`, and the
+full text with the runs is in the failure log. `bee test` then ends with code 90.
+The cell cap and the merge run no command. They read this record.
+`run-core` starts its own managed run.
+
+A session start runs `bee storage clean --apply` as a separate process when the repository has a run.
+The session does not wait for it, and its failure changes nothing.
+
+## Data outside a managed run
+
+The write guard measures `.bee/tmp` and `.bee/spikes` of all worktrees together, with the charge.
+The first measurement is the baseline, in `.bee/test-runs/growth.json` of the main checkout.
+When the growth is above `test_data_bytes`, the guard refuses a shell command that names a path there.
+
+These pass without a check: a command that names no such path, a plain read, `rm`, `rmdir`, `unlink`
+and each `bee storage` command. A redirect into such a path is a write.
+
+The guard measures for at most 1.5 seconds. After that the command is allowed, with the word `unmeasured`.
+A result is used again for 60 seconds. A result above the limit is always measured again.
+When the baseline file is missing after a first measurement, or is unreadable, the guard says
+`baseline_lost`, allows the command and sets no new baseline.
+
+The guard does not see a command that hides its target, for example a path in a variable or in a script,
+or a command that starts inside one of these folders.
+`bee storage status` does not show this measurement yet.
+
 ## Reclaim
 
 A passed run has its `data/` removed at once, when its process group ended, each kept path moved

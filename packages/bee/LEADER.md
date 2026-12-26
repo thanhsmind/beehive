@@ -169,6 +169,8 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   the next `bee-deep-verify` pass takes risky code with no deep run first.
   Fix a `deep-verify:` backlog
   item before new work, and tell the owner of a serious one at once.
+  A test that makes data runs through `bee storage run --feature <f> --
+  <command>`; `bee test` does this by itself.
   Detail: leader-detail § agents-proof-at-cap.
 <!-- /rule -->
 <!-- rule: agents-never-build-on-red -->
