@@ -115,6 +115,12 @@ A preview lists `seed_feature_map` and writes nothing. The apply makes, when abs
 
 After a good cap or finish of a code cell, bee applies the draft with the changed files and the `map` of the report. Then it repairs the paths of moved files from the renames of git. It makes the index when it is absent, and never `SKILL.md`. It stores `trace.map`: `{actions, files, commit, pending}` and prints one line. A failure of this step never changes the cap; `pending` names the cause. The commit has the message `Update the feature map for <title>` and the trailer `bee-map: <cell>`, holds only files that bee wrote and that were clean before, and leaves the index of the user as it is. When one of the files was dirty before, or the commit fails, bee puts back its bytes and the work is pending. With no git, or when the work of the cell itself is not committed, bee writes the files and leaves them beside that work. A cell with the role `test` does not write at the cap, because its result fits one commit; its `map` goes to `pending`. A tester applies with `bee verify map --proposal <file> --apply` and commits before affected.
 
+An invalid `map` in the report never costs the draft of the cell: bee applies the draft and `pending` names the invalid part and one small valid example. A behavior id `<page>/<id>` with the name of its own page reads as `<id>`; another page is refused by name.
+
+The line about proof at the cap uses the pages after the write. It never says `map_missing` beside a page that the same cap wrote; it names the behaviors with no check.
+
+A leader can shorten a prompt, so the cap of a test cell is the place that a tester always sees. When a behavior of the feature is `discovered` or `stale`, or has no passed record on the candidate, the cap still passes and prints `acceptance unverified`, the behavior, what it lacks, and the two commands: `bee verify map --proposal <file> --apply`, then `bee verify affected --base <ref>`. `trace.verify` holds the same.
+
 `decided` of a cell whose execution gate is approved writes one decision at the cap with the token and the words of `why`.
 
 ### Affected
