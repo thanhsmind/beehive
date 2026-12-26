@@ -944,7 +944,7 @@ fn compaction_log_path(root: &Path) -> PathBuf {
 
 /// fsutil.mjs readJsonl — corrupt lines are skipped, never fatal.
 fn read_compaction_records(root: &Path) -> Vec<Value> {
-    let Ok(bytes) = std::fs::read(compaction_log_path(root)) else { return Vec::new() };
+    let Ok(bytes) = crate::fsutil::read_log(&compaction_log_path(root)) else { return Vec::new() };
     let text = String::from_utf8_lossy(&bytes);
     let mut events = Vec::new();
     for line in text.split('\n') {

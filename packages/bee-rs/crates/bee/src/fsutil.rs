@@ -186,13 +186,27 @@ fn sync_parent_dir(_file: &Path) -> std::io::Result<()> {
 
 /// appendJsonl: compact stringify + "\n", appended (creating parents).
 pub fn append_jsonl(file: &Path, value: &Value) -> std::io::Result<()> {
+    append_line(file, &jsjson::stringify(value))?.sync_data()
+}
+
+pub(crate) fn append_line(file: &Path, line: &str) -> std::io::Result<std::fs::File> {
     if let Some(dir) = file.parent() {
         ensure_dir(dir)?;
     }
+    let bytes = format!("{line}\n");
+    crate::storage::logs::turn_if_full(file, bytes.len() as u64);
     use std::io::Write;
     let mut f = std::fs::OpenOptions::new().create(true).append(true).open(file)?;
-    f.write_all(format!("{}\n", jsjson::stringify(value)).as_bytes())?;
-    f.sync_data()
+    f.write_all(bytes.as_bytes())?;
+    Ok(f)
+}
+
+pub(crate) fn read_log(file: &Path) -> std::io::Result<Vec<u8>> {
+    crate::storage::logs::read(file)
+}
+
+pub(crate) fn read_log_text(file: &Path) -> std::io::Result<String> {
+    read_log(file).map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
 }
 
 pub fn remove_file_if_exists(file: &Path) {

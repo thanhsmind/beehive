@@ -1,6 +1,7 @@
 pub(crate) mod audit;
 pub(crate) mod charge;
 pub(crate) mod limits;
+pub(crate) mod logs;
 pub(crate) mod reclaim;
 pub(crate) mod record;
 pub(crate) mod run;

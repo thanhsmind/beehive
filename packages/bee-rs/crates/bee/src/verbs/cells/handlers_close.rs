@@ -1396,7 +1396,7 @@ fn known_slugs(root: &Path) -> Vec<String> {
 
 pub(crate) fn prepare_put_in_principles_arm(root: &Path, id: &str) -> bool {
     let path = root.join(".bee").join("logs").join("dispatch.jsonl");
-    let Ok(text) = std::fs::read_to_string(path) else { return false };
+    let Ok(text) = crate::fsutil::read_log_text(&path) else { return false };
     text.lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
         .filter(|v| v.get("cell").and_then(Value::as_str) == Some(id))
