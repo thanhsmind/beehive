@@ -115,8 +115,9 @@ Both upkeep skills keep `disable-model-invocation: true`, so nothing starts them
 by itself; the slash command is how a run starts (upkeep-due-signal D6). The
 owner's periodic waggledance job runs `.bee/bin/bee upkeep due --json` in the
 project. Exit 0 means nothing is due. On exit 10, for each item with `due` true,
-the job dispatches that item's `invoke` text (`/bee-knowledge-upkeep` or
-`/bee-verify-upkeep`) to the project leader as the task:
+the job dispatches that item's `invoke` text (`/bee-knowledge-upkeep`, or for
+verify the command `bee verify upkeep`, which an agent can run while the skill
+stays locked) to the project leader as the task:
 
 `waggledance dispatch --project <id> --leader --request-id <id> --task "<invoke>"`
 

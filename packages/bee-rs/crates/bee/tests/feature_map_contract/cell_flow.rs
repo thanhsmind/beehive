@@ -210,6 +210,19 @@ fn close_json_names_the_state_of_each_behavior_and_a_present_page_gets_no_headin
     let closed: Value = serde_json::from_str(&ok(&project, &["close", "--feature", "fx", "--json"])).unwrap();
     assert_eq!(closed["feature_map"]["states"], json!([{"feature": "fx", "behavior": "send-one", "state": "stale"}]), "{closed}");
     assert_eq!(closed["feature_map"]["open"], json!(["fx/send-one is not current"]), "{closed}");
+    assert_eq!(map_rows(&project), [("scribe".to_string(), "fx".to_string())]);
+    ok(&project, &["close", "--feature", "fx", "--json"]);
+    assert_eq!(map_rows(&project), [("scribe".to_string(), "fx".to_string())]);
+}
+
+fn map_rows(project: &Project) -> Vec<(String, String)> {
+    project
+        .read(".bee/deferred-queue.jsonl")
+        .lines()
+        .map(|line| serde_json::from_str::<Value>(line).unwrap())
+        .filter(|row| row["event"] == "add" && row["reason"].as_str().is_some_and(|r| r.starts_with("Feature map work is open")))
+        .map(|row| (row["kind"].as_str().unwrap().to_string(), row["feature"].as_str().unwrap().to_string()))
+        .collect()
 }
 
 #[test]

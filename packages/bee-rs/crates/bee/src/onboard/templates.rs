@@ -461,7 +461,7 @@ pub const STATIC_CHECK_HOW_TO_OFFER: &str = "Run each proposed check once first 
 
 pub const DESIGN_PACKS_OFFER: &str = "This project has files that draw a user interface. bee can install design skills that guide how that interface looks and feels, in packs for the kind of project it is: web - web pages and web apps; charts - dashboards and data displays; motion - animation and transitions; apple - native apps for iPhone, iPad and Mac; figma - work that starts from Figma designs. A core design skill comes with any pack. Offer it - say what each pack is for, then ask which ones fit, or none. Then run bee onboard --apply --design-packs with the chosen names (for example --design-packs web,charts), or --design-packs none to stop this offer. Tell the user first that bee replaces every edit made inside its design folders on each install, so their own design notes belong in a folder of their own. The choice is the user's: never pick for them, and install nothing before they answer.";
 
-pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. The bee-verify-upkeep skill keeps it true: it re-reads what the product does now, refreshes the checks that have drifted behind it, and reports whatever it cannot repair on its own.";
+pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. To keep it true, run `bee verify upkeep` and follow its `next`. The deep audit is the skill that the owner types, /bee-verify-upkeep.";
 
 /// onboard_bee.mjs HEADER_POINTER_CANDIDATES (l. 2194–2198).
 pub const HEADER_POINTER_CANDIDATES: &[&str] =

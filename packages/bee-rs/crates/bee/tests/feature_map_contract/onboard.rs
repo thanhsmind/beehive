@@ -117,7 +117,7 @@ fn a_verify_app_of_the_project_keeps_each_byte_and_gets_the_index() {
     assert_eq!(project.read(".claude/skills/verify-app/features/README.md"), project.read(INDEX));
     assert!(exists(&project, ".claude/skills/verify-other/SKILL.md"));
     assert!(!notices(&applied).contains(LINE), "{applied}");
-    assert!(notices(&applied).contains("bee-verify-upkeep"), "{applied}");
+    assert!(notices(&applied).contains("bee verify upkeep") && notices(&applied).contains("/bee-verify-upkeep"), "{applied}");
     settles(&project);
 }
 

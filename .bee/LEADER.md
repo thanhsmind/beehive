@@ -175,6 +175,9 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   `bee dispatch prepare`). In a code cell, put `map` with the page, the
   behaviors, their entry lines and the cheapest check, when you know them. Ask
   only for a real decision. Read the verdict and the pending map work apart.
+  A chat request to maintain the verification set starts with `bee verify
+  upkeep`; follow its `next`. A request that only shows a present behavior at a
+  new entry keeps its id and adds the entry.
 <!-- rule: agents-never-build-on-red -->
 - A red proof refuses the cap — never build on a red base, in every
   scope the rule reaches: at claim time (a known-red base is its own

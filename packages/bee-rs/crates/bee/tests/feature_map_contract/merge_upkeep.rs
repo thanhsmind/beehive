@@ -343,6 +343,31 @@ fn a_missing_cost_does_not_make_upkeep_due_and_does_not_refuse_clean() {
     assert!(out.status.success(), "{}", said(&out));
 }
 
+#[test]
+fn upkeep_names_the_steps_of_a_renamed_driver_and_writes_nothing() {
+    let project = seeded();
+    project.write(".bee/verify/verify-app/SKILL.md", "# Verify\n");
+    project.write("tools/ask.js", "console.log('export')\n");
+    let block = json!({"paths": ["src/**", "tools/ask.js"], "behaviors": [{"id": "open-draft", "line": "Button open-draft", "criteria": ["the draft opens"], "result": "seen", "risk": "low", "checks": [{"id": "open", "method": "command", "run": "node tools/ask.js", "expect": [{"contains": "export"}], "cost": {"secs": 1, "starts": []}}]}]});
+    project.write(&format!("{FEATURES}/drafts.md"), &format!("# Drafts\n\n## How to get to it\n\n- Button open-draft\n\n## Driving it\n\n```json bee-map\n{block}\n```\n"));
+    project.commit();
+    std::fs::rename(project.root.join("tools/ask.js"), project.root.join("tools/drive.js")).unwrap();
+    project.commit();
+    let before = clean(&project);
+    let report = answer(&bee(&project, &project.root, &["verify", "upkeep", "--json"]));
+    assert_eq!(report["conclusion"], "changes_needed", "{report}");
+    let next = report["next"].to_string();
+    for step in [".bee/verify/verify-app/", "keep each criterion and expected result", "bee verify map --apply", "--proposal <file>", "bee verify full", "apart", "bee upkeep record --kind verify --outcome <changed|blocked> --scope drafts"] {
+        assert!(next.contains(step), "{step}: {report}");
+    }
+    let text = said(&bee(&project, &project.root, &["verify", "upkeep"]));
+    assert!(text.contains("next: ") && text.contains("bee verify full"), "{text}");
+    assert_eq!(due(&project)["invoke"], "bee verify upkeep");
+    let listed = said(&bee(&project, &project.root, &["upkeep", "due", "--kind", "verify"]));
+    assert!(listed.contains("run: bee verify upkeep") && listed.contains("typed by the owner: /bee-verify-upkeep"), "{listed}");
+    assert_eq!(clean(&project), before);
+}
+
 fn map_states(project: &Project) -> Vec<(String, String)> {
     let report = answer(&bee(project, &project.root, &["verify", "map", "--json"]));
     report["behaviors"].as_array().unwrap().iter().map(|b| (b["behavior"].as_str().unwrap().to_string(), b["state"].as_str().unwrap().to_string())).collect()

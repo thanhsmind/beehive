@@ -23,6 +23,7 @@ const SCHEMA: &str = "bee-upkeep-due/v1";
 const EXIT_DUE: u8 = 10;
 const FIX_AT_RUN: &str = "bee backlog fix-at verify, then bee backlog fix-at promote";
 const CI_RUN: &str = "bee ci check --json";
+const VERIFY_RUN: &str = "bee verify upkeep";
 const REPEAT_FINGERPRINT_MIN: usize = 3;
 const FIX_AT_FRESH_SECS: i64 = 7 * 24 * 60 * 60;
 
@@ -64,6 +65,9 @@ impl Kind {
     }
 
     fn invoke(self) -> String {
+        if self == Kind::Verify {
+            return VERIFY_RUN.to_string();
+        }
         match self.skill() {
             Some(skill) => format!("/{skill}"),
             None if self == Kind::Ci => CI_RUN.to_string(),
@@ -682,6 +686,9 @@ impl Item {
             format!("{}: due — {}", self.kind.name(), codes.join(", ")),
             format!("  run: {}", self.kind.invoke()),
         ];
+        if let (Kind::Verify, Some(skill)) = (self.kind, self.kind.skill()) {
+            lines.push(format!("  deep audit, typed by the owner: /{skill}"));
+        }
         if let Some(hours) = self.cadence_hours {
             lines.push(format!("  cadence: every {hours}h"));
         }

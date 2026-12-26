@@ -101,10 +101,10 @@ up owned scratch with the runner. Do not accept your own work, and add no
 speculative retry, fallback or helper layer.
 Feature map: check each changed behavior at the lowest reliable cost. Report
 what you saw and what must still run in `map` (`behaviors[]`: `id`, `line`,
-`paths`, `checks`, `entry_points` with `file` and any known full `symbol`; no
-line number; bee drops an unclear symbol). Keep the approved expectation; bee
-writes pages. In a check, `expect` is a list showing the value (`contains`,
-`json`, `same_as`); an exit code alone proves nothing:
+`paths`, `checks`, `entry_points` with `file` and any known full `symbol`, no
+line number). A check `method` is `command`, `request`, `ui`, `contract`,
+`static` or `e2e`. Keep the approved expectation; bee writes pages. `expect`
+lists the value (`contains`, `json`, `same_as`); an exit code alone proves nothing:
 `{"id":"c1","method":"command","run":"node check.mjs","expect":[{"contains":"total=3"}]}`
 {{/if}}
 {{#if role_test}}

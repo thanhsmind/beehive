@@ -747,6 +747,7 @@ fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report,
     }
     let full = upkeep::newest_full(store);
     let failed = full.as_ref().map(|run| run.failed.clone()).unwrap_or_default();
+    report.next = upkeep::steps(&report.map.gaps, &failed);
     report.conclusion = Some(if !failed.is_empty() {
         Conclusion::Regression
     } else if !report.map.gaps.is_empty() {
