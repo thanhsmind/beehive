@@ -134,6 +134,7 @@ fn marker_short_circuits(name: &str) -> bool {
         && name != "write-guard"
         && name != "agy-belt"
         && name != "supply-chain"
+        && name != "nav-annotate"
 }
 
 fn print_hook_usage() {

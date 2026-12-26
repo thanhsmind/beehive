@@ -1080,10 +1080,14 @@ fn an_assigned_function_is_a_symbol_and_unparsed_lines_are_no_location() {
 
 impl Bench {
     fn hook(&self, root: &Path, payload: &Value) -> (i32, String) {
+        self.hook_in(root, payload, "")
+    }
+
+    fn hook_in(&self, root: &Path, payload: &Value, worker: &str) -> (i32, String) {
         use std::io::Write;
         let mut child = self
             .command(root, &["hook", "nav-annotate"])
-            .env_remove("BEE_HERDING_WORKER")
+            .env("BEE_HERDING_WORKER", worker)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -1112,6 +1116,7 @@ fn the_hook_names_the_function_around_a_hit_only_with_a_live_backend_in_auto() {
     let told: Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out:?}"));
     let context = told["hookSpecificOutput"]["additionalContext"].as_str().unwrap();
     assert_eq!((code, context.lines().skip(1).collect::<Vec<_>>()), (0, vec!["src/use.ts:4 in run (function, lines 3-6)"]), "{out}");
+    assert_eq!(bench.hook_in(&root, &payload, "1"), (0, out.clone()), "a worker session has no annotation");
 
     let pid = bench.nav(&root, &["status"]).1["data"]["pid"].as_i64().unwrap().to_string();
     let signal = |name: &str| assert!(Command::new("kill").args([name, &pid]).status().unwrap().success());
