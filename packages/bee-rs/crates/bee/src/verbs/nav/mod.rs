@@ -59,6 +59,14 @@ pub(crate) struct Hit {
     pub(crate) text: String,
 }
 
+const AGENT_TEXT: &str = include_str!("agent.md");
+
+pub(crate) fn agent_text(root: &std::path::Path) -> Option<&'static str> {
+    let loaded = config::load(root);
+    let usable = cfg!(unix) && loaded.settings.mode == model::Mode::Auto && loaded.programs(root).is_ok();
+    usable.then(|| AGENT_TEXT.trim_end())
+}
+
 pub(crate) fn hook_wanted(root: &std::path::Path) -> bool {
     config::load(root).settings.mode != model::Mode::Off
 }

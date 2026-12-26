@@ -21,7 +21,7 @@ An agent asks Bee for the outline of a file, one definition, or the places that 
 |----|----------|-----------|
 | D1 | The command group is `bee nav`. Leader, worker and verifier use the same commands. | One interface, no new tool registration in each host. |
 | D2 | The backend is SWELSP at the pinned commits, through one Python program that is text inside the `bee` binary. It asks the language server of the Serena fork for raw answers. All rules on paths, versions, states, pages and grouping are in Rust. | The text tools of SWELSP lack positions, versions and states. See `survey.md`. |
-| D3 | The paths of the backend come only from `code_nav.backend` in the global config of the user. The same key in a file of the project is ignored and reported. Bee never installs or downloads. | A project file must not choose a program that runs. The write guard already keeps agents out of the global config. |
+| D3 | The paths of the backend come only from `code_nav.backend` in the global config of the user. The same key in a file of the project is ignored and reported. Bee never installs or downloads. | A project file must not choose a program that runs. The write guard already keeps agents out of the global config. Limit: an agent that runs a shell script can point `BEEHIVE_CONFIG_DIR` at another folder. That gives it no new power, because it can run the same program from that script. The rule protects from project files, not from the agent. |
 | D4 | The mode is `off`, `auto` or `shadow`, in `code_nav.mode` of the merged config, with the default `off`. `BEE_NAV=off` turns it off for one session. No variable turns it on. | PRD part 5. |
 | D5 | A result has one of seven states. `empty` is allowed only when the query completed and the text of the project has no other use of the name. Else an answer with no location is `ok` with the coverage `partial` and the text matches. | On this repository the language server said "no use" while 17 uses existed. |
 | D6 | Before a reference query Bee opens the files that hold the name, up to a limit. | A project without `tsconfig.json` gives all 17 uses only then. |
@@ -91,6 +91,10 @@ The keys of `data`:
 | `status` | `running`, `pid`, `processes`, `rss_mb`, `started_at`, `idle_secs`, `queries` |
 
 `symbol` is null for a use with no enclosing symbol. `text` of a use is its line, at most 160 characters.
+
+### The text for agents
+
+Each session start, of a leader, a worker and a verifier, gets at most 90 words from `verbs/nav/agent.md`: which question fits which command, that `partial` needs a text search, and that a use is not a proof. It is there only in the mode `auto` with programs that pass the checks. The supervisor board does not get it.
 
 ### Operations
 

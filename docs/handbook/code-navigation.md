@@ -193,9 +193,13 @@ answers that needed a text search (`fallback_share`), the p50 and p95 times, the
 highest memory and the missing parts. `--since <iso-time>` limits it. The log
 holds no path, no symbol name, no code and no shell text.
 
-## 9. The note after a search
+## 9. What the agent gets
 
-With the mode `auto` and a running backend, Claude Code and Codex agents get one
+With the mode `auto` and a usable backend, each new session starts with a short
+text that names the commands of step 4. A session that already runs does not get
+it. With another mode no session gets more text.
+
+There is also a note after a search. With the mode `auto` and a running backend, Claude Code and Codex agents get one
 extra note after a `Bash` or `Grep` search that prints `path:line:`. It names the
 symbol around each hit. It starts no backend and does not change the output of
 the search. Pi and agy agents do not get it.

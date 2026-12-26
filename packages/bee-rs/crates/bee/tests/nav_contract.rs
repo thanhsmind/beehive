@@ -1099,6 +1099,38 @@ impl Bench {
 }
 
 #[test]
+fn each_session_hears_of_the_commands_only_in_auto_with_a_usable_backend() {
+    let bench = Bench::new();
+    let root = bench.sources();
+    write(&root.join(".bee/onboarding.json"), "{}");
+    let start = |worker: &str, nav: &str| {
+        use std::io::Write;
+        let mut child = bench
+            .command(&root, &["hook", "session-init"])
+            .env("BEE_HERDING_WORKER", worker)
+            .env("BEE_NAV", nav)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let payload = json!({"cwd": root, "hook_event_name": "SessionStart", "source": "startup", "session_id": "start"});
+        child.stdin.take().unwrap().write_all(payload.to_string().as_bytes()).unwrap();
+        String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap()
+    };
+    let told = |text: &str| text.contains("bee nav references --file");
+    assert!(told(&start("", "")), "the leader does not hear of the commands");
+    assert!(told(&start("1", "")), "the worker does not hear of the commands");
+    assert!(!told(&start("", "off")) && !told(&start("1", "off")));
+    for mode in ["off", "shadow"] {
+        bench.config(json!({"mode": mode}));
+        assert!(!told(&start("", "")) && !told(&start("1", "")), "{mode}");
+    }
+    bench.config(json!({"backend": {"kind": "swelsp"}}));
+    assert!(!told(&start("", "")) && !told(&start("1", "")), "no backend");
+    assert!(bench.processes().is_empty(), "a session start started a backend");
+}
+
+#[test]
 fn the_hook_names_the_function_around_a_hit_only_with_a_live_backend_in_auto() {
     let bench = Bench::new();
     let root = bench.sources();

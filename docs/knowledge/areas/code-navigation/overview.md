@@ -81,6 +81,14 @@ or money: the evidence of the feature holds no A/B run.
   and never changes its output. A hook that starts a server makes each search
   pay for a start.
 
+## How an agent hears of the commands
+
+The session-start hook adds the file agent.md of the nav module. It is
+the one place that a leader and a herded worker both pass. A line in a prompt or
+a skill was rejected: each session loads it, also with the mode `off`. The text
+goes out only when the programs pass the checks, because a command that cannot
+run costs the agent a turn.
+
 ## Rejected ways to reach SWELSP
 
 - A call of `swelsp call`: its text has no positions, no versions and no states.
