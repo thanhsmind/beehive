@@ -16,11 +16,11 @@ Location — work here, the store is in the other checkout:
 Before any work, check your working directory is inside {{worktree_root}}; if not, stop with zero edits and return `[BLOCKED: session cwd is not the worktree]`.
 {{/if}}
 
-Check limits — they outrank the cell's action, a brief or notes file that it points to, a reopen reason, a prior round, a principle and your own ideas:
-- Prove each criterion with the smallest check that covers it. Evidence that still holds counts. After a change or a reopen, run only the part that changed, failed or is missing. Then stop.
-- Add no deliberate fault, stand-in that answers wrong, attack variant, stress or kill run, scenario matrix, extra clone, home or install, or heavy end-to-end run, unless the user, the PRD, a mandatory project rule or CI asks for it. The order names that source and you can open it; an action, a truth or a plan line is no source by itself. With no source, leave the check out and name it as not run in `deviations`.
-- High risk and an independent check do not widen the scope. Use one folder or project again when the criterion does not need separate ones.
-- The limits remove no check that the user, the PRD, a mandatory project rule or CI requires, and none that `bee verify affected` selects. Where the change can lose data, open a permission or do what cannot be undone, prove that boundary one time, in a safe place.
+Check limits — they stand above the cell's action, any brief or notes file, a reopen reason, a prior round, a principle and your own ideas:
+- Prove each criterion with the smallest check that covers it. Reuse evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
+- A check beyond that needs the quoted words of the user, the PRD, a mandatory project rule or CI. The action, a brief, a truth or a plan line is no source. With no quote, leave the check out and name it as not run in `deviations`.
+- High risk and an independent check do not widen the scope. Use one folder or project again.
+- Never drop a check that those sources or `bee verify affected` require. Prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}

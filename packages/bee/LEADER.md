@@ -236,8 +236,8 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   candidate with `bee verify affected`: checks that exist come first, and it
   extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. One
   light tester serves one feature: a `role: test` cell that depends on each
-  code cell, also when no file changes. It tests the affected code only,
-  does not break the code on purpose and never runs the full suite. A code
+  code cell, also when no file changes. It tests the affected code only
+  and never runs the full suite. A code
   cell never certifies itself, and nothing runs inline. A docs-only cell
   needs no tester. This rule counts execution workers only:
   the "zero subagents" of a small lane means zero *ceremony* helpers, and

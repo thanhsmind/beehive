@@ -25,7 +25,7 @@
       "operations.md": "3ed0389975c84cfb6276ca01aa7cbb9fe6646b84ab3b4096d7f7e09ab545ef05",
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
       "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
-      "review-author.md": "4af04796719780264c7df35ac3e884090ec6262329a581f4f1e2e68d40665bd1",
+      "review-author.md": "beb672166d30e844fdf50591c22c5a31de70e9fa32ac5fb1b936e36c65485f1d",
       "review.md": "adfd9ef7522179b12502dd659c54863409678e5d7e98eef8c096f8cc6a4f384a",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
@@ -35,7 +35,7 @@
       "tests/patterns/differential-testing.md": "2c089b719275b401ae62c5f6f6af4cdcdfc7e5a2528fc64ce16eff8a1d0b6add",
       "tests/patterns/environment-limited-tests.md": "b55575b8822948848f355abe62508388c3a3f2d50ba59a6d06bfedf8aafcc72e",
       "tests/patterns/pinning-against-a-live-oracle.md": "c6251f5fd518cdc1ef7d323ddc7e2b5b6ae9a6cda810cb15cc76d2c43e3a2928",
-      "tests/patterns/proving-the-code-under-test-ran.md": "68b69e814577c42997d4da80782fa6d2a21abd0a98ccc6054803657ff90376e0",
+      "tests/patterns/proving-the-code-under-test-ran.md": "50180b04bb49ce7f717f26c2adf89f7ecad51c2ade268c0754ccc71bfe21afe3",
       "thinking.md": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab"
     },
     "prompts": {
@@ -43,17 +43,17 @@
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
-      "worker-cell.md": "5c5ba3cc72fcec5560e096b15f7320fde2efd6ee7a0d0c5efaf7c029dc3aee51"
+      "worker-cell.md": "2c47fe7a5c5ff4143c09f284650cce7d0d622e5c210daf6c11198a490b99304f"
     },
     "leader": {
-      "LEADER.md": "0926e35f3cb29039e29ff5fcc620b75c7764f88c5a7a72508fb49b371677ac7d"
+      "LEADER.md": "150cb6b448eadbd56ad24faed2fe21f59315a1ca896a5d2164725a369c53f1be"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "2df13efcb3f76f137fd7954b8f70544fba528851c50924c040612fb7ce051248",
+      "leader-detail.md": "7ea75ed714f3bba8814170e8f9310630c65284ea0b2ec084ad98e8f9ddc5ee0a",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
@@ -168,7 +168,7 @@
       },
       ".claude/skills/core": {
         "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
-        "README.md": "c2dc148d234e2ebbf293510c36e4e3e8a1e64f37bdfbbe7c6fb808afbea0ca39",
+        "README.md": "1aeb4ef07077a9cc4b316c4a0cb5aca3b78b1b896a9dbce94d5d2c81ea0da1bd",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -191,7 +191,7 @@
       },
       ".agents/skills/core": {
         "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
-        "README.md": "c2dc148d234e2ebbf293510c36e4e3e8a1e64f37bdfbbe7c6fb808afbea0ca39",
+        "README.md": "1aeb4ef07077a9cc4b316c4a0cb5aca3b78b1b896a9dbce94d5d2c81ea0da1bd",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
         "cases/K1-role-guards.py": "cf413a88d067766c866115d3219d6a80444ebf84b47c1ccc18385afcc890633d",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T13:03:29.959Z"
+  "updated_at": "2026-12-26T13:12:15.208Z"
 }

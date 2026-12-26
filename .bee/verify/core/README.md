@@ -44,7 +44,6 @@ The run folder holds a `.git` file that points to nothing. It stops git there, s
 - It adds one JSON line to `CORE_RESULTS`: `case`, `outcome` (`pass`, `fail` or `error`), `expected`, `actual`, `evidence`, `reproduce`. A case with no line, or a pass with a red exit code, counts as `error`.
 - It stops with `error` when bee reads another global config than the one of the run.
 - It also has an allowed side, so a program that refuses everything does not pass.
-- Prove the case one time, when it is new or its checks change: see it fail for the right reason in the cheapest way that exists, for example on a program from before the change. Seed a fault in a scratch clone only when the user or the PRD asks for it. When you did not see it fail, say so in the row of the case. The seeded faults below stay as evidence.
 
 A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>.py`, with a line `REASON = "..."`. With `--without-exceptions` the runner prints it as `not run` with that reason, writes the outcome `not-run`, and never counts it as a pass.
 
