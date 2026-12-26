@@ -17,7 +17,16 @@ These cases drive the real `bee` program the way a user or a runtime does: throu
 | 2 | wrong arguments, no such case, no program, or a build that fails |
 | 3 | every case that ran passes, and `--without-exceptions` left at least one out |
 
-Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. The runner never deletes a run.
+Results are in `<dir>/run-<time>-<pid>/results.jsonl`, and `<dir>/latest` names the last run. The runner does not remove `<dir>`.
+
+## The managed run
+
+The runner puts the heavy part of a run in `bee storage run --feature core-journeys` of the program that it tests. The repository, the home folder and the folders of the cases are then in `data/` below `.bee/test-runs/core-journeys/` of this checkout. `<dir>` keeps the results, the logs and the files at the top level of each case folder. `docs/handbook/storage-budget.md` says when bee frees `data/`.
+
+- A failed case, and a case that did not run, keep `data/` for 24 hours.
+- On a host where bee may not remove, a passed run also keeps `data/`, and it counts against the limit. At the limit the run does not start and the exit code is 90. `bee storage status` names the command for the owner.
+- With `--build`, a program that cannot run `bee storage` is an error. With `--bee`, such a program runs the cases with no managed run, all in `<dir>`, and the runner says so.
+- Each Git repository of a run starts from an empty template folder, so it has no sample hook.
 
 `cargo test` runs the cases too, through `packages/bee-rs/crates/bee/tests/core_journeys.rs`. There `<dir>` is `bee-core-journeys-<process id>` in the system temp folder. Each run of the test makes one such folder and nothing deletes it, so it stays until the system clears its temp folder. A failed test prints the path.
 
@@ -25,13 +34,13 @@ This file covers the runner and K1 to K4. K5 to K9 are in `README-install-and-ga
 
 ## One project for the whole run
 
-The runner makes one git project, onboards it one time, commits it, and runs all cases in it, one after the other. It prints the order. The home folder, the temp folder and the global config folder are also made one time. The project gets one skill only, `bee-hive`: onboard reads this checkout through a folder of links that leaves the other skills and the expertise out.
+The runner makes one git project, onboards it one time, commits it, and runs all cases in it, one after the other. It prints the order. The home folder, the temp folder and the global config folder are also made one time. In a managed run the temp folder is the one that bee gives. The project gets one skill only, `bee-hive`: onboard reads this checkout through a folder of links that leaves the other skills and the expertise out.
 
 After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers, handoffs, and if the last test record is red or green. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
 
 The whole set takes about 35 seconds on a disk, without the build, and leaves about 2,100 files and folders (159 MB). With `--without-exceptions` it leaves about 1,600 (82 MB). K1 to K4 alone take 9 seconds in memory and 18 on a disk, and leave about 850. No worktree stays. No case of K1 to K4 needs an exception.
 
-The run folder holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
+The folder of the shared project holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
 
 ## Write a case
 

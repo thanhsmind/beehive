@@ -6,7 +6,7 @@ repo="$(cd "$here/../../.." && pwd -P)"
 . "$here/lib.sh"
 
 usage='usage: run-core (--bee <binary> | --build) --out <dir> [--only K1,K2-merge] [--reverse] [--without-exceptions]'
-bee="" out="" only="" build=0 reverse=0 without_exceptions=0
+bee="" out="" only="" build=0 reverse=0 without_exceptions=0 in_run=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -14,13 +14,14 @@ while [ $# -gt 0 ]; do
     --reverse) reverse=1; shift; continue ;;
     --without-exceptions) without_exceptions=1; shift; continue ;;
     --with-exceptions) shift; continue ;;
-    --bee | --out | --only) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
+    --bee | --out | --only | --in-run) [ $# -ge 2 ] && [ -n "$2" ] || die "$1 needs a value; $usage" ;;
     *) die "unknown argument $1; $usage" ;;
   esac
   case "$1" in
     --bee) bee="$2" ;;
     --out) out="$2" ;;
     --only) only="$2" ;;
+    --in-run) in_run="$2" ;;
   esac
   shift 2
 done
@@ -42,36 +43,58 @@ if [ "$reverse" -eq 1 ]; then
   exceptions="$(printf '%s' "$exceptions" | sort -Vr)"
 fi
 
-clean_environment
 export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+data=""
 
-mkdir -p "$out" || die "cannot make $out"
-out="$(cd "$out" && pwd -P)"
-run="$out/run-$(date +%Y%m%d-%H%M%S)-$$"
-mkdir -p "$run/cases" "$run/results" || die "cannot make $run"
-printf '%s\n' "$run" > "$out/latest"
-say "results in $run"
+if [ -z "$in_run" ]; then
+  mkdir -p "$out" || die "cannot make $out"
+  out="$(cd "$out" && pwd -P)"
+  run="$out/run-$(date +%Y%m%d-%H%M%S)-$$"
+  mkdir -p "$run/cases" "$run/results" || die "cannot make $run"
+  printf '%s\n' "$run" > "$out/latest"
+  say "results in $run"
 
-if [ "$build" -eq 1 ]; then
-  say "build the program from $repo"
-  if ! bee="$(build_bee "$repo" "$run/build.log")"; then
-    tail -n 20 "$run/build.log" >&2
-    die "the build failed; see $run/build.log"
+  if [ "$build" -eq 1 ]; then
+    say "build the program from $repo"
+    if ! bee="$(clean_environment; build_bee "$repo" "$run/build.log")"; then
+      tail -n 20 "$run/build.log" >&2
+      die "the build failed; see $run/build.log"
+    fi
   fi
+  [ -x "$bee" ] || die "no program at $bee"
+  bee="$(cd "$(dirname "$bee")" && pwd -P)/$(basename "$bee")"
+  say "program $bee"
+
+  if has_storage "$bee" "$repo"; then
+    again=("$BASH" "$here/run-core" --bee "$bee" --out "$out" --in-run "$run")
+    [ -z "$only" ] || again+=(--only "$only")
+    [ "$reverse" -eq 0 ] || again+=(--reverse)
+    [ "$without_exceptions" -eq 0 ] || again+=(--without-exceptions)
+    cd "$repo" || die "cannot enter $repo"
+    exec "$bee" storage run --feature core-journeys -- "${again[@]}"
+  fi
+  [ "$build" -eq 0 ] || die "the built program cannot run \`bee storage\` in $repo"
+  say "this program cannot run \`bee storage\`; the run is not managed"
+  work="$run"
+else
+  run="$in_run"
+  data="${BEE_RUN_DIR:-}"
+  [ -n "$data" ] || die "--in-run works only inside \`bee storage run\`"
+  work="$data"
 fi
-[ -x "$bee" ] || die "no program at $bee"
-bee="$(cd "$(dirname "$bee")" && pwd -P)/$(basename "$bee")"
-say "program $bee"
+
+clean_environment
+[ -z "$data" ] || export BEE_RUN_DIR="$data"
 
 started="$(date +%s)"
-shared_folders "$run" || die "cannot make the shared folders in $run"
-make_source "$repo" "$run/source" || die "cannot make $run/source"
-make_project "$bee" "$run" > "$run/project.log" 2>&1 || {
+shared_folders "$work" "$data" || die "cannot make the shared folders in $work"
+make_source "$repo" "$work/source" || die "cannot make $work/source"
+make_project "$bee" "$work" > "$run/project.log" 2>&1 || {
   tail -n 20 "$run/project.log" >&2
   die "cannot make the shared project; see $run/project.log"
 }
-picture "$python" "$bee" "$run" > "$run/baseline.json" || die "cannot read the shared project"
-say "one shared project $run/project"
+picture "$python" "$bee" "$work" > "$run/baseline.json" || die "cannot read the shared project"
+say "one shared project $work/project"
 [ -z "$cases" ] || say "order $(printf '%s\n' "$cases" | case_names)"
 
 : > "$run/plan.txt"
@@ -84,8 +107,8 @@ while IFS= read -r file; do
     continue
   fi
   printf 'case\t%s\t\n' "$name" >> "$run/plan.txt"
-  run_case "$file" "$run" "$bee" "$repo" "$python"
-  if ! left_behind "$python" "$bee" "$run" > "$run/results/$name.left"; then
+  run_case "$file" "$run" "$bee" "$repo" "$python" "$work"
+  if ! left_behind "$python" "$bee" "$work" "$run/baseline.json" > "$run/results/$name.left"; then
     stopped="$name"
   fi
 done <<< "$cases"
@@ -99,12 +122,12 @@ while IFS= read -r file; do
     printf 'stopped\t%s\t%s\n' "$name" "the run stopped after $stopped" >> "$run/plan.txt"
   else
     printf 'case\t%s\t\n' "$name" >> "$run/plan.txt"
-    run_case "$file" "$run" "$bee" "$repo" "$python"
-    left_behind "$python" "$bee" "$run" > "$run/results/$name.left" || stopped="$name"
+    run_case "$file" "$run" "$bee" "$repo" "$python" "$work"
+    left_behind "$python" "$bee" "$work" "$run/baseline.json" > "$run/results/$name.left" || stopped="$name"
   fi
 done <<< "$exceptions"
 
-judge_results "$python" "$run"
+judge_results "$python" "$run" "$work"
 status=$?
 say "$(($(date +%s) - started)) seconds"
 exit "$status"
