@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 use super::*;
+use super::dead_merge;
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_roots_core, Resolution};
 use crate::verbs::reservations::{js_numberify, js_trim, now_iso, parse_flags, Err2, FlagV, Flags};
@@ -61,6 +62,7 @@ pub(crate) struct Staged {
     /// released lock so P3's lane write (D4.2) and cleanup suppression
     /// (D4.3) branch on the exact same resolved value.
     pub(crate) uat_stop: UatStop,
+    pub(super) _recording: Option<dead_merge::Recording>,
 }
 
 pub(crate) enum StageOut {
@@ -304,11 +306,11 @@ fn refuse_merge_output(main_root: &Path, why: String) -> MErr {
     )
 }
 
-fn merge_into_files(main_root: &Path, branch: &str, [(out_path, out), (err_path, err)]: [MergeLog; 2]) -> GitOut {
+fn merge_into_files(main_root: &Path, branch: &str, message: &str, [(out_path, out), (err_path, err)]: [MergeLog; 2]) -> GitOut {
     let status = std::process::Command::new("git")
-        .args(["merge", "--no-ff", "--no-commit", "--", branch])
+        .args(["merge", "--no-ff", "--no-commit", "-m", message, "--", branch])
         .current_dir(main_root)
-        .stdin(std::process::Stdio::null())
+        .stdin(crate::integration_queue::child_stdin())
         .stdout(out)
         .stderr(err)
         .status();
@@ -324,12 +326,19 @@ fn stays_in(aborted: &map_merge::Aborted) -> String {
     out
 }
 
+fn commit_staged_merge(main_root: &Path, message: &str) -> GitOut {
+    let done = std::process::Command::new("git").args(["commit", "--no-gpg-sign", "-m", message]).current_dir(main_root).stdin(crate::integration_queue::child_stdin()).output();
+    let text = |bytes: &[u8]| Some(String::from_utf8_lossy(bytes).into_owned());
+    done.map_or(GitOut { status: None, stdout: None, stderr: None }, |out| GitOut { status: out.status.code(), stdout: text(&out.stdout), stderr: text(&out.stderr) })
+}
+
 pub(crate) fn merge_stage(
     main_root: &Path,
     id: &str,
     companion_end_command: Option<&str>,
     skip_uat: bool,
     allow_unlanded: Option<&str>,
+    hooks: Option<&crate::integration_queue::Hooks<'_>>,
 ) -> MR<StageOut> {
     // `typeof id !== 'string' || !id` is already enforced by run_merge's
     // requireFlag gate, so WORKTREE_MERGE_INVALID_ID is unreachable here.
@@ -584,6 +593,10 @@ pub(crate) fn merge_stage(
     let mut bookkeeping_commit: Option<Value> = None;
     let git_dir = absolute_git_dir(main_root).map_err(|why| refuse_merge_output(main_root, why))?;
     let merge_head_file = git_dir.join("MERGE_HEAD");
+    if let Some(hooks) = hooks {
+        let own_roots = main_bookkeeping_roots(main_root, identity.feature.as_deref());
+        dead_merge::recover(main_root, hooks.control_root, &git_dir, &own_roots);
+    }
     if merge_head_file.exists() {
         map_merge::refresh(main_root);
         let saved = map_merge::save_edits(main_root, &current_branch(&worktree_root).unwrap_or_else(|| "MERGE_HEAD".to_string()));
@@ -923,7 +936,12 @@ pub(crate) fn merge_stage(
         run_git(main_root, &["reset", "--", ".bee"]);
     }
 
-    let merge_result = merge_into_files(main_root, &branch, merge_logs);
+    let recording = match hooks {
+        Some(hooks) => Some(dead_merge::begin(&git_dir, hooks.seq, &branch, main_root, &pre_merge_head).map_err(|why| refuse_merge_output(main_root, why))?),
+        None => None,
+    };
+    let marked = recording.as_ref().map_or_else(|| merge_message.clone(), |recording| recording.mark(&merge_message));
+    let merge_result = merge_into_files(main_root, &branch, &marked, merge_logs);
     let unresolved = match merge_result.status {
         Some(0) => {
             if merge_head_file.exists() {
@@ -1038,6 +1056,7 @@ pub(crate) fn merge_stage(
         proof_carried,
         feature: identity.feature.clone(),
         uat_stop,
+        _recording: recording,
     })))
 }
 
@@ -1222,6 +1241,7 @@ pub(crate) fn merge_finish(
         proof_carried,
         feature,
         uat_stop,
+        _recording,
     } = state;
 
     let mut committed = false;
@@ -1260,7 +1280,7 @@ pub(crate) fn merge_finish(
         // commit keeps (B-P1-2), now through the one shared helper both call
         // (B-P2-1). `commit_unsigned` always spawns `git` with stdin null,
         // so even an unexpected prompt has nowhere to read from.
-        let commit_result = commit_unsigned(main_root, merge_message, &[]);
+        let commit_result = commit_staged_merge(main_root, merge_message);
         if commit_result.status != Some(0) {
             let aborted = map_merge::abort(main_root, branch);
             return Err(refuse_merge(
@@ -1579,6 +1599,19 @@ fn uat_merge_precheck(main_root: &Path, feature: Option<&str>) -> UatPrecheck {
     UatPrecheck { lane_applies, gate_approved }
 }
 
+const DEAD_HOLDER_WAIT: std::time::Duration = std::time::Duration::from_secs(40);
+
+fn acquire_admin_lock(main_root: &Path) -> MR<lock::LockGuard> {
+    let started = Instant::now();
+    loop {
+        match lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS) {
+            Ok(guard) => return Ok(guard),
+            Err(busy) if started.elapsed() >= DEAD_HOLDER_WAIT => return Err(MErr::Thrown(busy.message())),
+            Err(_) => {}
+        }
+    }
+}
+
 /// mergeFeatureWorktree — P1 / P3. D7/D8 (td-3): the former "(P2) — the lock
 /// released across the verify child" is RETIRED — `merge_stage` (P1) already
 /// checked the merging feature's D8 proof lines as a zero-mutation
@@ -1595,9 +1628,8 @@ pub(crate) fn merge_feature_worktree(
     allow_unlanded: Option<&str>,
     hooks: Option<&crate::integration_queue::Hooks<'_>>,
 ) -> MR<MergeAnswer> {
-    let mut guard = lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS)
-        .map_err(|b| MErr::Thrown(b.message()))?;
-    let staged = merge_stage(main_root, id, companion_end_command, skip_uat, allow_unlanded);
+    let mut guard = acquire_admin_lock(main_root)?;
+    let staged = merge_stage(main_root, id, companion_end_command, skip_uat, allow_unlanded, hooks);
     guard.release();
     let staged = match staged? {
         StageOut::Done(answer) => return Ok(answer),
@@ -1616,8 +1648,7 @@ pub(crate) fn merge_feature_worktree(
     // (the .mjs re-enters withStoreLock here, and this port keeps that shape
     // so a delegation never drops one `result: "acquired"` row from
     // .bee/logs/contention.jsonl).
-    let mut guard = lock::acquire_store_lock(main_root, WORKTREE_ADMIN_LOCK, lock::MAX_ATTEMPTS)
-        .map_err(|b| MErr::Thrown(b.message()))?;
+    let mut guard = acquire_admin_lock(main_root)?;
     let out = merge_finish(main_root, &staged, cleanup, lease_fence);
     guard.release();
     out

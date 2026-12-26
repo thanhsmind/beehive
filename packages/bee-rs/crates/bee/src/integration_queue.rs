@@ -57,6 +57,10 @@ use crate::verbs::reservations::{date_parse_val, jget, js_numberify, now_iso, no
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Mutex;
+
+static OWNER_FOR_CHILDREN: Mutex<Option<File>> = Mutex::new(None);
 
 const QUEUE_LOCK_NAME: &str = "integration-queue";
 const PROCESSOR_RESOURCE_ID: &str = "integration-processor";
@@ -266,6 +270,24 @@ fn owner_of(control_root: &Path, record: &QueueRecord, now: f64) -> Owner {
     match record.open_since_ms() {
         Some(since) if now - since > UNOWNED_RECORD_ABANDONED_AFTER_MS => Owner::Gone(None),
         _ => Owner::Living,
+    }
+}
+
+pub(crate) fn child_stdin() -> Stdio {
+    let held = OWNER_FOR_CHILDREN.lock().ok().and_then(|owner| owner.as_ref().and_then(|file| file.try_clone().ok()));
+    held.map_or_else(Stdio::null, Stdio::from)
+}
+
+pub(crate) fn request_is_gone(control_root: &Path, seq: f64) -> bool {
+    let records = list_queue_records(control_root).unwrap_or_default();
+    records.iter().any(|record| record.seq == seq && matches!(owner_of(control_root, record, now_ms()), Owner::Gone(Some(_))))
+}
+
+fn take_the_lease_of_the_dead(control_root: &Path) {
+    let Some(lease) = read_processor_lease_raw(control_root) else { return };
+    let holder = jget(&lease, "workspace_id").and_then(Value::as_str).and_then(|id| id.rsplit_once('#')).and_then(|(_, seq)| seq.parse::<f64>().ok());
+    if holder.is_some_and(|seq| request_is_gone(control_root, seq)) {
+        release_processor_lease(control_root, jget(&lease, "epoch").unwrap_or(&Value::Null));
     }
 }
 
@@ -565,6 +587,7 @@ pub(crate) fn check_processor_lease_epoch(control_root: &Path, expected_epoch: &
 /// runs; `verify_tick_interval_ms` is how often.
 pub(crate) struct Hooks<'a> {
     pub control_root: &'a Path,
+    pub seq: f64,
     pub lease_epoch: Value,
     pub ttl_seconds: f64,
     pub verify_tick_interval_ms: f64,
@@ -612,7 +635,7 @@ pub(crate) fn run_through_queue<T>(
     renew_interval_ms: f64,
     run_merge: impl FnOnce(&Hooks<'_>) -> Result<(T, bool), String>,
 ) -> QR<Drain<T>> {
-    let (record, _owner) = enqueue_merge_request(control_root, worktree_id, session_id, &now_iso())?;
+    let (record, owner) = enqueue_merge_request(control_root, worktree_id, session_id, &now_iso())?;
 
     let deadline = now_ms() + wait_bound_ms;
     let mut run_merge = Some(run_merge);
@@ -623,22 +646,30 @@ pub(crate) fn run_through_queue<T>(
         }
         let front = front_of_line(control_root)?;
         if front.map(|f| f.seq) == Some(record.seq) {
-            let asked = match try_become_processor(control_root, session_id, workspace_id, ttl_seconds, now_ms()) {
+            take_the_lease_of_the_dead(control_root);
+            let holder = format!("{workspace_id}#{}", record.seq);
+            let asked = match try_become_processor(control_root, session_id, &holder, ttl_seconds, now_ms()) {
                 Err(QErr::LockBusy(_)) => Processor::Held,
                 other => other?,
             };
             match asked {
                 Processor::Acquired(lease) => {
                     let f = run_merge.take().expect("run_merge is consumed exactly once");
-                    return process_as_owner(
+                    if let Ok(mut held) = OWNER_FOR_CHILDREN.lock() {
+                        *held = owner.try_clone().ok();
+                    }
+                    let ran = process_as_owner(
                         control_root,
                         &record,
                         &lease,
                         ttl_seconds,
                         renew_interval_ms,
                         f,
-                    )
-                    .map(Drain::Ran);
+                    );
+                    if let Ok(mut held) = OWNER_FOR_CHILDREN.lock() {
+                        *held = None;
+                    }
+                    return ran.map(Drain::Ran);
                 }
                 // Lease still held by a live processor from a PRIOR era — keep
                 // waiting; a lost race alone never falls through to the
@@ -712,6 +743,7 @@ fn process_as_owner<T>(
     let lease_epoch = jget(lease, "epoch").cloned().unwrap_or(Value::Null);
     let hooks = Hooks {
         control_root,
+        seq: record.seq,
         lease_epoch: lease_epoch.clone(),
         ttl_seconds,
         verify_tick_interval_ms: renew_interval_ms,

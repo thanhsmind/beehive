@@ -29,6 +29,15 @@ fn note(limits: &mut Vec<String>) {
     }
 }
 
+pub(crate) fn unopened(path: &Path) -> bool {
+    let Ok(file) = File::open(path) else { return false };
+    let taken = matches!(sys::lease(&file), sys::Lease::Taken);
+    if taken {
+        sys::free(&file);
+    }
+    taken
+}
+
 pub(crate) fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),

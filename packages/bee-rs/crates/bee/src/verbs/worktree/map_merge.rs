@@ -5,22 +5,22 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 const SKILL_NAME: &str = "verify-app";
-const MAP_DIR: &str = ".bee/verify/verify-app";
-const ONBOARDING: &str = ".bee/onboarding.json";
+pub(super) const MAP_DIR: &str = ".bee/verify/verify-app";
+pub(super) const ONBOARDING: &str = ".bee/onboarding.json";
 
-fn copy_roots(root: &Path) -> Vec<String> {
+pub(super) fn copy_roots(root: &Path) -> Vec<String> {
     crate::onboard::verify_copy_dirs(root).into_iter().map(|dir| format!("{dir}/{SKILL_NAME}")).collect()
 }
 
-fn under(path: &str, dir: &str) -> bool {
+pub(super) fn under(path: &str, dir: &str) -> bool {
     path.strip_prefix(dir).is_some_and(|rest| rest.starts_with('/'))
 }
 
-fn is_copy(roots: &[String], path: &str) -> bool {
+pub(super) fn is_copy(roots: &[String], path: &str) -> bool {
     roots.iter().any(|dir| under(path, dir))
 }
 
-fn source_of(roots: &[String], path: &str) -> Option<String> {
+pub(super) fn source_of(roots: &[String], path: &str) -> Option<String> {
     roots.iter().find(|dir| under(path, dir)).map(|dir| format!("{MAP_DIR}{}", &path[dir.len()..]))
 }
 
@@ -52,14 +52,14 @@ fn present(root: &Path, path: &str) -> Result<Option<Vec<u8>>, String> {
     swap_present(&root.join(path)).map_err(|e| format!("cannot read {path}: {e}"))
 }
 
-fn checked_out(root: &Path, spec: &str) -> Option<Vec<u8>> {
+pub(super) fn checked_out(root: &Path, spec: &str) -> Option<Vec<u8>> {
     git_bytes(root, &["cat-file", "--filters", spec])
 }
 
 #[derive(Clone)]
-struct Entry {
-    mode: String,
-    sha: String,
+pub(super) struct Entry {
+    pub(super) mode: String,
+    pub(super) sha: String,
 }
 
 fn entries(root: &Path, args: &[&str], roots: &[String]) -> Result<BTreeMap<String, Entry>, String> {
@@ -216,7 +216,7 @@ fn blob(root: &Path, sha: &str) -> Option<String> {
     String::from_utf8(git_bytes(root, &["cat-file", "blob", sha])?).ok()
 }
 
-fn merged_page(root: &Path, path: &str, stages: &[Option<String>; 3]) -> Result<String, Vec<String>> {
+pub(super) fn merged_page(root: &Path, path: &str, stages: &[Option<String>; 3]) -> Result<String, Vec<String>> {
     let cannot = |why: &str| vec![format!("{path}: {why}")];
     let [base, ours, theirs] = stages;
     let (Some(ours), Some(theirs)) = (ours, theirs) else {
@@ -254,9 +254,9 @@ fn render(view: &View<'_>, ours: &mut Ours) -> Result<(), String> {
     }
 }
 
-type Changes = Vec<(String, Option<Entry>)>;
+pub(super) type Changes = Vec<(String, Option<Entry>)>;
 
-fn index_write(root: &Path, changes: &Changes) -> Result<(), String> {
+pub(super) fn index_write(root: &Path, changes: &Changes) -> Result<(), String> {
     if changes.is_empty() {
         return Ok(());
     }
@@ -469,7 +469,7 @@ pub(crate) fn abort(root: &Path, branch: &str) -> Aborted {
     let released = if merging { release(root, branch) } else { Ok(Aborted::default()) };
     match released {
         Ok(released) => {
-            run_git(root, &["merge", "--abort"]);
+            let _ = std::process::Command::new("git").args(["merge", "--abort"]).current_dir(root).stdin(crate::integration_queue::child_stdin()).output();
             released
         }
         Err(why) => {

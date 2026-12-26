@@ -236,6 +236,28 @@ fn each_living_one_ran_once_in_order(project: &Project, count: usize, killed: us
 }
 
 #[test]
+fn a_dead_processor_keeps_its_place_while_its_git_runs_and_then_loses_the_lease_at_once() {
+    let project = Project::new();
+    let (_, mut running) = line_up(&project, 2);
+    let mut dead = running.remove(0);
+    signal(&dead, libc::SIGKILL, false);
+    dead.wait().unwrap();
+    let then = std::time::SystemTime::now() - Duration::from_secs(121);
+    for path in std::fs::read_dir(project.root.join(".bee/locks")).unwrap().map(|entry| entry.unwrap().path()) {
+        if path.extension().is_some_and(|ext| ext == "lock") {
+            std::fs::File::options().write(true).open(path).unwrap().set_modified(then).unwrap();
+        }
+    }
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(project.statuses(), ["processing", "queued"]);
+    project.release();
+    let value = answer(running.remove(0));
+    assert_eq!(value["ok"], true, "{value}");
+    assert_eq!(project.statuses(), ["abandoned", "done"]);
+    assert_eq!(project.landed().len(), 2);
+}
+
+#[test]
 fn two_merges_with_the_waiting_one_killed_leave_no_open_record() {
     each_living_one_ran_once_in_order(&Project::new(), 2, 1);
 }

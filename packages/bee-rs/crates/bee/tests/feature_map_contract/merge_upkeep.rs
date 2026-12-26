@@ -807,3 +807,212 @@ fn a_merge_left_in_progress_copies_a_page_a_person_wrote_in_before_it_names_the_
     once(&std::fs::read_to_string(copy).unwrap(), "a note of a person");
     once(&project.read(&page), "a note of a person");
 }
+
+#[cfg(target_os = "linux")]
+fn killed_by_git(project: &Project, id: &str, on: &str, git_runs: bool) {
+    use std::os::unix::fs::PermissionsExt;
+    use std::os::unix::process::ExitStatusExt;
+    let home = project.root.parent().unwrap();
+    let real = Command::new("sh").args(["-c", "command -v git"]).output().unwrap();
+    let real = String::from_utf8(real.stdout).unwrap().trim().to_string();
+    let shim = home.join("kill-shim");
+    std::fs::create_dir_all(&shim).unwrap();
+    let run = if git_runs { format!("'{real}' \"$@\"; ") } else { String::new() };
+    std::fs::write(shim.join("git"), format!("#!/bin/sh\nif [ \"$1 $2\" = '{on}' ]; then {run}kill -9 $PPID; exit 0; fi\nexec '{real}' \"$@\"\n")).unwrap();
+    std::fs::set_permissions(shim.join("git"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    HOST_ENV.iter().for_each(|name| {
+        command.env_remove(name);
+    });
+    let status = command
+        .args(["worktree", "merge", "--id", id, "--json"])
+        .current_dir(&project.root)
+        .env("HOME", home)
+        .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+        .env("PATH", format!("{}:{}", shim.display(), std::env::var("PATH").unwrap()))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert_eq!(status.signal(), Some(9), "bee was not killed at git {on}");
+    for entry in std::fs::read_dir(project.root.join(".bee/locks")).into_iter().flatten() {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|ext| ext == "lock") {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn dead_merge(main_adds_a_page: bool) -> (Project, String) {
+    let (project, id) = merged_project(main_adds_a_page);
+    killed_by_git(&project, &id, "merge --no-ff", true);
+    assert!(project.root.join(".git/MERGE_HEAD").exists());
+    (project, id)
+}
+
+#[cfg(target_os = "linux")]
+fn lands_by_itself(project: &Project, id: &str, what: &str, undoes: bool) {
+    let out = bee(project, &project.root, &["worktree", "merge", "--id", id, "--json"]);
+    assert_eq!(answer(&out)["ok"], true, "{what}: {}", said(&out));
+    assert_eq!(said(&out).matches("undid the dead merge of wt/one").count(), usize::from(undoes), "{what}: {}", said(&out));
+    assert_eq!(git(&project.root, &["rev-list", "--count", "--merges", "HEAD"]).trim(), "1", "{what}");
+    assert!(!project.root.join(".git/bee-merge.json").exists(), "{what}");
+    lands_by_the_named_way(project, id, what);
+}
+
+fn tree_of(project: &Project) -> (String, String, Vec<(String, String)>) {
+    let status = git(&project.root, &["status", "--porcelain", "-uall", "--", ".bee/verify", ".bee/onboarding.json", ".claude", ".agents", "src"]);
+    let staged = git(&project.root, &["ls-files", "-s", "--", ".bee/verify", ".bee/onboarding.json", ".claude", ".agents", "src"]);
+    let texts = status.lines().filter_map(|row| row.get(3..)).map(|path| (path.to_string(), std::fs::read_to_string(project.root.join(path)).unwrap_or_default())).collect();
+    (status, staged, texts)
+}
+
+#[cfg(target_os = "linux")]
+fn refuses_and_changes_nothing(project: &Project, id: &str, what: &str) {
+    let before = tree_of(project);
+    let merge_head = std::fs::read_to_string(project.root.join(".git/MERGE_HEAD")).ok();
+    let (ok, value) = merge(project, id);
+    assert!(!ok, "{what}: {value}");
+    main_dirty(&value);
+    assert_eq!(tree_of(project), before, "{what}");
+    assert_eq!(std::fs::read_to_string(project.root.join(".git/MERGE_HEAD")).ok(), merge_head, "{what}");
+}
+
+#[cfg(target_os = "linux")]
+fn append(project: &Project, path: &str, line: &str) {
+    project.write(path, &format!("{}{line}\n", std::fs::read_to_string(project.root.join(path)).unwrap_or_default()));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_dead_merge_of_bee_is_undone_and_the_same_command_lands_the_branch() {
+    for main_adds_a_page in [false, true] {
+        let (project, id) = dead_merge(main_adds_a_page);
+        lands_by_itself(&project, &id, &format!("main adds a page: {main_adds_a_page}"), true);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_line_of_a_person_in_any_changed_file_stops_the_undo() {
+    for path in [format!("{FEATURES}/README.md"), format!("{FEATURES}/export.md"), ".claude/skills/verify-app/features/README.md".into(), ".bee/onboarding.json".into(), "src/send.js".into()] {
+        let (project, id) = dead_merge(true);
+        append(&project, &path, "a line of a person");
+        refuses_and_changes_nothing(&project, &id, &path);
+        assert!(project.read(&path).contains("a line of a person"), "{path}");
+    }
+    let (project, id) = dead_merge(true);
+    let kept = project.read("src/send.js");
+    append(&project, "src/send.js", "a staged line of a person");
+    git(&project.root, &["add", "src/send.js"]);
+    project.write("src/send.js", &kept);
+    refuses_and_changes_nothing(&project, &id, "a staged line");
+    let (project, id) = dead_merge(true);
+    project.write("tools/mine.js", "export default 3\n");
+    git(&project.root, &["add", "tools/mine.js"]);
+    refuses_and_changes_nothing(&project, &id, "another tracked file");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_copy_that_a_killed_merge_did_not_name_is_named_by_the_next_merge() {
+    let (project, id) = dead_merge(true);
+    project.write(".bee/tmp/map-kept-1-0-drafts.md", "a line of a person\n");
+    let out = bee(&project, &project.root, &["worktree", "merge", "--id", &id, "--json"]);
+    assert!(said(&out).contains("map-kept-1-0-drafts.md"), "{}", said(&out));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_untracked_file_of_a_person_that_the_branch_writes_stays_after_a_dead_merge() {
+    let (project, id) = merged_project(true);
+    let at = git(&project.root, &["worktree", "list", "--porcelain"]).lines().filter_map(|row| row.strip_prefix("worktree ")).nth(1).map(PathBuf::from).unwrap();
+    std::fs::write(at.join("src/added.js"), "export default 'branch'\n").unwrap();
+    git(&at, &["add", "src/added.js"]);
+    git(&at, &["commit", "-q", "-m", "a new file"]);
+    killed_by_git(&project, &id, "merge --no-ff", false);
+    project.write("src/added.js", "export default 'mine'\n");
+    refuses_and_changes_nothing(&project, &id, "an untracked file of a person");
+    assert_eq!(project.read("src/added.js"), "export default 'mine'\n");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_merge_that_bee_did_not_start_is_not_undone() {
+    let (project, id) = dead_merge(true);
+    git(&project.root, &["merge", "--abort"]);
+    git(&project.root, &["merge", "--no-ff", "--no-commit", "-s", "ours", "wt/one"]);
+    refuses_and_changes_nothing(&project, &id, "a person merges the same branch");
+
+    let (project, id) = dead_merge(true);
+    git(&project.root, &["merge", "--abort"]);
+    git(&project.root, &["branch", "side", "HEAD~1"]);
+    git(&project.root, &["switch", "-q", "side"]);
+    project.write("tools/side.js", "export default 4\n");
+    git(&project.root, &["add", "tools/side.js"]);
+    git(&project.root, &["commit", "-q", "-m", "side"]);
+    git(&project.root, &["switch", "-q", "-"]);
+    git(&project.root, &["merge", "--no-ff", "--no-commit", "side"]);
+    refuses_and_changes_nothing(&project, &id, "a person merges another branch");
+
+    let (project, id) = dead_merge(true);
+    std::fs::remove_file(project.root.join(".git/bee-merge.json")).unwrap();
+    refuses_and_changes_nothing(&project, &id, "a bee with no record");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_dead_merge_stays_when_the_branch_or_main_moved_or_its_owner_lives() {
+    let (project, id) = dead_merge(true);
+    let at = git(&project.root, &["worktree", "list", "--porcelain"]).lines().filter_map(|row| row.strip_prefix("worktree ")).nth(1).map(PathBuf::from).unwrap();
+    git(&at, &["commit", "-q", "--allow-empty", "-m", "more work"]);
+    refuses_and_changes_nothing(&project, &id, "the branch moved");
+
+    let (project, id) = dead_merge(true);
+    let moved = git(&project.root, &["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "main moved"]);
+    git(&project.root, &["update-ref", "HEAD", moved.trim()]);
+    refuses_and_changes_nothing(&project, &id, "main moved");
+
+    let (project, id) = dead_merge(true);
+    let lock = std::fs::File::options().write(true).open(project.root.join(".bee/runtime/integration/queue/000001.lock")).unwrap();
+    lock.try_lock().unwrap();
+    expire_leases(&project.root.join(".bee/runtime/leases"));
+    refuses_and_changes_nothing(&project, &id, "the owner lives");
+    drop(lock);
+    lands_by_itself(&project, &id, "the owner is gone", true);
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_kill_in_the_undo_is_recovered_by_the_next_merge() {
+    for (on, git_runs) in [("update-index -z", false), ("update-index -z", true), ("merge --quit", false), ("merge --quit", true)] {
+        let (project, id) = dead_merge(true);
+        killed_by_git(&project, &id, on, git_runs);
+        lands_by_itself(&project, &id, &format!("killed in the undo at git {on}, git ran: {git_runs}"), on != "merge --quit" || !git_runs);
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_index_lock_is_removed_only_when_the_git_that_made_it_is_proved_dead() {
+    let cut = |project: &Project| {
+        let whole = git(&project.root, &["show", "wt/one:src/send.js"]);
+        project.write("src/send.js", &whole[..6]);
+    };
+    let (project, id) = merged_project(true);
+    killed_by_git(&project, &id, "merge --no-ff", false);
+    let lock = project.root.join(".git/index.lock");
+    std::fs::write(&lock, "").unwrap();
+    cut(&project);
+    let held = std::fs::File::open(&lock).unwrap();
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok && lock.exists(), "a program has it open: {value}");
+    drop(held);
+    std::fs::copy(project.root.join(".git/index"), &lock).unwrap();
+    let (ok, value) = merge(&project, &id);
+    assert!(!ok && lock.exists(), "a whole index, as a commit that waits for its message has: {value}");
+    assert_eq!(project.read("src/send.js"), "export", "{value}");
+    std::fs::write(&lock, "").unwrap();
+    lands_by_itself(&project, &id, "git died with the lock", true);
+}
