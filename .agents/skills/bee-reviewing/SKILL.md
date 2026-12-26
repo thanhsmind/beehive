@@ -82,9 +82,12 @@ findings are all nits is reported as `lens clean`.
 credible failure path with material impact, or an exposed safety boundary,
 and gives the observable consequence. No rework for a speculative,
 low-impact corner case. Point to a known safe operation when one exists. A
-dismissed guess opens again only on new evidence, a changed requirement or a
-changed scope. Which risks count: `.bee/expertise/behavior-acceptance.md`
-("Which risks count").
+request for a full or end-to-end run names a real risk or an unmet criterion;
+when the evidence covers the criterion, say so and stop. A dismissed guess
+opens again only on new evidence, a changed requirement or a changed scope.
+Which risks count and which check belongs to which time:
+`.bee/expertise/behavior-acceptance.md` ("Which risks count", "Three times to
+verify").
 
 **A behavior finding survives only on a run.** It carries the exact
 command, the output it printed, and the output the intent requires.

@@ -417,6 +417,8 @@ decision 80b64c20).
   `upstream_lines` in `drivers/prepare.rs`.
 
 
+- The worker prompt has the block `verify_plan` for the files of the cell: the stage `quick`, or `affected` for the role `test`, the selected checks and what waits. Each transport renders the same block (feature-map-dev D14).
+
 ## Edge Cases Settled
 
 - A catalog fingerprint change never appears inside the requested command's

@@ -80,9 +80,11 @@ applies. When that case applies to your work, open the principle with the
    (the dispatch prompt holds that form). Its `tests`
    proof line is yours to pick (code → related tests green; docs →
    parity/pointer checks; behavior → judge verdict; user-facing surface →
-   drive its mapped feature and inspect the result, the evidence locator
-   named in the scope reason, `green:live`), run and record — a `red`
-   result refuses the cap. For
+   show the changed part by the cheapest real operation, the evidence
+   locator named in the scope reason, `green:live`, for example
+   `node bin/app.js list --json — green:live — list@cli — <path>`), run and
+   record — a `red` result refuses the cap. What only an end-to-end run
+   shows is an open duty for the tester. For
    `green:live` on a `behavior_change` cell, the scope reason names the
    before-state you saw on main. `bee close` and `bee worktree merge`
    check that recorded proof at the boundary; they run nothing
@@ -109,10 +111,13 @@ file needs a change.
 With `acceptance.mode` `observe` or `enforce`, the tester is the Verifier and
 works from the plan locked before the code (`.bee/expertise/behavior-acceptance.md`).
 
-- The tester derives the expected behavior from the approved criteria and
-  checks it on the candidate build. Existing journeys and checks come first.
-  When that evidence is sufficient, the tester reports it and finishes with
-  no new file.
+- The tester works before the merge. It derives the expected behavior from
+  the approved criteria, runs `bee verify affected --base <ref>` on the
+  committed candidate, compares the planned list with what ran, and runs each
+  open duty of the implementers, also an end-to-end one. Missing proof is
+  `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`.
+- Existing journeys and checks come first. When that evidence is sufficient,
+  the tester reports it and finishes with no new file.
 - The tester adds only for a material gap: it extends an existing journey, or
   adds a focused contract at a critical public boundary inside its scope. A
   project rule that asks for unit tests or a TDD flow is binding.

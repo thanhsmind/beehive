@@ -228,7 +228,7 @@ session would then hold a success envelope while waiting forever for an
 injection that never comes.
 
 **The digest covers the dispatch's task and files, never the rendered brief.**
-The brief embeds the absolute worktree root and, for a cell job, the configured proof command, so
+The brief embeds the absolute worktree root and, for a cell job, the cell verify command, so
 hashing it would refuse identical work in a moved or re-created worktree and the
 refusal would read as a bee defect. Recorded deviation: the run verb carries no
 file list today — all three brief builders pass an empty one — so the digest is
@@ -296,6 +296,13 @@ always asks for JSON.
 sentence per group saying when to fill them, and nothing else: no bee command
 anywhere in it. That constraint has never moved. What moved is how much a worker
 can say through it — see the next section.
+
+**The proof command of a cell brief is the `verify` of the cell, and nothing
+when the cell has none** (feature-map-dev D14). Rejected: the project's
+`commands.test`, which sent a DEV worker to the full suite for each cell. A
+writing cell worker may also run `bee verify impact` and `bee verify quick`,
+and a tester `bee verify affected`, because the worker prompt names them; a
+read-only job may not, and its shell guard stays as it was.
 
 ## A worker's dissent rides the same result file, as data
 

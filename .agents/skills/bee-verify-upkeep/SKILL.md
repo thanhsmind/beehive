@@ -65,7 +65,9 @@ call, not yours.
 ## Pass
 
 0. **Skill present.** With no `.bee/verify/verify-app/SKILL.md`, stop and route
-   to `bee-verifying` — there is nothing to keep up yet.
+   to `bee-verifying` — there is nothing to keep up yet. Then start with
+   `bee verify upkeep`: it names the map gaps and the regressions of the newest
+   full result. It corrects no verdict of a build.
 
 1. **Index hygiene.** Read the feature map README and glob its sibling files. Fix
    missing, extra, duplicate, or dead entries. Lightweight; no generated
@@ -112,7 +114,9 @@ call, not yours.
    the same helpers rule as generation (scripts executable in the source tree,
    invocation documented in the skill body as `bash <path> …`, because the
    rendered copies carry no executable bit). App behavior that's actually broken
-   → product gap; record it for the user, keep it out of this change.
+   → product gap; put the regression in the report, keep it out of this change,
+   and never change an expected result to make it pass. Missing `json bee-map`
+   data → fill it step by step from what this run observed.
 
 6. **Entry points.** Read the control script and check that it answers
    `drive --fast` and `drive --full`, and that each prints one `ok` or `FAIL`

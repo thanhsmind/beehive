@@ -55,6 +55,9 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::ScopeNotPlanned => ("A changed file is outside the planned paths.", "Add the file and its proof to the scope with bee verdict plan lock, or take the change out."),
         Reason::LimitReached => ("The run passed a size limit of the project and was stopped.", "Make the journey write less or raise acceptance.limits, then run bee verdict run."),
         Reason::NotReclaimed => ("The scratch folder of the run could not be removed.", "Run bee verdict reclaim, repair what keeps the folder, then run bee verdict run."),
+        Reason::DutyMissing => ("A duty of the feature map has no proof for this build.", "Run bee verify affected on this build, then bee verdict decide."),
+        Reason::DutyFailed => ("A verify run of this build showed the wrong result.", "Repair the fault, submit the new build and run bee verify affected."),
+        Reason::MapGap => ("The feature map has an open gap for this change.", "Close each gap that the map names, submit the new build and run bee verdict decide."),
         Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>."),
     }
 }
@@ -92,6 +95,10 @@ fn short(sha: &str) -> &str {
 
 fn said(v: &Value) -> &str {
     v.as_str().unwrap_or("not reported")
+}
+
+fn duty_name(duty: &Value) -> String {
+    format!("{}/{}/{}", duty[f::FEATURE].as_str().unwrap_or("required"), said(&duty[f::BEHAVIOR]), said(&duty[f::CHECK]))
 }
 
 fn evidence_lines(root: &Path, case: &Value) -> String {
@@ -176,6 +183,9 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         let page = if entry["mapped"] == true { "" } else { ", no feature page" };
         out.push(format!("- entry point {}@{} ({}{page}){why}", said(&entry["feature"]), said(&entry[f::ENTRY_POINT]), said(&entry[f::STATE])));
     }
+    for duty in verdict[f::DUTIES].as_array().into_iter().flatten() {
+        out.push(format!("- duty {} ({})", duty_name(duty), said(&duty[f::STATE])));
+    }
     for file in strings(&verdict[f::HARNESS_REPLACED]) {
         out.push(format!("- harness file that ran in place of the file of the build: `{file}`"));
     }
@@ -195,6 +205,17 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     let mut left = 0;
     for file in strings(&verdict[f::UNPLANNED_FILES]) {
         out.push(format!("- unplanned file: `{file}`"));
+        left += 1;
+    }
+    for duty in verdict[f::DUTIES].as_array().into_iter().flatten() {
+        if let Some(reason) = duty[f::REASON].as_str() {
+            out.push(format!("- duty {}: {reason}", duty_name(duty)));
+            left += 1;
+        }
+    }
+    for gap in verdict[f::MAP_GAPS].as_array().into_iter().flatten() {
+        let at: Vec<&str> = [f::FEATURE, f::BEHAVIOR, f::FILE].into_iter().filter_map(|key| gap[key].as_str()).collect();
+        out.push(format!("- map gap {} {}: {}", said(&gap[f::KIND]), at.join("/"), said(&gap[f::DETAIL])));
         left += 1;
     }
     for c in verdict[f::CRITERIA].as_array().into_iter().flatten().filter(|c| c[f::REQUIRED] == true && c[f::OUTCOME] != "pass") {
@@ -225,6 +246,7 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- criteria version {}", ledger.locked.revision),
         environment_line(ledger),
     ]);
+    out.extend(approval_line(verdict));
     out.extend(ci_lines(ledger, verdict));
     out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
@@ -232,6 +254,12 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- run records: `.bee/{RUN_DIR}/`"),
     ]);
     out.join("\n")
+}
+
+fn approval_line(verdict: &Value) -> Option<String> {
+    let approval = &verdict[f::MAP_APPROVAL];
+    let (reason, by, run) = (approval[f::REASON].as_str()?, approval[f::APPROVED_BY].as_str()?, approval[f::RUN_ID].as_str()?);
+    Some(format!("- map change approved by {by} in run {run}: {reason}"))
 }
 
 pub(super) fn render(root: &Path, request_id: &str) -> Result<String, Refusal> {

@@ -11,11 +11,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-pub(super) const RUN_DIR: &str = "verdict-runs";
+pub(crate) const RUN_DIR: &str = "verdict-runs";
 const RUN_SCHEMA: &str = "bee-acceptance-run/1";
 const EXECUTOR: &str = "runner:bee-acceptance";
 const HIDDEN: &str = "[redacted]";
-const LOG_TAIL: u64 = 64 * 1024;
+pub(crate) const LOG_TAIL: u64 = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Commit(String);
@@ -114,7 +114,7 @@ pub(super) fn redact(text: &str) -> String {
     text.split_inclusive('\n').map(|line| redact_line(line, &mut in_key)).collect()
 }
 
-fn redact_bytes(bytes: Vec<u8>) -> Vec<u8> {
+pub(crate) fn redact_bytes(bytes: Vec<u8>) -> Vec<u8> {
     match String::from_utf8(bytes) {
         Ok(text) => redact(&text).into_bytes(),
         Err(binary) => binary.into_bytes(),
@@ -198,11 +198,11 @@ fn overlay(root: &Path, tree: &Path, locked: &Locked, replaced: &mut BTreeSet<St
     Ok(())
 }
 
-struct Ended {
-    exit_code: i32,
-    timed_out: bool,
-    stopped: bool,
-    duration_ms: u64,
+pub(crate) struct Ended {
+    pub(crate) exit_code: i32,
+    pub(crate) timed_out: bool,
+    pub(crate) stopped: bool,
+    pub(crate) duration_ms: u64,
 }
 
 #[cfg(unix)]
@@ -214,7 +214,7 @@ fn own_group(command: &mut Command) {
 #[cfg(not(unix))]
 fn own_group(_command: &mut Command) {}
 
-fn execute(mut command: Command, limit: Duration, scratch: &mut Scratch, meter: &mut Meter) -> std::io::Result<Ended> {
+pub(crate) fn execute(mut command: Command, limit: Duration, scratch: &mut Scratch, meter: &mut Meter, halt: &mut dyn FnMut(u32) -> bool) -> std::io::Result<Ended> {
     own_group(&mut command);
     let start = Instant::now();
     let mut child = command.spawn()?;
@@ -225,7 +225,8 @@ fn execute(mut command: Command, limit: Duration, scratch: &mut Scratch, meter: 
         }
         let over = meter.sample_when_due(scratch.dir());
         let late = start.elapsed() >= limit;
-        if over || late || recorded.is_err() {
+        let halted = halt(child.id());
+        if over || late || halted || recorded.is_err() {
             scratch::kill_group(child.id());
             let _ = child.kill();
             break (child.wait()?, late, over);
@@ -238,7 +239,7 @@ fn execute(mut command: Command, limit: Duration, scratch: &mut Scratch, meter: 
     Ok(Ended { exit_code: status.code().unwrap_or(-1), timed_out, stopped, duration_ms: start.elapsed().as_millis() as u64 })
 }
 
-fn log_bytes(path: &Path, tail: Option<u64>) -> std::io::Result<Vec<u8>> {
+pub(crate) fn log_bytes(path: &Path, tail: Option<u64>) -> std::io::Result<Vec<u8>> {
     let mut file = File::open(path)?;
     if let Some(tail) = tail {
         let length = file.metadata()?.len();
@@ -249,7 +250,7 @@ fn log_bytes(path: &Path, tail: Option<u64>) -> std::io::Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn copy_redacted(from: &Path, to: &Path, max: Option<u64>) -> std::io::Result<()> {
+pub(crate) fn copy_redacted(from: &Path, to: &Path, max: Option<u64>) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
@@ -272,7 +273,7 @@ fn inside(dir: &Path, name: &str) -> Option<PathBuf> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Reported {
+pub(crate) enum Reported {
     Pass,
     Fail,
     Skip,
@@ -356,59 +357,95 @@ impl Collected {
     fn read(&mut self, journey: &Journey, results: &str, scratch: &Path, stored: &Path, shown: &str) -> Read {
         let mut out = Read { unreadable: 0, reset_failures: Vec::new() };
         let mut state = Reset::Clean;
-        for line in results.lines().filter(|l| !l.trim().is_empty()) {
-            let row: Value = serde_json::from_str(line).unwrap_or(Value::Null);
-            if row.get("case").is_none() && row.get("reset").and_then(Value::as_str) == Some("failed") {
-                state = Reset::Failed;
-                out.reset_failures.push(json!({"after": said(&row, "after"), (f::REASON): said(&row, "reason")}));
-                continue;
-            }
-            let Some(name) = row.get("case").and_then(Value::as_str) else {
-                out.unreadable += 1;
-                continue;
+        for row in result_rows(results) {
+            let (name, row) = match row {
+                Row::ResetFailed(row) => {
+                    state = Reset::Failed;
+                    out.reset_failures.push(json!({"after": said(&row, "after"), (f::REASON): said(&row, "reason")}));
+                    continue;
+                }
+                Row::Unreadable => {
+                    out.unreadable += 1;
+                    continue;
+                }
+                Row::Case(name, row) => (name, row),
             };
             let Some(case) = self.cases.iter_mut().find(|c| c.case == name) else {
-                self.unknown.insert(redact(name));
+                self.unknown.insert(redact(&name));
                 continue;
             };
             if !journey.covers.iter().any(|c| *c == case.criterion_id) {
                 continue;
             }
-            let mut evidence = Vec::new();
-            let mut contents = Vec::new();
-            let named: Vec<&Value> = match row.get("evidence") {
-                None | Some(Value::Null) => Vec::new(),
-                Some(Value::Array(items)) => items.iter().collect(),
-                Some(other) => vec![other],
-            };
-            for item in named {
-                match keep(item, scratch, stored, shown) {
-                    Some(kept) if kept.bytes.is_empty() => {}
-                    Some(kept) => {
-                        evidence.push(kept.entry);
-                        contents.push(kept.bytes);
-                    }
-                    None => self.dropped.push(json!({"case": case.case, "path": redact(&item.as_str().map_or_else(|| item.to_string(), str::to_string))})),
-                }
-            }
+            let held = evidence_of(&row, scratch, stored, shown);
+            self.dropped.extend(held.dropped.iter().map(|path| json!({"case": case.case, "path": path})));
             let read_back = row
                 .get(f::READ_BACK)
                 .and_then(|named| keep(named, scratch, stored, shown))
-                .filter(|kept| !kept.bytes.is_empty() && !contents.contains(&kept.bytes))
+                .filter(|kept| !kept.bytes.is_empty() && !held.contents.contains(&kept.bytes))
                 .map(|kept| kept.entry);
             case.lines.push(Line {
                 journey_id: journey.id.as_str().to_string(),
-                outcome: row.get("outcome").and_then(Value::as_str).and_then(Reported::parse),
+                outcome: outcome_word(&row),
                 expected: said(&row, "expected"),
                 actual: said(&row, "actual"),
                 reproduce: said(&row, "reproduce"),
-                evidence,
+                evidence: held.entries,
                 read_back,
                 state,
             });
         }
         out
     }
+}
+
+pub(crate) enum Row {
+    ResetFailed(Value),
+    Unreadable,
+    Case(String, Value),
+}
+
+pub(crate) fn result_rows(results: &str) -> impl Iterator<Item = Row> + '_ {
+    results.lines().filter(|l| !l.trim().is_empty()).map(|line| {
+        let row: Value = serde_json::from_str(line).unwrap_or(Value::Null);
+        if row.get("case").is_none() && row.get("reset").and_then(Value::as_str) == Some("failed") {
+            return Row::ResetFailed(row);
+        }
+        match row.get("case").and_then(Value::as_str).map(str::to_string) {
+            Some(name) => Row::Case(name, row),
+            None => Row::Unreadable,
+        }
+    })
+}
+
+pub(crate) fn outcome_word(row: &Value) -> Option<Reported> {
+    row.get("outcome").and_then(Value::as_str).and_then(Reported::parse)
+}
+
+pub(crate) struct Held {
+    pub(crate) entries: Vec<Value>,
+    pub(crate) contents: Vec<Vec<u8>>,
+    pub(crate) dropped: Vec<String>,
+}
+
+pub(crate) fn evidence_of(row: &Value, scratch: &Path, stored: &Path, shown: &str) -> Held {
+    let mut held = Held { entries: Vec::new(), contents: Vec::new(), dropped: Vec::new() };
+    let named: Vec<&Value> = match row.get("evidence") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => items.iter().collect(),
+        Some(other) => vec![other],
+    };
+    for item in named {
+        match keep(item, scratch, stored, shown) {
+            Some(kept) if kept.bytes.is_empty() => {}
+            Some(kept) => {
+                held.entries.push(kept.entry);
+                held.contents.push(kept.bytes);
+            }
+            None => held.dropped.push(redact(&item.as_str().map_or_else(|| item.to_string(), str::to_string))),
+        }
+    }
+    held
 }
 
 struct Read {
@@ -491,7 +528,7 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
             .stdin(Stdio::null())
             .stdout(File::create(&out).map_err(|e| failed("cannot make the stdout log", e))?)
             .stderr(File::create(&err).map_err(|e| failed("cannot make the stderr log", e))?);
-        let ended = execute(command, Duration::from_secs(journey.timeout_secs.get()), &mut scratch, &mut meter).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
+        let ended = execute(command, Duration::from_secs(journey.timeout_secs.get()), &mut scratch, &mut meter, &mut |_| false).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
         run_ms += ended.duration_ms;
         let over = meter.sample(scratch.dir());
 

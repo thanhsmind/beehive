@@ -211,6 +211,7 @@ mod brief_lint;
 mod context_table;
 mod close;
 mod proof_pointers;
+mod verify_brief;
 pub(crate) use self::jsprim::*;
 pub(crate) use self::prompt::*;
 pub(crate) use self::models::*;

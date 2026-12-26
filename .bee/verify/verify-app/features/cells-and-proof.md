@@ -31,6 +31,8 @@ refused outright, so "done" can never mean "I said so".
   decision exists (and warns about the missing decision when none exist yet),
   `CONTRACT_UNSETTLED` fires when a cited decision carries an open revisit
   trigger, and `CONTRACT_RETIRED` when one has left the active set.
+- `cell-cap-duties` a cap of code files says the result is local: it stores
+  `trace.verify` with `unverified` and the open duties.
 - `cell-self-cap` a dispatched execution worker finishes its work, commits with cell trailer, and self-caps via `cells finish` using the terminal composed prompt instruction.
 
 ## How to get to it (user POV)
@@ -129,6 +131,75 @@ Preconditions:
   earlier refusal's `.exit` file is still `1` in the evidence dir.
   Snapshot `self-cap-drive` confirms `cells/demo-cap-1.json` capped by worker `w1`
   with zero manual intervention.
+- **Map check.** Run `bash .bee/verify/verify-app/map-check cells-and-proof`. It builds
+  the program, onboards a new sandbox under `TMPDIR`, drives this page and
+  prints each payload. It removes nothing. The block below states what must
+  be in that output.
+
+```json bee-map
+{
+ "paths": ["packages/bee-rs/crates/bee/src/verbs/cells/**"],
+ "behaviors": [
+  {
+   "id": "cell-add",
+   "line": "bee cells add",
+   "criteria": ["cell-add", "cell-add-validate"],
+   "result": "an incomplete cell is reported and the approved cell is stored as open",
+   "risk": "medium",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check cells-and-proof", "expect": [{"contains": "\"dry_run\": true"}, {"contains": "missing required field"}, {"contains": "\"status\": \"open\""}], "observe": "a sandbox project adds, claims and caps one cell; a red proof line is refused", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "cell-claim",
+   "line": "bee cells claim",
+   "criteria": ["cell-claim"],
+   "result": "the cell is claimed by the named worker",
+   "risk": "medium",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check cells-and-proof", "expect": [{"contains": "\"status\": \"claimed\""}, {"contains": "\"worker\": \"verify-w1\""}], "observe": "a sandbox project adds, claims and caps one cell; a red proof line is refused", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "cell-cap",
+   "line": "bee cells cap",
+   "criteria": ["cell-cap-red", "cell-cap-green", "cell-cap-live-evidence"],
+   "result": "a red proof is refused, a green proof caps the cell and the open duties are stored",
+   "risk": "high",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check cells-and-proof", "expect": [{"contains": "a red is fix-first, never a cap"}, {"contains": "\"status\": \"capped\""}, {"contains": "\"verify_output\": \"green:unit\""}], "observe": "a sandbox project adds, claims and caps one cell; a red proof line is refused", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900},
+    {"id": "verify-cap-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract", "expect": [{"contains": "test a_cap_after_a_green_quick_run_stays_unverified_with_the_open_duties ... ok"}, {"contains": "test a_live_proof_that_names_a_record_that_is_not_green_is_refused ... ok"}], "observe": "the program prepares and caps cells of a temporary project", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "cell-list",
+   "line": "bee cells list",
+   "criteria": ["cell-add"],
+   "result": "the stored cell is read back",
+   "risk": "low",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check cells-and-proof", "expect": [{"contains": "[\n  {\n    \"id\": \"demo-note-1\""}], "observe": "a sandbox project adds, claims and caps one cell; a red proof line is refused", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "dispatch-prepare",
+   "line": "bee dispatch prepare",
+   "criteria": ["cell-self-cap"],
+   "result": "the worker prompt carries the verify plan of the files of the cell",
+   "risk": "high",
+   "paths": ["packages/bee-rs/crates/bee/src/verbs/drivers/**", "packages/bee-rs/crates/bee/src/herding/mailbox.rs", "packages/bee/prompts/worker-cell.md"],
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "verify-cap-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract", "expect": [{"contains": "test the_prompt_has_the_stage_of_the_role_and_the_checks_of_the_cell_files ... ok"}, {"contains": "test a_deferred_duty_is_named_and_the_block_stops_at_twelve_items ... ok"}, {"contains": "test a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role ... ok"}], "observe": "the program prepares and caps cells of a temporary project", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
+   ]
+  }
+ ]
+}
+```
 
 ## Gotchas
 

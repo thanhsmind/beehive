@@ -405,6 +405,56 @@ Notes:
 - CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`; its `ci-result` workflow files a deduped `verify-red` issue for a red tag, nightly or manual run).
 - Where the "which tests relate to this file" answer needs a lookup, use the language's native graph (Go: `go list -deps` reversed; Rust: the crate graph; Python: testmon's coverage map). bee's own repo used to ship a derived impact registry for this; it was retired at the R6 Node cutover, because its subject was the `.mjs` suite graph and the Rust suite that replaced it runs whole in ~20s.
 
+## `verify` — budgets and project checks of `bee verify`
+
+`bee verify` reads this key from the merged config layers. All of it is optional.
+The checks of one feature live in the `json bee-map` block of its page under
+`.bee/verify/verify-app/features/`; this key holds what applies to the whole
+project.
+
+```json
+{
+  "verify": {
+    "budget": { "quick_secs": 30, "affected_secs": 180 },
+    "required": [
+      {
+        "id": "lint",
+        "stage": "quick",
+        "run": "npm run lint",
+        "expect": [{ "exit": 0 }],
+        "cost": { "secs": 5, "starts": [] },
+        "timeout_secs": 60,
+        "when": ["src/**"]
+      }
+    ]
+  }
+}
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `budget.quick_secs` | the seconds that `bee verify quick` may spend. It takes direct hits first, then the lowest declared cost. A check that does not fit is deferred as `over_budget`; a check that declares more than the whole budget is deferred as `cost_high`. A running quick check is stopped when the budget is used up | `30` |
+| `budget.affected_secs` | `bee verify affected` never drops a duty for its cost. When the planned seconds are above this value, it runs and prints `over_affected_budget` with both numbers | `180` |
+| `required` | a list of project checks that join the plan | `[]` |
+| `required[].id` | a name that is not empty and appears once | required |
+| `required[].stage` | `quick`: runs in `quick` also when its cost would defer it, and is a duty of `affected`. `affected`: a duty of `affected`; `quick` runs it only when its cost allows. `full`: runs only in `full` | required |
+| `required[].run` | the command | required |
+| `required[].expect` | the same items as in a map check: `exit`, `json` with `equals`, `contains`, `absent`, `same_as`. Here `{"exit":0}` alone is enough, because the project says so. Without `expect` the result is `unjudged`, never a pass | none |
+| `required[].cost` | `secs` and `starts`. Without both, the cost is unknown | unknown |
+| `required[].timeout_secs` | the time limit of one run. An item of the stage `quick` keeps this limit also when the quick budget is used up | `900` |
+| `required[].when` | globs of changed files. Without it the item applies to each change with a code file. `full` runs each item | each code change |
+
+The words of `cost.starts` are `install`, `clone`, `build`, `stack`, `worker`,
+`e2e`, `full_suite` and `network`.
+
+An unknown key, stage or word, a repeated `id` or a bad glob is
+`invalid_config`: the verb exits `2`, and `bee config validate` reports it.
+
+An edit that removes or changes a `required` item does not lower the duty of the
+same change: `bee verify` keeps the item of the base and reports
+`map_weakened`. `bee verify affected` drops the kept duty only with
+`--accept-map-change "<reason>" --approved-by <name>`.
+
 ## `test_impact` — which tests a change needs
 
 `bee test --affected --base <ref>` reads this key to pick commands for the changed files. Without the key it runs the full `commands.test`.

@@ -1,0 +1,740 @@
+mod config;
+mod cost;
+mod judge;
+mod map;
+mod packages;
+mod plan;
+mod record;
+mod run;
+mod snapshot;
+mod upkeep;
+
+pub(crate) use config::{Budget, Stage};
+pub(crate) use plan::{Gap, GapKind, Item};
+pub(crate) use record::{affected_outcomes, map_approvals, Approved, MapApproval, Outcome};
+
+use self::cost::Project;
+use self::map::{Body, Start};
+use self::plan::{Input, Pages, Side};
+use crate::config_layers::{self, CorruptPolicy, Layer};
+use crate::jsjson;
+use crate::roots::{resolve_store_root_worktree, RootsWt};
+use crate::verbs::test_impact;
+use crate::verbs::test_runner;
+use crate::verbs::verdict::{git, History, PAGE_DIR};
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::time::Instant;
+
+pub(crate) const SCHEMA: &str = "bee-verify/1";
+const EXIT_USAGE: u8 = 2;
+const EXIT_REGRESSION: u8 = 1;
+const EXIT_CHANGES_NEEDED: u8 = 3;
+const READ_LIMIT: u64 = 1024 * 1024;
+const DEFAULT_BASES: [&str; 3] = ["main", "origin/HEAD", "master"];
+const LIMITS: [&str; 5] = [
+    "Bee and the worker are one system user. A worker can write past each record.",
+    "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux. A process that leaves the group of the check under another name is not seen and can stay.",
+    "The package graph knows JavaScript and Rust manifests.",
+    "A project that ignores `.bee/verify/` in git has no map at the base, so bee cannot see that its map got weaker.",
+    "The snapshot does not hold ignored build output. A check on a built program must build it or name `build`; `--fresh` runs it again.",
+];
+
+pub(crate) struct Request {
+    pub(crate) stage: Stage,
+    pub(crate) base: Option<String>,
+    pub(crate) files: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Conclusion {
+    LocalPass,
+    LocalFail,
+    LocalIncomplete,
+    Verified,
+    Unverified,
+    Rejected,
+    Clean,
+    Regression,
+    ChangesNeeded,
+}
+
+impl Conclusion {
+    fn exit(self) -> u8 {
+        match self {
+            Conclusion::LocalPass | Conclusion::Verified | Conclusion::Clean => 0,
+            Conclusion::LocalFail | Conclusion::Rejected | Conclusion::Regression => EXIT_REGRESSION,
+            Conclusion::LocalIncomplete | Conclusion::Unverified | Conclusion::ChangesNeeded => EXIT_CHANGES_NEEDED,
+        }
+    }
+
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            Conclusion::LocalPass => "local_pass",
+            Conclusion::LocalFail => "local_fail",
+            Conclusion::LocalIncomplete => "local_incomplete",
+            Conclusion::Verified => "verified",
+            Conclusion::Unverified => "unverified",
+            Conclusion::Rejected => "rejected",
+            Conclusion::Clean => "clean",
+            Conclusion::Regression => "regression",
+            Conclusion::ChangesNeeded => "changes_needed",
+        }
+    }
+
+    fn lower(self, verification: &str) -> Conclusion {
+        match (self, verification) {
+            (Conclusion::Rejected, _) | (_, "rejected") => Conclusion::Rejected,
+            (Conclusion::Verified, "verified") => Conclusion::Verified,
+            _ => Conclusion::Unverified,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum MapState {
+    Ok,
+    Gaps,
+    Missing,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct MapReport {
+    pub(crate) state: MapState,
+    pub(crate) gaps: Vec<Gap>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum TestState {
+    NotNeeded,
+    Green,
+    Red,
+    Missing(plan::Gone),
+}
+
+impl Serialize for TestState {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(match self {
+            TestState::NotNeeded => "not_needed",
+            TestState::Green => "green",
+            TestState::Red => "red",
+            TestState::Missing(why) => why.word(),
+        })
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct Tests {
+    pub(crate) selection: &'static str,
+    pub(crate) commands: Vec<String>,
+    pub(crate) reason: Option<String>,
+    pub(crate) requested: bool,
+    pub(crate) state: Option<TestState>,
+    pub(crate) reused_from: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct CostReport {
+    pub(crate) planned_secs: u64,
+    pub(crate) actual_ms: Option<u64>,
+    pub(crate) environments: BTreeMap<Start, u64>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct Report {
+    pub(crate) schema: &'static str,
+    pub(crate) stage: &'static str,
+    #[serde(skip)]
+    pub(crate) kind: Stage,
+    pub(crate) run_id: Option<String>,
+    pub(crate) project: String,
+    pub(crate) base: Option<String>,
+    pub(crate) commit: Option<String>,
+    pub(crate) snapshot: Option<String>,
+    pub(crate) files: Vec<String>,
+    pub(crate) map: MapReport,
+    pub(crate) planned: Vec<Item>,
+    pub(crate) deferred: Vec<Item>,
+    pub(crate) tests: Option<Tests>,
+    pub(crate) missing: Vec<Item>,
+    pub(crate) cost: CostReport,
+    pub(crate) conclusion: Option<Conclusion>,
+    pub(crate) reasons: Vec<String>,
+    pub(crate) map_approval: Option<MapApproval>,
+    pub(crate) next: Vec<String>,
+    pub(crate) resources: Option<Value>,
+    pub(crate) limits: &'static [&'static str],
+    pub(crate) policy: Budget,
+    pub(crate) bee_version: &'static str,
+}
+
+#[derive(Clone)]
+enum Tree {
+    Worktree,
+    Commit(String),
+}
+
+struct Checkout<'a> {
+    root: &'a Path,
+}
+
+impl Checkout<'_> {
+    fn git_text(&self, args: &[&str]) -> Option<String> {
+        git(self.root, History::AsShown, args).map(|out| String::from_utf8_lossy(&out).trim().to_string())
+    }
+
+    fn commit(&self, rev: &str) -> Option<String> {
+        self.git_text(&["rev-parse", "--verify", "-q", &format!("{rev}^{{commit}}")])
+    }
+
+    fn files(&self, tree: &Tree) -> BTreeSet<String> {
+        let args: Vec<&str> = match tree {
+            Tree::Worktree => vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+            Tree::Commit(rev) => vec!["ls-tree", "-r", "-z", "--name-only", rev],
+        };
+        let out = git(self.root, History::AsShown, &args).unwrap_or_default();
+        out.split(|b| *b == 0)
+            .filter(|p| !p.is_empty())
+            .map(|p| String::from_utf8_lossy(p).into_owned())
+            .filter(|p| matches!(tree, Tree::Commit(_)) || self.root.join(p).symlink_metadata().is_ok())
+            .collect()
+    }
+
+    fn read(&self, tree: &Tree, path: &str) -> Option<String> {
+        String::from_utf8(self.bytes(tree, path)?).ok()
+    }
+
+    fn bytes(&self, tree: &Tree, path: &str) -> Option<Vec<u8>> {
+        match tree {
+            Tree::Worktree => {
+                let full = self.root.join(path);
+                let meta = std::fs::metadata(&full).ok()?;
+                if !meta.is_file() || meta.len() > READ_LIMIT {
+                    return None;
+                }
+                std::fs::read(full).ok()
+            }
+            Tree::Commit(rev) => git(self.root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{path}")]),
+        }
+    }
+
+    fn renames(&self, base: &str, tree: &Tree) -> BTreeMap<String, String> {
+        let mut args = vec!["diff", "-M", "-l0", "--name-status", "--diff-filter=R", "--no-relative", "-z", base];
+        if let Tree::Commit(rev) = tree {
+            args.push(rev);
+        }
+        args.push("--");
+        let out = git(self.root, History::AsShown, &args).unwrap_or_default();
+        let fields: Vec<String> = out.split(|b| *b == 0).map(|p| String::from_utf8_lossy(p).into_owned()).collect();
+        let prefix = self.prefix();
+        fields.as_chunks::<3>().0.iter().map(|pair| (in_project(&prefix, &pair[1]), in_project(&prefix, &pair[2]))).collect()
+    }
+
+    fn prefix(&self) -> String {
+        self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default()
+    }
+
+    fn page_paths(&self, tree: &Tree, files: &BTreeSet<String>) -> Vec<String> {
+        let mut paths: BTreeSet<String> = files.iter().filter(|f| f.starts_with(PAGE_DIR)).cloned().collect();
+        if matches!(tree, Tree::Worktree) {
+            let entries = std::fs::read_dir(self.root.join(PAGE_DIR)).into_iter().flatten().flatten();
+            paths.extend(entries.filter_map(|e| e.file_name().into_string().ok()).map(|name| format!("{PAGE_DIR}/{name}")));
+        }
+        paths.into_iter().collect()
+    }
+
+    fn pages(&self, tree: &Tree, files: &BTreeSet<String>) -> Pages {
+        self.page_paths(tree, files)
+            .into_iter()
+            .filter_map(|path| {
+                let name = path.strip_prefix(PAGE_DIR)?.strip_prefix('/')?.strip_suffix(".md")?;
+                if name.contains('/') || name == "README" {
+                    return None;
+                }
+                Some((name.to_string(), map::parse(&self.read(tree, &path)?)))
+            })
+            .collect()
+    }
+
+    fn graph(&self, tree: &Tree, files: &BTreeSet<String>) -> (packages::Graph, Vec<String>) {
+        let manifests: Vec<(String, String)> = files.iter().filter(|f| packages::is_manifest(f)).filter_map(|f| Some((f.clone(), self.read(tree, f)?))).collect();
+        packages::build(&manifests)
+    }
+
+    fn changed(&self, base: &str, committed: bool) -> Result<(String, Vec<String>), String> {
+        let change = test_impact::changed_files(self.root, base, committed)?;
+        let prefix = self.prefix();
+        let files = change.files.iter().map(|f| in_project(&prefix, f)).collect();
+        Ok((change.base, files))
+    }
+
+    fn repository_paths(&self, files: &[String]) -> Vec<String> {
+        let prefix = self.prefix();
+        let paths: BTreeSet<String> = files.iter().map(|f| f.strip_prefix("../").map_or_else(|| format!("{prefix}{f}"), str::to_string)).collect();
+        paths.into_iter().collect()
+    }
+
+    fn base_and_changes(&self, request: &Request) -> Result<(Option<String>, Vec<String>), Refusal> {
+        let committed = request.stage != Stage::Quick;
+        let found = match &request.base {
+            Some(base) => Some(self.changed(base, committed).map_err(Refusal::usage)?),
+            None => DEFAULT_BASES.iter().find_map(|base| self.changed(base, committed).ok()),
+        };
+        match (&request.files, found) {
+            (Some(files), found) => {
+                let files = files.iter().map(|f| f.trim().trim_start_matches("./").to_string()).filter(|f| !f.is_empty()).collect();
+                Ok((found.map(|(base, _)| base), files))
+            }
+            (None, Some((base, files))) => Ok((Some(base), files)),
+            (None, None) if request.stage == Stage::Full => Ok((None, Vec::new())),
+            (None, None) => Err(Refusal::usage("no main branch to compare with: give --base <ref> or --files <a,b>".to_string())),
+        }
+    }
+}
+
+fn in_project(prefix: &str, path: &str) -> String {
+    path.strip_prefix(prefix).map_or_else(|| format!("../{path}"), str::to_string)
+}
+
+#[derive(Debug)]
+pub(crate) struct Refusal {
+    pub(crate) kind: &'static str,
+    pub(crate) message: String,
+}
+
+impl Refusal {
+    fn usage(message: String) -> Refusal {
+        Refusal { kind: "usage", message }
+    }
+}
+
+fn config_of(root: &Path) -> Result<config::Config, Refusal> {
+    config::parse(crate::state::read_config_value(root).get("verify")).map_err(|message| Refusal { kind: "invalid_config", message })
+}
+
+pub(crate) fn config_problem(merged: &Value) -> Option<String> {
+    config::parse(merged.get("verify")).err()
+}
+
+fn tests(checkout: &Checkout, base: Option<&str>, changed: &[String], files_given: bool) -> Tests {
+    let root = checkout.root;
+    let listed = |selection, commands, reason, requested| Tests { selection, commands, reason, requested, state: None, reused_from: None };
+    let Some(declared) = test_runner::declared_test_commands(root) else {
+        return listed("nothing", Vec::new(), Some("the project declares no test command".to_string()), false);
+    };
+    let selected = match base {
+        Some(base) if files_given => test_runner::affected_among(root, base.to_string(), checkout.repository_paths(changed)),
+        Some(base) => test_runner::affected(root, base),
+        None => {
+            let raw = crate::state::read_config_value(root);
+            let requested = raw.as_object().is_some_and(|config| test_impact::full_is_requested(config, &checkout.repository_paths(changed)));
+            return listed("full", declared, Some("the base cannot be read".to_string()), requested);
+        }
+    };
+    match selected {
+        None => listed("nothing", Vec::new(), None, false),
+        Some(found) => {
+            let selection = if found.full_reason.is_some() { "full" } else { "affected" };
+            listed(selection, found.commands().to_vec(), found.full_reason.clone(), found.requested)
+        }
+    }
+}
+
+pub(crate) fn plan_for(root: &Path, request: &Request) -> Result<Report, Refusal> {
+    plan_in(root, request, None, false)
+}
+
+fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
+    let checkout = Checkout { root };
+    let read = |path: &str| checkout.read(&Tree::Worktree, path);
+    let matching = |glob: &str| matching(&checkout.files(&Tree::Worktree), glob);
+    cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching }).into_iter().map(|sign| sign.start).collect()
+}
+
+fn matching(files: &BTreeSet<String>, glob: &str) -> Vec<String> {
+    let patterns = map::patterns(Some(vec![glob.to_string()])).unwrap_or_default();
+    files.iter().filter(|f| map::any_match(&patterns, f)).cloned().collect()
+}
+
+fn local_config(root: &Path) -> Option<String> {
+    let layers = config_layers::build_layers(root, config_layers::global_config_dir().as_deref(), CorruptPolicy::FailOpen);
+    let with = config_layers::merge_layers(&layers);
+    let without = config_layers::merge_layers(&layers.into_iter().filter(|(layer, _)| *layer != Layer::Local).collect());
+    let changed: Vec<&str> = ["commands", "test_impact", "verify"].into_iter().filter(|key| with.get(*key) != without.get(*key)).collect();
+    (!changed.is_empty()).then(|| format!("local_config: .bee/config.local.json changes {}", changed.join(", ")))
+}
+
+fn driver(candidate: &Pages, files: &BTreeSet<String>) -> Option<plan::Item> {
+    let bare: Vec<&str> = candidate.iter().filter(|(_, page)| matches!(page.body, Body::NoData)).map(|(name, _)| name.as_str()).collect();
+    if bare.is_empty() {
+        return None;
+    }
+    let home = PAGE_DIR.rsplit_once('/').map_or("", |(dir, _)| dir);
+    let scripts: Vec<&String> = files.iter().filter(|f| f.strip_prefix(home).and_then(|f| f.strip_prefix('/')).is_some_and(|f| f.starts_with("control-") && !f.contains('/'))).collect();
+    let run = match scripts.as_slice() {
+        [one] => format!("./{one} drive --full"),
+        _ => String::new(),
+    };
+    Some(plan::Item {
+        feature: None,
+        behavior: "drive".to_string(),
+        entry: None,
+        criteria: Vec::new(),
+        check: "drive-full".to_string(),
+        method: Some(map::Method::E2e),
+        run,
+        observe: Some(format!("the pages with no block: {}", bare.join(", "))),
+        why: plan::Why { hit: plan::Hit::Full, file: None, packages: Vec::new() },
+        cost: plan::ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
+        state: plan::State::Planned,
+        actual_ms: None,
+        exit: None,
+        evidence: Vec::new(),
+        reused_from: None,
+        spec: plan::Spec { expect: Vec::new(), timeout_secs: None, ready: None, risk: None },
+    })
+}
+
+fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
+    let text = checkout.read(&Tree::Commit(base.to_string()), ".bee/config.json");
+    let value: Option<Value> = text.and_then(|text| serde_json::from_str(&text).ok());
+    value.and_then(|value| config::parse(value.get("verify")).ok()).map(|config| config.required).unwrap_or_default()
+}
+
+struct At<'a> {
+    tree: Tree,
+    base: Option<&'a str>,
+}
+
+struct Assembled {
+    planned: plan::Plan,
+    candidate: Pages,
+    candidate_files: BTreeSet<String>,
+}
+
+fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config, accepted: bool) -> Assembled {
+    let candidate_files = checkout.files(&at.tree);
+    let candidate = checkout.pages(&at.tree, &candidate_files);
+    let (candidate_graph, mut unreadable) = checkout.graph(&at.tree, &candidate_files);
+    let (base_files, base_pages, base_graph) = match at.base {
+        Some(rev) => {
+            let was = Tree::Commit(rev.to_string());
+            let files = checkout.files(&was);
+            let pages = checkout.pages(&was, &files);
+            let (graph, broken) = checkout.graph(&was, &files);
+            unreadable.extend(broken);
+            (files, pages, graph)
+        }
+        None => Default::default(),
+    };
+    let graph = candidate_graph.union(base_graph);
+    let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
+    let read = |path: &str| checkout.read(&at.tree, path);
+    let seen: RefCell<BTreeMap<String, Vec<cost::Sign>>> = RefCell::default();
+    let scan = |command: &str| {
+        seen.borrow_mut()
+            .entry(command.to_string())
+            .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }))
+            .clone()
+    };
+    let content = |side: Side, path: &str| match side {
+        Side::Candidate => checkout.bytes(&at.tree, path),
+        Side::Base => at.base.and_then(|rev| checkout.bytes(&Tree::Commit(rev.to_string()), path)),
+    };
+    let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
+    let was_required = at.base.map(|rev| base_required(checkout, rev)).unwrap_or_default();
+    let mut planned = plan::plan(&Input {
+        base_required: &was_required,
+        accepted,
+        stage,
+        changed,
+        base: &base_pages,
+        candidate: &candidate,
+        graph: &graph,
+        candidate_files: &candidate_files,
+        base_files: &base_files,
+        renames: &renames,
+        config,
+        scan: &scan,
+        content: &content,
+    });
+    unreadable.sort();
+    unreadable.dedup();
+    planned.gaps.extend(unreadable.into_iter().map(|file| {
+        let mut gap = Gap::new(GapKind::NoData, None, None, "the package manifest cannot be read".to_string()).on(&file);
+        gap.open = true;
+        gap
+    }));
+    Assembled { planned, candidate, candidate_files }
+}
+
+pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
+    let checkout = Checkout { root };
+    [Some(commit), base].into_iter().flatten().any(|rev| {
+        let tree = Tree::Commit(rev.to_string());
+        let pages = checkout.pages(&tree, &checkout.files(&tree));
+        pages.values().any(|page| !matches!(page.body, Body::NoData))
+    })
+}
+
+pub(crate) struct Duties {
+    pub(crate) items: Vec<Item>,
+    pub(crate) gaps: Vec<Gap>,
+}
+
+fn map_of(checkout: &Checkout, rev: &str) -> String {
+    let tree = Tree::Commit(rev.to_string());
+    let mut pages = checkout.pages(&tree, &checkout.files(&tree));
+    pages.retain(|_, page| !matches!(page.body, Body::NoData));
+    format!("{:?}", (pages, base_required(checkout, rev)))
+}
+
+pub(crate) fn stands_for_base(root: &Path, other: &str, base: &str, commit: &str) -> bool {
+    let checkout = Checkout { root };
+    git(root, History::AsCommitted, &["merge-base", "--is-ancestor", other, commit]).is_some() && map_of(&checkout, other) == map_of(&checkout, base)
+}
+
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], accepted: bool) -> Result<Duties, String> {
+    let checkout = Checkout { root };
+    let mut settings = crate::state::read_config_value(root);
+    let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
+    if let Some(committed) = committed.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
+        settings = crate::state::merge_config_overlay(&settings, &committed);
+    }
+    let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
+    let at = At { tree: Tree::Commit(commit.to_string()), base };
+    let planned = assemble(&checkout, &at, Stage::Affected, changed, &config, accepted).planned;
+    Ok(Duties { items: planned.planned, gaps: planned.gaps })
+}
+
+fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>, accepted: bool) -> Result<Report, Refusal> {
+    let config = config_of(root)?;
+    let checkout = Checkout { root };
+    let (base, changed) = checkout.base_and_changes(request)?;
+    let commit = checkout.commit("HEAD");
+    let tree = candidate.unwrap_or_else(|| match (&request.stage, &commit) {
+        (Stage::Affected | Stage::Full, Some(head)) => Tree::Commit(head.clone()),
+        _ => Tree::Worktree,
+    });
+    let at = At { tree, base: base.as_deref() };
+    let Assembled { mut planned, candidate, candidate_files } = assemble(&checkout, &at, request.stage, &changed, &config, accepted);
+    if request.stage == Stage::Full {
+        planned.planned.extend(driver(&candidate, &candidate_files));
+    }
+    let has_block = candidate.values().any(|p| matches!(p.body, Body::Block(_)));
+    let state = match (has_block, planned.gaps.is_empty()) {
+        (false, _) => MapState::Missing,
+        (true, false) => MapState::Gaps,
+        (true, true) => MapState::Ok,
+    };
+    let mut runs = BTreeSet::new();
+    let planned_secs = planned.planned.iter().filter(|i| runs.insert(i.run.clone())).filter_map(|i| i.cost.secs).sum();
+    let tests = (request.stage == Stage::Affected).then(|| tests(&checkout, base.as_deref(), &changed, request.files.is_some()));
+    let over = (request.stage == Stage::Affected && planned_secs > config.budget.affected_secs)
+        .then(|| format!("over_affected_budget: the planned checks take {planned_secs}s, the budget is {}s", config.budget.affected_secs));
+    Ok(Report {
+        schema: SCHEMA,
+        stage: request.stage.word(),
+        kind: request.stage,
+        run_id: None,
+        project: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+        base,
+        commit,
+        snapshot: None,
+        files: planned.files,
+        map: MapReport { state, gaps: planned.gaps },
+        planned: planned.planned,
+        deferred: planned.deferred,
+        tests,
+        missing: Vec::new(),
+        cost: CostReport { planned_secs, actual_ms: None, environments: BTreeMap::new() },
+        conclusion: None,
+        reasons: over.into_iter().chain(local_config(root)).collect(),
+        map_approval: None,
+        next: Vec::new(),
+        resources: None,
+        limits: &LIMITS,
+        policy: config.budget,
+        bee_version: crate::version::BEE_VERSION,
+    })
+}
+
+fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report, Refusal> {
+    let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree), false)?;
+    let checkout = Checkout { root };
+    let files = checkout.files(&Tree::Worktree);
+    for gap in upkeep::quality(&checkout.pages(&Tree::Worktree, &files)) {
+        if !report.map.gaps.contains(&gap) {
+            report.map.gaps.push(gap);
+        }
+    }
+    report.map.gaps.retain(|g| g.kind != GapKind::Unmapped);
+    if !report.map.gaps.is_empty() && matches!(report.map.state, MapState::Ok) {
+        report.map.state = MapState::Gaps;
+    }
+    let full = upkeep::newest_full(store);
+    let failed = full.as_ref().map(|run| run.failed.clone()).unwrap_or_default();
+    report.conclusion = Some(if !failed.is_empty() {
+        Conclusion::Regression
+    } else if !report.map.gaps.is_empty() {
+        Conclusion::ChangesNeeded
+    } else {
+        Conclusion::Clean
+    });
+    match &full {
+        Some(run) => {
+            report.run_id = Some(run.run_id.clone());
+            report.reasons.extend(failed.iter().map(|what| format!("failed in full run {}: {what}", run.run_id)));
+        }
+        None => report.reasons.push("no full result is recorded".to_string()),
+    }
+    report.reasons.extend(crate::verbs::upkeep_group::verify_due_codes(store).into_iter().map(|code| format!("upkeep due: {code}")));
+    Ok(report)
+}
+
+fn item_line(item: &Item) -> String {
+    let secs = item.cost.secs.map_or_else(|| "?s".to_string(), |s| format!("{s}s"));
+    let reason = match item.state.words() {
+        ("planned", _) => String::new(),
+        (state, why) => format!("  {state}{}", why.map_or_else(String::new, |w| format!(": {w}"))),
+    };
+    let basis = if item.cost.basis == "declared" { String::new() } else { format!("  cost {}", item.cost.basis) };
+    let observe = item.observe.as_deref().map_or_else(String::new, |o| format!("\n    observe: {o}"));
+    format!("  {}  {}  {secs}{reason}{basis}\n    run: {}{observe}", item.name(), item.why.text(), item.run)
+}
+
+fn text(report: &Report) -> String {
+    let base = report.base.as_deref().map_or("none", |b| b.get(..12).unwrap_or(b));
+    let mut lines = vec![format!("verify stage {}: base {base}, {} changed file(s)", report.stage, report.files.len())];
+    if let Some(conclusion) = report.conclusion {
+        lines.push(format!("conclusion: {}", conclusion.word()));
+        lines.extend(report.reasons.iter().map(|r| format!("  {r}")));
+    }
+    for (title, items) in [("planned", &report.planned), ("deferred", &report.deferred)] {
+        lines.push(format!("{title}: {}", items.len()));
+        lines.extend(items.iter().map(item_line));
+    }
+    lines.push(format!("gaps: {}", report.map.gaps.len()));
+    lines.extend(report.map.gaps.iter().map(|gap| {
+        let at: Vec<&str> = [&gap.feature, &gap.behavior, &gap.file].into_iter().filter_map(|p| p.as_deref()).collect();
+        format!("  {} {}: {}", gap.kind.word(), at.join("/"), gap.detail)
+    }));
+    if let Some(tests) = &report.tests {
+        let reason = tests.reason.as_deref().map_or_else(String::new, |r| format!(" ({r})"));
+        lines.push(format!("tests: {}{reason}", tests.selection));
+        lines.extend(tests.commands.iter().map(|c| format!("  {c}")));
+    }
+    lines.extend(report.next.iter().map(|n| format!("next: {n}")));
+    if let Some(run_id) = report.run_id.as_ref().filter(|_| report.snapshot.is_some()) {
+        lines.push(format!("record: .bee/verdict-runs/{run_id}/record.json"));
+    }
+    lines.join("\n")
+}
+
+enum Cmd {
+    Impact { stage: Stage, base: Option<String>, files: Option<Vec<String>> },
+    Upkeep { base: Option<String> },
+    Run(run::Options),
+}
+
+fn list(word: &str) -> Vec<String> {
+    word.split(',').map(str::to_string).collect()
+}
+
+fn parse(args: &[OsString]) -> Option<(Cmd, bool)> {
+    let words: Vec<&str> = args.iter().map(|a| a.to_str()).collect::<Option<_>>()?;
+    let ["verify", verb @ ("impact" | "upkeep" | "quick" | "affected" | "full"), rest @ ..] = words.as_slice() else { return None };
+    let (mut json, mut fresh, mut stage) = (false, false, Stage::Quick);
+    let mut flags: BTreeMap<&str, String> = BTreeMap::new();
+    let known: &[&str] = match *verb {
+        "impact" => &["--base", "--stage", "--files"],
+        "quick" => &["--base", "--files", "--check", "--reason"],
+        "affected" => &["--base", "--request-id", "--with-full-tests", "--accept-map-change", "--approved-by"],
+        _ => &["--base"],
+    };
+    let mut rest = rest.iter();
+    while let Some(word) = rest.next() {
+        match *word {
+            "--json" => json = true,
+            "--fresh" if matches!(*verb, "affected" | "full") => fresh = true,
+            flag if known.contains(&flag) => {
+                let value = rest.next().filter(|v| !v.trim().is_empty())?;
+                if flags.insert(flag, value.to_string()).is_some() && flag == "--check" {
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    let mut take = |flag: &str| flags.remove(flag);
+    let base = take("--base");
+    let cmd = match *verb {
+        "impact" => {
+            if let Some(word) = take("--stage") {
+                stage = Stage::parse(&word)?;
+            }
+            Cmd::Impact { stage, base, files: take("--files").map(|f| list(&f)) }
+        }
+        "upkeep" => Cmd::Upkeep { base },
+        verb => {
+            let stage = Stage::parse(verb)?;
+            if stage == Stage::Affected && base.is_none() {
+                return None;
+            }
+            let forced = match (take("--check"), take("--reason")) {
+                (Some(check), Some(reason)) => Some((check, reason)),
+                (None, None) => None,
+                _ => return None,
+            };
+            let accepted = match (take("--accept-map-change"), take("--approved-by")) {
+                (Some(reason), Some(approved_by)) => Some(MapApproval { reason, approved_by }),
+                (None, None) => None,
+                _ => return None,
+            };
+            let files = take("--files").map(|f| list(&f));
+            Cmd::Run(run::Options { stage, base, files, forced, request_id: take("--request-id"), full_tests: take("--with-full-tests"), fresh, accepted })
+        }
+    };
+    Some((cmd, json))
+}
+
+fn fail(kind: &str, message: &str, json: bool) -> ExitCode {
+    if json {
+        println!("{}", jsjson::stringify_pretty(&json!({"schema": SCHEMA, "error": message, "kind": kind})));
+    } else {
+        eprintln!("bee verify: {message}");
+    }
+    ExitCode::from(EXIT_USAGE)
+}
+
+pub fn try_native(args: &[OsString], _t0: Instant) -> Option<ExitCode> {
+    let Some((cmd, json)) = parse(args) else {
+        let [group, verb, rest @ ..] = args else { return None };
+        let known = group == "verify" && ["impact", "quick", "affected", "full", "upkeep"].iter().any(|v| verb == v);
+        return known.then(|| fail("usage", "wrong or missing flags; see bee verify --help", rest.iter().any(|w| w == "--json")));
+    };
+    let cwd: Option<PathBuf> = std::env::current_dir().ok();
+    let Some(RootsWt::Go(roots)) = cwd.map(|cwd| resolve_store_root_worktree(&cwd)) else {
+        return Some(fail("usage", "no bee store here: run it inside a project with a .bee directory", json));
+    };
+    let outcome = match cmd {
+        Cmd::Impact { stage, base, files } => plan_for(&roots.work_root, &Request { stage, base, files }),
+        Cmd::Upkeep { base } => upkeep_for(&roots.work_root, &roots.main_root(), base),
+        Cmd::Run(options) => run::run(&roots.work_root, &roots.main_root(), options),
+    };
+    Some(match outcome.and_then(|report| {
+        let value = serde_json::to_value(&report).map_err(|e| Refusal::usage(e.to_string()))?;
+        println!("{}", if json { jsjson::stringify_pretty(&value) } else { text(&report) });
+        Ok(ExitCode::from(report.conclusion.map_or(0, Conclusion::exit)))
+    }) {
+        Ok(code) => code,
+        Err(refusal) => fail(refusal.kind, &refusal.message, json),
+    })
+}

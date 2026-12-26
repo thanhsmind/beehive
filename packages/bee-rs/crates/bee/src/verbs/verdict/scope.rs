@@ -5,14 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-const PAGE_DIR: &str = ".bee/verify/verify-app/features";
+pub(crate) const PAGE_DIR: &str = ".bee/verify/verify-app/features";
 const PAGE_HEADING: &str = "how to get to it";
 
 #[derive(Debug, Clone)]
-pub(super) struct Glob(Regex);
+pub(crate) struct Glob(Regex);
 
 impl Glob {
-    fn parse(text: &str) -> Option<Glob> {
+    pub(crate) fn parse(text: &str) -> Option<Glob> {
         let text = text.strip_prefix("./").unwrap_or(text);
         if text.is_empty() || text.starts_with('/') || text.split('/').any(|part| part == "..") {
             return None;
@@ -36,7 +36,7 @@ impl Glob {
         Regex::new(&pattern).ok().map(Glob)
     }
 
-    fn matches(&self, path: &str) -> bool {
+    pub(crate) fn matches(&self, path: &str) -> bool {
         self.0.is_match(path)
     }
 }
@@ -220,7 +220,7 @@ fn list_text(line: &str) -> Option<&str> {
     rest.strip_prefix(". ").or_else(|| rest.strip_prefix(") "))
 }
 
-fn page_items(page: &str) -> Vec<String> {
+pub(crate) fn page_items(page: &str) -> Vec<String> {
     let mut items: Vec<String> = Vec::new();
     let (mut section, mut open, mut blank, mut fenced) = (None, false, false, false);
     for line in page.lines() {
@@ -320,7 +320,7 @@ pub(super) fn check_pages(project: &Path, scope: &[Item]) -> Result<Vec<String>,
 }
 
 #[derive(Clone, Copy)]
-enum History {
+pub(crate) enum History {
     AsShown,
     AsCommitted,
 }
@@ -334,7 +334,7 @@ impl History {
     }
 }
 
-fn git(dir: &Path, history: History, args: &[&str]) -> Option<Vec<u8>> {
+pub(crate) fn git(dir: &Path, history: History, args: &[&str]) -> Option<Vec<u8>> {
     let out = Command::new("git").current_dir(dir).args(args).envs(history.env().iter().copied()).stdin(Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
@@ -363,7 +363,7 @@ fn within(path: &str, folder: &str) -> bool {
     path.strip_prefix(folder).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
 
-fn planned(scope: &[Item], path: &str) -> bool {
+pub(super) fn planned(scope: &[Item], path: &str) -> bool {
     scope.iter().any(|item| item.paths().iter().any(|glob| glob.matches(path)))
 }
 

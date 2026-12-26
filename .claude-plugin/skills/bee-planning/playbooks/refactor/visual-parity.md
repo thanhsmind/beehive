@@ -22,8 +22,8 @@ an eye forgives the one-pixel shifts a diff reports.
    primitives migrate first as a blocking phase, because every component
    built on one inherits its diff.
 4. Verify each component against its baseline by image diff on the matching
-   surface, driven through the project's `verify-app` skill when it has one,
-   otherwise through the real interface itself. A nonzero diff is a fail;
+   surface, in an app that runs, by the cheapest action that renders it. A
+   nonzero diff is a fail;
    investigate the pixel delta and do not wave it through, because a
    remaining delta is a defect somebody will see. Rerun the diff per
    component until it is zero.

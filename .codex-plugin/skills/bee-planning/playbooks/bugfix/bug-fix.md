@@ -11,9 +11,9 @@ discipline holds for a perf defect, where the evidence is the trace
 (`playbooks/perf.md`).
 
 1. Reproduce it yourself on the matching surface, because the user met the
-   symptom there, not in a unit. Drive that surface through the project's
-   `verify-app` skill when it has one, otherwise through the real interface
-   itself. Do not hand the repro to the user. A debug or instrumentation
+   symptom there, not in a unit. Take the cheapest path that reaches it: the
+   real command, one request, or one action in an app that runs. Do not hand
+   the repro to the user. A debug or instrumentation
    protocol that says to ask the user does not override this; you drive the
    instrumented runtime. Ask the user only with a stated, specific reason the
    surface cannot reach the target, and only after driving it as far as it

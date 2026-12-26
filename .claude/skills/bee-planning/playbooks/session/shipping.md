@@ -15,8 +15,8 @@ bottom.
 1. **Verify every unit independently before landing anything.** One reviewer
    per unit, not batched, each started through `bee dispatch prepare --kind
    reviewer`, each exercising the real surface against the base and against the
-   head: the project's `verify-app` skill when it has one, otherwise the real
-   interface itself. Each returns `PASS`, `PASS+NOTES` or `FAIL`, posts that
+   head: the duties that affected names for that unit, and the real interface
+   where the map has no data. Each returns `PASS`, `PASS+NOTES` or `FAIL`, posts that
    verdict as a comment on its own PR, and adds a row to the decision trail
    (`bee-show-me-your-work`) under `docs/history/<feature>/`, so the record outlives the chat. Safe means
    a verdict from an agent that did not write the code. CI green is not a

@@ -12,8 +12,8 @@ chain lands as a whole.
 
 1. **Run the owner loop unchanged.** One worker per unit, started through `bee
    dispatch prepare --kind cell` in its own worktree, owns its change end to
-   end: build, self-proof on the real artifact (the project's `verify-app`
-   skill, or the real interface), skeptical triage of every review comment per
+   end: build, self-proof on the real artifact by the quick check,
+   skeptical triage of every review comment per
    `babysit`, a `bee-comment-review` pass over the comments the diff added,
    because bee writes no comment in code, and babysit to green. Owners parallelize when the
    work is self-contained. Every owner keeps a decision trail per

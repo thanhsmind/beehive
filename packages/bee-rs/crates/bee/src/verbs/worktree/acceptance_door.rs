@@ -1,7 +1,7 @@
 use super::*;
 use crate::verbs::reservations::js_trim;
 use crate::verbs::verdict::policy::{self, Mode};
-use crate::verbs::verdict::{standing, Standing};
+use crate::verbs::verdict::{open_duties, standing, Standing};
 use std::path::Path;
 
 pub(crate) enum Sight {
@@ -88,10 +88,8 @@ fn look(main_root: &Path, id: &str) -> (String, Sight) {
         return (unresolved, Sight::Blind { head: None, why: format!("the worktree {id} cannot be read") });
     };
     let feature = resolve_worktree_feature(&worktree_root).feature;
-    let out = run_git(&worktree_root, &["rev-parse", "HEAD"]);
-    let head = match (out.status, out.stdout) {
-        (Some(0), Some(h)) => js_trim(&h).to_string(),
-        _ => return (feature.unwrap_or(unresolved), Sight::Blind { head: None, why: format!("the head of worktree {id} cannot be read") }),
+    let Some(head) = head_of(&worktree_root) else {
+        return (feature.unwrap_or(unresolved), Sight::Blind { head: None, why: format!("the head of worktree {id} cannot be read") });
     };
     let Some(feature) = feature else {
         return (unresolved, Sight::Blind { head: Some(head), why: format!("the feature of worktree {id} cannot be read") });
@@ -110,9 +108,27 @@ fn append(main_root: &Path, feature: &str, row: &str) -> Result<(), String> {
         .map_err(|e| format!("could not write the merge audit row: {e}"))
 }
 
+fn head_of(root: &Path) -> Option<String> {
+    let out = run_git(root, &["rev-parse", "HEAD"]);
+    match (out.status, out.stdout) {
+        (Some(0), Some(head)) => Some(js_trim(&head).to_string()),
+        _ => None,
+    }
+}
+
+fn duty_line(main_root: &Path, id: &str) -> Option<String> {
+    let worktree = resolve_worktree_by_id(main_root, id).filter(|r| r.exists())?;
+    let (base, head) = (head_of(main_root)?, head_of(&worktree)?);
+    let open = open_duties(main_root, &base, &head);
+    (!open.is_empty()).then(|| format!("worktree merge: {} open duty(ies) of the feature map: {} — bee verify affected --base {base}", open.len(), open.join(", ")))
+}
+
 pub(crate) fn check(main_root: &Path, id: &str, old: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     let mode = policy::mode_from_config(&crate::state::read_config_value(main_root)).map_err(|why| format!("[WORKTREE_MERGE_ACCEPTANCE] {why}"))?;
     if mode == Mode::Off {
+        if let Some(line) = duty_line(main_root, id) {
+            eprintln!("{line}");
+        }
         return old();
     }
     let before = (mode == Mode::Observe).then(|| look(main_root, id));

@@ -12,7 +12,7 @@
     },
     {
       "name": "bee-blast-radius",
-      "sha256": "8e98b10254b0ccb88aa968c812fed7ff1bdd7a6139c250863fe1ddd12c676954"
+      "sha256": "1ce345c9fd465cbf27677fbe698a3c918702f786720b17fe63b21e38390e38a0"
     },
     {
       "name": "bee-capturing",
@@ -56,7 +56,7 @@
     },
     {
       "name": "bee-herding",
-      "sha256": "da29d70de194bcc1cdff9191c244f66e6aeae10580dc8933a7a195b6f9c2fb09"
+      "sha256": "70a4674c07d4df898ba4feb68941097a154714b860279eac46d406fe9091bfe9"
     },
     {
       "name": "bee-herdr",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "993c7947e262c74054f8c467953c834dc298a3ea0995c2a3f24bb9c5574bcfc3"
+      "sha256": "040d8c0d4b65f4c13e80052a1a608d6afe520c34c1027e998f88e9ea6c0aa84a"
     },
     {
       "name": "bee-recall",
@@ -84,11 +84,11 @@
     },
     {
       "name": "bee-reviewing",
-      "sha256": "92d12cce2001e9a45b0cdb34b8fe66d1901d8b64ff39522637cbd8bb14785994"
+      "sha256": "f0df5d36ca3c9ac9106cced8e79943926b267e03c3fb251b4d7ba109fe605a67"
     },
     {
       "name": "bee-shaping",
-      "sha256": "a8b81636a5a7630d94156ed47f3b279f0147b19263f690053a597d2417260a0b"
+      "sha256": "4add6891e4412720fe6adc50fa1a0dbe48dc8aa461b178918953e2fb06a12c55"
     },
     {
       "name": "bee-show-me-your-work",
@@ -96,11 +96,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "c191729791534dbc57c00450aaf6a56fe6ad5dfe871bba99b92761309ff8caa4"
+      "sha256": "1361c32ba6bfb4b53876669b4b542d7cb43ee7c9619480d9b3481e533aa9640d"
     },
     {
       "name": "bee-tdd",
-      "sha256": "c9dbbacb38e8e7272c087631b63283ed6f905be0fb732f77661dc9bf644d7d0a"
+      "sha256": "c71dcf5c95c456236b71160faf49b37ca5f2f0976c12ddb4a6486dec04229965"
     }
   ],
   "links": [

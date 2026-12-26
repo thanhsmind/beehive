@@ -75,11 +75,11 @@ This is for new or changed behavior, built from a named data shape.
      files, because a rewrite from memory drifts from what it copies. Port a
      shared-primitive improvement to all its consumers and verify each, because
      a fix in one caller leaves the siblings broken. Commit liberally.
-7. Verify on the matching surface, and prove the user-visible path, not only
-   the unit sitting under it: the user walks the path, never the unit. Drive
-   that surface through the project's `verify-app` skill when it has one,
-   otherwise through the real interface itself. An inconclusive run, or a run
-   on a different surface, is not a pass; flag it.
+7. Check on the matching surface, and show the user-visible path, not only
+   the unit under it: the user walks the path, never the unit. Use the
+   cheapest real operation there, and name what waits for affected
+   (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). An
+   inconclusive run, or a run on a different surface, is not a pass; flag it.
 8. Sync `docs/knowledge/` in the SAME change when behavior moves. It is the
    state layer, not a write-up, and a concept that lags the code misleads the
    next reader.
@@ -118,4 +118,4 @@ Reply: what you built, what you chose and why, open decisions. Tables for
 design alternatives, because a table lets the reader compare the options on
 the same axes.
 
-Proof line: the user-visible path driven, with its evidence (`green:live`).
+Proof line: the user-visible path shown, with its evidence (`green:live`).

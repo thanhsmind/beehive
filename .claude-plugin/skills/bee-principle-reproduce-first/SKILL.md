@@ -6,8 +6,8 @@ description: "Apply when a bug is reported and you do not yet have it happening 
 # Reproduce First
 
 A bug you cannot trigger is a bug you cannot verify fixed. Before you open the
-implementation, make the failure happen on purpose: the exact command, the
-exact input, the exact wrong output. "Sometimes fails on save" is a report, not
+implementation, make the failure happen on purpose, by the cheapest path that
+shows it: the exact command, the exact input, the exact wrong output. "Sometimes fails on save" is a report, not
 a repro — your first deliverable is a way to make it fail every time.
 
 The repro is also the finish line. "I changed something and the report stopped
@@ -22,7 +22,7 @@ when the report says it fails after one: stale state is an input.
 
 **Not the same as `bee-principle-red-before-green`.** This one is about getting the
 bug to happen at all, by any means — a shell command, a curl, a click path.
-That one is about the shape of the proof once you have it: a test that fails
+That one is about the shape of the proof once you have it: a check that fails
 for the reported reason before the fix exists. Reproduce first, then red before
 green.
 

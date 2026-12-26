@@ -12,9 +12,8 @@ because source shows what the code does, never what it costs.
    baseline and every later number against `.bee/expertise/performance.md`
    § Measuring without lying to yourself and its benchmark checklist.
 2. Capture a baseline trace with the real command, on the surface where the
-   cost was felt. Drive that surface through the project's `verify-app` skill
-   when it has one, otherwise through the real interface itself. Record the
-   number: without it, no later number means anything.
+   cost was felt. Take the cheapest real operation that shows the cost there.
+   Record the number: without it, no later number means anything.
 3. Ground the hypotheses with `bee-how` over the slow path, run as a gather
    (`bee dispatch prepare --kind gather`), because the trace says what is slow
    and only a read of the design says why. Do not claim a perf ceiling without

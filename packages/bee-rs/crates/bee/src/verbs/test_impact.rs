@@ -76,6 +76,10 @@ fn full(reason: String) -> Selection {
     Selection::Full { reason }
 }
 
+pub(crate) fn full_is_requested(config: &Map<String, Value>, files: &[String]) -> bool {
+    matches!(parse_map(config.get("test_impact")), Ok(Some(map)) if files.iter().any(|f| f == CONFIG_PATH || matches_any(&map.shared, f)))
+}
+
 pub(crate) fn is_code_path(path: &str) -> bool {
     !(path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md"))
 }

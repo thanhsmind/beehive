@@ -60,9 +60,8 @@ coordinated reshape of many subsystems, is not this playbook: it belongs to
 8. Prove behavior is unchanged on the real artifact, not "it compiles"
    (`bee-principle-prove-it-works`). For
    larger reshapes, run an equivalence check: a script that diffs old and new
-   outputs, a recorded baseline replayed against the new code, or a smoke run
-   on the matching surface, driven through the project's `verify-app` skill
-   when it has one, otherwise through the real interface itself. Own the
+   outputs, a recorded baseline replayed against the new code, or one real
+   operation on the matching surface. Own the
    verification yourself: a delegate's "looks good" summary is a claim, not
    evidence.
 9. Keep the diff only if it lowers what a reader must hold in mind — that is

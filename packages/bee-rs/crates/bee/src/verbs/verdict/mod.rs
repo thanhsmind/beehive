@@ -12,7 +12,11 @@ mod scope;
 mod scratch;
 mod store;
 
-pub(crate) use acceptance::{standing, Standing};
+pub(crate) use acceptance::{open_duties, standing, Standing};
+pub(crate) use plan::digest;
+pub(crate) use runner::{copy_redacted, evidence_of, execute, log_bytes, outcome_word, redact_bytes, result_rows, Reported, Row, LOG_TAIL, RUN_DIR};
+pub(crate) use scope::{git, page_items, Glob, History, PAGE_DIR};
+pub(crate) use scratch::{measure, reclaim, Meter, Scratch};
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;
@@ -22,6 +26,7 @@ use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::record_timing;
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -504,6 +509,32 @@ fn run_step(cwd: &Path, root: &Path, work: &Path, step: &Step, json: bool) -> (E
         }
         Err(refusal) => (refuse(&refusal, json), false),
     }
+}
+
+pub(crate) fn planned_entries(main: &Path, request_id: &str) -> Result<BTreeSet<(String, String)>, String> {
+    acceptance_on(main).map_err(|refusal| refusal.message)?;
+    let locked = runner::locked_plan(main, request_id).map_err(|refusal| refusal.message)?;
+    let mut entries = BTreeSet::new();
+    for item in &locked.plan.scope {
+        if let scope::Item::Feature { feature, entry_points, .. } = item {
+            let cased = entry_points.iter().filter(|e| matches!(e.proof, scope::EntryProof::Cases(_)));
+            entries.extend(cased.map(|e| (feature.as_str().to_string(), e.id.clone())));
+        }
+    }
+    Ok(entries)
+}
+
+pub(crate) struct Decision {
+    pub(crate) run_id: String,
+    pub(crate) verdict: Value,
+}
+
+pub(crate) fn run_and_decide(main: &Path, work: &Path, request_id: &str, head: &str) -> Result<Decision, String> {
+    let message = |refusal: Refusal| refusal.message;
+    runner::submit(main, work, request_id, head, "bee-verify").map_err(message)?;
+    let record = runner::run(main, work, request_id, Some(head)).map_err(message)?;
+    let verdict = acceptance::decide(main, request_id, None).map_err(message)?;
+    Ok(Decision { run_id: record["run_id"].as_str().unwrap_or_default().to_string(), verdict })
 }
 
 fn acceptance_on(root: &Path) -> Result<(), Refusal> {

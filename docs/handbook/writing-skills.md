@@ -94,7 +94,8 @@ seen and their reality: `writing-skills-references/rationalization-table.md`.
 A skill body is not the only copy. Regenerate the rendered trees
 (`bee dev render-skill-trees`) so `.claude/skills/`, `.claude-plugin/skills/`,
 and `.codex-plugin/skills/` move in lockstep — never hand-edit a render — and
-run the declared suite (`bee test`) before the cap.
+run the text tests that read the skill before the cap. The affected tests run
+before the merge.
 
 ## Handoff
 

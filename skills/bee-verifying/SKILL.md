@@ -87,8 +87,8 @@ left):
 - **Drive:** the harness recipe with real selectors/commands from this repo, not
   examples. Prefer stable handles (ARIA labels, data attributes, prompt strings,
   route paths) over coordinates and tab order. The drive comes in two scopes — a
-  fast, selectable one for the per-change loop and a full sweep. Step 5 states
-  that contract; build both entry points here.
+  selectable one and a full sweep. Step 5 states that contract; build both
+  entry points here.
 - **Evidence:** what to capture for a proof and where it goes. State the proof
   standards: exercise the real user path, not internal setters or test-only
   endpoints; capture the action and the resulting state, not just the final
@@ -123,8 +123,13 @@ README index and one file per feature. Each file answers, from the user's point
 of view: what the feature is, how to reach it, how to drive it with the harness,
 and what observable end state proves it works. The four H2s are `Sub-features`,
 `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. The
-map is the repo's maintained verification source; a proof that drives one
-convenient entry point is incomplete when the map lists others.
+map is the repo's maintained verification source; an acceptance that observed
+one convenient entry point is incomplete when the map lists others.
+
+Each file carries one fence `json bee-map` inside its driving section: the
+behaviors, their paths, cheap checks, expected values and costs, in the form of
+`.bee/expertise/behavior-acceptance.md` ("The map in the feature page"). Write
+what you observed; a field you do not know stays out and bee names the gap.
 
 ## 4. Prove the generated skill before handing it over
 
@@ -144,10 +149,10 @@ the proven source reaches every runtime skill home.
 The generated control script exposes TWO drive scopes. This is a contract on the
 generated skill, not a suggestion:
 
-- **Fast drive** — the per-change loop. It runs the launch, the doctor check and
-  the mapped features a change touches, with a floor of one smoke path when
-  nothing is named. It takes a feature selector, it needs no secret or network a
-  fresh clone lacks, and it is short enough to sit in front of every commit.
+- **Fast drive** — a selection. It runs the launch, the doctor check and the
+  mapped features a change touches, with a floor of one smoke path when nothing
+  is named. It takes a feature selector, and it needs no secret or network a
+  fresh clone lacks.
 - **Full drive** — every feature in the map, top to bottom. Its literal entry
   point is `drive --full`, beside `drive --fast`.
 
@@ -157,20 +162,21 @@ passes, 1 when any feature fails, and 2 when the entry point is unknown. A
 nightly drive script reads that exit code each evening, so a control script
 that exits 0 on a failed feature hides a broken product.
 
-**The FAST drive is what proves a user-facing change.** A worker runs it for
-that change's cap proof:
+**A drive scope named fast is only a selection of features.** It is not cheap
+by name and it is not the per-change proof. The per-change proof is the quick
+check with a known cost, `bee verify quick` or the real command:
 
 ```
-bash .bee/verify/verify-app/control-<app> drive --fast <feature> — green:live — <feature-id>@<entry-point> — <evidence path>
+node bin/app.js list --json — green:live — <feature-id>@<entry-point> — <evidence path>
 ```
 
-`green:live` says the real product was driven and its result inspected; the
+`green:live` says the real product was observed and its result inspected; the
 label names which feature, through which entry point, and where the evidence
 sits. A mutation proof adds a second, read-only view that shows the change
-took. An entry point that was not driven is named as skipped, never covered
-by another. The FULL drive is the periodic sweep over the whole map, run
-on a release or an audit; a per-change loop that ran it would pay for every
-feature to prove one.
+took. An entry point that was not observed is named as skipped, never covered
+by another. `drive --fast` and `drive --full` stay for the scripts that call
+them. The FULL drive is the periodic sweep over the whole map, run on a
+release or an audit.
 
 Neither scope is written into the project's declared test command, and this
 skill never edits `commands.test`. A test asks whether the code stayed correct;
@@ -178,7 +184,7 @@ a drive asks whether the product works for a user. One command for both makes a
 red result ambiguous — a broken function and an app that failed to launch report
 identically — and forces CI to carry a live app harness.
 
-What "fast" scopes to is decided per repo, at generation time — a route group, a
+What "fast" selects is decided per repo, at generation time — a route group, a
 command surface, one screen — but the two entry points and the selector are
 fixed. A control script offering only one scope has not met this step.
 

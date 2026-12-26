@@ -681,6 +681,15 @@ pub(crate) fn knowledge_due_codes(root: &Path) -> Option<Vec<&'static str>> {
     item.due().then(|| item.reasons.iter().map(|(code, _)| *code).collect())
 }
 
+pub(crate) fn verify_due_codes(root: &Path) -> Vec<&'static str> {
+    let item = assess(root, Kind::Verify);
+    if item.due() {
+        item.reasons.iter().map(|(code, _)| *code).collect()
+    } else {
+        Vec::new()
+    }
+}
+
 fn refuse(json: bool, message: &str) -> ExitCode {
     if json {
         println!("{}", jsjson::stringify(&json!({ "error": message })));

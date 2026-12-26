@@ -1,3 +1,5 @@
+> Newer rule for section 3.1: `docs/history/feature-map-dev/PRD.md`.
+
 # PRD Beehive v2 | Nghiệm thu theo hành vi người dùng
 
 **Ngày 25/12/2026 · Bản đề xuất để giao Leader Beehive · Phạm vi từng dự án**

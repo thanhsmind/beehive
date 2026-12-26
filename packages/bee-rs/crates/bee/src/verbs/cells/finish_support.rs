@@ -385,13 +385,15 @@ pub(crate) fn proof_meets_floor(floor: &str, result: &str) -> bool {
     }
 }
 
+pub(crate) const LIVE_PROOF_FIX: &str = "FIX without a new run of the app: save the output of the command that already ran to a file in the project under docs/history/<feature>/evidence/ (or the evidence folder the cell uses), or name the .bee/verdict-runs/<run_id>/record.json of a `bee verify quick` run. When the cell verify is a test, claim green:unit instead.";
+
 pub(crate) fn proof_reason_names_evidence(reason: &str) -> bool {
     reason.split_whitespace().any(|token| {
         token.starts_with("http://")
             || token.starts_with("https://")
             || token.starts_with('/')
             || token.contains("evidence/")
-    })
+    }) || super::named_records(reason).any(super::is_run_record)
 }
 
 pub(crate) fn evidence_bases(root: &Path, feature: Option<&str>) -> [PathBuf; 2] {
@@ -704,9 +706,9 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
                     && live_proof_path(&reason).is_none()
                     && !proof_reason_names_evidence(&reason) =>
             {
-                return Err(Fail::Thrown(
-                    "cells finish: --report key \"tests\" result \"green:live\" names no evidence locator in its scope reason — a live proof must say where it can be reopened: a run URL (http:// or https://), an absolute path, or a path containing evidence/ (control-bee writes to $VERIFY_HOME/evidence/<run-id>).".to_string(),
-                ))
+                return Err(Fail::Thrown(format!(
+                    "cells finish: --report key \"tests\" result \"green:live\" names no evidence locator in its scope reason. {LIVE_PROOF_FIX}"
+                )))
             }
             Some(_) => {}
             None => {

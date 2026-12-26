@@ -6,6 +6,8 @@ The brief never carries the orchestrator's own verdict, leaning or expected find
 For blocking feedback, cite an unmet requirement, a credible failure path with material impact, or an exposed safety boundary, and give the observable consequence.
 Do not request rework for a speculative, low-impact corner case. A safety boundary counts even when the failure is rare.
 If a known safe operation exists, point to it. Stop once the issue is resolved.
+Ask for a full or end-to-end run only for a named real risk or an unmet
+criterion. When the evidence covers the criterion, say so and stop.
 A dismissed guess opens again only on new evidence, a changed requirement or a changed scope.
 A missing test file alone is no finding when evidence for the behavior exists. A project rule that asks for unit tests or a TDD flow is binding.
 {{#if original_request}}

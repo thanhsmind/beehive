@@ -36,6 +36,7 @@
 .bee/result-inbox/
 .bee/authorizations/
 .bee/lead/
+.bee/verdict-runs/
 # BEE:END
 
 # rust-port (crates/): compiled artifacts only — Rust source is never

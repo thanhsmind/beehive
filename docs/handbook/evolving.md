@@ -88,11 +88,11 @@ a body line must change agent behavior, or it belongs in `references/`.
 
 ## 4. Suites green
 
-Required green before Gate B — the project's one declared test path, run through the runner
+Required green before Gate B — the affected tests, run through the runner
 that writes the record:
 
 ```bash
-.bee/bin/bee test
+.bee/bin/bee test --affected --base <the commit the fix started from>
 ```
 
 A red run returns the loop to step 3, and the failing excerpt in

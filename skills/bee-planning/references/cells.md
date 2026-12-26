@@ -78,8 +78,9 @@ history.
    function, the occurrence index, the neighbouring line — not a reason to
    abandon the search.
 3. **Testable exit.** The cell's outcome is provable by the proof its
-   writer will run and record at cap time (related tests for code, a
-   parity/pointer check for docs, a judge verdict for behavior) — plan the
+   writer will run and record at cap time (a cheap check of the changed
+   part for code, a parity/pointer check for docs, a judge verdict for
+   behavior) — plan the
    cell so that proof exists by cap time (rule: agents-proof-at-cap).
    "Manually check" is not an exit.
 4. **must_haves are contracts:** `why` (non-empty string: the reason the
@@ -230,17 +231,19 @@ scope missed — the learning loop is what keeps agent-owned scope safe
 over time.
 
 A cell's `verify` is authored at that same scope, and the worker runs it
-as written — so write the NARROWEST command that proves this cell: a
-test-name or module filter over the tests the cell's own change can
-break, never a copy of the whole declared suite. Pasting the declared
+as written — so write the NARROWEST cheap command that shows this cell's
+change: the real command on sample data, a contract, or a test-name or
+module filter over the tests the change can break. It is never an
+end-to-end run or a copy of the whole declared suite by default. Pasting the declared
 command into every cell buys nothing the push already buys and makes each
 worker pay a full build of everything; keep the release profile (or any
 other slow flag the suite declares) only where the cell's proof actually
 needs it. `bee cells add` and `bee cells update` refuse a verify that is
 the bare declared suite (or a bare `bee test`) and print a scoped form to
-use; before the merge the affected tests run once per feature, as
-`bee test --affected --base <ref>`, which takes the full suite when config
-`test_impact` cannot bound the change (rule: agents-proof-at-cap). A project
+use; before the merge `bee verify affected --base <ref>` runs once per
+feature and includes `bee test --affected`. When config `test_impact`
+cannot bound the change, the full suite starts only by a stated choice or a
+project rule (rule: agents-proof-at-cap). A project
 sets `test_impact` only when its CI runs the full suite. A cross-cutting
 change whose proof really is
 the whole suite sets a non-empty `full_suite_reason` on the cell, which
