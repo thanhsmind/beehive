@@ -696,11 +696,14 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
 - `skills/bee-hive/references/scout-and-ticks.md` — "uncertainty resolves upward" (:61) and the
   evidence checkpoint that demotes a lane only downward along the triage ladder (:82).
 - `AGENTS.md` — the operating block; its critical rules are what R4 is checked against.
-- `packages/bee/AGENTS.block.md` — the thin block every agent loads, rendered into `AGENTS.md` (thin-worker-boot D2). It also carries "Done means done" and the rg/fd search line, so every host receives them and a project `AGENTS.md` keeps nothing outside the markers that the block already says (owner-rules-enforced D7).
+- `packages/bee/AGENTS.block.md` — the thin block every agent loads, rendered into `AGENTS.md` (thin-worker-boot D2). It holds only what the text evaluation kept and what a test pins
+  (agent-text-ablation D5, `docs/history/agent-text-ablation/prereg-removal.md`): the longer block gave no gain of two points. The
+  "Done means done" and rg/fd lines of owner-rules-enforced D7 left it by that rule, so do not add them back without a new measure.
   `packages/bee/LEADER.md` and `packages/bee/playbooks/*.md` hold the leader doctrine and every rule marker;
   onboarding vendors them to `.bee/LEADER.md` and `.bee/playbooks/` (`onboard/plan.rs`, `onboard/apply.rs`),
   and `verbs/knowledge/check.rs` resolves `(rule: id)` references against them.
-  `packages/bee/playbooks/leader-detail.md` holds the full text of each `LEADER.md` block that was condensed (reread-thrift D5).
+  `packages/bee/playbooks/leader-detail.md` holds only what `LEADER.md` does not say, under the heading of the block it extends
+  (agent-text-ablation D5). Do not copy a `LEADER.md` sentence into it.
 - `skills/bee-hive/references/routing-and-contracts.md` — where deferred detail lands.
 - scripts/tests/test_gate_bypass_doctrine.mjs (retired with the Node runtime, 2026-08-02), packages/bee/tests/test_misc.mjs (retired with the Node runtime, 2026-08-02) — the
   suites enforcing the pinned wording.
@@ -729,8 +732,8 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   a cell whose feature has a linked worktree (seen in pft-6, 2026-12-25; no test pins it, because no decision asks for it). The removed test covered the principle keys; no automatic check covers them now.
 - `packages/bee/playbooks/supervisor.md` — Read when: a supervisor session loads more than its role bullet and its playbook. The
   playbook is the one complete source for the supervisor role: five numbered parts, one worked example each, written for a small
-  model (supervisor-small-model D1/D2). The Three roles bullet in `AGENTS.block.md` tells a supervisor session to skip the rest of the
-  block (D8), because only that bullet applies to it. `AGENTS.windows.md` carries no roles bullet, so it needs no matching text.
+  model (supervisor-small-model D1/D2). The SessionStart preamble sends a supervisor session to it
+  (`packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs`); `AGENTS.block.md` carries no roles bullet.
 - `.bee/verify/supervisor-haiku/run.sh` — Read when: you change the supervisor playbook and must show a small model still follows it.
   The harness runs `claude -p --model haiku` in an empty git sandbox that holds only the playbook, with a fake `waggledance` first
   on PATH that logs each call (D10). It checks the call order and the task file, not the reply prose. It calls a paid model, so

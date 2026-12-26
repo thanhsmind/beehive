@@ -260,11 +260,11 @@
     },
     {
       "name": "bee-recall",
-      "sha256": "f0e80cb0f235d946ae369d4a55f61ff6ab4be3d73f3be87c89daa5a763a329ea"
+      "sha256": "4a81b73bc0b8453c9147a75bbda4bb90121fee2487f509c4cf23287a627395b0"
     },
     {
       "name": "bee-reflect",
-      "sha256": "81b4400264ebf517d70f4d23686ecf2f4fc1fb681d88a95e6c30155019fafbf3"
+      "sha256": "2f864f532d0cc28020e7f4b952e97992f22ade1c1d4cf9f43115474233d82401"
     },
     {
       "name": "bee-researching",

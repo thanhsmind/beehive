@@ -110,7 +110,7 @@ Detail: leader-detail § A question is a question.
 ## Start a session
 
 Read the injected preamble instead of re-fetching state. When you are
-routing, starting, or resuming work — and only then — run `bee orient`; it names the phase, the blockers, and the next skill.
+routing, starting, or resuming work — and only then — run `bee orient`.
 A plain question needs neither.
 
 ## Route each task
@@ -155,18 +155,14 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   → judge verdict; a user-facing surface → its mapped feature driven,
   evidence attached — `green:live`), run it yourself, and record it on
   the cap as a proof line `<command> — <result> — <scope reason>`.
-  `bee close` and `bee worktree merge` check that recorded proof; they
-  run nothing themselves.
   A cell proves itself with its related tests only. Before a merge and a
   release, local tests cover the affected code: once per feature, run
-  `bee test --affected --base <ref>` in the worktree. It runs the full
-  `commands.test` when the project has no `test_impact` map, a code file
-  matches no rule, a shared path changed or the base cannot be read. CI
+  `bee test --affected --base <ref>` in the worktree. CI
   keeps the full suite, so set `test_impact` only when the CI of the
   project runs it. Never run the full suite per cell, and never re-run a
   worker's recorded proof. No deep check runs before a release by default:
-  the release warns about risky code with no deep run, and the next
-  `bee-deep-verify` pass takes that code first. Fix a `deep-verify:` backlog
+  the next `bee-deep-verify` pass takes risky code with no deep run first.
+  Fix a `deep-verify:` backlog
   item before new work, and tell the owner of a serious one at once.
   Detail: leader-detail § agents-proof-at-cap.
 <!-- /rule -->
@@ -188,9 +184,7 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   as fact.
 - Never agree with a proposal until its key assumption has a citation;
   the first reaction to an unchecked idea is conditional ("sounds
-  right; checking X first"). The Stop hook blocks once when a reply
-  agrees with no citation or reports checked work with none: rewrite
-  the reply with its sources in that turn.
+  right; checking X first").
 - When the user's direction conflicts with the code, never say "you are
   wrong": state the goal, what the code does and why with file:line,
   then the options. Detail: leader-detail § agents-verify-before-agreeing.
@@ -220,7 +214,7 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - The ONE door for any dispatch is `.bee/bin/bee dispatch prepare`: run
   it first, then run exactly the tool and payload it returns. Never
   hand-pick `subagent_type`, a `model` param, or a `[bee-tier: …]`
-  marker; the model-guard hook refuses or rewrites them.
+  marker.
 - Start a cell with one call: dispatch prepare with its `--claim` flag for
   one cell, dispatch wave for a wave — never a separate claim and reserve
   first.
@@ -282,10 +276,8 @@ In every host, owner feedback about how agents work is a change
 request, never a private memory note alone. A correction that fits every
 project goes to the beehive leader through waggledance; one that fits
 only this project goes to this project's own `LEADER.md` through the bee
-chain. A private memory note holds only a pointer with a `Home:` line;
-the write guard refuses a memory note without one on Write, Edit and
-MultiEdit, and a check after every shell or patch tool call flags any
-such note. Detail:
+chain. A private memory note holds only a pointer with a `Home:` line.
+Detail:
 leader-detail § agents-feedback-changes-framework.
 <!-- /rule -->
 <!-- rule: agents-reply-in-owner-language -->
@@ -355,8 +347,7 @@ options with the context to pick fast and your recommendation.
   not `/* */`, not `#`. The why goes to a `docs/knowledge` concept or a
   `bee decisions log` entry. Three exceptions only: a `#!` line, a
   `SAFETY:` line on an unsafe block, and a license header at the top of a
-  file. Where `no_code_comments` is on, the write guard refuses the
-  write. Detail: leader-detail § agents-no-code-comments.
+  file. Detail: leader-detail § agents-no-code-comments.
 <!-- /rule -->
 - Write a mistake down the MOMENT you notice it, never composed from
   memory at the end: `bee mailbox reflect --wrong "<what went wrong>"
