@@ -29,6 +29,9 @@ tutorial skipped: the owner page docs/handbook/code-navigation.md is the page of
 - D10: see CONTEXT.md. Cells: cni-1, cni-2
 - D11: see CONTEXT.md. Cells: cni-1, cni-2
 - D12: see CONTEXT.md. Cells: cni-1, cni-2
+- D13: see CONTEXT.md. Cells: cni-1, cni-2
+- D14: see CONTEXT.md. Cells: cni-1, cni-2
+- D15: see CONTEXT.md. Cells: cni-1, cni-2
 
 ## Load-bearing claims
 
@@ -231,12 +234,17 @@ One slice.
    "D9",
    "D10",
    "D11",
-   "D12"
+   "D12",
+   "D13",
+   "D14",
+   "D15"
   ],
   "files": [
    "scripts/code-nav/setup.py",
    "scripts/code-nav/build.txt",
    "scripts/code-nav/requirements.txt",
+   "scripts/code-nav/gopls-modules.txt",
+   "scripts/code-nav/rust-analyzer.txt",
    "scripts/code-nav/package.json",
    "scripts/code-nav/package-lock.json",
    "scripts/install.sh",
@@ -261,7 +269,7 @@ One slice.
    "bee-principle-boundary-discipline",
    "bee-principle-make-operations-idempotent"
   ],
-  "action": "Read the brief .bee/tmp/cni/brief.md in full: it has the exact design, the order of the steps, the messages and the prepared lock files. Build scripts/code-nav/setup.py (standard library only), the lock files, the call in scripts/install.sh with --no-code-nav and --code-nav-dir, the -NoCodeNav switch in scripts/install.ps1, and the texts. Prove it with one real install in an isolated home below .bee/tmp/cni/live. Write no comment in new code. Never delete a folder tree in a script. Never touch the real home, the real global config, sudo or /opt.",
+  "action": "Read the brief .bee/tmp/cni/brief.md in full: it has the exact design, the order of the steps, the messages and the prepared lock files. Build scripts/code-nav/setup.py (standard library only), the lock files, the call in scripts/install.sh with --no-code-nav and --code-nav-dir, the -NoCodeNav switch in scripts/install.ps1, and the texts. It sets up TypeScript and JavaScript, Python, Rust and Go, each one alone. Prove it with one real install in an isolated home below .bee/tmp/cni/live. Write no comment in new code. Never delete a folder tree in a script. Never touch the real home, the real global config, sudo or /opt.",
   "must_haves": {
    "why": "An owner must run a second set of commands by hand before bee nav can work.",
    "out_of_scope": [
@@ -274,7 +282,9 @@ One slice.
     "A second install changes no file of the backend and does not change the config",
     "A backend that the owner named is never changed",
     "A failure, an agent session, no network and --no-code-nav each leave bee installed with exit code 0, no backend key and a text that says how to try again",
-    "code_nav.mode is never written"
+    "code_nav.mode is never written",
+    "A config with only the four TypeScript keys keeps their bytes and gains the keys of the languages that this bee names",
+    "An absent Rust or Go toolchain stops only that language and the text names it"
    ],
    "artifacts": [
     {
@@ -283,7 +293,7 @@ One slice.
     }
    ],
    "key_links": [
-    "CONTEXT.md D1 to D12"
+    "CONTEXT.md D1 to D15"
    ],
    "prohibitions": [
     "No install or download in bee, in bee onboard or in a hook",
@@ -325,7 +335,10 @@ One slice.
    "D9",
    "D10",
    "D11",
-   "D12"
+   "D12",
+   "D13",
+   "D14",
+   "D15"
   ],
   "files": [
    ".bee/verify/core/cases/K5-code-nav.py",
@@ -340,7 +353,7 @@ One slice.
   "affects_skills": [],
   "affects_specs": [],
   "skills": [],
-  "action": "On the committed candidate, write the core case K5-code-nav from CONTEXT.md: fakes for python packages, npm and git, no network. Cover a new install, an upgrade, a second run, an existing backend of the owner, a broken backend of the owner, a build that stops and continues, no network, --no-code-nav, --dry-run, an agent session, a python or node inside the project, a project of files that try to choose a program, a config that is not JSON, a config behind a link, and other keys that stay. Then run the real install in an isolated home and let the candidate bee answer capabilities, overview and references with the real SWELSP, then stop it. Try to break D2, D4, D8 and D10 with your own cases. Run bee verify affected. Report each fault; do not repair product code. Write no comment in code. Never delete a folder tree in a script. Never touch the real home, the real global config, sudo or /opt.",
+  "action": "On the committed candidate, write the core case K5-code-nav from CONTEXT.md: a fake bee that names five languages, and fakes for python packages, npm, git, go and rustc, no network. Cover a new install, an upgrade, a second run, an existing backend of the owner, a broken backend of the owner, a build that stops and continues, no network, --no-code-nav, --dry-run, an agent session, a python or node inside the project, a project of files that try to choose a program, an upgrade from a backend with only the four TypeScript keys, an absent rustc or go, a wrong checksum of rust-analyzer, a language whose question fails, a config that is not JSON, a config behind a link, and other keys that stay. Then run the real install in an isolated home and let the candidate bee answer capabilities, overview and references with the real SWELSP, then stop it. Try to break D2, D4, D8 and D10 with your own cases. Run bee verify affected. Report each fault; do not repair product code. Write no comment in code. Never delete a folder tree in a script. Never touch the real home, the real global config, sudo or /opt.",
   "must_haves": {
    "why": "A claim of the writer is not a proof.",
    "out_of_scope": [
@@ -357,7 +370,7 @@ One slice.
     }
    ],
    "key_links": [
-    "CONTEXT.md D1 to D12"
+    "CONTEXT.md D1 to D15"
    ],
    "prohibitions": [
     "No product code",
