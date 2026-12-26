@@ -139,7 +139,9 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
   with the reproduction, the expected and actual results, and the evidence.
 - The leader answers a red tester by reopening the implementer cell and
   dispatching a fresh implementer. That prompt carries the tester's
-  `[BLOCKED]` block as a prior round. The tester re-runs after the new
-  implementer caps.
+  `[BLOCKED]` block as a prior round. After the new implementer caps, the
+  tester runs only the failed check and the checks that the new diff
+  affects; the other evidence stays good. No round asks for new variants of a
+  repaired fault.
 - The tester returns one judge block for each code cell it tested beside its test report; the leader records them with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
 - The tester's cap answers the principle question like any other cell's.

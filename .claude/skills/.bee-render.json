@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "451433197df516dd18f22bb1b68a6f943fe0a181ccddbbbb7319ea5867087923"
+      "sha256": "15a71c41949a2222753563f249179c4f85f9625fb06eb72a399afc7b359e744f"
     },
     {
       "name": "bee-recall",
@@ -96,7 +96,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "f740cede428142ba60dcf8b0778a8b1bc765d225122f55c078c12042e5a0483e"
+      "sha256": "2f7653477ff8829479ed9a6d8f0e214a566460190e56ccbae6e837d2d680bbd8"
     },
     {
       "name": "bee-tdd",
