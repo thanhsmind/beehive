@@ -605,7 +605,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     }
     if let Ok(map) = feature_map.join() {
         let commit = map.baseline.commit.as_deref().map(|c| c.get(..9).unwrap_or(c).to_string());
-        packet.insert("feature_map".into(), json!({"pages": map.pages, "open_gaps": map.open_gaps, "stale": map.stale, "since": commit, "next": map.next}));
+        packet.insert("feature_map".into(), json!({"pages": map.pages, "open_gaps": map.open_gaps, "stale": map.stale, "since": commit, "next": map.next, "unwritten": map.unwritten.iter().map(|cell| json!({"cell": cell, "next": crate::verbs::verify::repair_command(cell)})).collect::<Vec<_>>()}));
     }
     {
         let mut decisions = JMap::new();
@@ -837,8 +837,14 @@ pub(crate) fn render_orient_text(packet: &JMap) -> String {
     let mut lines: Vec<String> = Vec::new();
     let feature_map = packet.get("feature_map").map(|map| {
         let since = vget(map, "since").and_then(Value::as_str).map_or_else(String::new, |c| format!(" since {c}"));
+        let unwritten: String = vget(map, "unwritten")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .map(|row| format!("; cell {} is on no page: {}", tpl(vget(row, "cell")), tpl(vget(row, "next"))))
+            .collect();
         format!(
-            "feature map: {} page(s), {} open gap(s), {} stale{since} — {}",
+            "feature map: {} page(s), {} open gap(s), {} stale{since} — {}{unwritten}",
             tpl(vget(map, "pages")),
             tpl(vget(map, "open_gaps")),
             vget(map, "stale").and_then(Value::as_array).map_or(0, Vec::len),

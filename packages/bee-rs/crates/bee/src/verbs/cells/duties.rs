@@ -1,6 +1,6 @@
 use super::{default_gate_approved, evidence_bases, lane_record_gates, live_proof_path, log_decision, proof_path_is_url, LIVE_PROOF_FIX};
 use crate::verbs::test_impact::is_code_path;
-use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, SCHEMA};
+use crate::verbs::verify::{apply_for_cell, decided_for, draft_for, owed, plan_for, plan_written, restore, Action, GapKind, Item, MapState, Request, Saved, Stage, NO_CHECK, SCHEMA, STARTED};
 use crate::verbs::worktree::{commit_unsigned, run_git, run_git_stdin};
 use serde_json::{json, Map, Value};
 use std::fs::{File, TryLockError};
@@ -61,12 +61,7 @@ pub(crate) fn cap_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, f
 
 fn code_verify(store: &Path, tree: &Path, cell: &Map<String, Value>, files_changed: &[Value], map_written: bool) -> Option<Value> {
     let plan_of = if map_written { plan_written } else { plan_for };
-    let files: Vec<String> = files_changed
-        .iter()
-        .filter_map(Value::as_str)
-        .map(|f| f.trim().trim_start_matches("./").to_string())
-        .filter(|f| !f.is_empty())
-        .collect();
+    let files = changed_paths(files_changed);
     let code: Vec<&str> = files.iter().map(String::as_str).filter(|f| is_code_path(f)).collect();
     if code.is_empty() {
         return None;
@@ -284,13 +279,22 @@ fn log_decided(store: &Path, tree: &Path, cell: &Value, files_changed: &[String]
     Ok(())
 }
 
-pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[Value], report_map: Option<&Value>, commit_pending: bool) -> Option<Value> {
-    let files: Vec<String> = files_changed
+fn changed_paths(files_changed: &[Value]) -> Vec<String> {
+    files_changed
         .iter()
         .filter_map(Value::as_str)
         .map(|f| f.trim().trim_start_matches("./").to_string())
         .filter(|f| !f.is_empty())
-        .collect();
+        .collect()
+}
+
+pub(crate) fn cap_map_started(tree: &Path, cell: &Value, files_changed: &[Value]) -> Option<Value> {
+    draft_for(tree, cell, &changed_paths(files_changed)).ok().flatten()?;
+    Some(json!({"actions": [], "files": [], "commit": null, "pending": STARTED}))
+}
+
+pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[Value], report_map: Option<&Value>, commit_pending: bool) -> Option<Value> {
+    let files = changed_paths(files_changed);
     let held = match hold_map_cap(tree) {
         Ok(held) => held,
         Err(why) => return Some(json!({"actions": [], "files": [], "commit": null, "pending": why})),

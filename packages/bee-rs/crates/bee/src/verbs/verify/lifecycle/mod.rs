@@ -352,6 +352,8 @@ fn blocks_of(pages: &Pages) -> impl Iterator<Item = (&String, &map::Block)> {
     })
 }
 
+pub(crate) const STARTED: &str = "started";
+
 fn mapped_keys(cell: &Value) -> Vec<String> {
     if !cell["trace"]["map"].is_object() {
         return Vec::new();
@@ -373,7 +375,35 @@ fn once_held(root: &Path, key: &str) -> Option<(String, map::Behavior)> {
     })
 }
 
+fn unwritten(pages: &Pages, cells: &[Value]) -> Vec<(String, String)> {
+    cells
+        .iter()
+        .filter(|cell| cell["status"] == "capped")
+        .flat_map(|cell| mapped_keys(cell).into_iter().map(move |key| (cell["id"].as_str().unwrap_or("").to_string(), key)))
+        .filter(|(_, key)| !blocks_of(pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key))))
+        .collect()
+}
+
+pub(crate) fn repair_command(cell: &str) -> String {
+    format!("bee verify map --cell {cell} --apply")
+}
+
+fn open_in(root: &Path, pages: &Pages, cells: &[Value]) -> Vec<(String, String)> {
+    if unwritten(pages, cells).is_empty() {
+        return Vec::new();
+    }
+    unproven_requests(root, cells, pages, &decided::named_at(root)).into_iter().filter(|u| u.open).map(|u| (u.cell, u.detail)).collect()
+}
+
+pub(crate) fn open_requests(root: &Path, cells: &[Value]) -> Vec<(String, String)> {
+    if unwritten(&Pages::new(), cells).is_empty() {
+        return Vec::new();
+    }
+    open_in(root, &apply::read(root).pages, cells)
+}
+
 pub(crate) struct Unproven {
+    cell: String,
     pub(crate) feature: Option<String>,
     pub(crate) behavior: Option<String>,
     pub(crate) detail: String,
@@ -382,19 +412,16 @@ pub(crate) struct Unproven {
 
 pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, named: &BTreeSet<String>) -> Vec<Unproven> {
     let mut out = Vec::new();
-    for key in cells.iter().flat_map(mapped_keys) {
-        if blocks_of(candidate).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, &key))) {
-            continue;
-        }
+    for (cell, key) in unwritten(candidate, cells) {
         let Some((page, was)) = once_held(root, &key) else {
-            out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of a capped cell; apply its map"), open: true });
+            out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of the capped cell {cell}; run `{}`", repair_command(&cell)), cell, open: true });
             continue;
         };
         let lost = decided::Token::lost(&page, &was).to_string();
         let now = blocks_of(candidate).find(|(name, _)| **name == page).and_then(|(_, block)| block.behaviors.iter().find(|b| b.id == was.id));
         let token = now.map_or_else(|| lost.clone(), |now| decided::Token::changed(&page, &was, now).to_string());
         let open = !(named.contains(&token) || named.contains(&lost));
-        out.push(Unproven { feature: Some(page), behavior: Some(was.id.clone()), detail: format!("the criterion {key} of a capped cell is gone; token {token}"), open });
+        out.push(Unproven { feature: Some(page), behavior: Some(was.id.clone()), detail: format!("the criterion {key} of the capped cell {cell} is gone; run `{}`; token {token}", repair_command(&cell)), cell, open });
     }
     out
 }
@@ -417,6 +444,7 @@ fn of_feature(root: &Path, tree: &Tree, feature: &str, cells: &[Value]) -> Vec<B
 
 pub(crate) fn owed(root: &Path, feature: &str, cells: &[Value]) -> Vec<(String, String)> {
     let tree = apply::read(root);
+    let missing = open_in(root, &tree.pages, cells).into_iter().map(|(cell, detail)| (format!("cell {cell}"), detail));
     of_feature(root, &tree, feature, cells)
         .into_iter()
         .filter(|b| !matches!(b.state, State::Verified | State::Deprecated))
@@ -426,6 +454,7 @@ pub(crate) fn owed(root: &Path, feature: &str, cells: &[Value]) -> Vec<(String, 
             let why: Vec<String> = bare.into_iter().chain(b.reasons.into_iter().filter(|r| checked || !r.starts_with("no check"))).collect();
             (format!("{}/{}", b.feature, b.behavior), why.join("; "))
         })
+        .chain(missing)
         .collect()
 }
 
@@ -435,9 +464,9 @@ pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
     let word = |state: State| serde_json::to_value(state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
     let states: Vec<(String, String, String)> = behaviors.iter().map(|b| (b.feature.clone(), b.behavior.clone(), word(b.state))).collect();
     let mut open: Vec<String> = states.iter().filter(|(_, _, s)| s == "discovered" || s == "stale").map(|(feature, behavior, _)| format!("{feature}/{behavior} is not current")).collect();
-    open.extend(cells.iter().filter_map(|cell| Some(format!("cell {}: {}", cell["id"].as_str()?, cell["trace"]["map"]["pending"].as_str()?))));
-    let held = |key: &str| blocks_of(&tree.pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
-    open.extend(cells.iter().flat_map(mapped_keys).filter(|key| !held(key)).map(|key| format!("no behavior holds the criterion {key}")));
+    let waiting = |cell: &Value| cell["trace"]["map"]["pending"].as_str().filter(|why| *why != STARTED).map(str::to_string);
+    open.extend(cells.iter().filter_map(|cell| Some(format!("cell {}: {}", cell["id"].as_str()?, waiting(cell)?))));
+    open.extend(open_in(root, &tree.pages, cells).into_iter().map(|(_, detail)| detail));
     Closing { states, open }
 }
 
@@ -509,6 +538,24 @@ pub(crate) struct Overview {
     pub(crate) baseline: Baseline,
     pub(crate) behaviors: Vec<BehaviorState>,
     pub(crate) next: String,
+    pub(crate) unwritten: Vec<String>,
+}
+
+fn unwritten_anywhere(root: &Path, here: &Tree) -> Vec<String> {
+    let main = main_of(root);
+    let mut trees: BTreeMap<PathBuf, Tree> = BTreeMap::new();
+    let mut out = BTreeSet::new();
+    for cell in crate::verbs::cells::list_cells(&main, None, Some("capped")).unwrap_or_default() {
+        let one = std::slice::from_ref(&cell);
+        if unwritten(&here.pages, one).is_empty() {
+            continue;
+        }
+        let granted = cell["feature"].as_str().and_then(|feature| crate::verbs::status_full::find_granted_worktree_for_feature(&main, feature));
+        let at = granted.map_or_else(|| root.to_path_buf(), |(_, path)| PathBuf::from(path));
+        let tree = trees.entry(at.clone()).or_insert_with(|| apply::read(&at));
+        out.extend(open_in(&at, &tree.pages, one).into_iter().map(|(id, _)| id));
+    }
+    out.into_iter().collect()
 }
 
 fn old_pages(tree: &Tree) -> impl Iterator<Item = &String> {
@@ -553,8 +600,13 @@ pub(crate) fn overview(root: &Path) -> Overview {
     let stale: Vec<String> = behaviors.iter().filter(|b| b.state == State::Stale).map(|b| format!("{}/{}", b.feature, b.behavior)).collect();
     let open_gaps = open_quality(&tree).len();
     let indexed = root.join(apply::index_path()).is_file();
-    let next = if !indexed || open_gaps > 0 || !stale.is_empty() { "bee verify map" } else { "bee verify impact" };
-    Overview { pages: tree.pages.len(), open_gaps, stale, baseline, behaviors, next: next.to_string() }
+    let unwritten = unwritten_anywhere(root, &tree);
+    let next = match unwritten.first() {
+        Some(cell) => repair_command(cell),
+        None if !indexed || open_gaps > 0 || !stale.is_empty() => "bee verify map".to_string(),
+        None => "bee verify impact".to_string(),
+    };
+    Overview { pages: tree.pages.len(), open_gaps, stale, baseline, behaviors, next, unwritten }
 }
 
 #[derive(Debug, Default)]

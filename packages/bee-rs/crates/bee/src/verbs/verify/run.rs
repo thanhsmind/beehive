@@ -3,7 +3,7 @@ use super::decided::tokens_in;
 use super::lifecycle::tags_flag;
 use super::judge::{self, End, Execution, Line};
 use super::map::Start;
-use super::plan::{Defer, Evidence, Fault, GapKind, Gone, Hit, Item, ItemCost, Spec, State, Why};
+use super::plan::{Defer, Evidence, Fault, Gap, GapKind, Gone, Hit, Item, ItemCost, Spec, State, Why};
 use super::record::{self, Passed, Past};
 use super::snapshot::{self, Snapshotter};
 use super::{Conclusion, Refusal, Report, Request, TestState};
@@ -439,7 +439,10 @@ fn next(report: &Report, store: &Path) -> Vec<String> {
         out.push("close each open gap of the map; bee verify upkeep lists them".to_string());
     }
     let open = || report.map.gaps.iter().filter(|g| g.open);
-    if open().any(|g| g.kind != GapKind::MapWeakened) {
+    let repair = |g: &&Gap| (g.kind == GapKind::RequestMissing).then(|| g.detail.split('`').nth(1).map(str::to_string)).flatten();
+    let repairs: BTreeSet<String> = open().filter_map(|g| repair(&g)).collect();
+    out.extend(repairs);
+    if open().any(|g| g.kind != GapKind::MapWeakened && repair(&g).is_none()) {
         out.push("bee verify map --apply".to_string());
     }
     let no_check = open().filter(|g| g.kind == GapKind::NoCheck).filter_map(|g| Some(format!("{}/{}", g.feature.as_deref()?, g.behavior.as_deref()?)));

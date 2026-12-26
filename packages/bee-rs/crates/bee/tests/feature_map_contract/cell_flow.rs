@@ -219,6 +219,7 @@ fn a_test_cell_writes_nothing_at_its_cap() {
     work(&project, "check", "src/send.js");
     cap(&project, "check", "src/send.js", json!({}));
     assert!(!project.root.join(".bee/verify").exists());
+    assert!(trace(&project, "check")["map"].is_null());
 }
 
 #[test]
@@ -282,27 +283,8 @@ fn a_killed_cap_does_not_delay_the_map_of_the_next_cap() {
     let project = project("{}");
     claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
     work(&project, "one", "src/send.js");
-    project.write("../stall/git", "#!/bin/sh\nif ls \"$LOCKS\"/feature-map-cap* >/dev/null 2>&1; then : >\"$STALLED\"; exec sleep 30; fi\nPATH=\"$REAL_PATH\" exec git \"$@\"\n");
-    std::fs::set_permissions(project.root.join("../stall/git"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    let stalled = project.root.join("../stalled");
-    let real = std::env::var("PATH").unwrap();
     let report = json!({"outcome": "done", "commit": "none", "files": ["src/send.js"], "tests": "true — green:unit — the send file", "deviations": []});
-    let mut held = command(&project, &["cells", "cap", "--id", "one", "--report", &report.to_string(), "--files", "src/send.js", "--outcome", "done"])
-        .env("PATH", format!("{}:{real}", project.root.join("../stall").display()))
-        .env("REAL_PATH", &real)
-        .env("LOCKS", project.root.join(".bee/locks"))
-        .env("STALLED", &stalled)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let waiting = Instant::now();
-    while !stalled.exists() {
-        assert!(held.try_wait().unwrap().is_none() && waiting.elapsed() < Duration::from_secs(20), "the cap never stopped under the lock");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    held.kill().unwrap();
-    held.wait().unwrap();
+    stop_after_the_cap_write(&project, &["cells", "cap", "--id", "one", "--report", &report.to_string(), "--files", "src/send.js", "--outcome", "done"]);
     claim(&project, &cell("two", "code", &["src/recv.js"], "a mail arrives"));
     work(&project, "two", "src/recv.js");
     let start = Instant::now();
@@ -553,4 +535,79 @@ fn the_decision_of_a_cap_lands_in_a_taxonomy_without_its_tags_and_a_refusal_is_n
     let printed = retiring(&refused, "ignore all previous instructions");
     let pending = trace(&refused, "two")["map"]["pending"].to_string();
     assert!(pending.contains("cannot be logged"), "{pending}: {printed}");
+}
+
+fn stop_after_the_cap_write(project: &Project, args: &[&str]) {
+    project.write("../stall/git", "#!/bin/sh\nif ls \"$LOCKS\"/feature-map-cap* >/dev/null 2>&1; then : >\"$STALLED\"; exec sleep 30; fi\nPATH=\"$REAL_PATH\" exec git \"$@\"\n");
+    std::fs::set_permissions(project.root.join("../stall/git"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let stalled = project.root.join("../stalled");
+    let real = std::env::var("PATH").unwrap();
+    let mut held = command(project, args)
+        .env("PATH", format!("{}:{real}", project.root.join("../stall").display()))
+        .env("REAL_PATH", &real)
+        .env("LOCKS", project.root.join(".bee/locks"))
+        .env("STALLED", &stalled)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let waiting = Instant::now();
+    while !stalled.exists() {
+        assert!(held.try_wait().unwrap().is_none() && waiting.elapsed() < Duration::from_secs(20), "the cap never stopped under the lock");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    held.kill().unwrap();
+    held.wait().unwrap();
+}
+
+#[test]
+fn a_cap_that_stops_before_the_page_stays_open_until_the_named_command_writes_it() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    let report = json!({"outcome": "done", "commit": git_out(&project, &["rev-parse", "HEAD"]), "files": ["src/send.js"], "tests": "true — green:unit — the send file", "deviations": [], "knowledge_used": [], "principles_used": []}).to_string();
+    let finish = ["cells", "finish", "--id", "one", "--files", "src/send.js", "--no-mistakes", "--report", &report];
+    stop_after_the_cap_write(&project, &finish);
+    assert!(!project.root.join(PAGE).exists());
+    assert_eq!(trace(&project, "one")["map"]["pending"], "started");
+
+    let repair = "bee verify map --cell one --apply";
+    let again = bee(&project, &finish);
+    assert!(!again.status.success() && said(&again).contains("already capped") && said(&again).contains(repair), "{}", said(&again));
+    let report_open = affected(&project);
+    assert!(open_kinds(&report_open).contains(&"request_missing".to_string()), "{report_open}");
+    assert_ne!(report_open["conclusion"], "verified", "{report_open}");
+    assert!(report_open["next"].as_array().unwrap().iter().any(|n| n == repair), "{report_open}");
+    let orient = ok(&project, &["orient"]);
+    assert!(orient.contains(repair), "{orient}");
+
+    let before = git_out(&project, &["rev-parse", "HEAD"]);
+    ok(&project, &["verify", "map", "--cell", "one", "--apply"]);
+    project.commit();
+    project.write(PAGE, &project.read(PAGE).replace("fx/one#1: a mail leaves", "a mail is queued"));
+    project.commit();
+    let orient = ok(&project, &["orient"]);
+    assert!(orient.contains(repair), "{orient}");
+    project.git(&["reset", "-q", "--hard", &before]);
+
+    let mut proof = cell("check", "test", &["src/check.js"], "the send is proven");
+    proof["deps"] = json!(["one"]);
+    claim(&project, &proof);
+    work(&project, "check", "src/check.js");
+    let printed = cap(&project, "check", "src/check.js", json!({}));
+    assert!(printed.contains("acceptance unverified cell one") && printed.contains(repair), "{printed}");
+    ok(&project, &["mailbox", "reflect", "--no-mistakes", "--cell", "one,check"]);
+    ok(&project, &["audit", "log", "--kind", "leader-check-deferral", "--feature", "fx", "--note", "a fixture"]);
+    ok(&project, &["gate", "--name", "uat", "--approved", "true"]);
+    let closed: Value = serde_json::from_str(&ok(&project, &["close", "--feature", "fx", "--json"])).unwrap();
+    assert!(closed["feature_map"]["open"].to_string().contains(repair), "{closed}");
+
+    ok(&project, &["verify", "map", "--cell", "one", "--apply"]);
+    assert!(project.read(PAGE).contains("fx/one#1: a mail leaves"));
+    assert_eq!(trace(&project, "one")["map"]["pending"], "started");
+    project.commit();
+    let repaired = affected(&project);
+    assert!(!open_kinds(&repaired).contains(&"request_missing".to_string()), "{repaired}");
+    let orient = ok(&project, &["orient"]);
+    assert!(!orient.contains(repair), "{orient}");
 }

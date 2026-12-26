@@ -60,6 +60,7 @@ Whether an expectation can give a pass is one rule, shared by the state and the 
 ## At the cap
 
 - The commit holds only files that bee wrote and that were clean before. A dirty file or a failed commit puts the bytes back, and `trace.map.pending` names the cause, because the map never refuses a cap. Read `pending` when a capped cell has no page.
+- The write that caps a cell with a draft already stores `trace.map.pending: started`. A kill between that write and the page left a capped cell with no `trace.map`, and `affected` said `verified` with the criterion on no page. The page decides if the work is open, not the mark, so the repair command writes only the page. Each surface takes the open ones from `unproven_requests`, so only a covering decision closes a criterion that a page once held. Rejected: skip each criterion that a page once held, which hid a removal with no decision.
 - The cap holds a kernel lock of its own around write and commit. Its name is not the map lock, which the write inside it takes again. With a store lock, a killed cap made the next one wait and left its map pending.
 - With no git, or when the work of the cell is not committed, bee writes the files and leaves them beside that work.
 - A report map that cannot be read is dropped alone and named in `pending`. Refused as a whole, one text in `expect` also lost the draft of the cell.
