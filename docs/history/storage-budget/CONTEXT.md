@@ -46,3 +46,22 @@ The machine policy forbids an agent to clean up, also after a test. Thus an agen
 - `swelsp-navigation` owns `verbs/nav/*` and `.bee/tmp/nav`. Its candidates are in its `CLEANUP.md`.
 - `code-nav-installer` owns `K5-code-nav.py`, `K5_host.py`, `scripts/code-nav/*` and `.bee/tmp/cni`. Its candidates are in its `disk-list.md`.
 - `auto-feature-map` holds `verbs/verify/mod.rs`, `verbs/verify/lifecycle/*`, `verbs/worktree/phases.rs`, `onboard/apply.rs` and `onboard/mod.rs`. This feature does not change these files.
+
+## Read set
+
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/workflow-state/verdict-protocol.md | unverified | Lines 101 to 107 settle the lock as the proof of life, the process group of an orphan, and the stop of a removal at the first error. |
+| docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md | suspect | One scratch home, and the sweep must reach what the guard permits. |
+
+### Code
+
+| Path | What it settles |
+|------|-----------------|
+| packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs | Owner record, lock and meter that this feature uses again. |
+| packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs | The stop of a process group at a limit. |
+| packages/bee-rs/crates/bee/src/verbs/tmp_group.rs | Why the old sweep did not reach the data, and what it must not reach. |
+| packages/bee-rs/crates/bee/src/verbs/test_runner.rs | The place where a test command starts. |
+| .bee/verify/core/lib.sh | The shape of a core run and the variables that it removes. |
