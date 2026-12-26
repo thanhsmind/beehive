@@ -434,11 +434,23 @@ fn a_copy_behind_a_link_that_stays_inside_is_written() {
 
 const JOURNAL: &str = ".bee/cache/onboard-copy-journal.json";
 
+#[cfg(unix)]
+fn mode(project: &Project, path: &str, bits: u32) {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(project.root.join(path), std::fs::Permissions::from_mode(bits)).unwrap();
+}
+
+#[cfg(unix)]
 #[test]
 fn a_journal_or_a_copy_that_cannot_be_written_fails_and_names_the_file() {
-    for blocked in [JOURNAL, ".claude/skills/verify-app/SKILL.md.tmp"] {
+    for blocked in [JOURNAL, COPY] {
         let project = seeded();
-        std::fs::create_dir_all(project.root.join(blocked)).unwrap();
+        let folder = ".claude/skills/verify-app";
+        if blocked == COPY {
+            mode(&project, folder, 0o555);
+        } else {
+            std::fs::create_dir_all(project.root.join(blocked)).unwrap();
+        }
         change(&project, SKILL, "second");
         let home = project.root.parent().unwrap();
         let out = Command::new(env!("CARGO_BIN_EXE_bee"))
@@ -451,12 +463,82 @@ fn a_journal_or_a_copy_that_cannot_be_written_fails_and_names_the_file() {
             .output()
             .unwrap();
         let said = String::from_utf8_lossy(&out.stdout);
-        let named = blocked.trim_end_matches(".tmp");
         assert_eq!(out.status.code(), Some(1), "{said}");
-        assert!(said.contains("\"failed\"") && said.contains(named), "{blocked} {said}");
+        assert!(said.contains("\"failed\"") && said.contains(blocked), "{blocked} {said}");
 
         let (code, out) = project.map(&["--apply"]);
         assert_eq!(code, 1, "{blocked} {out}");
-        assert!(out.to_string().contains(named), "{blocked} {out}");
+        assert!(out.to_string().contains(blocked), "{blocked} {out}");
+        mode(&project, folder, 0o755);
     }
+}
+
+const RENDER: [&str; 2] = ["--verify-only", "--apply"];
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_line_saved_in_a_copy_while_a_render_waits_is_kept_and_named() {
+    use std::io::Write;
+    let project = seeded();
+    change(&project, SKILL, "second");
+    let mut held = std::fs::File::options().append(true).open(project.root.join(COPY)).unwrap();
+    let said = std::thread::scope(|scope| {
+        let render = scope.spawn(|| onboard(&project, &RENDER).to_string());
+        std::thread::sleep(Duration::from_millis(500));
+        held.write_all(b"a line of a person\n").unwrap();
+        drop(held);
+        render.join().unwrap()
+    });
+    assert!(said.contains(EDITS), "{said}");
+    assert_eq!(project.read(COPY).matches("a line of a person").count(), 1);
+    let again = onboard(&project, &RENDER).to_string();
+    assert!(again.contains(EDITS), "{again}");
+    assert_eq!(project.read(COPY).matches("a line of a person").count(), 1);
+    assert_eq!(project.read(".agents/skills/verify-app/SKILL.md"), project.read(SKILL));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_copy_that_stays_held_open_is_not_written_and_is_named() {
+    let project = seeded();
+    let before = project.read(COPY);
+    change(&project, SKILL, "second");
+    let held = std::fs::File::options().append(true).open(project.root.join(COPY)).unwrap();
+    let home = project.root.parent().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bee"))
+        .args(["onboard", "--verify-only", "--apply", "--json", "--repo-root"])
+        .arg(&project.root)
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("HOME", home)
+        .env("BEEHIVE_CONFIG_DIR", home.join("config"))
+        .env_remove("BEE_JS_ENTRY")
+        .output()
+        .unwrap();
+    drop(held);
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(1), "{said}");
+    assert!(said.contains("held open by another program") && said.contains(COPY), "{said}");
+    assert_eq!(project.read(COPY), before);
+    onboard(&project, &RENDER);
+    assert_eq!(project.read(COPY), project.read(SKILL));
+}
+
+#[test]
+fn a_temp_file_that_vanishes_in_the_source_does_not_stop_a_render() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let project = seeded();
+    let features = project.root.join(".bee/verify/verify-app/features");
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            while !stop.load(Ordering::Relaxed) {
+                let names: Vec<_> = (0..40).map(|n| features.join(format!(".v{n}.md.swp"))).collect();
+                names.iter().for_each(|at| std::fs::write(at, "x").unwrap());
+                names.iter().for_each(|at| std::fs::remove_file(at).unwrap());
+            }
+        });
+        let runs: Vec<_> = (0..30).map(|_| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| onboard(&project, &RENDER)))).collect();
+        stop.store(true, Ordering::Relaxed);
+        runs.into_iter().for_each(|run| drop(run.unwrap()));
+    });
 }

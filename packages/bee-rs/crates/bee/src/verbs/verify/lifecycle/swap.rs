@@ -11,7 +11,7 @@ const SETTLE: Duration = Duration::from_millis(2);
 const RECORD: &str = ".swap";
 const BLIND: &str = "this system cannot swap two files in one step or cannot tell if another program has a map file open: a line that a program writes to the old file after bee looked at it is lost";
 
-pub(super) enum Put {
+pub(crate) enum Put {
     Written,
     Moved,
     Failed(String),
@@ -29,7 +29,7 @@ fn note(limits: &mut Vec<String>) {
     }
 }
 
-pub(super) fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+pub(crate) fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -439,7 +439,7 @@ fn over_the_top(tree: &Path, rel: &str, aside: Aside, over: &[u8], bytes: &[u8],
     Ok(Put::Moved)
 }
 
-pub(super) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut Vec<String>) -> Put {
+pub(crate) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut Vec<String>) -> Put {
     let target = tree.join(rel);
     let run = |limits: &mut Vec<String>| -> std::io::Result<Put> {
         if let Some(parent) = target.parent() {

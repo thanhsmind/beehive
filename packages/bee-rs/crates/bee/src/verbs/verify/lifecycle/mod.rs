@@ -8,7 +8,8 @@ mod swap;
 pub(crate) mod symbols;
 
 pub(crate) use super::cost::outward;
-pub(crate) use apply::{committed, restore, Saved};
+pub(crate) use apply::{committed, complete_writes, restore, Saved};
+pub(crate) use swap::{present as swap_present, put as swap_put, Put};
 #[allow(unused_imports)]
 pub(crate) use draft::{Draft, Rule};
 #[allow(unused_imports)]

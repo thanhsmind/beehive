@@ -24,7 +24,7 @@ use super::migration::{detect_worktree_migration, WorktreeMigration};
 use super::notices::{self, has_prose_outside_block};
 use super::retired_opencode;
 use super::render::{
-    render_skill_bytes, runtime_for_target_kind, validate_skill_markers, walk_skill_tree, Walk,
+    render_skill_bytes, runtime_for_target_kind, validate_skill_markers, walk_skill_tree, walk_verify_tree, Walk,
 };
 use super::skills::{
     blocked_source_identity_skill_sync, compute_design_sync, compute_skill_sync,
@@ -82,7 +82,10 @@ pub struct ComputedPlan {
     pub codex_hybrid: bool,
     pub worktree_migration: WorktreeMigration,
     pub(crate) retired: retired_opencode::Scan,
+    pub(crate) judged: Judged,
 }
+
+pub(crate) type Judged = std::collections::HashMap<String, Walk>;
 
 pub const HUB_SKILLS: [&str; 1] = ["bee-deploying"];
 
@@ -907,10 +910,11 @@ fn verify_blocked_item(skill: &str, path: &str, scope: &str, target: &str, reaso
 /// The copy-only planner: one `copy_verify_skill` item per (source entry,
 /// runtime home) pair that is missing or drifted, and never a removal of any
 /// kind.
-pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
+pub fn compute_verify_skill_items(repo_root: &Path) -> (Vec<Value>, Judged) {
     let mut items: Vec<Value> = Vec::new();
+    let mut judged = Judged::new();
     if verify_root_refusal(repo_root).is_some() {
-        return items; // silent by design: bee's own sync is untouched
+        return (items, judged); // silent by design: bee's own sync is untouched
     }
     let source_root = verify_source_root(repo_root);
     // An UNREADABLE root reads as zero entries, not as an error that stops
@@ -918,7 +922,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
     // "opened and empty" so a permission-denied directory cannot be mistaken
     // for a directory whose skills were all deleted.
     let Ok(entries) = read_dir_sorted_checked(&source_root) else {
-        return items;
+        return (items, judged);
     };
     let targets = verify_render_targets(repo_root);
     let recorded = verify_record(repo_root);
@@ -961,7 +965,7 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
         for (kind, target_root, rel_root) in &targets {
             let runtime = runtime_for_target_kind(kind);
             let render = |buf: &[u8]| render_skill_bytes(buf, runtime);
-            let source_walk = walk_skill_tree(&source_dir, Some(&render));
+            let source_walk = walk_verify_tree(&source_dir, Some(&render));
             let target_dir = target_root.join(name);
             let rel = format!("{rel_root}/{name}");
             if let Some(reason) = verify_copy_refusal(repo_root, &rel) {
@@ -985,7 +989,8 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                     format!("installed {rel} is not a directory - skipped, never removed"),
                 )),
                 Some(_) => {
-                    let target_walk = walk_skill_tree(&target_dir, None);
+                    let target_walk = walk_verify_tree(&target_dir, None);
+                    judged.insert(rel.clone(), target_walk.clone());
                     if let Some(b) = &target_walk.blocked {
                         items.push(verify_blocked_item(
                             name,
@@ -1023,21 +1028,19 @@ pub fn compute_verify_skill_items(repo_root: &Path) -> Vec<Value> {
                         None => {
                             items.push(verify_item("copy_verify_skill", name, &rel, "installed", kind))
                         }
-                        Some(file) => items.push(verify_blocked_item(
-                            name,
-                            &rel,
-                            "installed",
-                            kind,
-                            format!(
-                                "installed {rel} has edits bee did not write ({file}), or is older than the newest {COMMITTED_VERSIONS} committed versions of its source, or went through a git filter - skipped, never overwritten. FIX: copy the edits into .bee/verify/{name}, then re-run bee onboard --apply"
-                            ),
-                        )),
+                        Some(file) => items.push(verify_blocked_item(name, &rel, "installed", kind, verify_edit_reason(&rel, &file, name))),
                     }
                 }
             }
         }
     }
-    items
+    (items, judged)
+}
+
+pub(super) fn verify_edit_reason(copy: &str, file: &str, name: &str) -> String {
+    format!(
+        "installed {copy} has edits bee did not write ({file}), or is older than the newest {COMMITTED_VERSIONS} committed versions of its source, or went through a git filter - skipped, never overwritten. FIX: copy the edits into .bee/verify/{name}, then re-run bee onboard --apply"
+    )
 }
 
 fn seed_feature_map_item(repo_root: &Path) -> Option<Value> {
@@ -1242,6 +1245,7 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             links: Links::default(),
             codex_hybrid,
             worktree_migration,
+            judged: Judged::new(),
         };
     }
     let bee_version = release_identity.version.clone();
@@ -1907,8 +1911,11 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
     // read the HOST's `.bee/verify/`, never the engine's skill tree, so
     // nothing a host wrote there can withhold, block or reorder bee's own
     // install.
+    let mut judged = Judged::new();
     if opts.sync_skills {
-        plan.extend(compute_verify_skill_items(repo_root));
+        let (items, seen) = compute_verify_skill_items(repo_root);
+        plan.extend(items);
+        judged = seen;
     }
     plan.extend(seed_feature_map_item(repo_root));
 
@@ -1934,5 +1941,6 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         codex_hybrid,
         worktree_migration,
         retired,
+        judged,
     }
 }

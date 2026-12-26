@@ -21,12 +21,12 @@ use super::migration::{apply_worktree_migration, build_migration_conflict_reason
 use super::notices::compose_agents_header;
 use super::retired_opencode as retired;
 use super::plan::{
-    compute_plan, verify_copy_refusal, verify_marker_errors, verify_root_refusal, verify_source_root, ComputedPlan,
-    Options,
+    compute_plan, verify_copy_refusal, verify_edit_reason, verify_marker_errors, verify_root_refusal, verify_source_root,
+    ComputedPlan, Judged, Options,
 };
 use super::render::{
     build_render_sidecar, render_skill_bytes, runtime_for_target_kind, source_skill_digest_entries,
-    walk_skill_tree,
+    walk_skill_tree, walk_verify_tree, Walk,
 };
 use super::skills::{
     apply_remove_skill, apply_sync_skill, design_picked, SkillSync, SkillTarget,
@@ -34,9 +34,10 @@ use super::skills::{
 use super::source::Engine;
 use super::templates as T;
 use super::util::{
-    exists, join_rel, lstat_if_exists, read_json_if_exists, read_text_if_exists, write_file_atomic,
+    exists, join_rel, lstat_if_exists, read_json_if_exists, read_text_if_exists, sha256_bytes, write_file_atomic,
 };
 use crate::jsjson;
+use crate::verbs::verify::{complete_writes, swap_present, swap_put, Put, Saved};
 use super::unmarked::{kept_link_row, record_link, set_links, sidecar_describes, Links};
 use crate::verbs::skillstation_group::{carries_alias_marker, hub_runner, RELATED_SKILLS};
 use serde_json::{json, Map, Value};
@@ -417,13 +418,39 @@ fn posix_basename(p: &str) -> &str {
 ///
 /// Every plan-time check is re-run here so a plan-to-apply race fails closed
 /// rather than writing through a link that appeared in between.
+#[derive(Default)]
+struct Copied {
+    hashes: Map<String, Value>,
+    edited: Option<String>,
+}
+
+#[derive(Default)]
+pub(super) struct CopyWrites {
+    pub(super) wrote: Vec<(Saved, Vec<u8>)>,
+    pub(super) limits: Vec<String>,
+}
+
+fn recorded_hash(repo_root: &Path, copy: &str, file: &str) -> Option<String> {
+    let onboarding = read_json_if_exists(&repo_root.join(".bee").join("onboarding.json"))?;
+    onboarding["managed"]["verify_skills"][copy][file].as_str().map(str::to_string)
+}
+
+struct Due<'a> {
+    rel: &'a str,
+    bytes: Vec<u8>,
+    hash: String,
+    before: Option<Vec<u8>>,
+}
+
 fn apply_copy_verify_skill(
     repo_root: &Path,
     name: &str,
     copy: &str,
     runtime: &str,
+    judged: Option<&Walk>,
     writes: &mut Writes,
-) -> Result<Vec<(String, String)>, String> {
+    copies: &mut CopyWrites,
+) -> Result<Copied, String> {
     if let Some(reason) = verify_root_refusal(repo_root) {
         return Err(format!("{reason} - {name} skipped"));
     }
@@ -432,7 +459,7 @@ fn apply_copy_verify_skill(
         return Err(format!("source .bee/verify/{name} is not a plain directory - skipped"));
     }
     let render = |buf: &[u8]| render_skill_bytes(buf, runtime);
-    let source_walk = walk_skill_tree(&source_dir, Some(&render));
+    let source_walk = walk_verify_tree(&source_dir, Some(&render));
     if let Some(b) = &source_walk.blocked {
         return Err(format!(
             "source .bee/verify/{name} contains a {} at {} - skipped",
@@ -450,7 +477,6 @@ fn apply_copy_verify_skill(
         return Err(reason);
     }
     let target_dir = &join_rel(repo_root, copy);
-    let mut target_walk = super::render::Walk::default();
     match lstat_if_exists(target_dir) {
         Some(st) if st.is_symlink => {
             return Err(format!(
@@ -461,54 +487,97 @@ fn apply_copy_verify_skill(
             return Err(format!("installed {name} is not a directory - skipped, never removed"));
         }
         Some(_) => {
-            let walked = walk_skill_tree(target_dir, None);
-            if let Some(b) = &walked.blocked {
+            if let Some(b) = &walk_verify_tree(target_dir, None).blocked {
                 return Err(format!(
                     "installed {name} contains a {} at {} - skipped, nothing inside it written",
                     b.reason, b.path
                 ));
             }
-            target_walk = walked;
         }
         None => {}
     }
-    let about_to_write: Vec<(&str, &str)> = source_walk
-        .files
-        .iter()
-        .filter(|(rel, hash)| target_walk.file_hash(rel) != Some(hash.as_str()))
-        .map(|(rel, hash)| (rel.as_str(), hash.as_str()))
-        .collect();
+    let mut out = Copied::default();
+    let mut due: Vec<Due<'_>> = Vec::new();
+    for (rel, _) in &source_walk.files {
+        let source = join_rel(&source_dir, rel);
+        let bytes = match swap_present(&source) {
+            Ok(Some(raw)) => render(&raw),
+            Ok(None) => continue,
+            Err(e) => {
+                writes.check::<()>(&source, Err(e));
+                continue;
+            }
+        };
+        let hash = sha256_bytes(&bytes);
+        let target = join_rel(target_dir, rel);
+        let now = match swap_present(&target) {
+            Ok(now) => now,
+            Err(e) => {
+                writes.check::<()>(&target, Err(e));
+                continue;
+            }
+        };
+        let found = now.as_deref().map(sha256_bytes);
+        out.hashes.insert(rel.clone(), json!(hash));
+        if found.as_ref() == Some(&hash) {
+            continue;
+        }
+        if found.as_deref() != judged.and_then(|walk| walk.file_hash(rel)) {
+            keep_edit(repo_root, copy, rel, &mut out);
+            continue;
+        }
+        due.push(Due { rel, bytes, hash, before: now });
+    }
+    let about_to_write: Vec<(&str, &str)> = due.iter().map(|d| (d.rel, d.hash.as_str())).collect();
     if let Err(e) = journal::announce(repo_root, copy, &about_to_write) {
         writes.check::<()>(&join_rel(repo_root, journal::PATH), Err(e));
-        return Ok(source_walk.files);
+        return Ok(out);
     }
     if !writes.mkdir(target_dir) {
-        return Ok(source_walk.files);
+        return Ok(out);
     }
     for rel in &source_walk.dirs {
         writes.mkdir(&join_rel(target_dir, rel));
     }
-    for (rel, hash) in &source_walk.files {
-        if target_walk.file_hash(rel) == Some(hash.as_str()) {
-            continue;
+    for Due { rel, bytes, before, .. } in due {
+        let path = format!("{copy}/{rel}");
+        match swap_put(repo_root, &path, &bytes, before.as_deref(), &mut copies.limits) {
+            Put::Written => copies.wrote.push((Saved { path, before }, bytes)),
+            Put::Moved => keep_edit(repo_root, copy, rel, &mut out),
+            Put::Failed(why) => {
+                writes.check::<()>(&join_rel(repo_root, &path), Err(std::io::Error::other(why)));
+            }
         }
-        let source = join_rel(&source_dir, rel);
-        match std::fs::read(&source) {
-            Ok(raw) => writes.write(&join_rel(target_dir, rel), &render(&raw)),
-            Err(e) => writes.check::<()>(&source, Err(e)),
-        };
     }
-    Ok(source_walk.files)
+    Ok(out)
+}
+
+fn keep_edit(repo_root: &Path, copy: &str, file: &str, out: &mut Copied) {
+    if let Some(written) = recorded_hash(repo_root, copy, file) {
+        out.hashes.insert(file.to_string(), json!(written));
+    }
+    out.edited.get_or_insert_with(|| file.to_string());
+}
+
+fn edit_row(copy: &str, name: &str, target: &str, file: &str) -> Value {
+    json!({"skill": name, "target": target, "reason": verify_edit_reason(copy, file, name)})
+}
+
+fn limit_rows(limits: &[String]) -> impl Iterator<Item = Value> + '_ {
+    limits.iter().map(|limit| json!({"skill": "verify", "target": "repo-claude", "reason": limit}))
 }
 
 pub(super) fn apply_verify_only(
     repo_root: &Path,
     items: &[Value],
-) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
+    judged: &Judged,
+) -> (Vec<Value>, Vec<Value>, Vec<Value>, CopyWrites) {
     let mut writes = Writes::default();
+    let mut copies = CopyWrites::default();
     let mut applied: Vec<Value> = Vec::new();
     let mut skipped: Vec<Value> = Vec::new();
     let mut recorded: Map<String, Value> = Map::new();
+    let mut settled: Vec<String> = Vec::new();
     for item in items {
         let rel = item["path"].as_str().unwrap_or("");
         let kind = item["target"].as_str().unwrap_or("");
@@ -522,17 +591,23 @@ pub(super) fn apply_verify_only(
                     skill,
                     rel,
                     runtime_for_target_kind(kind),
+                    judged.get(rel),
                     &mut writes,
+                    &mut copies,
                 ) {
                     Err(reason) => {
                         skipped.push(json!({"skill": skill, "target": kind, "reason": reason}));
                     }
                     Ok(_) if writes.count() > mark => {}
-                    Ok(files) => {
-                        let hashes: Map<String, Value> =
-                            files.into_iter().map(|(f, h)| (f, json!(h))).collect();
-                        recorded.insert(rel.to_string(), Value::Object(hashes));
-                        applied.push(item.clone());
+                    Ok(copied) => {
+                        recorded.insert(rel.to_string(), Value::Object(copied.hashes));
+                        match copied.edited {
+                            Some(file) => skipped.push(edit_row(rel, skill, kind, &file)),
+                            None => {
+                                settled.push(rel.to_string());
+                                applied.push(item.clone());
+                            }
+                        }
                     }
                 }
             }
@@ -543,7 +618,6 @@ pub(super) fn apply_verify_only(
         }
     }
     if !recorded.is_empty() {
-        let copies: Vec<String> = recorded.keys().cloned().collect();
         let onboarding_path = repo_root.join(".bee").join("onboarding.json");
         if let Some(mut onboarding) = read_json_if_exists(&onboarding_path) {
             if let Some(root) = onboarding.as_object_mut() {
@@ -562,11 +636,11 @@ pub(super) fn apply_verify_only(
                 &onboarding_path,
                 format!("{}\n", jsjson::stringify_pretty(&onboarding)).as_bytes(),
             ) {
-                writes.check(&onboarding_path, journal::settle(repo_root, &copies));
+                writes.check(&onboarding_path, journal::settle(repo_root, &settled));
             }
         }
     }
-    (applied, skipped, writes.failed_rows(repo_root))
+    (applied, skipped, writes.failed_rows(repo_root), copies)
 }
 
 /// utcNow(): `new Date().toISOString()`.
@@ -748,8 +822,13 @@ fn apply_publish_skillstation(
 }
 
 pub fn apply_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> ApplyOutcome {
+    let completed = complete_writes(repo_root);
     let computed = compute_plan(engine, repo_root, opts);
-    apply_computed_plan(engine, repo_root, opts, computed)
+    let mut outcome = apply_computed_plan(engine, repo_root, opts, computed);
+    if let (ApplyOutcome::Ok(done), Err(why)) = (&mut outcome, completed) {
+        done.failed.push(json!({"action": "copy_verify_skill", "path": ".bee/tmp", "error": why}));
+    }
+    outcome
 }
 
 pub fn apply_computed_plan(
@@ -771,6 +850,7 @@ pub fn apply_computed_plan(
         codex_hybrid,
         worktree_migration,
         retired: retired_scan,
+        judged,
     } = computed;
 
     // 1. worktree-migration preflight — ALL-OR-NOTHING.
@@ -897,6 +977,8 @@ pub fn apply_computed_plan(
     let mut skipped_skills: Vec<Value> = alias_skips;
     let mut failed_principle: Option<String> = None;
     let mut switch_skip_reported = false;
+    let mut copy_writes = CopyWrites::default();
+    let mut edited_copies: Vec<String> = Vec::new();
     let mut recorded_verify: Map<String, Value> = Map::new();
     let mut cleanup = retired::Cleanup::new(engine, repo_root);
     let mut retired_kept = retired_scan.kept.clone();
@@ -1382,17 +1464,22 @@ pub fn apply_computed_plan(
                     skill,
                     rel,
                     runtime_for_target_kind(kind),
+                    judged.get(rel),
                     &mut writes,
+                    &mut copy_writes,
                 ) {
                     Err(reason) => {
                         skipped_skills.push(json!({"skill": skill, "target": kind, "reason": reason}));
                         continue;
                     }
                     Ok(_) if writes.count() > mark => {}
-                    Ok(files) => {
-                        let hashes: Map<String, Value> =
-                            files.into_iter().map(|(rel, h)| (rel, json!(h))).collect();
-                        recorded_verify.insert(rel.to_string(), Value::Object(hashes));
+                    Ok(copied) => {
+                        recorded_verify.insert(rel.to_string(), Value::Object(copied.hashes));
+                        if let Some(file) = copied.edited {
+                            edited_copies.push(rel.to_string());
+                            skipped_skills.push(edit_row(rel, skill, kind, &file));
+                            continue;
+                        }
                     }
                 }
             }
@@ -1504,7 +1591,7 @@ pub fn apply_computed_plan(
         .cloned()
         .unwrap_or_default();
     let mut verify_skills = prior_verify;
-    let copies: Vec<String> = recorded_verify.keys().cloned().collect();
+    let copies: Vec<String> = recorded_verify.keys().filter(|rel| !edited_copies.contains(rel)).cloned().collect();
     for (rel, hashes) in recorded_verify {
         verify_skills.insert(rel, hashes);
     }
@@ -1598,6 +1685,7 @@ pub fn apply_computed_plan(
             }
         }
     }
+    skipped_skills.extend(limit_rows(&copy_writes.limits));
     skipped_skills.extend(writes.home_skips(repo_root));
     skipped_skills.retain(|row| row["target"] != retired::TARGET);
     skipped_skills.extend(retired::rows(&retired_kept));

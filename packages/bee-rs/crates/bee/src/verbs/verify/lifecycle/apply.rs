@@ -88,15 +88,19 @@ fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut V
 }
 
 pub(crate) fn restore(tree: &Path, saved: &[Saved]) -> Vec<String> {
+    put_back(tree, saved, &Wrote::new())
+}
+
+fn put_back(tree: &Path, saved: &[Saved], wrote: &Wrote) -> Vec<String> {
     let mut left = Vec::new();
     for file in saved.iter().rev() {
         let back = present(&tree.join(&file.path)).map_err(|e| e.to_string()).and_then(|now| match &file.before {
             _ if now == file.before => Ok(()),
-            Some(bytes) => put(tree, &file.path, bytes, now.as_deref(), &mut Vec::new()).map_err(|stop| match stop {
+            Some(bytes) => put(tree, &file.path, bytes, wrote.get(&file.path).or(now.as_ref()).map(Vec::as_slice), &mut Vec::new()).map_err(|stop| match stop {
                 Stop::Moved(path) => format!("{path} changed while it was put back"),
                 Stop::Failed(why) => why,
             }),
-            None => swap::take(tree, &file.path, now.as_deref().unwrap_or_default()),
+            None => swap::take(tree, &file.path, wrote.get(&file.path).or(now.as_ref()).map(Vec::as_slice).unwrap_or_default()),
         });
         if let Err(why) = back {
             left.push(format!("{}: {why}", file.path));
@@ -129,43 +133,20 @@ fn write_one(tree: &Path, rel: &str, change: &Change, saved: &mut Vec<Saved>, wr
     Ok(())
 }
 
-fn copies(tree: &Path) -> BTreeMap<String, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    let mut open: Vec<String> = crate::onboard::verify_copy_dirs(tree).into_iter().map(|dir| format!("{dir}/{SKILL_NAME}")).collect();
-    if let Ok(bytes) = std::fs::read(tree.join(ONBOARDING)) {
-        out.insert(ONBOARDING.to_string(), bytes);
-    }
-    while let Some(dir) = open.pop() {
-        if link_in(tree, &dir).is_some() {
-            continue;
-        }
-        for entry in std::fs::read_dir(tree.join(&dir)).into_iter().flatten().flatten() {
-            let Ok(name) = entry.file_name().into_string() else { continue };
-            let rel = format!("{dir}/{name}");
-            match entry.file_type() {
-                Ok(kind) if kind.is_dir() => open.push(rel),
-                Ok(kind) if kind.is_file() => {
-                    if let Ok(bytes) = std::fs::read(entry.path()) {
-                        out.insert(rel, bytes);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    out
-}
-
 fn render(tree: &Path, saved: &mut Vec<Saved>, wrote: &mut Wrote, limits: &mut Vec<String>) -> Result<(), String> {
-    let before = copies(tree);
+    let before = present(&tree.join(ONBOARDING)).ok().flatten();
     let rendered = crate::onboard::render_verify(tree, Some(SKILL_NAME));
-    let after = copies(tree);
-    for (path, bytes) in &after {
-        if before.get(path) != Some(bytes) {
-            saved.push(Saved { path: path.clone(), before: before.get(path).cloned() });
-            wrote.insert(path.clone(), bytes.clone());
-        }
+    if let Ok(Some(after)) = present(&tree.join(ONBOARDING))
+        && before.as_ref() != Some(&after)
+    {
+        wrote.insert(ONBOARDING.to_string(), after);
+        saved.push(Saved { path: ONBOARDING.to_string(), before });
     }
+    for (file, bytes) in rendered.wrote {
+        wrote.insert(file.path.clone(), bytes);
+        saved.push(file);
+    }
+    limits.extend(rendered.limits);
     limits.extend(rendered.skipped.iter().map(|row| format!("not rendered: {}", row["reason"].as_str().unwrap_or(""))));
     match rendered.failed.first() {
         None => Ok(()),
@@ -547,6 +528,10 @@ pub(crate) struct Written {
     pub(crate) limits: Vec<String>,
 }
 
+pub(crate) fn complete_writes(root: &Path) -> Result<(), String> {
+    swap::recover(root, &|rel| if rel.starts_with(".bee/") { link_in(root, rel).is_some() } else { crate::onboard::copy_leads_out(root, rel) })
+}
+
 pub(crate) struct MapLock {
     _file: File,
 }
@@ -561,7 +546,7 @@ pub(crate) fn hold(root: &Path) -> Result<MapLock, String> {
     loop {
         match file.try_lock() {
             Ok(()) => {
-                swap::recover(root, &|rel| link_in(root, rel).is_some())?;
+                complete_writes(root)?;
                 return Ok(MapLock { _file: file });
             }
             Err(TryLockError::WouldBlock) if start.elapsed() < LOCK_WAIT => std::thread::sleep(LOCK_POLL),
@@ -597,7 +582,7 @@ fn merged_again(root: &Path, plan: &Plan) -> Plan {
 
 fn undo(root: &Path, saved: Vec<Saved>, wrote: &Wrote) -> Vec<String> {
     let (ours, theirs): (Vec<Saved>, Vec<Saved>) = saved.into_iter().partition(|file| present(&root.join(&file.path)).is_ok_and(|now| now.as_ref() == wrote.get(&file.path) || now == file.before));
-    let mut left = restore(root, &ours);
+    let mut left = put_back(root, &ours, wrote);
     left.extend(theirs.iter().map(|file| format!("{}: it changed after bee wrote it", file.path)));
     left
 }

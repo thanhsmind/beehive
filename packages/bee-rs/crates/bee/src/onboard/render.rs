@@ -53,7 +53,13 @@ pub type ContentTransform<'a> = &'a dyn Fn(&[u8]) -> Vec<u8>;
 /// omit it.
 pub fn walk_skill_tree(root_dir: &Path, transform: Option<ContentTransform<'_>>) -> Walk {
     let mut walk = Walk::default();
-    walk_inner(root_dir, "", transform, &mut walk);
+    walk_inner(root_dir, "", transform, false, &mut walk);
+    walk
+}
+
+pub fn walk_verify_tree(root_dir: &Path, transform: Option<ContentTransform<'_>>) -> Walk {
+    let mut walk = Walk::default();
+    walk_inner(root_dir, "", transform, true, &mut walk);
     walk
 }
 
@@ -61,6 +67,7 @@ fn walk_inner(
     dir: &Path,
     rel_prefix: &str,
     transform: Option<ContentTransform<'_>>,
+    gone_is_absent: bool,
     out: &mut Walk,
 ) {
     for entry in read_dir_sorted(dir) {
@@ -79,9 +86,12 @@ fn walk_inner(
         }
         if entry.is_dir {
             out.dirs.push(rel.clone());
-            walk_inner(&abs, &rel, transform, out);
+            walk_inner(&abs, &rel, transform, gone_is_absent, out);
         } else if entry.is_file {
-            let raw = std::fs::read(&abs).unwrap_or_default();
+            let raw = match std::fs::read(&abs) {
+                Err(e) if gone_is_absent && e.kind() == std::io::ErrorKind::NotFound => continue,
+                read => read.unwrap_or_default(),
+            };
             let bytes = match transform {
                 Some(f) => f(&raw),
                 None => raw,
