@@ -132,6 +132,7 @@ necessary. A missing field is a named gap.
 {"paths":["src/approve/**"],"depends_on":["src/permissions/**"],
  "behaviors":[
   {"id":"list","line":"Approve button in the list","criteria":["AC-01"],"result":"one approval is stored","risk":"high",
+   "entry_points":[{"file":"src/approve/list.ts","symbol":"ApproveList.approve"}],
    "e2e":{"when":["src/recover/**"],"why":"only a real crash shows the resume"},
    "checks":[
     {"id":"list-json","method":"command","run":"node bin/app.js list --json",
@@ -144,6 +145,7 @@ necessary. A missing field is a named gap.
 |---|---|
 | `paths`, `depends_on`, `e2e.when` | Globs, with the rules of `scope`. A behavior without `paths` uses those of the page. |
 | `line` | The text of an entry point below `How to get to it`. |
+| `entry_points` | At most 8 `file` items, each with an optional `symbol`: the full declaration name, never a line number. |
 | `criteria`, `result`, `risk`, `observe` | Text for the plan and the prompt. `risk` is `low`, `medium` or `high`. |
 | `method` | `command`, `request`, `ui`, `contract`, `static` or `e2e`. |
 | `cost` | `secs` and `starts`; without both the cost is unknown. `starts` words: `install`, `clone`, `build`, `stack`, `worker`, `e2e`, `full_suite`, `network`. Bee also reads the command and the scripts that it calls. |
@@ -154,6 +156,12 @@ necessary. A missing field is a named gap.
 
 - An unknown key, method, stage or `starts` word, a double id or a bad glob
   makes the page `invalid`. The result names the page and the cause.
+- A `symbol` never makes a check smaller: its whole `file` counts as a path of
+  the behavior. Bee reads declarations in TypeScript, JavaScript, Python and
+  Rust. An unclear symbol (none, two, an overload, an unreadable file) is not
+  written, and bee names why and the candidates; when the page already has a
+  symbol for that file, the action is `needs_review` and the page stays. A lost
+  declaration with no proven new place stays and opens `entry_unresolved`.
 - Quick does not run a check with the method `e2e`, an unknown cost, or a cost
   that starts an install, a clone, a stack, a worker, an end-to-end run or a
   full suite. A project rule for the stage quick, or `--check` with `--reason`,
