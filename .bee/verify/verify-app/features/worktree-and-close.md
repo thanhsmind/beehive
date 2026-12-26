@@ -254,7 +254,21 @@ Preconditions:
         "H53: two different values for one business field stop the merge and name both"
       ],
       "result": "main has the behaviors of both branches, or the merge names the conflict",
-      "risk": "high"
+      "risk": "high",
+      "entry_points": [
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "resolve"
+        },
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "render_clean"
+        },
+        {
+          "file": "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+          "symbol": "abort"
+        }
+      ]
     }
   ]
 }

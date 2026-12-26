@@ -99,8 +99,13 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   conflict runs `git merge --abort`, then PROVES main is untouched (HEAD unchanged, no
   `.git/MERGE_HEAD`, clean tracked status) before returning typed `MERGE_CONFLICT` — bee
   still does not auto-resolve a textual conflict, it just no longer leaves conflict state
-  sitting on main. A clean stage runs the configured `commands.test` (none recorded →
-  `verify: skipped`) against the merged-but-**uncommitted** tree.
+  sitting on main. Two limits come from the feature map (`feature-map-lifecycle.md`): bee
+  joins conflicts that are only in map files when no business value differs, and a map file
+  that holds text bee did not write keeps it, so that file stays dirty, is named, and does
+  not count in the proof. When bee cannot make sure that the abort keeps such text, it does
+  not abort, and the merge ends `WORKTREE_MERGE_ABORT_FAILED` (`map_merge.rs` `abort`,
+  `merge.rs` `main_untouched_proof`). A clean stage runs the configured `commands.test`
+  (none recorded → `verify: skipped`) against the merged-but-**uncommitted** tree.
 - **The transaction runs in three phases so the coordination lock is never held across the
   verify child (multisession-native D10b, issue #56 3.9).** Every pre-check plus the stage
   itself (capturing pre-merge HEAD and a `git write-tree` hash of the freshly staged index)
@@ -430,16 +435,17 @@ gap:
   the merge commit and `git merge --abort` get the owner lock file as their stdin, so the
   lock is free only when bee and its git child are both gone. A daemon that git starts closes
   stdin, so it cannot keep the lock. The processor lease names its record, so a lease of a
-  free record is taken at once. One boundary: a merge killed while it holds a store lock
+  free record is taken at once. A request that reaches its wait bound writes `timed_out` on
+  its own record. One boundary: a merge killed while it holds a store lock
   (`integration-queue`, `worktree-admin`) leaves it until the 30-second stale takeover of
   `lock.rs`. The next merge waits for it, so it can take about 30 seconds.
 - **A merge of bee that was killed before its commit is undone by the next merge**
   (auto-feature-map, contract section `Merge and close`). The symptom was
   `WORKTREE_MERGE_MAIN_DIRTY` with `a merge in progress` after a kill. The record
-  `.git/bee-merge.json` holds only HEAD, the branch commit and the queue number: the text
-  that git and bee wrote is computed again from those two commits, so there is no second
-  list to go stale. Rejected: a list of digests that bee adds to before each write, which a
-  kill can leave behind the files. `onboarding.json` is compared as data, because only the
+  `bee-merge.json` in the git folder holds HEAD, the branch and its commit, the queue number
+  and a token, and no list of files: the text that git and bee wrote is computed again from
+  the two commits, so there is no second list to go stale. Rejected: a list of digests that
+  bee adds to before each write, which a kill can leave behind the files. `onboarding.json` is compared as data, because only the
   ledger of the rendered copies can differ. The token in the message of `git merge` tells a
   merge of bee from a merge of a person. An `index.lock` is removed only when no program has
   it open and it is not a whole index; a `git commit` that waits for its message keeps a
