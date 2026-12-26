@@ -12,10 +12,10 @@ bee:
   decisions: [swelsp-navigation D1-D12 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
   sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
   authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
-  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
 ---
 
 # Code navigation — bee nav
@@ -53,6 +53,17 @@ or money: the evidence of the feature holds no A/B run.
 - `empty` is rare on purpose. It needs a completed query and no other use of the
   name in the text of the project. On this repository the language server said
   that a symbol had no use while the text had 17 uses.
+- A symbol with a second name (a default export, a renaming export clause,
+  `export =`, CommonJS `exports`) is `complete` or `empty` only when each listed
+  TypeScript or JavaScript file is in the file list of a loaded project or was
+  opened. Rejected: a list of import forms; each verification round found a form
+  that the list did not know. A search for importers stays only to open files.
+- Two cases stay outside that proof. A project that sets `moduleSuffixes` loads
+  every platform file but resolves an import to one of them, so it is never
+  proven. An alias that only a bundler knows loads the importer but links it to
+  nothing, so the answer can be `empty` and `complete` while the alias is used.
+- In a project where one listed file is in no loaded project, such as a tool
+  config outside `include`, a default export is never `complete`.
 - `partial` means that the answer did not cover something that the page or the
   reason names. A text search is the next step, and the answer gives the
   commands.

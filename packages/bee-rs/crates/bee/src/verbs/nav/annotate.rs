@@ -138,10 +138,13 @@ pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>) -> Resul
     Ok((context, Answer { data: Value::Null, gaps, cursor: None, verdict: Verdict::Found, module: None }))
 }
 
-pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input) -> Result<Answer, Reason> {
+pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input, closed: bool) -> Result<Answer, Reason> {
     let mut gaps = BTreeSet::new();
     let mut skipped = input.unread;
-    let none = input.locations.is_empty();
+    let none = closed && input.locations.is_empty();
+    if !closed {
+        gaps.insert(Gap::PageLimit);
+    }
     let mut locations = input.locations;
     if locations.len() > LOCATIONS {
         skipped += locations.len() - LOCATIONS;

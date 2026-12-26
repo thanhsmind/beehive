@@ -157,7 +157,7 @@ the text too. The answer prints the `rg` and read commands for that under
 | `backend_paused` | Two failures in a row. A new session asks again |
 | `runtime_unusable` | The runtime folder is not yours, is a link, or its path is too long |
 | `no_git`, `platform`, `language`, `file_too_large`, `encoding` | This file or project has no support. Read the file |
-| `default_export` (coverage) | A file imports the module of a default export and no use in it is confirmed. Search for the module name too |
+| `default_export` (coverage) | The symbol can have a second name, and either a TypeScript or JavaScript file of the project was not loaded by the server, the project sets `moduleSuffixes`, or a file imports the module and no use in it is confirmed. Search for the module name too |
 
 ## 6. Shadow
 

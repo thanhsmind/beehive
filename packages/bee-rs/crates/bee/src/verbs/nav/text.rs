@@ -670,8 +670,43 @@ impl Script {
         })
     }
 
+    pub(crate) fn unnamed_default(&self, name_at: usize, name: &str) -> bool {
+        name == "default" && self.code.get(..name_at).is_some_and(|before| last_word(before.trim_ascii_end()) == b"export")
+    }
+
+    pub(crate) fn renames(&self, name: &str) -> bool {
+        let code = &self.code;
+        let locals: Vec<String> = self.local_names(name).into_iter().filter(|local| *local != name).map(str::to_string).collect();
+        let held = |word: &[u8]| word == name.as_bytes() || locals.iter().any(|local| local.as_bytes() == word);
+        let words = (0..code.len()).filter(|at| word_byte(code[*at]) && (*at == 0 || !word_byte(code[*at - 1])));
+        for at in words {
+            let word = leading_word(&code[at..]);
+            let rest = code[at + word.len()..].trim_ascii_start();
+            if word == b"exports" {
+                return true;
+            }
+            if word == b"export" {
+                let by_default = leading_word(rest) == b"default" && held(leading_word(rest[b"default".len()..].trim_ascii_start()));
+                if rest.starts_with(b"=") || by_default {
+                    return true;
+                }
+            }
+            if word == name.as_bytes() && leading_word(rest) == b"as" && leading_word(rest[2..].trim_ascii_start()) != word {
+                let clause = code[..at].iter().rposition(|b| *b == b'{').map(|brace| code[..brace].trim_ascii_end());
+                let exported = clause.is_some_and(|before| {
+                    let before = if last_word(before) == b"type" { without_word(before) } else { before };
+                    last_word(before) == b"export"
+                });
+                if exported {
+                    return true;
+                }
+            }
+        }
+        !locals.is_empty() && self.hands_on(&locals)
+    }
+
     pub(crate) fn default_export(&self, name_at: usize, name: &str) -> bool {
-        if self.local_names(name).contains(&"default") || self.exported_by_value(name_at, name) {
+        if self.unnamed_default(name_at, name) || self.local_names(name).contains(&"default") || self.exported_by_value(name_at, name) {
             return true;
         }
         let mut before = self.code[..name_at].trim_ascii_end();

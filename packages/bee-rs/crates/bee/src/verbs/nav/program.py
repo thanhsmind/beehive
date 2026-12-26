@@ -355,6 +355,8 @@ class Upstream:
                 target["position"] = {"line": request["line"], "character": request["character"]}
                 target["context"] = {"includeDeclaration": False}
                 answer["raw"] = send.references(target)
+                if request.get("projects"):
+                    answer["loaded"] = self.loaded([name for name in names if self.uri(name) in opened])
             return answer
         finally:
             for uri in opened:
@@ -362,6 +364,21 @@ class Upstream:
                     self.server.server.notify.did_close_text_document({"textDocument": {"uri": uri}})
                 except Exception:
                     pass
+
+    def loaded(self, names):
+        found = set()
+        for name in names:
+            full = os.path.join(self.root, name)
+            if full in found:
+                continue
+            arguments = ["projectInfo", {"file": full, "needFileNameList": True}]
+            reply = self.server.server.send_request(
+                "workspace/executeCommand", {"command": "typescript.tsserverRequest", "arguments": arguments}
+            )
+            body = (reply or {}).get("body") or {}
+            if not body.get("languageServiceDisabled"):
+                found.update(body.get("fileNames") or [])
+        return sorted(found)
 
     def cancel(self):
         server = self.server.server
