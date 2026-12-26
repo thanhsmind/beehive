@@ -17,18 +17,21 @@ tutorial skipped: the handbook page of snav-5 is the page of the caller.
 
 ## Requirements (from CONTEXT.md)
 
-- D1: see CONTEXT.md. Cells: snav-1, snav-5
-- D2: see CONTEXT.md. Cells: snav-1
-- D3: see CONTEXT.md. Cells: snav-1, snav-5
+- D1: see CONTEXT.md. Cells: snav-1, snav-5, snav-8
+- D2: see CONTEXT.md. Cells: snav-1, snav-8
+- D3: see CONTEXT.md. Cells: snav-1, snav-5, snav-8
 - D4: see CONTEXT.md. Cells: snav-1, snav-3, snav-5
 - D5: see CONTEXT.md. Cells: snav-2
 - D6: see CONTEXT.md. Cells: snav-2
-- D7: see CONTEXT.md. Cells: snav-1, snav-2
+- D7: see CONTEXT.md. Cells: snav-1, snav-2, snav-8
 - D8: see CONTEXT.md. Cells: snav-1
 - D9: see CONTEXT.md. Cells: snav-2, snav-3
 - D10: see CONTEXT.md. Cells: snav-2, snav-5
 - D11: see CONTEXT.md. Slice 2, after v3.4 reports its commit.
-- D12: see CONTEXT.md. Cells: snav-4, snav-6
+- D12: see CONTEXT.md. Cells: snav-4, snav-6, snav-11
+- D13: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-11, snav-12
+- D14: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
+- D15: see CONTEXT.md. Cells: snav-8, snav-9, snav-10, snav-12
 
 ## Load-bearing claims
 
@@ -53,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. Then snav-6.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9 with snav-10, then snav-12. snav-6 is last and judges the final commit.
 
 ## Role assignments
 
@@ -201,11 +204,12 @@ snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. Then s
 | Content of one worktree in the answer for another | HIGH | snav-1, snav-2 | N04 |
 | A path that leaves the root | HIGH | snav-1, snav-2 | N09 |
 | An empty answer that is false | HIGH | snav-2 | N06 and beltEnv |
+| Code of the project that a language server runs | HIGH | snav-8, snav-9, snav-10 | L05 to L07 with traps |
 | A changed shell output | MEDIUM | snav-3 | N07 |
 
 ## Shape
 
-Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link to the feature map and the A/B runs, and starts when v3.4 reports its commit.
+Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and Go, the hook and the texts. Slice 2 is the link to the feature map and the A/B runs, and starts when v3.4 reports its commit.
 
 ## Cells — current slice (preview)
 
@@ -216,7 +220,12 @@ Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/verbs/config.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
+| snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/program_rust.py, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
+| snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/program_go.py, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-8 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
+| snav-11 | Write the checks L01 to L11 for the new languages from the contract before the code is seen | .bee/tmp/nav/langmatrix/* | — | run-langmatrix prints one result line for each case L01 to L11 and a missing part is not_run, never pass | contract cases and matrix run |
+| snav-12 | Tell owners and agents about Python, Rust and Go in bee nav | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-9, snav-10 | No text says that only TypeScript and JavaScript work, and each key of the contract is in the reference | contract cases and matrix run |
 
 ```json
 [
@@ -641,7 +650,12 @@ Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link
    "snav-2",
    "snav-3",
    "snav-4",
-   "snav-5"
+   "snav-5",
+   "snav-8",
+   "snav-9",
+   "snav-10",
+   "snav-11",
+   "snav-12"
   ],
   "decisions": [
    "D12"
@@ -691,6 +705,348 @@ Two slices. This one is the adapter, the hook and the texts. Slice 2 is the link
    "friction": null,
    "capped_at": null,
    "behavior_change": false
+  }
+ },
+ {
+  "id": "snav-8",
+  "feature": "swelsp-navigation",
+  "title": "Answer questions on Python files with bee nav through its own backend",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-2"
+  ],
+  "decisions": [
+   "D1",
+   "D2",
+   "D3",
+   "D7",
+   "D13",
+   "D14",
+   "D15"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/nav/*",
+   "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+   "packages/bee-rs/crates/bee/src/verbs/config.rs",
+   "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+   "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+   "packages/bee-rs/crates/bee/src/verbs/nav/config.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Read `Languages`, `Config` and the changed lines of `Commands`, the coverage reasons and `a symbol with a second name` in CONTEXT.md. Build the split by language group and finish the group `python`. (1) Put all that is special for a group in one place for each group: Rust modules nav/lang/{mod,script,python,rust,go}.rs with the endings, the config keys, the pins and version checks, the project files of the digest, the lexical rules (comments, strings, containers, import clauses, the kind of a use) and the rule for a second name; and in program.py one class for each group with its Serena language name, launch command, environment, initialize options, wait for the load and proof of the load. After this cell two workers add `rust` and `go` at the same time, each only in lang/rust.rs or lang/go.rs and in one own part of the program, so move the parts for rust and go of program.py to own files that Bee joins into the program text, and leave no fixed TypeScript in mod.rs, references.rs, definition.rs, annotate.rs or backend.rs. (2) One backend for each group: the group is in the key of the folder, and each group has its own lock, record, digest and pause count. status, stop, report, annotate and the mode off handle all of them. (3) The config schema and the rows of capabilities as in the contract, for all four groups, with the checks of rust and go keys too; capabilities stops no backend. An old config with four keys works. (4) The group python: Pyright through node and pyright/dist/langserver.index.js, no Python on its PATH, the wait of upstream of 5 seconds must not give an early answer, uses under another name are followed and confirmed. (5) The new condition for a second name in the group script: a listed file with an import string that ends in the module name and that has no confirmed use gives partial; the probe `bash .bee/tmp/nav/live/run third.py confirm` must then have 19 of 19 good. Remove the own rule for moduleSuffixes when this one covers it. (6) A question on a rust or go file gives a clear unsupported until the next cells land. Check the script group again with `python3 -I .bee/tmp/nav-plan/realmatrix.py <built bee> snav8-<n> --jobs 4` and measure warm references before and after. The facts of the leader about the real servers are in .bee/tmp/nav/lang/ (probe.py, probe-locked.py, probe-linked.py, their .out files); servers for tests are .bee/tmp/nav/tools/gopls and .bee/tmp/nav/tools/rust-analyzer. A backend program below the worktree is refused for a project that holds it, so give each sample its own git root outside of that rule. Never write or redirect the global config of the user. Run checks that do not depend on each other at the same time, and keep one check under a minute. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "The commands read only two languages, and the code for TypeScript is spread over all files.",
+   "out_of_scope": [
+    "the servers of rust and go",
+    "the installer",
+    "the handbook"
+   ],
+   "truths": [
+    "overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found",
+    "A config with the four first keys gives the same answers for TypeScript as commit ac59f4e1f, and the matrix has no new failed part",
+    "capabilities has five language rows and names the absent key of each group that is not available",
+    "A stop, a crash or a config change of the python backend leaves the script backend running",
+    "third.py confirm has 19 of 19 good"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/nav/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No answer hides a use that is known to be absent",
+    "No program of the project runs",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  }
+ },
+ {
+  "id": "snav-9",
+  "feature": "swelsp-navigation",
+  "title": "Answer questions on Rust files with bee nav without running code of the project",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-8"
+  ],
+  "decisions": [
+   "D13",
+   "D14",
+   "D15"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+   "packages/bee-rs/crates/bee/src/verbs/nav/program_rust.py",
+   "packages/bee-rs/crates/bee/tests/nav_rust.rs"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "packages/bee-rs/crates/bee/src/verbs/nav/program.py"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Finish the group `rust` of the contract part `Languages` in its own files. Replace the function of upstream that can run `rustup component add`; launch the binary of the config with the cargo and rustc of the config. Give linkedProjects from the listed Cargo.toml files that no other listed workspace holds. Turn build scripts, procedural macros and check-on-save off, run cargo with --locked --offline, put the target folder in the backend folder, set empty compiler wrappers and the rustc of the config, and prove with a trap for each file of the project that it cannot turn this back on: .cargo/config.toml with rustc-wrapper and rustc, rust-analyzer.toml, rust-toolchain.toml. First show each trap to work without bee nav. Read the state of the load from the server (experimental/serverStatus, analyzerStatus, parentModule) and give not_loaded for a smaller load, for example without Cargo.lock. Follow `use x as y` and `pub use`: the server leaves out uses of the new name. The wait of upstream for the load has no end; Bee needs one. Measure start, warm time and memory on this repository (packages/bee-rs, two folders deep), and say if 8 seconds are enough for a start; propose a rule when they are not. When a shared file needs a change, make it small and name it in the report, because another worker builds the Go group at the same time. The facts of the leader about the real servers are in .bee/tmp/nav/lang/ (probe.py, probe-locked.py, probe-linked.py, their .out files); servers for tests are .bee/tmp/nav/tools/gopls and .bee/tmp/nav/tools/rust-analyzer. A backend program below the worktree is refused for a project that holds it, so give each sample its own git root outside of that rule. Never write or redirect the global config of the user. Run checks that do not depend on each other at the same time, and keep one check under a minute. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "Rust files get no answer, and the default of upstream runs code of the project.",
+   "out_of_scope": [
+    "the group go",
+    "the installer",
+    "the handbook"
+   ],
+   "truths": [
+    "overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name",
+    "build.rs, a wrapper, rust-analyzer.toml and rust-toolchain.toml of the project run nothing, and Cargo.lock does not appear",
+    "A project without Cargo.lock or with an inactive feature gives partial and never a false empty"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No program of the project runs",
+    "No install and no download",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_rust",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-10",
+  "feature": "swelsp-navigation",
+  "title": "Answer questions on Go files with bee nav without a download or a change of the project",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-8"
+  ],
+  "decisions": [
+   "D13",
+   "D14",
+   "D15"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+   "packages/bee-rs/crates/bee/src/verbs/nav/program_go.py",
+   "packages/bee-rs/crates/bee/tests/nav_go.rs"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "packages/bee-rs/crates/bee/src/verbs/nav/program.py"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Finish the group `go` of the contract part `Languages` in its own files. Launch the gopls of the config by its path and make each call of `go` or `gopls` in upstream (_setup_runtime_dependency, is_reference_file) use the programs of the config, never a search in the PATH of the caller. Set GOPROXY=off, GOTOOLCHAIN=local, GOENV=off, GOPACKAGESDRIVER=off, CGO_ENABLED=0 and an empty GOFLAGS; put the build cache in the backend folder and measure its size, and find where gopls puts its own cache and telemetry. Names of methods come as `(Circle).Area` and must be `Circle.Area`. Handle more than one module with and without go.work, _test.go files and packages, a vendor folder, a build tag, and import \"C\". A listed file that the server did not load gives not_loaded. Upstream drops the progress messages of gopls: make sure that a cold and a warm question give the same uses. Measure start, warm time and memory on a real Go repository, for example the module cache copy of golang.org/x/tools below .bee/tmp/nav/tools, copied to an own git root. When a shared file needs a change, make it small and name it in the report, because another worker builds the Rust group at the same time. The facts of the leader about the real servers are in .bee/tmp/nav/lang/ (probe.py, probe-locked.py, probe-linked.py, their .out files); servers for tests are .bee/tmp/nav/tools/gopls and .bee/tmp/nav/tools/rust-analyzer. A backend program below the worktree is refused for a project that holds it, so give each sample its own git root outside of that rule. Never write or redirect the global config of the user. Run checks that do not depend on each other at the same time, and keep one check under a minute. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "Go files get no answer.",
+   "out_of_scope": [
+    "the group rust",
+    "the installer",
+    "the handbook"
+   ],
+   "truths": [
+    "overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package",
+    "No download and no toolchain switch starts, also with a newer toolchain line in go.mod, and go.sum does not change",
+    "A file behind a build tag or with import C gives partial and never a false empty"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No program of the project runs",
+    "No install and no download",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_go",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-11",
+  "feature": "swelsp-navigation",
+  "title": "Write the checks L01 to L11 for the new languages from the contract before the code is seen",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "open",
+  "deps": [],
+  "decisions": [
+   "D12",
+   "D13"
+  ],
+  "files": [
+   ".bee/tmp/nav/langmatrix/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "From CONTEXT.md only (the part `Scope change: Python, Rust and Go` has the criteria L01 to L11), write a runner outside the shipped tree: `run-langmatrix <bee program> <backend config dir> <out dir> [--case L01,...] [--jobs N]`, one line of JSON for each case with parts, pass, fail or not_run, the reason and the evidence files. Use the ideas and helpers of .bee/tmp/nav/matrix, but do not change it and do not read verbs/nav. Write the expected places by hand in a data file before any server answers. Use the real SWELSP Python and node named in the config of .bee/tmp/nav/matrix/backend, the Pyright inside that venv or in /opt/bee-nav/swelsp-7248816, .bee/tmp/nav/tools/gopls and rust-analyzer, and /usr/bin cargo, rustc and go. The backend config dir is the test isolation that run-matrix already uses; never touch the global config of the user. Each trap of L05 and L06 needs a positive control that shows that the trap works without bee. For L07 take a digest of the file list and bytes. For L09 and L10 choose symbols yourself: L10 on packages/bee-rs of this repository, on one real Python and on one real Go repository with an open licence at a pinned commit, with counts that you make with rg and by reading. For L11 call the present matrix and compare the warm times with commit ac59f4e1f (.bee/tmp/nav/live/bin/bee.ac59f4e1f). Prove the runner with a stand-in that gives wrong answers, as prove-matrix does. Give each sample its own git root. Never delete a folder tree. One full run should end in about two minutes with --jobs 4. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "The person who writes the code would write checks that fit the code.",
+   "out_of_scope": [
+    "product code"
+   ],
+   "truths": [
+    "run-langmatrix prints one result line for each case L01 to L11 and a missing part is not_run, never pass",
+    "Each case has at least one check that a wrong build fails",
+    "A run against bee.ac59f4e1f, which has no Python, Rust or Go, passes no case of L01 to L10"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/tmp/nav/langmatrix/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No read of verbs/nav",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "test -x .bee/tmp/nav/langmatrix/run-langmatrix",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": false
+  }
+ },
+ {
+  "id": "snav-12",
+  "feature": "swelsp-navigation",
+  "title": "Tell owners and agents about Python, Rust and Go in bee nav",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "open",
+  "deps": [
+   "snav-9",
+   "snav-10"
+  ],
+  "decisions": [
+   "D13",
+   "D14",
+   "D15"
+  ],
+  "files": [
+   "docs/config-reference.md",
+   "docs/handbook/*",
+   "docs/knowledge/*",
+   "packages/bee-rs/crates/bee/src/verbs/nav/agent.md"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/handbook/code-navigation.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Update docs/config-reference.md (the keys of each group), docs/handbook/code-navigation.md, the knowledge area code-navigation and nav/agent.md (at most 90 words) for the four groups, the limits of each language, one backend for each group, and what an absent group looks like. The leader of the branch wt/code-nav-installer owns sections 1 and 2 and step 4 of section 10 of the handbook page; do not change these. Do not touch the texts that wt/auto-feature-map edits. Try each command of the page. Run `bee knowledge index` last. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "The texts say that only TypeScript and JavaScript work.",
+   "out_of_scope": [
+    "the install sections of the handbook"
+   ],
+   "truths": [
+    "No text says that only TypeScript and JavaScript work, and each key of the contract is in the reference",
+    "Each limit of a language in the contract is on the handbook page"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/config-reference.md",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No text says that SWELSP is on by default or saves money",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules --test pointer_integrity --test knowledge_ratchet",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
   }
  }
 ]

@@ -26,7 +26,10 @@ An agent asks Bee for the outline of a file, one definition, or the places that 
 | D5 | A result has one of seven states. `empty` is allowed only when the query completed and the text of the project has no other use of the name. Else an answer with no location is `ok` with the coverage `partial` and the text matches. | On this repository the language server said "no use" while 17 uses existed. |
 | D6 | Before a reference query Bee opens the files that hold the name, up to a limit. | A project without `tsconfig.json` gives all 17 uses only then. |
 | D7 | Bee keeps no result cache. Each answer is made from the present bytes, and each location is checked against the file on disk. | No stale data without a cache to clear. A warm query takes some milliseconds. |
-| D8 | One backend serves one real worktree root, one set of programs, one config and one user. It ends after the idle time, at `bee nav stop`, when the mode becomes `off`, or when its branch or TypeScript config changes. | PRD part 5. |
+| D8 | One backend serves one real worktree root, one language group, one set of programs, one config and one user. It ends after the idle time, at `bee nav stop`, when the mode becomes `off`, or when its branch or the project config of its language changes. | PRD part 5. |
+| D13 | Python, Rust and Go join TypeScript and JavaScript. The words of the owner and the scope are in "Scope change: Python, Rust and Go". | The owner asked for it on 2026-12-26. |
+| D14 | Each language group of a worktree has its own backend: its own folder, lock, record, cache and processes. The groups are `script` (TypeScript and JavaScript), `python`, `rust` and `go`. | A fault, a config change or a stop of one language does not touch another. The rules of one backend stay as they are. |
+| D15 | A language server never runs code of the project and never writes into the project. Where that loses uses, the coverage is `partial`. | A read question must be safe on a repository that nobody has checked. |
 | D9 | The hook never starts a backend, never runs the shell command again, and never changes its output. It adds context only for the agent. | PRD part 4.2. |
 | D10 | References add duties to a verification plan. They never remove one. | PRD part 4.5. |
 | D11 | The link to the map uses the names and functions of v3.4. Bee proposes; the writer of v3.4 writes. This part starts when v3.4 reports its commit. | The owner: the adapter first, then the map. |
@@ -38,7 +41,18 @@ An agent asks Bee for the outline of a file, one definition, or the places that 
 
 Merged config, all keys optional: `code_nav: {mode, start_secs: 8, query_secs: 10, max_groups: 30, page_bytes: 8192, idle_secs: 300, max_open: 40}`. A value outside a sane range is a usage error of `bee config validate` and falls back to the default in `bee nav` with a line in `notes`.
 
-Global config only: `code_nav.backend: {kind: "swelsp", python, node, typescript_language_server, tsserver}`, four absolute paths. `typescript_language_server` and `tsserver` are the JavaScript files `lib/cli.mjs` and `lib/tsserver.js`. Bee checks each path two times: as written it is absolute and outside the real root, and after links are resolved it is a regular file outside the real root. Bee runs the path as written, because a Python environment is a link. Else the reason is `backend_untrusted`, or `backend_missing` when nothing is there.
+Global config only: `code_nav.backend: {kind: "swelsp", python, node, typescript_language_server, tsserver, pyright, rust_analyzer, cargo, rustc, gopls, go}`, all absolute paths. `python` is necessary for each group. The other keys belong to the groups:
+
+| Group | Files | Keys | Pinned version |
+|---|---|---|---|
+| `script` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs` | `node`, `typescript_language_server`, `tsserver` | 5.1.3 and 5.9.3 |
+| `python` | `.py .pyi` | `node`, `pyright` | 1.1.403, from the `package.json` beside the script |
+| `rust` | `.rs` | `rust_analyzer`, `cargo`, `rustc` | `0.3.3162-standalone`, from `--version` |
+| `go` | `.go` | `gopls`, `go` | `v0.25.0`, from `gopls version` |
+
+`cargo`, `rustc`, `go` and `node` have no pin; `capabilities` shows their versions. A group is available when `python` and all its keys pass. An absent key gives `backend_not_configured`; a path or a version that is refused gives its own reason. A line in `notes` names the language and the key. One group never changes the state of another. A config with only the four first keys works as before.
+
+`pyright` is the file `pyright/dist/langserver.index.js`. `rust_analyzer`, `cargo` and `rustc` are the real programs. A rustup proxy is refused with `backend_untrusted`, because it can install a toolchain. `typescript_language_server` and `tsserver` are the JavaScript files `lib/cli.mjs` and `lib/tsserver.js`. Bee checks each path two times: as written it is absolute and outside the real root, and after links are resolved it is a regular file outside the real root. Bee runs the path as written, because a Python environment is a link. Else the reason is `backend_untrusted`, or `backend_missing` when nothing is there.
 
 ### Commands
 
@@ -51,7 +65,7 @@ A `symbol` is a path of names with `.`, `/` or `::`. It matches a declaration wh
 `{schema, op, status, reason, backend: {name, version, server} | null, mode, document: {file, version} | null, coverage: {state, reasons}, elapsed_ms, truncated, cursor, data, fallback, notes}`
 
 - `version` is the first 16 hex digits of the SHA-256 of the bytes on disk.
-- `coverage.state` is `complete` or `partial`. Reasons: `text_only_matches`, `open_limit`, `outside_root`, `ignored_file`, `no_project_config`, `page_limit`, `position_mismatch`, `config_limit`, `dynamic_name` (the name is also in a string or a template), `default_export` (the symbol can have another name in a file that the server did not load), `no_declaration` (the file neither declares nor uses the name). `reasons` is empty only for `complete`, and for a state that is not `ok` or `empty`: there `reason` says why.
+- `coverage.state` is `complete` or `partial`. Reasons: `text_only_matches`, `open_limit`, `outside_root`, `ignored_file`, `no_project_config`, `page_limit`, `position_mismatch`, `config_limit`, `dynamic_name` (the name is also in a string or a template), `default_export` (the symbol can have another name in a file that the server did not load), `no_declaration` (the file neither declares nor uses the name), `not_loaded` (the server did not load a file or a package that can hold a use), `renamed` (a clause gives the symbol another name, and Bee could not follow it). `reasons` is empty only for `complete`, and for a state that is not `ok` or `empty`: there `reason` says why.
 - `fallback` is present for each result except `ok` with the coverage `complete`: `{why, commands}` with `rg` and read commands that a user can run as they are. The commands name the file of the question, quoted, in each state, except a file outside the root.
 - A public line is a line of `rg`: it starts at 1 and ends at LF. The CR of a CRLF is not a column. A column starts at 1 and counts Unicode code points. The server counts UTF-16 units, or the unit that it names in `positionEncoding`, and its lines also end at CR, U+2028 and U+2029; Bee converts inside.
 - Text output has the same facts in fewer bytes. An agent reads it by default.
@@ -83,12 +97,12 @@ The keys of `data`:
 
 | Operation | Keys |
 |---|---|
-| `capabilities` | `languages: [{id, extensions}]`, `operations: [{op, supported, reason}]`, `programs: [{name, path, version, ok}]`, `running` |
+| `capabilities` | `languages: [{id, extensions, available, reason, missing}]`, always five rows (`typescript`, `javascript`, `python`, `rust`, `go`), `operations: [{op, supported, reason}]`, `programs: [{name, path, version, ok}]` with a row for each configured key, `running` |
 | `overview` | `symbols: [{path, kind, start_line, end_line, depth}]`, `unnamed` |
 | `definition` | `declaration: {file, path, kind, line, column, start_line, end_line} or null`, `body: {lines: [first, last], of_lines, remaining_lines, text} or null`, `via: declaration, use or position`, `external`, `candidates` |
 | `references` | `declaration`, `total`, `groups: [{file, symbol, start_line, end_line, uses: [{line, column, kind, text}]}]`, `unconfirmed: [{file, count, lines}]`, `outside`, `ignored`, `saved` |
 | `annotate` | `annotations: [{file, line, symbol, kind, start_line, end_line}]`, `skipped` |
-| `status` | `running`, `pid`, `processes`, `rss_mb`, `started_at`, `idle_secs`, `queries` |
+| `status` | `running`, `pid`, `processes`, `rss_mb`, `started_at`, `idle_secs`, `queries`, and `backends` with the same facts for each group. The first keys are of the one backend when one runs; with more, `pid` is null, and `processes`, `rss_mb` and `queries` are sums |
 
 `symbol` is null for a use with no enclosing symbol. `text` of a use is its line, at most 160 characters.
 
@@ -98,13 +112,13 @@ Each session start, of a leader, a worker and a verifier, gets at most 90 words 
 
 ### Operations
 
-- **capabilities** names the backend, the versions, the languages with their file endings, each operation with `supported`, and the reason for each part that is absent. It does not start a server. It checks that the programs exist and that the installed package versions are the pinned ones.
+- **capabilities** names the backend, the versions, the languages with their file endings, each operation with `supported`, and the reason for each part that is absent. It does not start a server, and it stops none. It checks that the programs exist and that the installed package versions are the pinned ones.
 - **overview** gives each symbol with its full path, kind and line range, and no body. A name that the server cannot give (`<unknown>`, a callback) is left out and counted.
 - **definition** gives the declaration and its exact text. When the file does not declare the symbol but uses it, Bee follows the use, and `data.via` is `use`. With a position, Bee starts from that position. A function with overload signatures gives `ambiguous`, unless a position selects one. A declaration in a file that Bee does not read, such as a package, gives `ok` with `declaration` null, a count in `external` and the coverage `partial`. The same holds when no declaration is found, with the text matches in `fallback`. A text over the page limit has pages; `data.body` has `lines`, `of_lines` and `remaining_lines`.
 - **references** gives the locations by file and enclosing symbol. A location with no enclosing symbol is in the group `null`. Each location has a `kind`: `import`, `call`, `type`, `write` or `reference`, from the tokens around it. `reference` is the answer when it is not clear. Text matches of the name that the server did not confirm are in `data.unconfirmed`, by file with a count and the first lines. Files are opened in this order: the file of the question, then by path. `--save` writes `.bee/tmp/nav/evidence/<digest of the query and the versions>.json` with the session, the root, the branch, the `HEAD` commit and the result, so that another session of this worktree can read it.
 - **a loading project**: an answer counts only when the project of the file is loaded. Bee waits for the load inside `query_secs`, and gives `timeout` when the time ends. All pages of one query have the same `total`.
 - **the query limit**: `query_secs` counts for all requests of one command together, from the time that the backend is ready.
-- **a symbol with a second name**: a default export, with or without a name of its own, `export { x as y }`, `export =`, `module.exports` and `exports.y = x` can have another name in the file that uses it, so the text search on the name proves nothing there. For such a symbol, `complete` and `empty` need positive proof: each listed TypeScript or JavaScript file is in the set of files that the server says it loaded, or Bee opened it. Else the answer is `ok` and `partial` with `default_export`, or `no_project_config` when the project has no config. Bee does not try to know each import rule. Its search for importers can only add uses, and never proves that there are none. The fallback also searches for the name of the module.
+- **a symbol with a second name**: a default export, with or without a name of its own, `export { x as y }`, `export =`, `module.exports` and `exports.y = x` can have another name in the file that uses it, so the text search on the name proves nothing there. For such a symbol, `complete` and `empty` need positive proof: each listed TypeScript or JavaScript file is in the set of files that the server says it loaded, or Bee opened it. Else the answer is `ok` and `partial` with `default_export`, or `no_project_config` when the project has no config. Bee does not try to know each import rule. Its search for importers can only add uses, and never proves that there are none. One more condition holds for `complete` and `empty`: no listed file has a string in an import, export or require whose last part, without its ending, is the name of the module file (for an index file, also the name of its folder), unless that file has a confirmed use. So an alias that only a bundler knows, or a suffix of a platform, gives `partial`. The fallback also searches for the name of the module.
 - **each wait has an end**: a connect, a read, `stop` and the mode `off` end within the limits also when the backend process is frozen or its line is full. A new backend process waits and does nothing until its caller has written a record that names it, so `stop` can end each backend that does work. Known limit: no program can create a process and its record in one step. A process that is suspended between the two, and whose caller then dies, holds the lock for as long as it stays suspended.
 - **the fallback finds what git lists**: also a file that `.ignore` or `.rgignore` names.
 - **one read**: the version, the text and the positions of an answer come from the same bytes of an open file that Bee checked. Bee checks the open file, not only its path.
@@ -113,6 +127,23 @@ Each session start, of a leader, a worker and a verifier, gets at most 90 words 
 - **a name that is not in the file** gives `ok`, a null `declaration` and the coverage reason `no_declaration`. It never gives `empty`, because `empty` says that a symbol has no use.
 - **annotate** gives for each location the innermost named symbol and its line range. An input line that cannot be parsed, or is outside the root, has no annotation and is counted.
 - **cursor** is text that holds the operation, the query, the offset, and a digest of the versions of all files in the answer. Another digest gives `stale` with the reason `cursor_expired`.
+
+### Languages
+
+These rules hold for `python`, `rust` and `go`. The rules above hold for them too, except those that name TypeScript.
+
+- **the server** comes from the ending of the file in the question. One question starts one group at most. `annotate` asks each live backend for its own files and starts none.
+- **the project** is what the server needs to see the whole worktree, not only the folder of the question. For Rust, Bee gives the server each listed `Cargo.toml` that no other listed workspace holds, because the server looks only one folder deep by itself. For Go, each listed `go.mod` or `go.work` counts. A project file that git does not list is not used.
+- **a name** has the containers of the language: `Circle.area` for a method in Python, in Rust in each `impl` block of the type, and in Go with the receiver. A Rust trait implementation can give two declarations with the same path; the answer is then `ambiguous`.
+- **a use under another name** (`import x as y` in Python, `use x as y` in Rust) is a use. The servers do not give the uses of the new name with those of the old one: Pyright 1.1.403 and rust-analyzer 0.3.3162 were seen to leave them out. Bee follows the new name, over more than one step and over files that hand it on. It accepts a location only when the server leads from it to the declaration in question. When it cannot follow, the coverage reason is `renamed`. An assignment that copies a value to a new name is not followed.
+- **proof of an empty or complete answer**: each text match of the name, and of each new name, is a confirmed use, a declaration, or a match in a comment. All others give `partial`. When the server says that a package did not load, or fell back to a smaller load, the reason is `not_loaded`. Examples: a Rust project without `Cargo.lock`, code behind an inactive `cfg` or feature, a Go file behind a build tag or with `import "C"`.
+- **the state of the load**: an answer counts only when the server has finished its load. A limit of upstream, such as the wait of 5 seconds for Pyright that then continues, must not give an early answer.
+
+**No code of the project runs.** Build scripts, procedural macros and check-on-save are off for Rust. `cargo` runs with `--locked --offline`, a target folder in the backend folder, and no compiler wrapper, also when `.cargo/config.toml` names one or names another `rustc`. `rust-analyzer.toml` and `rust-toolchain.toml` of the project change none of this. Go runs with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOENV=off`, `GOPACKAGESDRIVER=off`, `CGO_ENABLED=0` and an empty `GOFLAGS`. Pyright starts no Python interpreter, so packages that are not in the project stay unresolved. The functions of upstream that install a server are replaced for each language.
+
+**No file of the project changes.** That includes `Cargo.lock`, `go.sum`, `target` and `__pycache__`.
+
+A change of these listed files starts a new backend of its group only: for Python `pyproject.toml`, `pyrightconfig.json`, `setup.cfg` and `setup.py`; for Rust `Cargo.toml`, `Cargo.lock`, `rust-toolchain`, `rust-toolchain.toml`, `rust-analyzer.toml` and `.cargo/config*`; for Go `go.mod`, `go.sum`, `go.work` and `go.work.sum`.
 
 ### Paths
 
@@ -140,7 +171,7 @@ With `off`, each query is `unsupported` with the reason `mode_off`, starts nothi
 
 ### Hook `nav-annotate`
 
-PostToolUse for `Bash` and `Grep`. It acts only in the mode `auto`, when a backend of this root is live, the output has `path:line:` or the structured result of `Grep`, and the file is TypeScript or JavaScript below the root. It annotates a location only when the text after `path:line:` is equal to that line of the file on disk, without the outer spaces, so a path that is relative to another folder names no wrong symbol. It annotates at most 20 distinct locations in 400 ms and adds at most 1500 bytes of `additionalContext`. In `shadow` it only logs. On each problem it prints nothing and exits 0. It never holds or changes the result of the tool.
+PostToolUse for `Bash` and `Grep`. It acts only in the mode `auto`, when a backend of this root is live, the output has `path:line:` or the structured result of `Grep`, and the file is of a language of `bee nav` below the root. It annotates a location only when the text after `path:line:` is equal to that line of the file on disk, without the outer spaces, so a path that is relative to another folder names no wrong symbol. It annotates at most 20 distinct locations in 400 ms and adds at most 1500 bytes of `additionalContext`. In `shadow` it only logs. On each problem it prints nothing and exits 0. It never holds or changes the result of the tool.
 
 ### Log
 
@@ -155,9 +186,36 @@ PostToolUse for `Bash` and `Grep`. It acts only in the mode `auto`, when a backe
 ### Limits that the report must state
 
 - References are not proof of behavior. Dynamic names, templates, events and dependency injection are not seen.
-- `.vue`, `.svelte` and other languages have no support in this version.
+- `.vue`, `.svelte` and languages outside the four groups have no support in this version.
+- Rust: names that a macro or a build script makes are not seen. Without the `rust-src` component the standard library is not resolved.
+- Python: names that `getattr`, `importlib` or an assignment makes are not followed.
+- Go: files with `import "C"` or an inactive build tag are not loaded.
 - The runtime folder of one sandbox is not visible in another, so two sandboxes on one worktree have two backends.
 - Bee and the agent are one system user.
+
+## Scope change: Python, Rust and Go
+
+The owner wrote on 2026-12-26: "Tôi cần thêm python rust và golang". The Waggledance leader passed it on for the runtime and the installer in one shared release, with: "Hãy sửa mã, kiểm thử và bàn giao commit, không dừng ở kế hoạch." and "GIỚI HẠN: mode mặc định vẫn off. Không sudo, không đổi cấu hình thật trên máy, không phát hành riêng. Nếu upstream có hạn chế, báo cụ thể kèm bằng chứng, không hạ chuẩn."
+
+This replaces the limit that `bee nav` reads only TypeScript and JavaScript. The installer (run-64464975ac9dc77c, branch `wt/code-nav-installer`) agreed to the keys and the pins on the same day.
+
+### Criteria, fixed before any verdict
+
+Each criterion runs on the real SWELSP backend with the real language server. A result of `rg`, of the fallback, or of a stand-in server does not count. The expected answers are written by hand from the sample, before the program answers.
+
+| ID | Criterion |
+|---|---|
+| L01 | For each of Python, Rust and Go, on code in more than one file: the overview, the definition and the references are exact. The sample has a method, a test file, a use in another package, and the same word in a comment, in a string and as an unrelated symbol. |
+| L02 | A use under another name is found over two steps, or the answer is `partial` with `renamed`. It is never missing in a `complete` answer. |
+| L03 | One repository with all five languages: each file goes to its own server, a question starts only that server, and no answer has a location of another language. |
+| L04 | Projects below the root are found: a Cargo workspace two folders deep, two Go modules, two Python packages. |
+| L05 | An absent key, a refused path or a wrong version stops only its language, and the answer names the key. No program that installs or downloads runs: traps for `rustup`, `npm`, `pip`, `go` downloads and `cargo` downloads stay empty. |
+| L06 | No code of the project runs: `build.rs`, a procedural macro, a compiler wrapper, another `rustc`, `rust-analyzer.toml`, `rust-toolchain.toml`, a `toolchain` line in `go.mod`, a Python in the project. Each trap is first shown to work without `bee nav`. |
+| L07 | The bytes and the list of the files of the project are the same before and after all questions. |
+| L08 | The backends are separate: a killed or hanging server of one language leaves the others answering; a change of `Cargo.toml` restarts only Rust; `stop` ends all of them and leaves no process; two worktrees never share one. |
+| L09 | Code that the server cannot see gives `partial`, never a false `empty` or `complete`: no `Cargo.lock`, an inactive feature, a build tag, `import "C"`, `getattr`. |
+| L10 | A real repository for each language, with symbols that an independent author selects and counts. The report gives the misses, the start time, the warm time and the memory. |
+| L11 | TypeScript and JavaScript lose nothing: the matrix N01 to N11 and the probes have no new failed part, a config with only the four first keys works, and the warm p95 grows by at most 10 percent. |
 
 ## Read set
 
