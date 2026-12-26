@@ -55,6 +55,8 @@ Bee writes the feature map from the approved work. The person names only the pro
 
 Bee computes the state at each read from the page, the files and the run records, and stores none of it (D9). So a page changes only when its content changes. `verified` needs a passed affected or full record for the present content, so a check that passed only in `quick` does not give it.
 
+Whether an expectation can give a pass is one rule, shared by the state and the judge (`can_give_pass`). The state once had its own looser rule: a check with only an exit code showed `verifiable`, affected then left it `unjudged: no_expectation`, and nothing had told the tester. A new check of that kind is written with a gap, not refused. A `static` check is the exception, because its exit code is its contract.
+
 ## At the cap
 
 - The commit holds only files that bee wrote and that were clean before. A dirty file or a failed commit puts the bytes back, and `trace.map.pending` names the cause, because the map never refuses a cap. Read `pending` when a capped cell has no page.

@@ -209,6 +209,27 @@ fn a_cell_draft_shows_its_criteria_and_is_written_only_when_the_cell_is_approved
 }
 
 #[test]
+fn a_new_check_with_only_an_exit_code_is_written_with_a_gap_and_stays_mapped() {
+    let project = Project::new();
+    let checks = HAND_PAGE.lines().find(|line| line.contains("\"checks\"")).unwrap();
+    project.write(PAGE, &HAND_PAGE.replace(checks, "         \"checks\": []}"));
+    let dead = json!({"id": "code", "method": "command", "run": "node check.js", "expect": [{"exit": 0}], "cost": {"secs": 2, "starts": []}});
+    let part = json!({"id": "send", "checks": [dead]});
+    let file = project.propose("dead", &json!({"feature": "send", "behaviors": [part]}));
+    for extra in [&[][..], &["--apply"][..]] {
+        let (_, report) = project.map(&[&["--proposal", file.as_str()], extra].concat());
+        let gap = report["gaps"].as_array().unwrap().iter().find(|g| g["detail"].as_str().unwrap().starts_with("check code can never pass"));
+        let gap = gap.unwrap_or_else(|| panic!("{report}"));
+        assert_eq!((gap["feature"].as_str(), gap["behavior"].as_str()), (Some("send"), Some("send")), "{gap}");
+        assert!(["`contains`", "`json` with `equals`", "`same_as`"].iter().all(|fix| gap["detail"].as_str().unwrap().contains(fix)), "{gap}");
+    }
+    assert!(project.read(PAGE).replace(' ', "").contains("\"id\":\"code\""), "{}", project.read(PAGE));
+    let (_, report) = project.map(&[]);
+    let state = report["behaviors"].as_array().unwrap().iter().find(|b| b["behavior"] == "send").unwrap();
+    assert_eq!(state["state"], "mapped", "{report}");
+}
+
+#[test]
 fn an_unknown_key_refuses_the_whole_proposal() {
     let project = Project::new();
     let file = project.propose("bad", &json!({"feature": "send", "behaviour": []}));

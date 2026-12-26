@@ -285,7 +285,11 @@ pub(crate) fn cap_map(store: &Path, tree: &Path, cell: &Value, files_changed: &[
     written.dedup();
     let landed = !written.is_empty();
     let actions: Vec<Value> = applied.actions.into_iter().map(|a| json!(Action { written: a.written && landed, ..a })).collect();
-    Some(json!({"actions": actions, "files": written, "commit": commit, "pending": pending}))
+    let mut map = json!({"actions": actions, "files": written, "commit": commit, "pending": pending});
+    if !applied.dead_checks.is_empty() {
+        map["gaps"] = json!(applied.dead_checks);
+    }
+    Some(map)
 }
 
 pub(crate) fn cap_map_line(map: &Value) -> String {

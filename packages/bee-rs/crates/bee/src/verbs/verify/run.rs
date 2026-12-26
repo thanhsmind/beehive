@@ -441,6 +441,10 @@ fn next(report: &Report) -> Vec<String> {
     if open().any(|g| g.kind != GapKind::MapWeakened) {
         out.push("bee verify map --apply".to_string());
     }
+    let no_check = open().filter(|g| g.kind == GapKind::NoCheck).filter_map(|g| Some(format!("{}/{}", g.feature.as_deref()?, g.behavior.as_deref()?)));
+    let unjudged = report.missing.iter().filter(|i| matches!(i.state, State::Unjudged(_))).filter_map(|i| Some(format!("{}/{}", i.feature.as_deref()?, i.behavior)));
+    let unproven: BTreeSet<String> = no_check.chain(unjudged).collect();
+    out.extend(unproven.iter().map(|at| format!("bee verify map --proposal <file> --apply — give {at} a check with an expect that shows the value: `contains`, `json` with `equals`, or `same_as`")));
     let tokens: BTreeSet<String> = open().filter(|g| matches!(g.kind, GapKind::MapWeakened | GapKind::RequestMissing)).flat_map(|g| tokens_in(&g.detail)).collect();
     out.extend(tokens.iter().map(|token| format!("bee decisions log --decision \"{token}: <what changes>\" --rationale \"<why the owner wants it>\" --relation none")));
     if report.kind == Stage::Quick && !matches!(report.conclusion, Some(Conclusion::LocalFail)) {

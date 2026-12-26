@@ -1,3 +1,4 @@
+use super::super::judge::can_give_pass;
 use super::super::map::{any_match, Behavior, Block, Body, CheckStage};
 use super::super::plan::Pages;
 use super::super::snapshot::Snapshotter;
@@ -69,7 +70,7 @@ fn added_in(root: &Path) -> BTreeMap<String, String> {
 }
 
 fn can_pass(behavior: &Behavior) -> bool {
-    behavior.checks.iter().any(|check| !check.run.is_empty() && !check.expect.is_empty() && check.cost.is_some())
+    behavior.checks.iter().any(|check| !check.run.is_empty() && check.cost.is_some() && can_give_pass(Some(check.method), &check.expect))
 }
 
 pub(crate) fn deprecated(behavior: &Behavior) -> bool {
@@ -124,7 +125,7 @@ impl Judge<'_> {
             return (State::Discovered, vec![format!("no {}", missing.join(", "))], Vec::new());
         }
         if !can_pass(behavior) {
-            return (State::Mapped, vec!["no check with a run, an expectation and a cost".to_string()], Vec::new());
+            return (State::Mapped, vec!["no check with a run, an expectation that can pass and a cost".to_string()], Vec::new());
         }
         match self.newest.filter(|r| self.covered(feature, behavior, r)) {
             Some(record) => (State::Verified, Vec::new(), record["run_id"].as_str().map(str::to_string).into_iter().collect()),

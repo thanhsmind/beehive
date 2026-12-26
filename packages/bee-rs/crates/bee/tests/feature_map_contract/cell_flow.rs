@@ -109,7 +109,9 @@ fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
     assert!(added.contains("feature map: create page fx (rule new_page)"), "{added}");
     let (text, action) = prompt(&project, "one");
     assert!(text.contains("Prove these behaviors:") && text.contains("criterion: fx/one#1: a mail leaves"), "{text}");
-    assert_eq!(action, json!({"action": "create", "page": "fx", "rule": "new_page"}));
+    assert_eq!(action, json!({"action": "create", "page": "fx", "rule": "new_page", "missing": ["line", "result", "risk", "check"]}));
+    assert!(added.contains("(rule new_page); missing: line, result, risk, check; put them in the key map of the cell\n"), "{added}");
+    assert!(text.contains("an exit code alone proves nothing"), "{text}");
     assert!(!project.root.join(PAGE).exists());
 
     work(&project, "one", "src/send.js");
@@ -140,6 +142,8 @@ fn a_code_cell_gets_its_behavior_and_the_cap_commits_the_page() {
     project.commit();
     let after = affected(&project);
     assert!(open_kinds(&after).contains(&"request_missing".to_string()), "{after}");
+    let next = after["next"].to_string();
+    assert!(next.contains("bee verify map --proposal <file> --apply") && next.contains("fx/send-two"), "{after}");
     assert_eq!(after["conclusion"], "unverified", "{after}");
 }
 
@@ -305,4 +309,36 @@ fn a_killed_cap_does_not_delay_the_map_of_the_next_cap() {
     assert!(start.elapsed() < Duration::from_secs(4), "{:?}", start.elapsed());
     let map = trace(&project, "two")["map"].clone();
     assert!(map["commit"].is_string() && map["pending"].is_null(), "{map}");
+}
+
+#[test]
+fn a_full_map_names_nothing_missing_and_close_names_each_behavior_of_the_cell() {
+    let project = project("{}");
+    let full = |id: &str, criteria: Value, exit: bool| {
+        let expect = if exit { json!([{"exit": 0}]) } else { json!([{"contains": "send"}]) };
+        json!({"id": id, "line": format!("{id} link"), "result": "a mail", "risk": "low", "criteria": criteria, "checks": [{"id": "run", "method": "command", "run": "cat src/send.js", "expect": expect, "cost": {"secs": 2, "starts": []}}]})
+    };
+    let mut part = cell("one", "code", &["src/send.js"], "a mail leaves");
+    part["map"] = json!({"behaviors": [full("send", json!([]), false), full("resend", json!(["a mail leaves again"]), true)]});
+    let added = claim(&project, &part);
+    assert!(added.contains("(rule new_page)\n") && !added.contains("missing:"), "{added}");
+    assert!(added.contains("gap fx/resend: check run can never pass") && !added.contains("gap fx/send:"), "{added}");
+    let (_, action) = prompt(&project, "one");
+    assert_eq!(action["missing"], json!([]), "{action}");
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    let gaps = trace(&project, "one")["map"]["gaps"].clone();
+    assert_eq!((gaps.as_array().map(Vec::len), gaps[0]["behavior"].as_str()), (Some(1), Some("resend")), "{gaps}");
+    let mut proof = cell("check", "test", &["src/send.js"], "the send is proven");
+    proof["deps"] = json!(["one"]);
+    claim(&project, &proof);
+    work(&project, "check", "src/send.js");
+    cap(&project, "check", "src/send.js", json!({}));
+    ok(&project, &["mailbox", "reflect", "--no-mistakes", "--cell", "one,check"]);
+    ok(&project, &["audit", "log", "--kind", "leader-check-deferral", "--feature", "fx", "--note", "a fixture"]);
+    ok(&project, &["gate", "--name", "uat", "--approved", "true"]);
+    let closed: Value = serde_json::from_str(&ok(&project, &["close", "--feature", "fx", "--json"])).unwrap();
+    let mut named: Vec<&str> = closed["feature_map"]["states"].as_array().unwrap().iter().map(|s| s["behavior"].as_str().unwrap()).collect();
+    named.sort_unstable();
+    assert_eq!(named, ["resend", "send"], "{closed}");
 }

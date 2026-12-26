@@ -298,7 +298,15 @@ fn added_line(root: &Path, cell: &Value) -> (Value, String) {
     let files: Vec<String> = cell.get("files").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
     let Some(action) = crate::verbs::verify::map_action(&tree, cell, &files) else { return (cell.clone(), line) };
     let word = |key: &str| action[key].as_str().unwrap_or("").to_string();
-    let line = format!("{line}\nfeature map: {} page {} (rule {})", word("action"), word("page"), word("rule"));
+    let mut line = format!("{line}\nfeature map: {} page {} (rule {})", word("action"), word("page"), word("rule"));
+    let missing: Vec<&str> = action["missing"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+    if !missing.is_empty() {
+        line.push_str(&format!("; missing: {}; put them in the key map of the cell", missing.join(", ")));
+    }
+    for gap in action["gaps"].as_array().into_iter().flatten() {
+        let part = |key: &str| gap[key].as_str().unwrap_or("");
+        line.push_str(&format!("\ngap {}/{}: {}", part("feature"), part("behavior"), part("detail")));
+    }
     let mut shown = cell.clone();
     shown["map_action"] = action;
     (shown, line)

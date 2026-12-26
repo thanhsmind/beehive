@@ -1,4 +1,5 @@
 use super::super::decided::Token;
+use super::super::judge::can_give_pass;
 use super::super::map::{self, Body};
 use super::proposal::{Behavior, Check, Decided, Origin, Proposal};
 use serde::Serialize;
@@ -48,6 +49,8 @@ pub(crate) struct MapGap {
     pub(crate) feature: String,
     pub(crate) behavior: Option<String>,
     pub(crate) detail: String,
+    #[serde(skip)]
+    pub(crate) dead_check: bool,
 }
 
 pub(crate) struct Merged {
@@ -422,6 +425,21 @@ fn parsed(value: &Value) -> Option<map::Behavior> {
     }
 }
 
+fn dead_checks(name: &str, before: &Map<String, Value>, after: &Map<String, Value>) -> Vec<MapGap> {
+    let listed = |block: &Map<String, Value>| block.get("behaviors").and_then(Value::as_array).cloned().unwrap_or_default();
+    let old = listed(before);
+    let mut out = Vec::new();
+    for value in listed(after) {
+        let Some(now) = parsed(&value) else { continue };
+        let known: Vec<String> = old.iter().find(|was| was["id"] == value["id"]).and_then(parsed).into_iter().flat_map(|b| b.checks).map(|c| c.id).collect();
+        for check in now.checks.iter().filter(|c| !known.contains(&c.id) && !can_give_pass(Some(c.method), &c.expect)) {
+            let detail = format!("check {} can never pass: an exit code alone proves nothing; add `contains`, `json` with `equals`, or `same_as` to its expect", check.id);
+            out.push(MapGap { feature: name.to_string(), behavior: Some(now.id.clone()), detail, dead_check: true });
+        }
+    }
+    out
+}
+
 fn filled(value: Option<&Value>) -> bool {
     match value {
         None | Some(Value::Null) => false,
@@ -648,7 +666,7 @@ struct Merge<'a> {
 
 impl Merge<'_> {
     fn gap(&mut self, behavior: &str, detail: String) {
-        self.gaps.push(MapGap { feature: self.name.to_string(), behavior: Some(behavior.to_string()), detail });
+        self.gaps.push(MapGap { feature: self.name.to_string(), behavior: Some(behavior.to_string()), detail, dead_check: false });
     }
 
     fn behaviors(&self) -> Vec<Value> {
@@ -846,6 +864,7 @@ pub(crate) fn merge(page: &Page, offer: &Offer) -> Merged {
         merge.retire(decided);
     }
     let Merge { block, mut actions, mut gaps, lines, subs, .. } = merge;
+    gaps.extend(dead_checks(name, &before, &block));
     if page.text.is_none() {
         if proposal.behaviors.is_empty() && proposal.paths.is_empty() && proposal.depends_on.is_empty() {
             return Merged { text: None, actions, gaps };
@@ -874,7 +893,8 @@ pub(crate) fn merge(page: &Page, offer: &Offer) -> Merged {
     match with_block(&text, &Value::Object(block)).filter(|out| matches!(map::parse(out).body, Body::Block(_))) {
         Some(out) => Merged { text: Some(out), actions, gaps },
         None => {
-            gaps.push(MapGap { feature: name.to_string(), behavior: None, detail: "the merged block is not readable".to_string() });
+            gaps.retain(|gap| !gap.dead_check);
+            gaps.push(MapGap { feature: name.to_string(), behavior: None, detail: "the merged block is not readable".to_string(), dead_check: false });
             blocked("bee cannot write a readable block from this proposal, so the page is not touched".to_string())
         }
     }

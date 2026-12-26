@@ -1,4 +1,4 @@
-use crate::verbs::verify::{draft_for, map_action, plan_for, plan_over, preview, Body, Draft, Gap, GapKind, Item, MapState, Preview, Report, Request, Risk, Stage};
+use crate::verbs::verify::{draft_for, map_action, plan_for, plan_over, preview, Draft, Gap, GapKind, Item, MapState, Preview, Report, Request, Risk, Stage};
 use serde_json::Value;
 use std::path::Path;
 
@@ -37,14 +37,10 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
 }
 
 fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
-    let block = preview.page.as_ref().and_then(|page| match &page.body {
-        Body::Block(block) => Some(block),
-        Body::NoData | Body::Invalid(_) => None,
-    });
     let mut lines = vec!["Prove these behaviors:".to_string()];
     for wanted in &draft.proposal.behaviors {
         let id = wanted.id.to_string();
-        let mapped = block.and_then(|block| block.behaviors.iter().find(|b| b.id == id));
+        let mapped = preview.behavior(&id);
         let entry = mapped.and_then(|b| b.line.clone()).or_else(|| wanted.line.clone());
         let risk = mapped.and_then(|b| b.risk).or(wanted.risk).map(|risk| match risk {
             Risk::Low => "low",
@@ -54,15 +50,7 @@ fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
         lines.push(format!("- {}/{id} — entry: {}; risk: {}", draft.page, entry.as_deref().map_or_else(|| "unknown".to_string(), one_line), risk.unwrap_or("unknown")));
         let criteria = mapped.map_or(&wanted.criteria, |b| &b.criteria);
         lines.extend(criteria.iter().map(|c| format!("  - criterion: {}", one_line(c))));
-        let unknown: Vec<&str> = [
-            ("line", entry.is_none()),
-            ("result", mapped.and_then(|b| b.result.as_ref()).is_none() && wanted.result.is_none()),
-            ("risk", risk.is_none()),
-            ("check", mapped.is_none_or(|b| b.checks.is_empty())),
-        ]
-        .into_iter()
-        .filter_map(|(name, missing)| missing.then_some(name))
-        .collect();
+        let unknown = preview.unknown(wanted);
         if !unknown.is_empty() {
             lines.push(format!("  - unknown: {}", unknown.join(", ")));
         }

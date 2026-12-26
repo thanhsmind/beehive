@@ -103,6 +103,8 @@ Feature map: check each changed behavior at the lowest reliable cost. Return
 what you observed, and each check that still has to run, in the key `map` of
 your report (`behaviors[]` with `id`, `line`, `paths`, `checks`). Keep the
 approved expectation; bee writes the pages at the cap.
+A check needs an `expect` that shows the value (`contains`, `json`,
+`same_as`), because an exit code alone proves nothing.
 {{/if}}
 {{#if role_test}}
 
@@ -114,6 +116,8 @@ end-to-end one. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
 Write a check that the feature map misses with
 `bee verify map --proposal <file> --apply`, and commit it before affected.
+A check needs an `expect` that shows the value (`contains`, `json`,
+`same_as`), because an exit code alone proves nothing.
 If the evidence is sufficient, report it without creating new test files.
 Spend extra checks on credible failure paths and high-impact consequences.
 Never drop a required check because its triggering condition is rare.

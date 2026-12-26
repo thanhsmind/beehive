@@ -211,6 +211,29 @@ pub(crate) struct Preview {
     pub(crate) pages: Pages,
     pub(crate) page: Option<map::Page>,
     pub(crate) action: &'static str,
+    pub(crate) dead_checks: Vec<MapGap>,
+}
+
+impl Preview {
+    pub(crate) fn behavior(&self, id: &str) -> Option<&map::Behavior> {
+        match &self.page.as_ref()?.body {
+            Body::Block(block) => block.behaviors.iter().find(|b| b.id == id),
+            Body::NoData | Body::Invalid(_) => None,
+        }
+    }
+
+    pub(crate) fn unknown(&self, wanted: &proposal::Behavior) -> Vec<&'static str> {
+        let held = self.behavior(wanted.id.as_str());
+        [
+            ("line", held.and_then(|b| b.line.as_ref()).is_none() && wanted.line.is_none()),
+            ("result", held.and_then(|b| b.result.as_ref()).is_none() && wanted.result.is_none()),
+            ("risk", held.and_then(|b| b.risk).is_none() && wanted.risk.is_none()),
+            ("check", held.is_none_or(|b| b.checks.is_empty()) && wanted.checks.is_empty()),
+        ]
+        .into_iter()
+        .filter_map(|(name, gone)| gone.then_some(name))
+        .collect()
+    }
 }
 
 pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
@@ -235,12 +258,20 @@ pub(crate) fn preview(root: &Path, draft: &Draft) -> Preview {
         "keep"
     };
     let page = pages.get(&draft.page).or_else(|| tree.pages.get(&draft.page)).cloned();
-    Preview { pages, page, action }
+    let dead_checks = plan.gaps.into_iter().filter(|gap| gap.dead_check).collect();
+    Preview { pages, page, action, dead_checks }
 }
 
 pub(crate) fn map_action(root: &Path, cell: &Value, files: &[String]) -> Option<Value> {
     let draft = draft_for(root, cell, files).ok().flatten()?;
-    Some(json!({"action": preview(root, &draft).action, "page": draft.page, "rule": draft.rule}))
+    let preview = preview(root, &draft);
+    let unknown: BTreeSet<&str> = draft.proposal.behaviors.iter().flat_map(|b| preview.unknown(b)).collect();
+    let missing: Vec<&str> = ["line", "result", "risk", "check"].into_iter().filter(|name| unknown.contains(name)).collect();
+    let mut out = json!({"action": preview.action, "page": draft.page, "rule": draft.rule, "missing": missing});
+    if !preview.dead_checks.is_empty() {
+        out["gaps"] = json!(preview.dead_checks);
+    }
+    Some(out)
 }
 
 fn keyed(behavior: &map::Behavior, key: &str) -> bool {
@@ -309,9 +340,11 @@ pub(crate) struct Closing {
 pub(crate) fn closing(root: &Path, feature: &str, cells: &[Value]) -> Closing {
     let tree = apply::read(root);
     let prefix = format!("{feature}/");
-    let mine: BTreeSet<(&str, &str)> = blocks_of(&tree.pages)
+    let mut mine: BTreeSet<(&str, &str)> = blocks_of(&tree.pages)
         .flat_map(|(name, block)| block.behaviors.iter().filter(|b| b.criteria.iter().any(|c| c.starts_with(&prefix))).map(move |b| (name.as_str(), b.id.as_str())))
         .collect();
+    let applied = cells.iter().flat_map(|cell| cell["trace"]["map"]["actions"].as_array().into_iter().flatten());
+    mine.extend(applied.filter_map(|action| Some((action["feature"].as_str()?, action["behavior"].as_str()?))));
     let (_, behaviors) = state::states(root, &main_of(root), &tree.pages, &tree.files, None);
     let word = |state: State| serde_json::to_value(state).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
     let states: Vec<(String, String, String)> = behaviors.iter().filter(|b| mine.contains(&(b.feature.as_str(), b.behavior.as_str()))).map(|b| (b.feature.clone(), b.behavior.clone(), word(b.state))).collect();
@@ -328,6 +361,7 @@ pub(crate) struct Applied {
     pub(crate) files: Vec<String>,
     pub(crate) saved: Vec<Saved>,
     pub(crate) pending: Option<String>,
+    pub(crate) dead_checks: Vec<MapGap>,
 }
 
 pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String], report_map: Option<&Value>) -> Applied {
@@ -374,7 +408,8 @@ pub(crate) fn apply_for_cell(root: &Path, cell: &Value, files_changed: &[String]
         }
     });
     let files = ran.written.saved.iter().map(|s| s.path.clone()).collect();
-    Applied { actions: ran.plan.actions, files, saved: ran.written.saved, pending }
+    let dead_checks = ran.plan.gaps.into_iter().filter(|gap| gap.dead_check).collect();
+    Applied { actions: ran.plan.actions, files, saved: ran.written.saved, pending, dead_checks }
 }
 
 #[derive(Debug, Serialize)]
@@ -390,7 +425,7 @@ pub(crate) struct Overview {
 fn quality(tree: &Tree) -> Vec<MapGap> {
     let mut out: Vec<MapGap> = super::upkeep::quality(&tree.pages)
         .into_iter()
-        .map(|gap| MapGap { feature: gap.feature.unwrap_or_default(), behavior: gap.behavior, detail: gap.detail })
+        .map(|gap| MapGap { feature: gap.feature.unwrap_or_default(), behavior: gap.behavior, detail: gap.detail, dead_check: false })
         .collect();
     out.extend(tree.pages.iter().filter_map(|(name, page)| {
         let detail = match &page.body {
@@ -398,7 +433,7 @@ fn quality(tree: &Tree) -> Vec<MapGap> {
             Body::Invalid(why) => format!("the page cannot be read: {why}"),
             Body::Block(_) => return None,
         };
-        Some(MapGap { feature: name.clone(), behavior: None, detail })
+        Some(MapGap { feature: name.clone(), behavior: None, detail, dead_check: false })
     }));
     out
 }
