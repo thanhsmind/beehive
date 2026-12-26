@@ -51,7 +51,7 @@ pub(crate) fn limits_from_config(config: &Value) -> Result<Limits, String> {
     Ok(limits)
 }
 
-pub(crate) const OWNER_LOCK: &str = "Only the owner can confirm this lock: show them the exact difference. After their own answer, --reason carries the words of the owner and --approved-by the name of the owner; write neither for them, and the name is recorded as a claim and is no approval. You may take the change back, or end with unverified and the list of what is missing.";
+pub(crate) const OWNER_LOCK: &str = "Only the owner can confirm this change: show them the exact difference and wait; do not fill in --approved-by yourself, a name is a claim and no approval; you may take the change back, or end with unverified and the list of what is missing.";
 
 pub(crate) fn next_step(kind: &str) -> &'static str {
     match kind {

@@ -710,7 +710,7 @@ fn a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build() 
     for weaker in [plan(), new_item] {
         let (code, answer) = p.try_lock(&weaker);
         assert_eq!((code, answer["kind"].as_str()), (2, Some("plan_change_needs_approval")), "{answer}");
-        assert!(answer.to_string().contains("Only the owner can confirm this lock"), "{answer}");
+        assert!(answer.to_string().contains("Only the owner can confirm this change"), "{answer}");
     }
 }
 

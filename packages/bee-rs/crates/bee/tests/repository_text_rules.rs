@@ -273,11 +273,14 @@ fn sentences(path: &Path, text: &str) -> Vec<String> {
 
 fn asks_an_agent_to_approve(sentence: &str) -> bool {
     let flag = "--approved-by";
+    let low = sentence.to_lowercase();
     sentence.match_indices(flag).any(|(at, _)| {
         let before = &sentence[..at];
         let usage = before.matches('[').count() > before.matches(']').count();
         let literal = before.ends_with('"') && sentence[at + flag.len()..].starts_with('"');
-        !usage && !literal && !sentence.to_lowercase().contains("owner")
+        let after = sentence[at + flag.len()..].trim_start_matches(['`', ',', ' ']);
+        let says_the_value = low.contains("name of the owner") || ["<", "the name", "carries", "takes"].iter().any(|form| after.starts_with(form));
+        !usage && !literal && (says_the_value || !low.contains("owner"))
     })
 }
 
