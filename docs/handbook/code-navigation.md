@@ -19,22 +19,21 @@ Install and turn on are two things. The standard install command
 it is; step 3 turns it on. `bee`, `bee onboard`, a hook and an agent never
 install or download a backend.
 
-**What you need.** Python 3.12 to 3.14 with `venv` and `ensurepip`, git, and
-node 20 or newer with npm. About 500 MB on disk, and more scratch space while
-gopls is built.
+**What you need.** Python 3.12 to 3.14 with `venv` and `ensurepip`, and git.
+About 500 MB on disk, and more scratch space while gopls is built.
 
 **Languages.** Only those that this release of bee names in
 `bee nav capabilities`; the install says which ones it does not read.
 
 | Language | You must have also |
 |---|---|
-| TypeScript, JavaScript | nothing more |
-| Python | nothing more |
+| TypeScript, JavaScript | node 20 or newer with npm |
+| Python | node 20 or newer |
 | Rust | `cargo` and `rustc`; `rust-src` for names of the standard library |
 | Go | Go 1.21 or newer |
 
-A missing Rust or Go toolchain stops only that language. The install never
-installs a toolchain.
+A missing node, Rust toolchain or Go toolchain stops only the languages that
+need it. The install never installs a toolchain.
 
 | Part | Pin |
 |---|---|

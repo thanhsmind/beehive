@@ -76,9 +76,19 @@ bee verb that writes the global config (a new way for an agent around the write
 guard); the version check in the target (with the mode off it stops a live
 backend of that checkout); the copy of bee in the target (it does not exist at
 plan time, and another account can replace it). A key that the owner named and
-that fails is kept; only a program under a folder with the maker's marker is
-replaced. No folder is deleted, so a build that fails two times at the same part
-continues under a new name.
+that fails is kept; only a program under a folder with the maker's marker, or a
+missing path below the backend folder, is replaced, so that a folder the owner
+deleted is built again. No folder is deleted, so a build that fails two times at
+the same part continues under a new name. A folder is finished when it is built
+and its versions pass, inside the lock. Rejected: finished only after the real
+question; a second install then built in the folder that the first one already
+named, and a question that always failed built a new copy in each run. SWELSP,
+the TypeScript servers, rust-analyzer and gopls have one folder each, so that an
+absent node or npm does not stop Rust or Go. A path is resolved through its whole
+chain of links before the first start of a program, and a child gets no PATH
+folder that holds a link into the target, because pip and uv look for programs by
+themselves. For the same reason a scratch folder inside the target stops the
+step: a tool reads configuration from the folders above its working directory.
 
 ## Business Rules
 

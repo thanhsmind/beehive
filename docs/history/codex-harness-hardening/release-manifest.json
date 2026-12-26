@@ -5181,7 +5181,7 @@
     },
     {
       "path": "scripts/code-nav/setup.py",
-      "sha256": "66a29383f4b3ad4be68e66601195f3dc851e88f98950d0bbb46f57607195e02b",
+      "sha256": "7093fbc28af7b1546864d85e8468d36b165eb28d0a2c43a053b4e062f3046847",
       "mode": "644",
       "role": "distribution_tool"
     },
@@ -5193,7 +5193,7 @@
     },
     {
       "path": "scripts/install.sh",
-      "sha256": "05d9e8a31cf9aa0d834a0c1f01c5244ed6dbaccced9fa9997505449b20c19b91",
+      "sha256": "5cbf3e18d838fdbd7c81a4f3f3b4cd3748801155dc1186a99790186eabcd014a",
       "mode": "644",
       "role": "distribution_tool"
     },

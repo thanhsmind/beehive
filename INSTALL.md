@@ -66,7 +66,7 @@ Useful flags (same semantics in both scripts):
 
 ### Code navigation backend (`bee nav`)
 
-On Linux and macOS, `install.sh` also sets up the backend of `bee nav` for the account that runs it, after bee itself is installed and checked. It needs Python 3.12 to 3.14, git, and node 20 or newer with npm. It uses about 500 MB on disk. It writes only `code_nav.backend` in your global config and never turns the function on. An agent session and Windows install nothing. A failure leaves bee installed, names the reason and ends with exit code 0; run the same command again. The languages, the pins and the other cases are in [the owner page](docs/handbook/code-navigation.md).
+On Linux and macOS, `install.sh` also sets up the backend of `bee nav` for the account that runs it, after bee itself is installed and checked. It needs Python 3.12 to 3.14 and git. TypeScript, JavaScript and Python also need node 20 or newer (with npm for TypeScript and JavaScript). It uses about 500 MB on disk. It writes only `code_nav.backend` in your global config and never turns the function on. An agent session and Windows install nothing. A failure leaves bee installed, names the reason and ends with exit code 0; run the same command again. The languages, the pins and the other cases are in [the owner page](docs/handbook/code-navigation.md).
 
 The script uses the manual-copy route for skills. If you prefer the Claude Code **plugin route** (hooks ship automatically, centrally updatable), use Option A below instead and then run only step 3.
 

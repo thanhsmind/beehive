@@ -810,25 +810,70 @@ code_nav_outside_target() {
   local real_target
   real_target="$(code_nav_dir_of "$TARGET_DIR")"
   case "$1" in
-    "$TARGET_DIR"/*) return 1 ;;
+    "$TARGET_DIR"|"$TARGET_DIR"/*) return 1 ;;
   esac
   if [ -n "$real_target" ]; then
-    case "$1" in "$real_target"/*) return 1 ;; esac
+    case "$1" in "$real_target"|"$real_target"/*) return 1 ;; esac
   fi
   return 0
 }
 
+code_nav_readlink() {
+  if [ -x /usr/bin/readlink ]; then /usr/bin/readlink "$1"
+  elif [ -x /bin/readlink ]; then /bin/readlink "$1"
+  else readlink "$1"
+  fi
+}
+
+code_nav_trusted() {
+  local path="$1" folder link count=0
+  code_nav_outside_target "$path" || return 1
+  while :; do
+    folder="$(code_nav_dir_of "${path%/*}/")"
+    [ -n "$folder" ] || return 1
+    path="${folder%/}/${path##*/}"
+    code_nav_outside_target "$path" || return 1
+    [ -L "$path" ] || return 0
+    count=$((count + 1))
+    [ "$count" -le 40 ] || return 1
+    link="$(code_nav_readlink "$path" 2>/dev/null)" || return 1
+    case "$link" in
+      /*) path="$link" ;;
+      *) path="${path%/*}/$link" ;;
+    esac
+    code_nav_outside_target "$path" || return 1
+  done
+}
+
 code_nav_python_ok() {
   local answer
+  code_nav_trusted "$1" || return 1
   answer="$(cd / && "$1" -I -c 'import sys, venv, ensurepip
 if (3, 12) <= sys.version_info[:2] < (3, 15) and sys.prefix == sys.base_prefix:
     print(sys.executable)' </dev/null 2>/dev/null)" || return 1
-  [ -n "$answer" ] && code_nav_outside_target "$answer" || return 1
+  [ -n "$answer" ] && code_nav_trusted "$answer" || return 1
   CODE_NAV_PYTHON="$answer"
 }
 
+code_nav_clean_path() {
+  local folder entry real kept=""
+  local folders=()
+  IFS=':' read -r -a folders <<<"$PATH" || true
+  for folder in ${folders[@]+"${folders[@]}"}; do
+    case "$folder" in /*) ;; *) continue ;; esac
+    real="$(code_nav_dir_of "$folder")"
+    [ -n "$real" ] && code_nav_outside_target "$real" || continue
+    for entry in "$folder"/python*; do
+      [ -L "$entry" ] || continue
+      code_nav_trusted "$entry" || continue 2
+    done
+    kept="${kept:+$kept:}$folder"
+  done
+  printf '%s' "$kept"
+}
+
 code_nav_find_python() {
-  local name folder found
+  local name folder found clean
   local folders=()
   CODE_NAV_PYTHON=""
   IFS=':' read -r -a folders <<<"$PATH" || true
@@ -837,15 +882,14 @@ code_nav_find_python() {
       case "$folder" in /*) ;; *) continue ;; esac
       found="$folder/$name"
       [ -f "$found" ] && [ -x "$found" ] || continue
-      code_nav_outside_target "$found" || continue
-      code_nav_outside_target "$(code_nav_dir_of "$folder")/$name" || continue
       code_nav_python_ok "$found" && return 0
     done
   done
   found="$(command -v uv 2>/dev/null || true)"
   case "$found" in /*) ;; *) return 1 ;; esac
-  code_nav_outside_target "$found" || return 1
-  found="$(cd / && env -u UV_PYTHON -u UV_PROJECT "$found" python find --no-project --no-config --no-python-downloads '>=3.12,<3.15' </dev/null 2>/dev/null)" || return 1
+  code_nav_trusted "$found" || return 1
+  clean="$(code_nav_clean_path)"
+  found="$(cd / && PATH="$clean" /usr/bin/env -u UV_PYTHON -u UV_PROJECT "$found" python find --no-project --no-config --no-python-downloads '>=3.12,<3.15' </dev/null 2>/dev/null)" || return 1
   [ -n "$found" ] && code_nav_python_ok "$found"
 }
 
@@ -880,7 +924,7 @@ code_nav_step() {
   fi
   if ! code_nav_find_python; then
     log "code-nav not set up: no usable Python. Install Python 3.12, 3.13 or 3.14 with the venv and ensurepip modules."
-    log "code-nav bee itself is installed. Run the same install command again to try again."
+    [ "${1:-}" = "--plan" ] || log "code-nav bee itself is installed. Run the same install command again to try again."
     return 0
   fi
   if ! work="$(mktemp -d "$CLEANUP_DIR/code-nav.XXXXXX")"; then

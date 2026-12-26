@@ -4,6 +4,7 @@ import contextlib
 import dataclasses
 import gzip
 import hashlib
+import http.client
 import json
 import os
 import platform
@@ -89,6 +90,16 @@ PROOF_FILES = {
 
 class Stop(Exception):
     pass
+
+
+class Ended(BaseException):
+    pass
+
+
+def end_on_signal(number, _frame):
+    for name in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(name, signal.SIG_IGN)
+    raise Ended(signal.Signals(number).name)
 
 
 def say(text=""):
@@ -249,7 +260,9 @@ class Setup:
         self.named = bool(os.environ.get("BEEHIVE_CONFIG_DIR")) and bool(options.dir)
         self.shared = False
         self.checks = {}
-        self.proofs = {}
+        self.built = set()
+        self.blocked = None
+        self.links = {}
         self.sequence = 0
 
     def safe_dirs(self):
@@ -258,6 +271,22 @@ class Setup:
             if os.path.isabs(part) and not inside(part, self.roots) and not inside(os.path.realpath(part), self.roots):
                 kept.append(part)
         return kept
+
+    def holds_project_link(self, folder):
+        if folder not in self.links:
+            try:
+                with os.scandir(folder) as entries:
+                    self.links[folder] = any(entry.is_symlink() and inside(os.path.realpath(entry.path), self.roots) for entry in entries)
+            except OSError:
+                self.links[folder] = True
+        return self.links[folder]
+
+    def link(self, name, target):
+        folder = self.work / "bin"
+        folder.mkdir(parents=True, exist_ok=True)
+        if target and not os.path.lexists(folder / name):
+            os.symlink(os.path.realpath(target), folder / name)
+        return folder
 
     def trust_problem(self, value):
         if not isinstance(value, str) or not os.path.isabs(value) or inside(value, self.roots):
@@ -279,7 +308,8 @@ class Setup:
     def env(self, first=(), **more):
         env = {name: os.environ[name] for name in PASSED_ENV if name in os.environ}
         folders = [str(folder) for folder in first] + self.safe_dirs() + ["/usr/bin", "/bin"]
-        env["PATH"] = os.pathsep.join(dict.fromkeys(folders))
+        kept = [folder for folder in folders if not self.holds_project_link(folder)]
+        env["PATH"] = os.pathsep.join(dict.fromkeys([str(self.link("git", self.tool("git"))), *kept]))
         env.update(GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="/bin/false", GIT_SSH_COMMAND="ssh -oBatchMode=yes", RUSTUP_AUTO_INSTALL="0")
         env.update(more)
         return env
@@ -443,7 +473,7 @@ class Setup:
         states, reasons = {}, {}
         for key in dict.fromkeys(("python", *(key for group in groups for key in group.keys))):
             value = backend.get(key)
-            ours = isinstance(value, str) and marked_folder(value) is not None
+            ours = isinstance(value, str) and (marked_folder(value) is not None or self.missing_below_folder(value))
             found = self.problem(key, backend, ours) if key in backend else None
             states[key] = key_state(key in backend, found, ours)
             if found:
@@ -487,31 +517,47 @@ class Setup:
         found = sorted(child for child in self.folder.iterdir() if child.is_dir() and child.name.startswith(prefix))
         return [child for child in found if not (child / UNFINISHED).exists()]
 
+    def finished_folders(self):
+        if not self.folder.is_dir():
+            return []
+        children = [self.folder, *sorted(child for child in self.folder.iterdir() if child.is_dir())]
+        return [child for child in children if not (child / UNFINISHED).exists()]
+
+    def missing_below_folder(self, value):
+        roots = (os.path.normpath(self.folder), os.path.realpath(self.folder))
+        return os.path.isabs(value) and not os.path.lexists(value) and inside(value, roots)
+
     def keys_of_swelsp(self, folder):
+        return {"python": str(folder / "venv" / "bin" / "python")}
+
+    def keys_of_servers(self, folder):
+        modules = folder / "node" / "node_modules"
         return {
-            "python": str(folder / "venv" / "bin" / "python"),
-            "typescript_language_server": str(folder / "node" / "node_modules" / "typescript-language-server" / "lib" / "cli.mjs"),
-            "tsserver": str(folder / "node" / "node_modules" / "typescript" / "lib" / "tsserver.js"),
+            "typescript_language_server": str(modules / "typescript-language-server" / "lib" / "cli.mjs"),
+            "tsserver": str(modules / "typescript" / "lib" / "tsserver.js"),
         }
 
-    def swelsp_problem(self, folder, node):
-        keys = {"kind": "swelsp", "node": node, **self.keys_of_swelsp(folder)}
-        for key in RUNTIME_KEYS:
-            found = self.problem(key, keys, (folder / MARKER).is_file())
+    def swelsp_problem(self, folder):
+        keys = {"kind": "swelsp", **self.keys_of_swelsp(folder)}
+        return self.problem("python", keys, (folder / MARKER).is_file())
+
+    def servers_problem(self, folder, node):
+        keys = {"kind": "swelsp", "node": node, **self.keys_of_servers(folder)}
+        for key in ("typescript_language_server", "tsserver", "node"):
+            found = self.problem(key, keys, False)
             if found:
                 return f"{key}: {found}"
         return None
 
-    def reuse_swelsp(self, node, backend):
-        children = [self.folder] if (self.folder / "venv").is_dir() else []
-        if self.folder.is_dir():
-            children += sorted(child for child in self.folder.iterdir() if child.is_dir())
-        for child in children:
-            keys = self.keys_of_swelsp(child)
-            if (child / UNFINISHED).exists() or any(self.trust_problem(path) for path in keys.values()):
+    def reuse_swelsp(self):
+        return next((folder for folder in self.finished_folders() if self.swelsp_problem(folder) is None), None)
+
+    def reuse_servers(self, node):
+        for folder in self.finished_folders():
+            if any(self.trust_problem(path) for path in self.keys_of_servers(folder).values()):
                 continue
-            if self.swelsp_problem(child, node) is None and self.prove({**backend, **keys, "node": node, "kind": "swelsp"}, GROUPS[0]) is None:
-                return child
+            if self.servers_problem(folder, node) is None:
+                return folder
         return None
 
     def claim(self, base):
@@ -533,6 +579,18 @@ class Setup:
                 (folder / UNFINISHED).write_text("{}", encoding="utf-8")
             (folder / MARKER).touch()
             return folder
+
+    def finish(self, folder):
+        (folder / UNFINISHED).unlink(missing_ok=True)
+        self.built.add(folder)
+
+    def may_download(self, *programs):
+        if self.blocked:
+            raise Stop(f"{self.blocked}, so nothing is downloaded. Make it writable.")
+        if self.shared:
+            self.readable_by_others(self.folder)
+            for program in programs:
+                self.readable_by_others(program, run_bit=True)
 
     def unfinished(self, folder):
         try:
@@ -608,18 +666,28 @@ class Setup:
         if real.is_file() and not real.stat().st_mode & (stat.S_IXOTH if run_bit else stat.S_IROTH):
             raise Stop(f"other accounts cannot use {path}.")
 
-    def build_swelsp(self, node, backend):
-        npm = self.npm_command(node)
-        locks = [HERE / name for name in ("build.txt", "requirements.txt", "package.json", "package-lock.json")]
-        digest = hashlib.sha256(b"".join(path.read_bytes() for path in locks)).hexdigest()
+    def lock_digest(self, *names):
+        return hashlib.sha256(b"".join((HERE / name).read_bytes() for name in names)).hexdigest()[:8]
+
+    def check_built(self, folder, problem):
+        if problem:
+            self.failed(folder, "check")
+            raise Stop(f"the built folder does not pass: {problem}. Log: {folder / 'install.log'}")
+        self.finish(folder)
+
+    def swelsp(self):
+        found = self.reuse_swelsp()
+        if found:
+            return found
+        self.may_download(sys.executable)
         python = f"py{sys.version_info.major}.{sys.version_info.minor}"
         with self.lock():
-            found = self.reuse_swelsp(node, backend)
+            found = self.reuse_swelsp()
             if found:
                 return found
-            folder = self.claim(f"swelsp-{SWELSP_COMMIT[:8]}-{digest[:8]}-{python}")
+            folder = self.claim(f"swelsp-{SWELSP_COMMIT[:8]}-{self.lock_digest('build.txt', 'requirements.txt')}-{python}")
             say(f"building in {folder}")
-            env = self.env(first=[Path(node).parent])
+            env = self.env()
             venv = folder / "venv" / "bin" / "python"
             pip = [venv, "-I", "-m", "pip", "install", "--disable-pip-version-check"]
             self.part(folder, "Python environment", [sys.executable, "-I", "-m", "venv", folder / "venv"], folder, env, 600)
@@ -631,15 +699,27 @@ class Setup:
                  f"swelsp-workspace @ {SWELSP_GIT}@{SWELSP_COMMIT}", f"serena-agent @ {SERENA_GIT}@{SERENA_COMMIT}"],
                 folder, env, 1800,
             )
+            self.checks.clear()
+            self.check_built(folder, self.swelsp_problem(folder))
+            return folder
+
+    def servers(self, node):
+        found = self.reuse_servers(node)
+        if found:
+            return found
+        npm = self.npm_command(node)
+        self.may_download(node)
+        with self.lock():
+            found = self.reuse_servers(node)
+            if found:
+                return found
+            folder = self.claim(f"typescript-{SERVER_VERSION}-{TYPESCRIPT_VERSION}-{self.lock_digest('package.json', 'package-lock.json')}")
             (folder / "node").mkdir(exist_ok=True)
             for name in ("package.json", "package-lock.json"):
                 shutil.copyfile(HERE / name, folder / "node" / name)
-            self.part(folder, "TypeScript server", [*npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], folder / "node", env, 900)
+            self.part(folder, "TypeScript server", [*npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], folder / "node", self.env(), 900)
             self.checks.clear()
-            found = self.swelsp_problem(folder, node)
-            if found:
-                self.failed(folder, "check")
-                raise Stop(f"the built backend does not pass: {found}. Log: {folder / 'install.log'}")
+            self.check_built(folder, self.servers_problem(folder, node))
             return folder
 
     def rust_toolchain(self):
@@ -676,6 +756,7 @@ class Setup:
         pins = dict(line.split() for line in (HERE / "rust-analyzer.txt").read_text(encoding="utf-8").splitlines() if line.strip())
         if triple not in pins:
             raise Stop(f"there is no pinned rust-analyzer for this machine ({triple or platform.machine()}).")
+        self.may_download()
         with self.lock():
             found = usable()
             if found:
@@ -691,7 +772,7 @@ class Setup:
                         target.write(block)
                         if time.monotonic() > deadline:
                             raise OSError("no end after 900 seconds")
-            except OSError as error:
+            except (OSError, http.client.HTTPException) as error:
                 self.failed(folder, "download")
                 raise Stop(f"the download of rust-analyzer failed: {error}") from None
             if sha256_of(packed) != pins[triple]:
@@ -707,6 +788,7 @@ class Setup:
             if problem:
                 self.failed(folder, "version")
                 raise Stop(f"the unpacked rust-analyzer does not pass: {problem}")
+            self.finish(folder)
             return str(path)
 
     def go_toolchain(self):
@@ -741,6 +823,7 @@ class Setup:
             if line.strip():
                 module, version, digest = line.split()
                 listed[module] = (version, digest)
+        self.may_download()
         with self.lock():
             found = usable()
             if found:
@@ -759,12 +842,10 @@ class Setup:
             if problem:
                 self.failed(folder, "modules")
                 raise Stop(f"the built gopls is not used: {problem}")
+            self.finish(folder)
             return path
 
     def prove(self, backend, group):
-        memo = json.dumps([group.name, backend], sort_keys=True)
-        if memo in self.proofs:
-            return self.proofs[memo]
         if not hasattr(self, "proof_root"):
             self.proof_root = self.git_project("proof", PROOF_FILES)
         root = self.proof_root
@@ -783,18 +864,51 @@ class Setup:
             why = None if good else " ".join(str(part) for part in (answer["status"], answer.get("reason") or "", *notes) if part)
         except (ValueError, KeyError, TypeError):
             why = last_line(err or out or f"exit code {code}")
-        self.proofs[memo] = why
         return why
+
+    def keys_for(self, group, backend, states, python, node_path):
+        need = [key for key in group.keys if states[key] == "need"]
+        found = {}
+        if "node" in need:
+            found["node"] = node_path()
+        if group.name == "script" and {"typescript_language_server", "tsserver"} & set(need):
+            made = self.keys_of_servers(self.servers(node_path()))
+            found.update({key: value for key, value in made.items() if key in need})
+        if group.name == "python" and "pyright" in need:
+            found["pyright"] = self.pyright_of(python)
+            if found["pyright"] is None:
+                owner = "the venv of the owner" if marked_folder(python) is None else "the venv"
+                raise Stop(f"{owner} has no pyright {PYRIGHT_VERSION}. To add it: {python} -m pip install pyright=={PYRIGHT_VERSION}")
+        if group.name == "rust":
+            tools = self.rust_toolchain() if {"cargo", "rustc"} & set(need) else {}
+            found.update({key: value for key, value in tools.items() if key in need})
+            if "rust_analyzer" in need:
+                found["rust_analyzer"] = self.rust_analyzer()
+        if group.name == "go":
+            go = self.go_toolchain() if "go" in need else backend["go"]
+            if "go" in need:
+                found["go"] = go
+            if "gopls" in need:
+                found["gopls"] = self.gopls(go)
+        return found
+
+    def question_failure(self, group, candidate, why):
+        folders = {marked_folder(candidate[key]) for key in ("python", *group.keys) if key in candidate}
+        old = sorted(str(folder) for folder in folders if folder and folder not in self.built)
+        text = f"absent: the real question did not get an answer ({' '.join(why.split())})"
+        if old:
+            text += f". The finished folder is kept; you can delete it to build it again: {', '.join(old)}"
+        return text
 
     def install(self, backend, groups, states, reasons):
         additions, results = {}, {}
-        blocked = self.config_blocker()
         node = None
 
         def node_path():
             nonlocal node
             if node is None:
                 node = backend["node"] if states.get("node") == "keep" else self.find_node()
+                self.link("node", node)
             return node
 
         wanted = []
@@ -807,88 +921,53 @@ class Setup:
             else:
                 wanted.append(group)
         if not wanted:
-            return additions, results, blocked
+            return additions, results
 
-        swelsp = None
-        python = backend.get("python") if states["python"] == "keep" else None
-        servers_needed = any(states[key] == "need" for key in ("typescript_language_server", "tsserver"))
-        if python is None or servers_needed:
-            runtime_node = node_path()
-            swelsp = self.reuse_swelsp(runtime_node, backend)
-            if swelsp is None:
-                if blocked:
-                    raise Stop(f"{blocked}, so nothing is downloaded. Make it writable.")
-                if self.shared:
-                    self.readable_by_others(self.folder)
-                    self.readable_by_others(sys.executable, run_bit=True)
-                    self.readable_by_others(runtime_node, run_bit=True)
-                swelsp = self.build_swelsp(runtime_node, backend)
-            made = self.keys_of_swelsp(swelsp)
-            for key, value in made.items():
-                if states.get(key, "need") == "need":
-                    additions[key] = value
-            python = python or made["python"]
+        if states["python"] == "keep":
+            python = backend["python"]
+        else:
+            python = self.keys_of_swelsp(self.swelsp())["python"]
+            additions["python"] = python
 
         ready = []
         for group in wanted:
             try:
-                found = {}
-                need = [key for key in group.keys if states[key] == "need"]
-                if "node" in need:
-                    found["node"] = node_path()
-                if group.name == "python" and "pyright" in need:
-                    found["pyright"] = self.pyright_of(python)
-                    if found["pyright"] is None:
-                        owner = "the venv of the owner" if marked_folder(python) is None else "the venv"
-                        raise Stop(f"{owner} has no pyright {PYRIGHT_VERSION}. To add it: {python} -m pip install pyright=={PYRIGHT_VERSION}")
-                if blocked and ({"rust_analyzer", "gopls"} & set(need)):
-                    raise Stop(f"{blocked}, so nothing is downloaded")
-                if group.name == "rust":
-                    tools = self.rust_toolchain() if {"cargo", "rustc"} & set(need) else {}
-                    found.update({key: value for key, value in tools.items() if key in need})
-                    if "rust_analyzer" in need:
-                        found["rust_analyzer"] = self.rust_analyzer()
-                if group.name == "go":
-                    go = self.go_toolchain() if "go" in need else backend["go"]
-                    if "go" in need:
-                        found["go"] = go
-                    if "gopls" in need:
-                        found["gopls"] = self.gopls(go)
-                ready.append((group, found))
+                ready.append((group, self.keys_for(group, backend, states, python, node_path)))
             except Stop as stop:
                 results[group.name] = f"absent: {stop}"
+            except Exception as error:
+                results[group.name] = f"absent: {type(error).__name__}: {error}"
 
         candidate = {"kind": "swelsp", **backend, **additions}
         for _, found in ready:
             candidate.update(found)
         for group, found in ready:
-            why = self.prove(candidate, group)
-            own = [key for key in ("python", *group.keys) if key in found or key in additions]
-            folders = {folder for folder in (marked_folder(candidate[key]) for key in own) if folder}
-            if why:
-                for folder in folders:
-                    self.failed(folder, f"question {group.name}")
-                results[group.name] = f"absent: the real question did not get an answer ({why})"
+            try:
+                why = self.prove(candidate, group)
+                if why:
+                    results[group.name] = self.question_failure(group, candidate, why)
+                    continue
+            except Stop as stop:
+                results[group.name] = f"absent: {stop}"
+                continue
+            except Exception as error:
+                results[group.name] = f"absent: {type(error).__name__}: {error}"
                 continue
             results[group.name] = "ready"
             additions.update(found)
-            for folder in folders:
-                (folder / UNFINISHED).unlink(missing_ok=True)
 
         if "ready" not in results.values():
             additions = {}
-        elif results.get("script") != "ready":
-            additions.pop("typescript_language_server", None)
-            additions.pop("tsserver", None)
-        return additions, results, blocked
+        return additions, results
 
     def write(self, raw, config, additions):
         now_raw, now = self.read_config()
         if now_raw != raw:
             config = now
             current = config.get("code_nav", {}).get("backend", {})
+            first = json.loads(raw).get("code_nav", {}).get("backend", {}) if raw else {}
             for key in list(additions):
-                if key in current and current[key] != additions[key]:
+                if key in current and current[key] not in (first.get(key), additions[key]):
                     say(f"{key} changed while the step ran; the new value is kept")
                     del additions[key]
         merged = with_backend(config, additions)
@@ -916,7 +995,7 @@ class Setup:
             if group not in groups:
                 say(f"{group.label}: this bee does not read it")
             elif results[group.name].startswith("absent"):
-                say(f"{group.label}: {results[group.name]}. {RETRY}")
+                say(f"{group.label}: {' '.join(results[group.name].split())}. {RETRY}")
             else:
                 say(f"{group.label}: {results[group.name]}")
 
@@ -936,17 +1015,21 @@ class Setup:
             return
         if inside(str(HERE), self.roots) or inside(os.path.realpath(self.bee), self.roots):
             raise Stop("the bee source is inside the project, so none of its programs is used. Run the installer from a source outside the project.")
+        if inside(self.work, self.roots) or inside(os.path.realpath(self.work), self.roots):
+            raise Stop(f"the scratch folder {self.work} is inside the project, so no program runs there. Set TMPDIR to a folder outside the project.")
         self.account()
         raw, config, backend, groups, states, reasons = self.assess()
         if plan_only:
             self.plan(groups, states, reasons)
             return
-        additions, results, blocked = self.install(backend, groups, states, reasons)
+        self.blocked = blocked = self.config_blocker()
+        additions, results = self.install(backend, groups, states, reasons)
         if additions:
             if self.shared:
                 for key, value in additions.items():
                     self.readable_by_others(value, run_bit=key in ("python", "node", "rust_analyzer", "gopls", "cargo", "rustc", "go"))
             if blocked:
+                self.report(groups, results)
                 wanted = json.dumps({"code_nav": {"backend": {"kind": "swelsp", **additions}}}, indent=2, ensure_ascii=False)
                 raise Stop(f"{blocked}. The backend is ready; add this to {self.config}:\n{wanted}")
             self.write(raw, config, additions)
@@ -973,17 +1056,24 @@ def main():
     parser.add_argument("--plan", action="store_true")
     options = parser.parse_args()
     os.umask(0o022)
+    for name in (signal.SIGHUP, signal.SIGTERM):
+        if signal.getsignal(name) != signal.SIG_IGN:
+            signal.signal(name, end_on_signal)
     try:
         Setup(options).main(options.plan)
+        return
     except Stop as stop:
-        say(f"not set up: {stop}")
-        say(f"bee itself is installed. {RETRY}")
+        reason = str(stop)
     except KeyboardInterrupt:
-        say("not set up: you stopped the step.")
-        say(f"bee itself is installed. {RETRY}")
+        reason = "you stopped the step."
+    except Ended as ended:
+        reason = f"the step got {ended}."
     except Exception as error:
-        say(f"not set up: {type(error).__name__}: {error}")
-        say(f"bee itself is installed. {RETRY}")
+        reason = f"{type(error).__name__}: {error}"
+    with contextlib.suppress(OSError):
+        say(f"not set up: {reason}")
+        if not options.plan:
+            say(f"bee itself is installed. {RETRY}")
 
 
 if __name__ == "__main__":
