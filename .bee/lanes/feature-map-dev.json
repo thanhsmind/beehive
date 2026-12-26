@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"feature-map-dev\" started at phase \"exploring\" (lane).",
-  "next_action": "The owner reads delivery.md on wt/feature-map-dev and decides on the merge",
+  "next_action": "Merged into main at 1b377f4; reload the product and test \"feature-map-dev\", then either approve uat (\"bee gate --name uat --approved true --lane feature-map-dev\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-25T23:03:07.717Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: feature-map-dev",
+    "asked_at": "2026-12-26T03:11:21.337Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -1655,15 +1660,6 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-26T01:54:06.386Z",
-    "branch": "wt/feature-map-dev",
-    "worktree_id": "feature-map-dev",
-    "uat": "pending",
-    "blocked_by": [
-      "scribing-debt"
-    ]
   },
   "last_scribing_run": {
     "feature": "feature-map-dev",
