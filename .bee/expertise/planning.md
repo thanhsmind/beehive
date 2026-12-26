@@ -180,8 +180,9 @@ order commits and cells for a reviewer → cut it into small units that each end
 in a state you can check, and do not advance until the current unit is green.
 One discipline, two altitudes: how you execute and how you deliver.
 
-**Execution.** Verify each change before starting the next. Never batch the
-edits and verify once at the end. Each unit is a before and after bracket: a
+**Execution.** Check each change with its quick check before starting the next
+(wider runs wait: [behavior-acceptance.md](behavior-acceptance.md), "Three
+times to verify"). Never batch the edits and check once at the end. Each unit is a before and after bracket: a
 known-good state, one change, run the check, then proceed. Start from a clean
 base first, so every check measures against the real baseline and not against
 leftover failures. When a lever does the edits (Build the lever), the per-unit

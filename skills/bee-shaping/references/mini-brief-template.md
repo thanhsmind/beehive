@@ -25,7 +25,7 @@ decisions: [<D-IDs>]
 **Affected files**
 - `<path>` — <why>
 
-**Validation** — `<the proof the change type needs>` → expected: <outcome> (rule: agents-proof-at-cap). Evidence: <link `.bee/logs/test-results.json` once run; "pending" before>
+**Validation** — `<what quick shows; what waits for affected>` → expected: <outcome> (rule: agents-proof-at-cap). Evidence: <link `.bee/logs/test-results.json` once run; "pending" before>
 
 **Risk** — <one line, or "none">
 **Rollback** — <one line: revert the cell's commit / disable the flag>

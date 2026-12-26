@@ -138,7 +138,8 @@ time. It writes the output to `.bee/logs/nightly-drive/<UTC stamp>.log` and
 one `ok` or `FAIL` line to `.bee/logs/nightly-drive/latest`. It exits with
 the drive exit code. With no control script, or more than one, it writes a
 `FAIL` line and exits 1. The deploy script prints the `latest` line and
-continues.
+continues. It is part of the full proof; `bee verify full` runs the mapped
+checks by hand before a release.
 
 Installing the schedule changes the user's machine. Show the files and
 wait for an explicit yes, as for a `LIVE` step.

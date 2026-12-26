@@ -176,14 +176,13 @@ adopted.
 
 ## Open Gaps
 
-- Proven so far by direct construction and by fixture-driven tests, not by a live
+- Proven once by direct construction and by fixture-driven tests that are gone now, not by a live
   session carried through a real compaction boundary — the same open gap the
   intent-anchor concept records; one end-to-end run would close it for both.
-- The non-compacting sources (a fresh session, a manual clear) have no
-  through-the-hook byte-for-byte comparison row in the capsule-specific test suite
-  — their coverage today is the relative anchor-vs-control rows plus the committed
-  golden fixture, not a dedicated equality check against this orientation's own
-  suite.
+- The non-compacting sources (a fresh session, a manual clear) never had a
+  through-the-hook byte-for-byte comparison row. Their relative anchor-vs-control
+  rows and the committed golden fixture are gone too, so no automatic check covers
+  them now.
 
 ## Pointers (implementation)
 

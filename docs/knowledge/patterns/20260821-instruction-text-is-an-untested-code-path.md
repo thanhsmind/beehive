@@ -102,9 +102,9 @@ verification.**
 (supervisor-steer-leader-flag, 2026-12-10.) A test required the leader
 flag in every steer command of the supervisor playbook. It scanned only
 inline backtick spans. One example command sat in a fenced block, lost the
-flag, and the test stayed green. The test now also reads each fenced line
-that starts with `$ `, and it requires a minimum count of checked spans, so
-a scan that finds nothing fails. When a test owns tokens in prose, it reads
+flag, and the test stayed green. The test then also read each fenced line
+that starts with `$ `, and it required a minimum count of checked spans, so
+a scan that found nothing failed. That test is gone. When a test owns tokens in prose, it reads
 every form the prose uses for them — inline spans and fenced examples — and
 it asserts that it checked at least four spans
 (`the_supervisor_playbook_gives_every_steer_command_the_leader_flag` in

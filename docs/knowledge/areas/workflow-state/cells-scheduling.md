@@ -117,7 +117,7 @@ impossible to record; pre-existing records are never mutated by the check
   `skills/bee-swarming/SKILL.md` (wave analysis),
   `skills/bee-planning/references/cells.md`
   (files-authoring note; the standalone validating skill is deleted — validation-diet
-  D1 — its feasibility matrix retired with no replacement, D6). Tests: schedule + cycle-refusal rows in
+  D1 — its feasibility matrix retired with no replacement, D6). Tests at that time (all gone now): schedule + cycle-refusal rows in
   `templates/tests/test_lib.mjs` (321 passing), verb example in
   `templates/tests/test_bee_cli.mjs` (132 passing). Evidence: commits 390165a,
   9e2156e, 5003503, 79217ae; traces cell traces parallel-scheduler-{1..4} (purged from .bee/cells/).

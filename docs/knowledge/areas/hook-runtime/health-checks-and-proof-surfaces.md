@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Hook Runtime — how the guardrails are inspected and proven
-description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the suites, isolated runners and real-CLI canary that prove the guard chain rather than assert it."
+description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the real-CLI canary and core journeys that prove the guard chain now that the old suites are gone."
 timestamp: 2026-07-22
 bee:
   id: hook-runtime-health-checks-and-proof-surfaces
@@ -155,10 +155,11 @@ against isolated fixtures, asserting that a denied action changed nothing.
   files (spawn deny/allow, state-sync, intake deny). Skip-guarded; nightly /
   manual only, never a push gate (gh22-completion g22-6).
 
-- A scripted conformance suite drives the guard and CLI binaries as
+- A scripted conformance suite drove the guard and CLI programs as
   subprocesses against isolated fixtures with negative-state assertions
-  (denied action changed nothing); agent-behavior scenarios live in a manual
-  checklist with named metrics and are never auto-asserted
+  (denied action changed nothing). It went with the Node runtime on 2026-08-02;
+  the core `K1` cases drive the guards now. Agent-behavior scenarios live in a
+  manual checklist with named metrics and are never auto-asserted
   (codex-native-runtime-v2, cnr2-14).
 
 ### Runtime rows and the belt contract (piggery-borrow D4 and D7, 2026-10-07)
@@ -199,8 +200,7 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 
 - Suites: the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
   `--catalog-only`, `--repo-route-only`), the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs),
-  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in
-  `packages/bee-rs/crates/bee/tests/ onboard` (formerly packages/bee/scripts/tests/test_bee).
+  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in the onboarding tests (formerly packages/bee/scripts/test_onboard_bee.mjs).
   These suites were removed on 2026-12-25. Core `K1-write-guard`, `K1-role-guards` and `K5-onboard` cover
   parts of them; no automatic check runs the hook contract modes.
 
@@ -224,9 +224,10 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 
 - Windows CI run 34709805168 failed three activity mailbox tests because the
   test fixture changed the job ID before the ambient cache first read it.
-  `HerdedEnv::set` now initializes that cache before changing the environment.
-  A fresh child forces the non-Linux fallback on Linux and checks all three
-  mailbox tests plus an inherited-job control. This change affects tests only.
+  `HerdedEnv::set` then initialized that cache before it changed the environment.
+  A fresh child forced the non-Linux fallback on Linux and checked all three
+  mailbox tests plus an inherited-job control. The change affected tests only, and
+  those tests and `HerdedEnv` were removed on 2026-12-25.
   `docs/history/codex-reliability-closeout/windows-activity.md` records the
   failing reproduction and repair. `followup-suite.log` in that directory
   records 3,930 passed, zero failed, and 20 ignored across 36 targets. A Windows

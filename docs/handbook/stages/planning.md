@@ -98,7 +98,8 @@ source edits happen until `approved_gates.execution` is true.
   open trigger.
 - **Proof of behavior, existing checks first.** For each criterion the plan
   names the outcome that the user sees, the feature and entry points, the
-  evidence and the forbidden side effect. Start from the matching feature page
+  behavior id, what quick shows, what waits for affected and the forbidden
+  side effect. Start from the matching feature page
   and include the affected consumers of shared code. Say what each existing
   check proves and what stays open (`.bee/expertise/tests.md`). Each feature
   with code has one independent tester cell, also when no file changes; it

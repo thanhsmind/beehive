@@ -1,0 +1,164 @@
+{
+  "id": "ata-2",
+  "feature": "agent-text-ablation",
+  "title": "Move creation logs out of every skill tree and delete the second copy of the root rules",
+  "lane": "standard",
+  "role": "docs",
+  "status": "capped",
+  "deps": [
+    "ata-1"
+  ],
+  "decisions": [
+    "D3"
+  ],
+  "files": [
+    "skills/*",
+    "docs/history/skill-creation-logs/*",
+    ".claude/skills/*",
+    ".agents/skills/*",
+    ".claude-plugin/skills/*",
+    ".codex-plugin/skills/*",
+    "LLM.md",
+    "README.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/config.json"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "LLM.md",
+    "README.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Commit 2d1856a71 already moved the nine creation logs to docs/history/skill-creation-logs, deleted LLM.md and rendered the copies. One part is left: delete the single dead entry \"LLM.md\" from the test_impact paths in .bee/config.json of this worktree, and change nothing else in that file. Then run the test file test_impact_map and the verify of the cell. Do not run bee dev regen again; no skill source changes in this part.",
+  "must_haves": {
+    "why": "The logs are human records that ship five times, and LLM.md repeats the root rules.",
+    "out_of_scope": [
+      "Any text that waits for the evaluation"
+    ],
+    "truths": [
+      "No skill tree holds a creation log",
+      "The nine logs are byte-equal in docs/history/skill-creation-logs",
+      "LLM.md is gone and no live file points at it"
+    ],
+    "artifacts": [
+      {
+        "path": "skills/*",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules && .bee/bin/bee dev release-manifest --check",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ata-w2",
+    "outcome": "Removed the dead LLM.md entry from the test_impact map; cell verify, clippy and full tests pass; commit 2b9f42740",
+    "files_changed": [
+      ".bee/config.json"
+    ],
+    "deviations": [
+      "sync-ack: the entry named a deleted file; the concept describes the map, not its entries"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T00:09:00.598Z",
+    "behavior_change": false,
+    "verification_evidence": "all 23 test programs green on 2b9f42740, with test_impact_map 7 of 7 and repository_text_rules 10 of 10",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules && .bee/bin/bee dev release-manifest --check",
+    "claimed_at": "2026-12-25T23:57:34.283Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-25T23:57:19.745Z",
+        "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+        "claimed_at": "2026-12-25T23:53:37.999Z",
+        "acquired_at": "2026-12-25T23:46:47.950Z",
+        "worker": "ata-w2",
+        "verdict": "blocked",
+        "failure_signature": "338c42fa7b56",
+        "note": "Work committed at 2d1856a71; the test_impact map in .bee/config.json still names the deleted LLM.md, so one test is red. The file was held by fmd-1, which is now capped."
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": null,
+    "unknowns": null,
+    "found": [
+      "Untracked docs/history/agent-text-ablation/data/ (3 files, written 06:58:20 +07 during this round) is not from this cell and was left uncommitted"
+    ],
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-25T23:57:30.282Z",
+    "reopened_reason": "The config file is free again; one dead map entry is left to remove.",
+    "knowledge_delta": [],
+    "sync_ack": "the entry named a deleted file; the concept describes the map, not its entries",
+    "mistakes": [
+      {
+        "wrong": "LLM.md was deleted while the test map still named it",
+        "better": "search the config for a path before a file goes — check",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-chestertons-fence",
+        "changed": "confirmed the config entry only served the deleted file before removing it"
+      },
+      {
+        "slug": "bee-principle-migrate-callers-then-delete",
+        "changed": "checked each remaining LLM.md mention before calling the deletion complete"
+      }
+    ],
+    "changed_lines": 1,
+    "report": {
+      "outcome": "Removed the dead LLM.md entry from the test_impact map; cell verify, clippy and full tests pass; commit 2b9f42740",
+      "commit": "2b9f427409dfeac5a7eee87d35d448e485f0b076",
+      "files": [
+        ".bee/config.json"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test test_impact_map && bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules && .bee/bin/bee dev release-manifest --check — green:unit — all 23 test programs green on 2b9f42740, with test_impact_map 7 of 7 and repository_text_rules 10 of 10",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-chestertons-fence — confirmed the config entry only served the deleted file before removing it",
+        "bee-principle-migrate-callers-then-delete — checked each remaining LLM.md mention before calling the deletion complete"
+      ],
+      "reaction": "confirm",
+      "found": [
+        "Untracked docs/history/agent-text-ablation/data/ (3 files, written 06:58:20 +07 during this round) is not from this cell and was left uncommitted"
+      ],
+      "patch_id": "9d858e3415cbff69e58837b58c15f78f18e431ee"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 166940,
+    "cached": 2402239,
+    "total": 2569179,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 166940,
+        "cached": 2402239,
+        "total": 2569179
+      }
+    },
+    "jobs": [
+      "job-1798242408403-91401-1",
+      "job-1798243054744-136665-1"
+    ]
+  }
+}

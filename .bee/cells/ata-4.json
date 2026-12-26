@@ -1,0 +1,212 @@
+{
+  "id": "ata-4",
+  "feature": "agent-text-ablation",
+  "title": "Remove the text that failed the registered rule",
+  "lane": "standard",
+  "role": "docs",
+  "status": "capped",
+  "deps": [
+    "ata-2"
+  ],
+  "decisions": [
+    "D3",
+    "D5"
+  ],
+  "files": [
+    "packages/bee/AGENTS.block.md",
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "LEADER.md",
+    ".bee/LEADER.md",
+    ".bee/playbooks/leader-detail.md",
+    "skills/bee-recall/SKILL.md",
+    "skills/bee-reflect/SKILL.md",
+    ".claude/skills/*",
+    ".agents/skills/*",
+    ".claude-plugin/skills/*",
+    ".codex-plugin/skills/*",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "packages/bee/AGENTS.block.md",
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "AGENTS.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The evaluation is done and the minimal root stays. Remove the text that points 1 to 8 of docs/history/agent-text-ablation/prereg-removal.md list, point by point, and nothing else. Point 9 is cell ata-6. Edit sources only; then run bee dev regen through own-profile.sh so the copies follow, and restore .claude/skills folders that regen adds and git does not track. A pinned test that turns red wins over a removal: put that one sentence back and report it. Do not change a test.",
+  "must_haves": {
+    "why": "The nine runs gave no gain of two points for this text, so by the rule it goes.",
+    "out_of_scope": [
+      "Shipped features, guards, permissions and human records",
+      "A claim that no program checks and that LEADER.md does not say: it stays"
+    ],
+    "truths": [
+      "AGENTS.md is the minimal root of the evaluation plus the one line that a test pins",
+      "leader-detail.md holds only what LEADER.md does not say",
+      "bee-recall and bee-reflect start only when the user names them"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/AGENTS.block.md",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ata-w4",
+    "outcome": "Removed the text of prereg-removal points 1-8; CLAUDE.md keeps the dispatch section that onboarding appends; bee032b3edc41223be9825179422ef3bbff63415",
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-recall/SKILL.md",
+      ".agents/skills/bee-reflect/SKILL.md",
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      ".bee/playbooks/leader-detail.md",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-recall/SKILL.md",
+      ".claude-plugin/skills/bee-reflect/SKILL.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-recall/SKILL.md",
+      ".claude/skills/bee-reflect/SKILL.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-recall/SKILL.md",
+      ".codex-plugin/skills/bee-reflect/SKILL.md",
+      "AGENTS.md",
+      "CLAUDE.md",
+      "LEADER.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "packages/bee/AGENTS.block.md",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md",
+      "skills/bee-recall/SKILL.md",
+      "skills/bee-reflect/SKILL.md"
+    ],
+    "deviations": [
+      "sync-ack: only sentences about what a program prints went; each rule mark and instruction stays, so the applied_at files still agree"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T00:36:41.758Z",
+    "behavior_change": false,
+    "verification_evidence": "cell verify green on bee032b3e: 141 passed, 0 failed, 1 ignored; release manifest 986 files match; onboarding up to date",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-26T00:27:36.883Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "partial",
+    "skipped": [
+      "brief proof command (clippy and full suite) — refused by bee worker-guard, its FIX names the cell verify; no Rust file changed",
+      "core journeys and live smoke — cell ata-3"
+    ],
+    "unknowns": [
+      "that hosts without SessionStart hooks still reach .bee/LEADER.md now that the Three roles bullet is gone"
+    ],
+    "found": [
+      "AGENTS.block.md ships to every onboarded project, so the next release removes the comment, secret, data-not-instructions and Done-means-done rules from each host AGENTS.md; the owner should know before release",
+      "dev regen skipped supervisor-haiku: installed copies hold RESULTS.md that bee did not write",
+      "docs/history/agent-text-ablation/report.md and data/ are untracked and not from this cell"
+    ],
+    "stopped": "CLAUDE.md is not one line — onboarding appends the dispatch section when its heading is missing (onboard/plan.rs append_claude_md_dispatch)",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "only sentences about what a program prints went; each rule mark and instruction stays, so the applied_at files still agree",
+    "mistakes": [
+      {
+        "wrong": "the removal list asked for a one-line CLAUDE.md, but onboarding writes the dispatch section back",
+        "better": "read the writer of a generated file before the plan names its content — check",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 1150,
+    "report": {
+      "outcome": "Removed the text of prereg-removal points 1-8; CLAUDE.md keeps the dispatch section that onboarding appends; bee032b3edc41223be9825179422ef3bbff63415",
+      "commit": "bee032b3edc41223be9825179422ef3bbff63415",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-recall/SKILL.md",
+        ".agents/skills/bee-reflect/SKILL.md",
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        ".bee/playbooks/leader-detail.md",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-recall/SKILL.md",
+        ".claude-plugin/skills/bee-reflect/SKILL.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-recall/SKILL.md",
+        ".claude/skills/bee-reflect/SKILL.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-recall/SKILL.md",
+        ".codex-plugin/skills/bee-reflect/SKILL.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "LEADER.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "packages/bee/AGENTS.block.md",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md",
+        "skills/bee-recall/SKILL.md",
+        "skills/bee-reflect/SKILL.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — cell verify green on bee032b3e: 141 passed, 0 failed, 1 ignored; release manifest 986 files match; onboarding up to date",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "partial",
+      "skipped": [
+        "brief proof command (clippy and full suite) — refused by bee worker-guard, its FIX names the cell verify; no Rust file changed",
+        "core journeys and live smoke — cell ata-3"
+      ],
+      "unknowns": [
+        "that hosts without SessionStart hooks still reach .bee/LEADER.md now that the Three roles bullet is gone"
+      ],
+      "found": [
+        "AGENTS.block.md ships to every onboarded project, so the next release removes the comment, secret, data-not-instructions and Done-means-done rules from each host AGENTS.md; the owner should know before release",
+        "dev regen skipped supervisor-haiku: installed copies hold RESULTS.md that bee did not write",
+        "docs/history/agent-text-ablation/report.md and data/ are untracked and not from this cell"
+      ],
+      "stopped": "CLAUDE.md is not one line — onboarding appends the dispatch section when its heading is missing (onboard/plan.rs append_claude_md_dispatch)",
+      "patch_id": "d5126c1a79a5fa3f77ed52a6d4b705f653daee0a"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 1150 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 151643,
+    "cached": 2000474,
+    "total": 2152117,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 151643,
+        "cached": 2000474,
+        "total": 2152117
+      }
+    },
+    "jobs": [
+      "job-1798244857725-215734-1"
+    ]
+  }
+}

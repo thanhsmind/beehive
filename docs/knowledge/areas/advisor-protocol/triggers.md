@@ -117,7 +117,7 @@ That precondition and its recording verb remain unfinished; the gap is stated in
   `packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs:535-558`, called
   from both the pre-lock peek (`set_gate.rs:611-613`) and the post-lock recheck
   (`set_gate.rs:621-623`) so the two arms cannot drift; the per-cause strings it
-  joins are built by `advisor_ref_stale` in `advisor_ref.rs:133-199`. Test:
-  `set_gate.rs:1048-1069` asserts the refusal is a stated one naming the
-  high-risk cause, not the generic argument-shape error. Evidence: trace
+  joins are built by `advisor_ref_stale` in `advisor_ref.rs:133-199`. The
+  test that the refusal names the high-risk cause, not the generic
+  argument-shape error, was removed on 2026-12-25. Evidence: trace
   `.bee/cells/archive/gate-door-refusal/gdr-1.json`, capped 2026-08-04.

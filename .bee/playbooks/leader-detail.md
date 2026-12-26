@@ -92,10 +92,15 @@ how something works, search before you open `docs/history` for that answer.
 Read when: you pick a cell proof, record a proof line, run the tests before a
 merge or a release, or take a fault from a deep run.
 
-**Before a merge.** The `<ref>` of `bee test --affected --base <ref>` is the
-branch that takes the merge.
+The three times to verify are in `.bee/expertise/behavior-acceptance.md`
+("Three times to verify").
 
-**The map.** Config `test_impact` in the main checkout picks the commands for
+**Before a merge.** The `<ref>` of `bee verify affected --base <ref>` is the
+branch that takes the merge. The merge refuses a code-touching feature without a
+fresh green record. When the full suite is only the fallback, affected reports
+`full_suite_not_requested` and writes no record.
+
+**The test map.** Config `test_impact` in the main checkout picks the commands for
 the changed files: `{"always": ["<cmd>"], "shared": ["<glob>"], "rules":
 [{"paths": ["<glob>"], "commands": ["<cmd>"]}]}`.
 

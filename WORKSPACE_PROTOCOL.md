@@ -33,7 +33,7 @@ PROTECTED_AREAS:
 - .claude-plugin/plugin.json and .codex-plugin/plugin.json change only through scripts/release.sh
 - docs/history/codex-harness-hardening/release-manifest.json changes only through bee dev release-manifest --write
 - docs/knowledge/index.md and the area index files change only through bee knowledge index
-- packages/bee-rs/crates/bee/src/generated/registry_payload.json is hand-edited, and tests/registry_contracts.rs pins its shape
+- packages/bee-rs/crates/bee/src/generated/registry_payload.json is hand-edited, and no automatic check pins its shape
 
 FEEDBACK_RULE: owner feedback about how agents work is a change to bee itself; it goes through the bee chain and a release, never into private memory alone
 

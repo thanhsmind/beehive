@@ -1,0 +1,291 @@
+{
+  "id": "ata-9",
+  "feature": "agent-text-ablation",
+  "title": "Take text that lost the evaluation out of the first request",
+  "lane": "standard",
+  "role": "docs",
+  "status": "capped",
+  "deps": [
+    "ata-8"
+  ],
+  "decisions": [
+    "D5",
+    "D7",
+    "dc5910b4-9257-45dd-bbc4-0de0c3b4073b",
+    "87661e9c-2c29-4236-a096-230d6989f4cc"
+  ],
+  "files": [
+    "skills/*",
+    "packages/bee/agents/*",
+    ".claude/agents/*",
+    ".claude/skills/*",
+    ".agents/skills/*",
+    ".claude-plugin/*",
+    ".codex-plugin/*",
+    ".codex/agents/*",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The removal list for the case that A fails, fixed in the manifest of round 2 before its first run. (1) skills/<name>/SKILL.md takes `disable-model-invocation: true` in the front matter, in the form of skills/bee-recall/SKILL.md, for: bee-architect, bee-arena, bee-blast-radius, bee-comment-review, bee-fanout, bee-how, bee-interrogate, bee-show-me-your-work, bee-why. Bodies and descriptions stay. (2) packages/bee/agents/*.md.tmpl: the description keeps at most two short sentences: what the agent does, and that only bee dispatch prepare starts it. The parts that the body says or that the model guard enforces go: may return a pane command, the contract file, the status tokens, the sibling agents, the tier. First check that the body holds the status tokens and the limits; if a fact is only in the description, move it into the body unchanged and name it in the report. Then run bee dev regen through own-profile.sh so that all copies follow. Add no new rule and no new sentence. Change no test.",
+  "must_haves": {
+    "why": "This text is in every session, and arm A with it gained no 2 points.",
+    "out_of_scope": [
+      "Skill bodies",
+      "Skills that start from plain words or from a bee step",
+      "Hook text",
+      "Owner settings"
+    ],
+    "truths": [
+      "Nine skills that the user starts by name are no longer in the first request and still start by name",
+      "Each worker agent has a description of at most two short sentences and no fact is lost"
+    ],
+    "artifacts": [
+      {
+        "path": "skills/*",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test instruction_laws --test rule_index_parity --test verb_doctrine_home --test repository_text_rules && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+  "tester_rule": true,
+  "trace": {
+    "worker": "worker-ata-9",
+    "outcome": null,
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-architect/SKILL.md",
+      ".agents/skills/bee-arena/SKILL.md",
+      ".agents/skills/bee-blast-radius/SKILL.md",
+      ".agents/skills/bee-comment-review/SKILL.md",
+      ".agents/skills/bee-fanout/SKILL.md",
+      ".agents/skills/bee-how/SKILL.md",
+      ".agents/skills/bee-interrogate/SKILL.md",
+      ".agents/skills/bee-show-me-your-work/SKILL.md",
+      ".agents/skills/bee-why/SKILL.md",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-architect/SKILL.md",
+      ".claude-plugin/skills/bee-arena/SKILL.md",
+      ".claude-plugin/skills/bee-blast-radius/SKILL.md",
+      ".claude-plugin/skills/bee-comment-review/SKILL.md",
+      ".claude-plugin/skills/bee-fanout/SKILL.md",
+      ".claude-plugin/skills/bee-how/SKILL.md",
+      ".claude-plugin/skills/bee-interrogate/SKILL.md",
+      ".claude-plugin/skills/bee-show-me-your-work/SKILL.md",
+      ".claude-plugin/skills/bee-why/SKILL.md",
+      ".claude/agents/bee-comb.md",
+      ".claude/agents/bee-elder.md",
+      ".claude/agents/bee-forager.md",
+      ".claude/agents/bee-guard.md",
+      ".claude/agents/bee-scout.md",
+      ".claude/agents/bee-worker.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-architect/SKILL.md",
+      ".claude/skills/bee-arena/SKILL.md",
+      ".claude/skills/bee-blast-radius/SKILL.md",
+      ".claude/skills/bee-comment-review/SKILL.md",
+      ".claude/skills/bee-fanout/SKILL.md",
+      ".claude/skills/bee-how/SKILL.md",
+      ".claude/skills/bee-interrogate/SKILL.md",
+      ".claude/skills/bee-show-me-your-work/SKILL.md",
+      ".claude/skills/bee-why/SKILL.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-architect/SKILL.md",
+      ".codex-plugin/skills/bee-arena/SKILL.md",
+      ".codex-plugin/skills/bee-blast-radius/SKILL.md",
+      ".codex-plugin/skills/bee-comment-review/SKILL.md",
+      ".codex-plugin/skills/bee-fanout/SKILL.md",
+      ".codex-plugin/skills/bee-how/SKILL.md",
+      ".codex-plugin/skills/bee-interrogate/SKILL.md",
+      ".codex-plugin/skills/bee-show-me-your-work/SKILL.md",
+      ".codex-plugin/skills/bee-why/SKILL.md",
+      ".codex/agents/bee-comb.toml",
+      ".codex/agents/bee-elder.toml",
+      ".codex/agents/bee-forager.toml",
+      ".codex/agents/bee-guard.toml",
+      ".codex/agents/bee-scout.toml",
+      ".codex/agents/bee-worker.toml",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/onboarding/repo-local-guardrails.md",
+      "docs/knowledge/areas/verify-pipeline/verify-pipeline-skill-trigger-cases.md",
+      "packages/bee/agents/bee-comb.md.tmpl",
+      "packages/bee/agents/bee-elder.md.tmpl",
+      "packages/bee/agents/bee-forager.md.tmpl",
+      "packages/bee/agents/bee-guard.md.tmpl",
+      "packages/bee/agents/bee-scout.md.tmpl",
+      "packages/bee/agents/bee-worker.md.tmpl",
+      "skills/bee-architect/SKILL.md",
+      "skills/bee-arena/SKILL.md",
+      "skills/bee-blast-radius/SKILL.md",
+      "skills/bee-comment-review/SKILL.md",
+      "skills/bee-fanout/SKILL.md",
+      "skills/bee-how/SKILL.md",
+      "skills/bee-interrogate/SKILL.md",
+      "skills/bee-show-me-your-work/SKILL.md",
+      "skills/bee-why/SKILL.md"
+    ],
+    "deviations": [
+      "the worker ran bee knowledge search once, outside the brief",
+      "two knowledge files outside the cell files",
+      "sync-ack: The two concepts that describe the change are updated; the others anchor whole skill folders and stay true."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T02:25:25.947Z",
+    "behavior_change": false,
+    "verification_evidence": "run by the worker with exit 0, also the full suite with 155 passed; the live check was run by the leader",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test instruction_laws --test rule_index_parity --test verb_doctrine_home --test repository_text_rules && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json",
+    "claimed_at": "2026-12-26T02:09:01.348Z",
+    "dissent": [
+      {
+        "target": "ata-9",
+        "claim": "The list assumes none of the nine starts from a bee step or plain words, but bee-planning playbooks and bee-figure-it-out order several by name and their descriptions invite plain-word starts.",
+        "alternative": "Keep the flag only on skills no playbook or skill orders, or change those orders to say read the SKILL.md by path.",
+        "severity": "consider",
+        "new_evidence": "The registered skill_rule checked program code and packages/bee only; the orders are in skills/ (e.g. bee-planning/playbooks/feature/feature.md:20,58,97).",
+        "worker": "worker-ata-9",
+        "recorded_at": "2026-12-26T02:15:39.704Z"
+      }
+    ],
+    "knowledge_delta": [
+      "docs/knowledge/areas/onboarding/repo-local-guardrails.md",
+      "docs/knowledge/areas/verify-pipeline/verify-pipeline-skill-trigger-cases.md"
+    ],
+    "sync_ack": "The two concepts that describe the change are updated; the others anchor whole skill folders and stay true.",
+    "mistakes": [
+      {
+        "wrong": "The leader made the list of skills from a scan of code and packages/bee and missed the orders in skills/",
+        "better": "scan every text that can order a skill and start each one in a live session before the list is fixed",
+        "fix_at": "check"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "copied the Codex text from the templates instead of retyping it"
+      }
+    ],
+    "changed_lines": 233,
+    "report": {
+      "outcome": "Nine skills start by name only and six agent descriptions are short. Live sessions of the leader then showed a lost function, and ata-11 takes the nine flags back.",
+      "commit": "0edf650daca65c883ca5af363e990ecc08554321",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-architect/SKILL.md",
+        ".agents/skills/bee-arena/SKILL.md",
+        ".agents/skills/bee-blast-radius/SKILL.md",
+        ".agents/skills/bee-comment-review/SKILL.md",
+        ".agents/skills/bee-fanout/SKILL.md",
+        ".agents/skills/bee-how/SKILL.md",
+        ".agents/skills/bee-interrogate/SKILL.md",
+        ".agents/skills/bee-show-me-your-work/SKILL.md",
+        ".agents/skills/bee-why/SKILL.md",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-architect/SKILL.md",
+        ".claude-plugin/skills/bee-arena/SKILL.md",
+        ".claude-plugin/skills/bee-blast-radius/SKILL.md",
+        ".claude-plugin/skills/bee-comment-review/SKILL.md",
+        ".claude-plugin/skills/bee-fanout/SKILL.md",
+        ".claude-plugin/skills/bee-how/SKILL.md",
+        ".claude-plugin/skills/bee-interrogate/SKILL.md",
+        ".claude-plugin/skills/bee-show-me-your-work/SKILL.md",
+        ".claude-plugin/skills/bee-why/SKILL.md",
+        ".claude/agents/bee-comb.md",
+        ".claude/agents/bee-elder.md",
+        ".claude/agents/bee-forager.md",
+        ".claude/agents/bee-guard.md",
+        ".claude/agents/bee-scout.md",
+        ".claude/agents/bee-worker.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-architect/SKILL.md",
+        ".claude/skills/bee-arena/SKILL.md",
+        ".claude/skills/bee-blast-radius/SKILL.md",
+        ".claude/skills/bee-comment-review/SKILL.md",
+        ".claude/skills/bee-fanout/SKILL.md",
+        ".claude/skills/bee-how/SKILL.md",
+        ".claude/skills/bee-interrogate/SKILL.md",
+        ".claude/skills/bee-show-me-your-work/SKILL.md",
+        ".claude/skills/bee-why/SKILL.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-architect/SKILL.md",
+        ".codex-plugin/skills/bee-arena/SKILL.md",
+        ".codex-plugin/skills/bee-blast-radius/SKILL.md",
+        ".codex-plugin/skills/bee-comment-review/SKILL.md",
+        ".codex-plugin/skills/bee-fanout/SKILL.md",
+        ".codex-plugin/skills/bee-how/SKILL.md",
+        ".codex-plugin/skills/bee-interrogate/SKILL.md",
+        ".codex-plugin/skills/bee-show-me-your-work/SKILL.md",
+        ".codex-plugin/skills/bee-why/SKILL.md",
+        ".codex/agents/bee-comb.toml",
+        ".codex/agents/bee-elder.toml",
+        ".codex/agents/bee-forager.toml",
+        ".codex/agents/bee-guard.toml",
+        ".codex/agents/bee-scout.toml",
+        ".codex/agents/bee-worker.toml",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/onboarding/repo-local-guardrails.md",
+        "docs/knowledge/areas/verify-pipeline/verify-pipeline-skill-trigger-cases.md",
+        "packages/bee/agents/bee-comb.md.tmpl",
+        "packages/bee/agents/bee-elder.md.tmpl",
+        "packages/bee/agents/bee-forager.md.tmpl",
+        "packages/bee/agents/bee-guard.md.tmpl",
+        "packages/bee/agents/bee-scout.md.tmpl",
+        "packages/bee/agents/bee-worker.md.tmpl",
+        "skills/bee-architect/SKILL.md",
+        "skills/bee-arena/SKILL.md",
+        "skills/bee-blast-radius/SKILL.md",
+        "skills/bee-comment-review/SKILL.md",
+        "skills/bee-fanout/SKILL.md",
+        "skills/bee-how/SKILL.md",
+        "skills/bee-interrogate/SKILL.md",
+        "skills/bee-show-me-your-work/SKILL.md",
+        "skills/bee-why/SKILL.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers --test instruction_laws --test rule_index_parity --test verb_doctrine_home --test repository_text_rules && .bee/bin/bee dev release-manifest --check && .bee/bin/bee onboard --repo-root . --json — green:unit — run by the worker with exit 0, also the full suite with 155 passed; the live check was run by the leader",
+      "deviations": [
+        "the worker ran bee knowledge search once, outside the brief",
+        "two knowledge files outside the cell files"
+      ],
+      "mistakes": [
+        {
+          "wrong": "The leader made the list of skills from a scan of code and packages/bee and missed the orders in skills/",
+          "better": "scan every text that can order a skill and start each one in a live session before the list is fixed",
+          "fix_at": "check"
+        }
+      ],
+      "patch_id": "55f980e55d3fd4fb6fd07d05ba0589e286fab3d4"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 120527,
+    "cached": 1606777,
+    "total": 1727304,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 120527,
+        "cached": 1606777,
+        "total": 1727304
+      }
+    },
+    "jobs": [
+      "job-1798250942063-365456-1"
+    ]
+  }
+}

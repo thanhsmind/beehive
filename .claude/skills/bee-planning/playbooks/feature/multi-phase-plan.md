@@ -51,7 +51,8 @@ phases or stacked PRs. The plan is the deliverable. Do not implement.
 only when its unit, live and perf boxes are all checked
 (`bee-principle-prove-it-works`). That sentence is the
 verification rule. Every verification block opens with it. The live block is
-mandatory. Ten lanes at the PR head drive the real surface, fanned out per
+mandatory. Ten lanes at the PR head drive the real surface before the merge,
+never in an owner's own loop, fanned out per
 `bee-fanout`, each started through `bee dispatch prepare --kind reviewer` on
 the review role's configured model. Each lane is one box with a concrete scenario, the screenshot it saves,
 and its pass predicate. The perf block names the metric, the probe, the trunk

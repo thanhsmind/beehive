@@ -87,8 +87,8 @@ record can therefore leave `open` with no `bee work set` from the agent.
 
 ## Open Gaps
 
-- The command registry has no generator any more: the registry contract
-  test still names a generator script that is not in the tree, so a new
+- The command registry has no generator any more, and no registry contract
+  test (removed on 2026-12-25), so a new
   command's registry entry is declared by hand off the real argument
   parsing. (Observed while declaring the work verb.)
 - No skill line tells an agent when to upgrade a stub with `bee work set`, and nothing renders a promoted card on a board.

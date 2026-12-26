@@ -35,8 +35,8 @@ more than 10,000 characters out of the context. It saves that output to a
 file and shows a 2 KB preview. Thus an injection over the limit costs tokens
 and the agent still does not read most of it. Before this feature, the
 session preamble on this repo was 11,041 to 11,161 bytes, and the old budget
-was 14,336 bytes. The constant `HOST_INLINE_LIMIT_CHARS` (10,000) records the
-host limit. `PREAMBLE_BUDGET_BYTES` is 9500. The budget counts bytes. A byte
+was 14,336 bytes. The constant `HOST_INLINE_LIMIT_CHARS` (10,000) recorded the
+host limit; it was removed on 2026-12-25. `PREAMBLE_BUDGET_BYTES` is 9500. The budget counts bytes. A byte
 count is never smaller than the character count of the same text, so a
 render under 9500 bytes is always under 10,000 characters. No automatic check
 asserts that the budget stays below the limit since 2026-12-25.
@@ -105,7 +105,7 @@ is not an action, and one line per map was a list that grew with the store.
 **The dispatch door prints one line per rendered target.** The door lists
 each distinct target once, as `- <target>: <role>, <role>, …`, in the order
 of first appearance. Each role appears on exactly one line, in full, with no
-`…` cut. In the test fixture, 18 roles print as 4 lines. Before, the door printed one
+`…` cut. In the removed test fixture, 18 roles printed as 4 lines. Before, the door printed one
 line per role and cut each line at 60 characters, so long herding agent
 names ended in `…`. The compaction re-inject reads the same function, so both
 surfaces print the same lines.
@@ -261,9 +261,9 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
 
 ## Pointers (implementation)
 
-- Budget, host limit, drop order and Omitted line:
+- Budget, drop order and Omitted line:
   `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
-  (`HOST_INLINE_LIMIT_CHARS`, `PREAMBLE_BUDGET_BYTES`, `DROPPABLE`,
+  (`PREAMBLE_BUDGET_BYTES`, `DROPPABLE`,
   `fit_blocks`, `compose_with_drops`, `build_session_preamble_within`,
   `open_maps_lines`). The stdout budget: `compose_output_budgeted` in
   `packages/bee-rs/crates/bee/src/hooks/session_init.rs`. Tests:
@@ -290,11 +290,11 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   `missing_or_unreadable_transcript_adds_no_line_and_exits_zero`.
   These four were removed; no automatic check covers the warning now.
   The green merge next action lives in
-  `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`. Find the contract
-  tests with `rg -n handoff_mark` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`. Its
+  contract tests were removed on 2026-12-25; no automatic check covers it now.
 - Knowledge pack budget: `lane_budget` and `bundle_learned_lines` in
-  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`. Find the contract
-  tests with `rg -n knowledge_pack` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`. Its
+  contract tests were removed on 2026-12-25; no automatic check covers it now.
 - Preamble trailer: `TRAILER_LINE` in
   `packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs`
   (semantic-token-diet D7).
@@ -327,10 +327,10 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   the read cap in `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`, reached
   from `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`; the prompt file in
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`; the report in
-  `packages/bee-rs/crates/bee/src/verbs/report_context.rs`. Find the contract tests with
-  `rg -n "handoff-record-fields|leader-read-cap|dispatch-prompt-out|report-context"` in the crate.
+  `packages/bee-rs/crates/bee/src/verbs/report_context.rs`. The contract tests of
+  these four parts were removed on 2026-12-25; no automatic check covers them now.
 - Tool call thrift: the multi-file `cat` in `leader_read_refusal` in
-  `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`; the batching rule in `packages/bee/LEADER.md` (Token efficiency block) and `packages/bee/playbooks/leader-detail.md`; the one-call-start rule in `packages/bee/LEADER.md` (Work in parallel block) only. Find the contract tests with `rg -n leader_read_multi_cat` in the crate.
+  `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`; the batching rule in `packages/bee/LEADER.md` (Token efficiency block) and `packages/bee/playbooks/leader-detail.md`; the one-call-start rule in `packages/bee/LEADER.md` (Work in parallel block) only. Their contract tests were removed on 2026-12-25; no automatic check covers them now.
 - Locked decisions: `docs/history/token-thrift/CONTEXT.md`,
   `docs/history/lean-context/CONTEXT.md` (D1),
   `docs/history/semantic-token-diet/CONTEXT.md` (D7–D9),

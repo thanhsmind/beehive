@@ -3008,5 +3008,20 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-25T15:26:12.281Z"
+  },
+  "remove-old-tests": {
+    "capped": 10,
+    "dropped": 0,
+    "archived_at": "2026-12-25T23:33:38.348Z"
+  },
+  "behavior-acceptance": {
+    "capped": 12,
+    "dropped": 0,
+    "archived_at": "2026-12-25T23:33:43.317Z"
+  },
+  "close-accepted-features": {
+    "capped": 2,
+    "dropped": 0,
+    "archived_at": "2026-12-25T23:34:05.491Z"
   }
 }

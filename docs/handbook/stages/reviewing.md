@@ -49,6 +49,8 @@ not any feature — their already-closed state stays untouched.
   on a capped behavior-change cell is a **P1** — the behavior was never proven, and
   the remedy is re-verifying, never a backfill document. A weakened judge
   (softened assertions, skipped tests, a loosened verify command) is a **P1**.
+  A request for a full or end-to-end run names a real risk or an unmet
+  criterion.
 - **After a P1 fix caps, re-review the delta AND sweep the scope for that defect
   class** — the same bug hides in siblings. A fix that crossed a boundary earns an
   expanded re-review *proposed to the user*, never silently chosen.

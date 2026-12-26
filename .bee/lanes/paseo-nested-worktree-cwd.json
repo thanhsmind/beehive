@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bạn có nghiệm thu cả phần xoá test và `behavior-acceptance` để tôi giao leader sửa nốt tài liệu rồi đóng hai tính năng không?",
-    "asked_at": "2026-12-25T12:55:21.196Z",
-    "session": "c5bb2720-8c91-4b12-8834-af52a9fd0945"
+    "subject": "[4] /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/agent-text-ablation/scripts/probes/worktree-new-rollback.py",
+    "asked_at": "2026-12-26T03:06:00.321Z",
+    "session": "448febcf-a8e8-4721-97eb-4a9ab910235c"
   },
   "route": {
     "class": "bugfix",

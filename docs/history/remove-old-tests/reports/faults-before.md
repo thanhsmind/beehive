@@ -24,6 +24,8 @@ I put 41 faults into the product, one or more in each of the 16 high groups, and
 
 "Stays" means a check that is still there after the removal, apart from the core journeys.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
+
 | Group | Fault | Harm for the user | Caught by the old tests | Caught by the core journeys | Caught by a check that stays |
 |---|---|---|---|---|---|
 | acceptance decision contract | A1 | an approval that the user gave to an older build counts for a newer build | no | no | no |
@@ -69,6 +71,8 @@ I put 41 faults into the product, one or more in each of the 16 high groups, and
 | shared primitives | Q1 | the lock of a program that died is never taken over, so each later write is refused; the lock of a slow live writer is taken after 30 seconds | yes: `fresh_live_lock_is_never_stolen` and 2 more | no | no |
 | shared primitives | Q2 | a reader sees half a file, and a stop in the middle of a write destroys the store | yes: `a_failing_store_write_is_logged_and_never_fails_the_stop_hook` and 2 more | no | no |
 | shared primitives | Q3 | `bee tmp sweep` deletes the scratch files of a feature that is still in work | yes: `closed_record_sweeps_even_when_before_predates_its_mtime` and 3 more | no | no |
+
+<!-- /bee:not-a-deferral -->
 
 Q2: the test for torn reads was red in 1 of 3 runs. Three unit tests were red in the one wide run.
 

@@ -27,4 +27,5 @@ run inherited a live session's environment.
 
 The test (or the suite harness / `release.sh`) must scrub `HERDR_*` env
 before running, so a test's isolation does not depend on the ambient shell
-happening to be clean. Filed as a defect observation only.
+happening to be clean. Filed as a defect observation only. The test itself was
+removed on 2026-12-25; the direction holds for a new test of this kind.

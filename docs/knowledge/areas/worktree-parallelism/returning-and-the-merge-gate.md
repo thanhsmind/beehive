@@ -254,9 +254,9 @@ worktree to emit exit-before-merge transition intent (c47fa930, 85d85ede, 0b4ff5
   Because the lane record is itself a tracked file in a repo that keeps its workflow
   records under version control, rewriting it before that reading made every clean merge
   accuse itself. The reading therefore comes first and the lane rewrite second; the check
-  is never narrowed and no path is exempted from it. Its own regression test keeps the
-  lane record tracked, because an untracked one is invisible to the check and hid this
-  exact fault once.
+  is never narrowed and no path is exempted from it. Its own regression test, removed on
+  2026-12-25, kept the lane record tracked, because an untracked one is invisible to the
+  check and hid this exact fault once.
 - **The lane rewrite is committed, not left as dirt (merge-commits-the-lane D1).**
   Once the rewrite succeeds, the return path commits that one lane record on its own,
   scoped to it alone, so a green merge leaves the main checkout clean. The merge commit
@@ -306,9 +306,10 @@ other, so a green slice could not land at all.
   HEAD.** `git merge-base HEAD <branch>`, then
   `git diff --no-renames --name-only -z <base> <branch>`. Against HEAD the answer
   silently widens or narrows as main moves on, and the drift is invisible to any
-  fixture whose main and branch share a recent base — so the pin test forks the
-  branch, then lets main delete and commit the file, so the two spellings
-  disagree and only the merge-base answer is correct.
+  fixture whose main and branch share a recent base — so a test of it must fork the
+  branch, then let main delete and commit the file, so that the two spellings
+  disagree and only the merge-base answer is correct. The test that did this was
+  removed on 2026-12-25; no automatic check covers it now.
 - **The read fails CLOSED.** An unreadable branch or an unresolvable merge base
   yields no changed-file set, and no set means the old refuse-on-any-dirt rule.
   A git failure can never widen the exemption.
@@ -417,15 +418,16 @@ gap:
 - A caller with no resolvable session identity (no `BEE_SESSION_ID`, no live session
   record) still gets a stable sessionless lease identity rather than a refusal — merge
   has never required session identity to run solo, and this cell does not change that.
-- Tests: `test_integration_queue.mjs` (14 checks, deterministic seams — a virtual `now`
+- Tests (the Node suites went on 2026-08-02): `test_integration_queue.mjs` (14 checks, deterministic seams — a virtual `now`
   drives dead-processor takeover, no real sleeps), `test_worktree_store.mjs` (+4, the
   `checkProcessorLease`/`onVerifyTick` wiring), and the removed `worktree` unit tests (formerly scripts/tests/test_worktree_merge_queue.mjs)
   (15 checks, real two-OS-process CLI dispatch proving serialization, no-lock-held-
   across-verify, the timeout path, and the byte-identical solo surface). Evidence: trace
   cell multisession-native-22 (trace purged from .bee/cells/), commit 546d532.
 
-**The issue-#56 acceptance suite (msn-23) indexes this and every other
-multisession-native invariant.** `test_msn_invariants.mjs` is one numbered, named
+**The issue-#56 acceptance suite (msn-23) indexed this and every other
+multisession-native invariant.** It went with the Node runtime on 2026-08-02, and no
+automatic check replaces it. How it worked then: `test_msn_invariants.mjs` is one numbered, named
 entry per invariant 1-15 — an INDEX, not a from-scratch reproof: a reused entry fails
 loud (never a silent pass) if its underlying suite file goes missing, its assertion
 text is renamed, the underlying suite goes red as a whole, or its specific PASS line
@@ -649,7 +651,7 @@ its own open item.
 - The three-phase merge (D10b): `mergeFeatureWorktree` / `mergeFeatureWorktreeStage`
   (phase 1) / `mergeFeatureWorktreeFinish` (phase 3) / `checkMergeFence` (the four-part
   check, advisor condition C2) in `packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs` (formerly packages/bee/lib/worktree-store.mjs).
-  Deterministic-seam regression tests replace the old sleep-based lock-duration proof: an
+  Deterministic-seam regression tests, gone now, replaced the old sleep-based lock-duration proof: an
   injected verify script self-checks the lock's absence during phase 2, and another
   self-tampers the staged tree mid-verify to prove the fence catches it, both red-first
   against the pre-fix code. Evidence: trace cell multisession-native-2 (trace purged from .bee/cells/),

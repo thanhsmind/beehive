@@ -60,7 +60,7 @@ separates the two readings.
 - Prefer the measurement that would embarrass the rule: does it fire on the
   ordinary case? A guard silent on the ordinary case and loud on the named
   event is the only shape worth shipping.
-- Pin both directions with tests, so a later "fix" that restores the plausible
+- Pin both directions with tests, so a new "fix" that restores the plausible
   wording turns red instead of shipping.
 - When the measurement contradicts a locked decision, the decision is what
   changes: supersede it with the corrected direction and the evidence, never

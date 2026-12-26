@@ -96,6 +96,73 @@ Preconditions:
   carries the same `feature`, `phase` and gate values. Read `gate_records` from
   `control-bee cli -- status --json`, not from the snapshot: its entries name the
   approving `actor` and the approval time.
+- **Map check.** Run `bash .bee/verify/verify-app/map-check feature-gates`. It builds
+  the program, onboards a new sandbox under `TMPDIR`, drives this page and
+  prints each payload. It removes nothing. The block below states what must
+  be in that output.
+
+```json bee-map
+{
+ "paths": ["packages/bee-rs/crates/bee/src/verbs/state_group/**"],
+ "behaviors": [
+  {
+   "id": "feature-start",
+   "line": "bee state start-feature",
+   "criteria": ["feature-start"],
+   "result": "the feature starts at exploring and a second start is refused",
+   "risk": "high",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check feature-gates", "expect": [{"contains": "\"phase\": \"exploring\""}, {"contains": "startFeature: refused"}], "observe": "a sandbox project starts a feature, records the route and answers the gates", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "route-set",
+   "line": "bee route --set",
+   "criteria": ["route-set"],
+   "result": "the triage is recorded",
+   "risk": "medium",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check feature-gates", "expect": [{"contains": "{\n  \"class\": \"feature\",\n  \"lane\": \"small\""}], "observe": "a sandbox project starts a feature, records the route and answers the gates", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "gate-preview",
+   "line": "bee gate --preview",
+   "criteria": ["gate-preview"],
+   "result": "the plan cells are parsed and the preview hash is recorded",
+   "risk": "high",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check feature-gates", "expect": [{"contains": "\n  \"plan_sha256\": "}], "observe": "a sandbox project starts a feature, records the route and answers the gates", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "gate-merge",
+   "line": "bee gate --merge",
+   "criteria": ["gate-merge"],
+   "result": "shape and execution are approved together",
+   "risk": "high",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check feature-gates", "expect": [{"contains": "\"shape\": true,\n    \"execution\": true,\n    \"review\": false,\n    \"uat\": false"}], "observe": "a sandbox project starts a feature, records the route and answers the gates", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "gate-named",
+   "line": "bee gate --name",
+   "criteria": ["gate-named"],
+   "result": "one named gate changes",
+   "risk": "high",
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check feature-gates", "expect": [{"contains": "\"uat\": true"}], "observe": "a sandbox project starts a feature, records the route and answers the gates", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ]
+  }
+ ]
+}
+```
 
 ## Gotchas
 

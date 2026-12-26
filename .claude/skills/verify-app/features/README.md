@@ -16,7 +16,7 @@ as the recipe.
   default (`BEEHIVE_CONFIG_DIR` set to an empty `<run dir>/global-config` unless
   the caller already exported `BEEHIVE_CONFIG_DIR`).
 - Run `control-bee drive --fast` (six core features) or `control-bee drive --full`
-  (all thirteen mapped features) for the automated deploy-facing suite; both
+  (the thirteen features that have a drive function) for the automated deploy-facing suite; both
   print one `ok` or `FAIL` line per feature and exit `0` when all pass or `1`
   when any fails.
 - Set `VERIFY_HOME` to give concurrent runs separate roots. Each run already gets
@@ -73,10 +73,21 @@ user-visible behavior. It then uses exactly four H2 sections in this order.
 4. `Gotchas` lists traps that can waste or invalidate a verification run.
 
 Keep implementation details out of the map. Name only user paths, stable handles,
-required state, commands, and observable proof.
+required state, commands, and observable proof. The one exception is the block
+below, which names source paths.
+
+The third section can end with one fence with the info string `json bee-map`.
+`bee verify` reads it to select checks for a change: the source `paths` of the
+page and, for each behavior, its `line` (text of an entry point of section 2),
+`criteria`, `result`, `risk` and `checks`. A check states its `run`, its
+`expect` and its declared `cost`. Write only expectations that you saw on the
+built program. Run `bee verify upkeep` after an edit: a page with a block has no
+gap. A page without a block stays a `no_data` gap.
 
 ## Features
 
+- [Verify a change](./verify.md) covers `bee verify impact`, `quick`,
+  `affected`, `full` and `upkeep`.
 - [Onboard a project](./onboard.md) covers the read-only plan, apply, idempotent
   re-run, and what lands on disk.
 - [Orient and status](./orient-and-status.md) covers the two "where am I" verbs

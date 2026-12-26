@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage='usage: map-check <orient-and-status|feature-gates|cells-and-proof>'
+page="${1:?$usage}"
+case "$page" in
+  orient-and-status | feature-gates | cells-and-proof) ;;
+  *) printf '%s\n' "$usage" >&2; exit 2 ;;
+esac
+
+skill="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$skill/../../.." && pwd)"
+manifest="$repo/packages/bee-rs/Cargo.toml"
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+
+bash "$repo/scripts/own-profile.sh" cargo build -q --manifest-path "$manifest" -p bee >&2
+built="$(bash "$repo/scripts/own-profile.sh" --dir --manifest-path "$manifest")/bee"
+
+for name in $(compgen -e | grep -E '^(BEE_|PASEO_|HERDR_|TMUX)' || true); do unset "$name"; done
+sandbox="$(mktemp -d "${TMPDIR:-/tmp}/bee-map-check.XXXXXX")"
+export BEEHIVE_CONFIG_DIR="$sandbox/global-config"
+export BEE_SESSION_ID=map-check CLAUDE_CODE_SESSION_ID=map-check
+export GIT_AUTHOR_NAME=map-check GIT_AUTHOR_EMAIL=map-check@bee.local
+export GIT_COMMITTER_NAME=map-check GIT_COMMITTER_EMAIL=map-check@bee.local
+
+mkdir "$sandbox/global-config" "$sandbox/repo"
+git -C "$sandbox/repo" init -q -b main
+printf '# sandbox\n' > "$sandbox/repo/README.md"
+git -C "$sandbox/repo" add -A
+git -C "$sandbox/repo" commit -qm seed
+(cd "$repo" && "$built" onboard --repo-root "$sandbox/repo" --apply --json) > "$sandbox/onboard.json"
+cd "$sandbox/repo"
+git add -A
+git commit -qm onboard
+
+bee() {
+  "$built" "$@" || printf 'refused exit=%s\n' "$?"
+}
+
+start_demo() {
+  bee state start-feature --feature demo-note --mode standard --json
+  bee route --set --class feature --lane small --flags "" --files 1 --json
+}
+
+approve_demo() {
+  mkdir -p docs/history/demo-note
+  cat "$skill/fixtures/context-no-read-set.md" > docs/history/demo-note/CONTEXT.md
+  cat "$skill/fixtures/demo-note-plan.md" > docs/history/demo-note/plan.md
+  bee gate --preview --json
+  bee gate --merge --approved true --json
+}
+
+cap_demo() {
+  bee cells cap --id demo-note-1 --files NOTE.md --no-mistakes --json \
+    --report "{\"outcome\":\"note added\",\"commit\":\"$(git rev-parse --short HEAD)\",\"files\":[\"NOTE.md\"],\"tests\":\"$1\",\"deviations\":[]}"
+}
+
+case "$page" in
+  orient-and-status)
+    bee orient --json
+    bee status --json
+    bee version --json
+    if "$built" version --json | python3 -I -c 'import json, sys; sys.exit(json.load(sys.stdin)["version"] != json.load(open(sys.argv[1]))["version"])' "$repo/.claude-plugin/plugin.json"; then
+      echo 'version matches the plugin manifest'
+    fi
+    bee state start-feature --feature demo-note --mode standard --json > /dev/null
+    bee orient --json
+    ;;
+  feature-gates)
+    start_demo
+    bee state start-feature --feature other-thing --mode standard --json
+    approve_demo
+    bee gate --name uat --approved true --json
+    ;;
+  cells-and-proof)
+    start_demo > /dev/null
+    approve_demo > /dev/null
+    printf '{"id":"demo-note-1","feature":"demo-note","title":"Add a note file","lane":"small","role":"code","affects_skills":[],"affects_specs":[]}' |
+      bee cells add --stdin --dry-run --json
+    bee cells add --stdin --json < "$skill/fixtures/demo-note-1.json"
+    bee cells claim --id demo-note-1 --worker verify-w1 --json
+    bee state worker add --nickname verify-w1 --cell demo-note-1 --tier generation --status working --json > /dev/null
+    printf 'a note\n' > NOTE.md
+    git add -A
+    git commit -qm "add NOTE.md"
+    cap_demo "test -f NOTE.md — red — touched NOTE.md"
+    cap_demo "test -f NOTE.md — green:unit — file exists"
+    bee cells list --json
+    ;;
+esac

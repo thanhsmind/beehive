@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Doctrine Layer — rule placement, propagation, and anchoring"
-description: "Which layer a rule belongs on, how much of its mechanics travels with it, how doctrine reaches every project by copy, the anchor tests that stop a rule from disappearing, and the standing check that fails the build when an every-turn rule is reachable only from an on-demand reference."
+description: "Which layer a rule belongs on, how much of its mechanics travels with it, how doctrine reaches every project by copy, the anchor checks that remain, and the rule, with no check today, that an every-turn rule is never reachable only from an on-demand reference."
 timestamp: 2026-07-29
 bee:
   id: doctrine-layer-placement-and-anchoring
@@ -60,13 +60,16 @@ to do so. This is B2's failure at half-scale: the order travelled to the always-
 loaded layer and its transport did not (observed with the delegation rule and the
 subagent tier marker; decision 0023).
 
-**B4 — A doctrine rule is pinned by an anchor the suite enforces.** Trigger: the
+**B4 — A doctrine rule needs an anchor that a suite enforces.** The phrase check
+below went with the Node runtime. Today `rule_index_parity.rs` holds the marked
+rules of the leader sheet to their index, and `agents_block_render_parity.rs`
+holds the two copies of the standing sheet equal. The old check: Trigger: the
 suite runs. What is checked: for each rule that must never disappear, a
 distinctive phrase from it is asserted present on both the master copy of the
 standing sheet and this project's own. What happens on failure: the suite fails,
 naming the missing rule. Why: doctrine has no runtime — nothing *executes* a
-rule, so nothing fails loudly when one goes missing. The anchor test is the only
-mechanism that makes deleting or relocating a rule a visible event.
+rule, so nothing fails loudly when one goes missing. The anchor test was the only
+mechanism that made deleting or relocating a rule a visible event.
 
 **B5 — A retired workflow stage may not be described as current anywhere a
 reader is told is current behavior.** Trigger: the suite runs. What is checked:
@@ -88,6 +91,7 @@ enforcement is a note, not a criterion (derived-check-hardening E7/E8).
 
 **B6 — A rule whose own wording says it applies every turn must be named by the
 standing sheet, and which rules those are is derived from the wording itself.**
+This check went with the Node runtime and nothing runs it today. The old check:
 Trigger: the suite runs. What is checked: every section of every on-demand
 procedure reference is read, and any section whose wording states that its rule
 applies on every turn must also be named by the always-loaded sheet, through a
@@ -110,8 +114,10 @@ rule. It says nothing whatever about whether the rule was then obeyed
 - **R1** — A rule that must hold when no workflow stage is running belongs on the
   standing instruction sheet. A procedure reference is never an acceptable home
   for it (ba5a35f1).
-- **R2** — Every doctrine rule that must never disappear carries a suite-enforced
-  anchor. A rule without one may be deleted or relocated with no signal.
+- **R2** — Every doctrine rule that must never disappear needs a suite-enforced
+  anchor. Today the marked rules have one, and so do a few leader rules that
+  `rule_index_parity.rs` holds by a fixed phrase (B4). A rule without one may be
+  deleted or relocated with no signal.
 - **R3** — No document describing current behavior may present a retired
   workflow stage as though it still exists. The check derives the retired names
   from the record layer's own rename table instead of naming them, so it
@@ -119,8 +125,8 @@ rule. It says nothing whatever about whether the rule was then obeyed
   append-only history trees and the translation path itself
   (derived-check-hardening E7/E8).
 - **R4** — A rule that applies every turn is named by the standing sheet. One
-  that is reachable only from an on-demand procedure reference fails the build,
-  named. The check derives which rules are in scope from their wording, never
+  that is reachable only from an on-demand procedure reference breaks this rule, but
+  no check finds it today (B6). The old check derived which rules are in scope from their wording, never
   from a maintained marker (tick-contract-inline T5).
 - **R5** — A standing-sheet line earns its place by changing what an agent
   does. A line that changes no behavior belongs in an on-demand reference, and
@@ -223,7 +229,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   `<!-- BEE:END -->` markers in each host's root `AGENTS.md`.
 - B1's copy-into-project step: `packages/bee-rs/crates/bee/src/main.rs onboard` (formerly packages/bee/scripts/bee)
   (`update_agents_block` plan item).
-- Anchor tests (B4/R2): packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02) — the
+- Anchor tests (B4/R2): test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02) — the
   `census:` checks, including the delegation-layer anchor and the on-demand
   review anchors, plus the native Codex empty-wait anchor across the master,
   root, canonical procedure, and writable `.claude` surfaces.
@@ -238,7 +244,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   the removed `write_guard` unit tests (formerly packages/bee/hooks/test_write_guard.mjs) (the fixture row that hand-built the
   retired phase value). Evidence: traces cell dch-5 (trace purged from .bee/cells/),
   cell dch-7 (trace purged from .bee/cells/).
-- Every-turn reachability check (B6/R4): implemented by `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_always_loaded_rules.mjs),
+- Every-turn reachability check (B6/R4): was scripts/tests/test_always_loaded_rules.mjs (retired with the Node runtime, 2026-08-02; `instruction_laws.rs` does not carry it),
   deleted with the Node runtime at the Rust port and NOT ported — no test in the
   declared `commands.test` chain enforces it today. Recorded here as the contract
   a port must re-arm. Its one seed is `EVERY_TURN_PHRASES` (six wording patterns); the rule
@@ -256,8 +262,9 @@ rule. It says nothing whatever about whether the rule was then obeyed
   worked examples" as the unreachable every-turn section.
 - Size-law regression guard (R6): `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_instruction_size_law.mjs) —
   fails the build if any byte or line ceiling on instruction text reappears
-  anywhere under `scripts/`, and separately proves the two surviving meaning
-  guards still exit non-zero on a seeded violation. It matches on the shape of
+  in `packages/bee-rs/crates`. The Node original read `scripts/` too, and it
+  proved that the two surviving meaning guards exit non-zero on a seeded
+  violation; neither part was ported. It matches on the shape of
   a size law, not on the names of the deleted files, so the same rule under a
   new identifier is still caught; its own negative controls prove that.
 - Standing-sheet meaning guard (R5): `AGENTS.md` is rendered from
@@ -265,7 +272,7 @@ rule. It says nothing whatever about whether the rule was then obeyed
   `packages/bee-rs/crates/bee/tests/agents_block_render_parity.rs` pins the
   byte-identical render, so an edit made to `AGENTS.md` alone is dropped by the
   next regen. The Node suite that first held this guard,
-  `packages/bee-rs/crates/bee/tests/instruction_laws.rs` (formerly scripts/tests/test_agents_budget.mjs), was deleted by the Rust port. It
+  scripts/tests/test_agents_budget.mjs, was deleted by the Rust port. It
   guarded the 17-rule roster and the same render, with no size threshold;
   `EXPECTED_RULE_COUNT` moved 16→17 by appending, so
   `TERMINAL_HOME_RULES [1, 5, 6, 11]` was unaffected. The rule cost ~1,850 bytes

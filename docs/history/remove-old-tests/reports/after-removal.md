@@ -94,6 +94,8 @@ Each stored fault of `faults-before.md`, measured again on 2026-12-25. "Old test
 - The core cases ran through `run-core`. For S2 I also ran the test that CI runs: `the_core_journeys_pass_on_the_built_program` failed and named `K1-outward-push`. So a red case makes `cargo test` red.
 - The patch of X1 no longer applied, because the test code below it is gone. I made the same change again by hand. All other patches applied as they are stored.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
+
 | Fault | Harm for the user | Old tests | Core journeys and kept checks, before | CI checks now |
 |---|---|---|---|---|
 | M2 | a feature with no lane lands without the approval that the user asked for | yes | no | yes: `K2-merge`, "work with no lane waits for the user too" |
@@ -139,6 +141,8 @@ Each stored fault of `faults-before.md`, measured again on 2026-12-25. "Old test
 | O2 | an upgrade deletes a hook of the user that calls another bee command | no | no | **no** |
 | O4 | the install stops when the published program cannot run here, instead of building from source; the old program stays | no | no | **no** |
 | G2 | none: `cells add` refuses an empty check at an earlier place (replaced by G4) | no | no | **no** |
+
+<!-- /bee:not-a-deferral -->
 
 B2 and G2 do no harm today. The other rows with `no` are 17 old gaps: no test caught them before the removal.
 

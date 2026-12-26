@@ -7,8 +7,8 @@ description: "Apply when you fix a reported bug or a failing behavior, before yo
 
 A bug fix starts with the observed failure, not the fix. Run a check that
 reproduces the report and watch it fail for the reported reason — the same
-wrong value, the same error. A command, journey, contract or test that exists
-already is enough. Write a new test only when no existing path can show the
+wrong value, the same error — through the cheapest path that exists. A command,
+request, contract or test that exists already is enough. Write a new test only when no existing path can show the
 failure, or when the user or a project rule asks for TDD or a new test. Only
 then write the fix, and re-run the same check for the green.
 

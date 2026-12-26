@@ -58,8 +58,9 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   roughly a seventh of what a description-per-flag variant would, and that
   variant was priced and declined: the cost falls on every session of every
   project, including the many that never touch the command surface. A size
-  budget guards the section, so a future growth in commands is caught rather
-  than silently paid for at every startup.
+  budget for this section caught a growth in commands. It was removed on
+  2026-12-25, so nothing catches that growth now. The byte budget of the whole
+  preamble stays: when the preamble is over it, this section can be left out.
 
 - **R3 — Honesty is inherited, not asserted.** The required marker reflects what
   the catalog DECLARES, which is not always what a handler ENFORCES: most
@@ -74,24 +75,25 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   printing. A refusal that only says "some optional flag was wrong" makes the
   caller pay another round to learn what the refusing side already knew.
 
-- **R5 — The vocabulary ratchets.** The count of distinct flag names across the
+- **R5 — The vocabulary ratcheted.** The count of distinct flag names across the
   catalog was pinned by a test, removed on 2026-12-25, so no automatic check
   holds the count now. Nothing is renamed — the existing divergences
   stand, including the same role being called one thing by one command and
   another by its neighbour — but introducing a NEW spelling for an existing idea
-  now requires deliberately moving a number, which makes it a decision instead
-  of an accident.
+  required deliberately moving that number, which made it a decision instead
+  of an accident. Nothing stops a new spelling today.
 
-- **R6 — Adding a flag name obliges the pin test in the cell's own proof.** A
-  cell that introduces a new flag spelling must run the distinct-flag-name pin
+- **R6 — Adding a flag name obliged the pin test in the cell's own proof.** That
+  pin was removed on 2026-12-25, and no automatic check counts the flag names
+  now. While it stood, a cell that introduced a new flag spelling had to run it
   in its scoped proof, not leave it to the release gate. `harness-worktree-relocation`
   cell `hwr-2` added `worktree merge --detached`, scoped its proof to the
   worktree and registry tests, and the release test gate is where the pin
   surfaced red — 208 against a pinned 207. Repaired by `catalog-pin-detached`
   cell `cpd-1`, with the growth recorded as decision `cf50327a`; the count has
   moved again since, to 210, when `herding run` published `--seat` and
-  `--inbox-session`. The ratchet in R5 only makes the number a decision if
-  the cell that moves it is the one that sees it move.
+  `--inbox-session`. The ratchet in R5 only made the number a decision if
+  the cell that moved it was the one that saw it move.
 
 ## Edge Cases Settled
 
@@ -99,8 +101,9 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
   bare name. There is no empty flag list and no trailing separator.
 
 - The section's placement is fixed between the project's declared commands and
-  the documentation links. The briefing's closing bytes are asserted elsewhere,
-  so nothing may be appended after them.
+  the documentation links. Nothing may be appended after the
+  closing bytes of the briefing. The test that held them was removed on
+  2026-12-25, and no automatic check holds them now.
 
 ## Open Gaps
 
@@ -115,5 +118,5 @@ line (e.g. "133 of 145"), generated from the catalog like everything else.
 - Unknown-flag refusal + nearest spelling: `unknown_flags` / `nearest_flag` in
   `router.rs`, sharing `catalog::distance`. Cells `csc-2` (commit 0576f250) and
   `csc-4` (commit e40cc311).
-- Vocabulary ratchet: the distinct-flag-name pin in `catalog.rs`. Cell `csc-3`,
+- Vocabulary ratchet: the distinct-flag-name pin in `catalog.rs`, removed on 2026-12-25. Cell `csc-3`,
   commit b16669ef.

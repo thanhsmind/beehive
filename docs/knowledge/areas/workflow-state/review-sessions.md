@@ -158,7 +158,7 @@ this door (see the bypass ladder in `gates.md`, R25).
   Coverage derivation uses status-first `git merge-base --is-ancestor` +
   `git rev-list --count`: a concrete Git answer wins over an attached auxiliary
   launch warning, while missing/inconclusive output yields `review stale`.
-  Tests: review-od checks in packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02)
+  Tests: review-od checks in test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02)
   (including codex-sandbox-baseline-6 coverage). Evidence: commits cc1c34d,
   e4f51a2, da2e165; traces
   cell traces review-od-{1,2,3} (purged from .bee/cells/); acceptance map

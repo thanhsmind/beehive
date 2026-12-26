@@ -208,12 +208,12 @@ gives the regen obligation. The reason this door exists at all: a guard and
 tests written beside it by the same author are one model, so a green suite
 only proves the model agrees with itself — three consecutive fixes to two
 guards shipped green and wrong before an independent read caught each one
-(pattern-20260812). The judge-required roots are pinned against the crate
-source tree itself, in both directions, by tests living beside the check —
-every declared root must exist on disk, and every guard-segment directory
-under the crate's source must fall under a declared root — so a new guard
-module shipped outside the list turns a test red instead of silently
-escaping the door. What each actor observes: a unit that never touches
+(pattern-20260812). The judge-required roots must match the crate
+source tree itself, in both directions:
+every declared root exists on disk, and every guard-segment directory
+under the crate's source falls under a declared root. The tests of this were
+removed on 2026-12-25, so a new guard module outside the list now silently
+escapes the door. What each actor observes: a unit that never touches
 guard source is unaffected; one that does either raises its own lane or
 records why it is skipping the independent read.
 
@@ -338,9 +338,9 @@ silent.
   (counter-teeth D3, cell ct-4, 2026-08-04).
 - R103 — A unit touching judge-required (guard) source at a lane below
   standard/high-risk refuses authoring unless it records
-  `judge_obligation_ack`; the covered roots are pinned against the crate
-  source tree itself in both directions — a stale root and an uncovered new
-  guard directory each turn a test red — never hand-kept independent of it
+  `judge_obligation_ack`; the covered roots must match the crate
+  source tree in both directions. No automatic check finds a stale root or an
+  uncovered new guard directory since 2026-12-25
   (pattern-20260812, cell jo-1, 2026-08-12).
 - R104 — `affects_skills` entries are validated as repo-relative paths under
   the skills root at AUTHORING time, on both the add and the update door, and a

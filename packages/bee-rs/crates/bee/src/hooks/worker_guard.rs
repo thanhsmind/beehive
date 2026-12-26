@@ -318,7 +318,7 @@ fn evaluate_full_suite(command: &str, cwd: &Path, job: &str) -> Option<String> {
     let suite = crate::verbs::cells::full_suite_hit(root, &cell, command).ok().flatten()?;
     let verify = cell.get("verify").and_then(Value::as_str).unwrap_or("the cell verify");
     Some(format!(
-        "bee worker-guard denied this shell command: it starts the full suite (`{suite}`). The affected tests run once per feature through `bee test --affected --base <ref>`, or the full suite when the project has no test_impact map, not inside a cell. FIX: run the cell verify instead: {verify}"
+        "bee worker-guard denied this shell command: it starts the full suite (`{suite}`). The affected tests run once per feature, before the merge, inside `bee verify affected --base <ref>`, not inside a cell. FIX: run the cell verify instead: {verify}"
     ))
 }
 

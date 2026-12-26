@@ -2,22 +2,22 @@
 type: bee.area
 title: "Workflow State — bee verdict check, the bee-verdict/1 protocol, its criteria lock and the acceptance runner"
 description: "How bee decides one bee-verify-request/1 into bee-verdict/1 without running any command from the request: evidence_ref resolvers, the locked criteria that decide, self-reported never trusted, duplicate and late results, and why CI cancelled is unverified (dangling_evidence, criteria_changed_since_lock, identity_mismatch, ci_requirement_lowered, unknown_schema_version). Also acceptance plans and journey runs (bee verdict plan lock, submit, run; acceptance_off, plan_change_needs_approval, harness_replaced) and the decision from a run record (verdict decide, revoke, report; superseded_candidate, unstable_result, stale_result, criteria_change_unconfirmed, run_record_changed, uat_pending), the policy acceptance.mode off, observe, enforce, the plan scope and the lock that only adds (scope_not_planned, scope_unreadable, case_no_evidence, read_back_missing, state_not_reset, policy_changed), the runner scratch folder and bee verdict reclaim (run_active, not_owner, outside_scratch, not_reclaimed, limit_reached, too_many_runs), the reason codes (case_not_run, case_skipped, runner_error, runner_timeout) and the merge refusal WORKTREE_MERGE_ACCEPTANCE."
-timestamp: 2026-12-25
+timestamp: 2026-12-26
 bee:
   id: workflow-state-verdict-protocol
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/verify-pipeline/ci-check-release-and-merge-gate.md]
-  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15, D17", 9fd147c0 (contract acceptance-cli), e8c99f51 (three policy modes; only the owner enforces)]
+  decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15, D17", "behavior-acceptance D13, D14"]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, .bee/verify/acceptance-web/run-web-journey]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, .bee/verify/acceptance-web/run-web-journey]
   verified_at: 2026-12-25
 ---
 
 # Workflow State — bee verdict check and the bee-verdict/1 protocol
 
-Read when: a waggledance verify request gets `unverified` and you need the reason, a verdict that was `verified` now reads `dangling_evidence`, a planned request is `rejected` or `unverified`, a right build reads `read_back_missing`, `scope_unreadable` or `limit_reached`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
+Read when: a waggledance verify request gets `unverified` and you need the reason, a verdict that was `verified` now reads `dangling_evidence`, a planned request is `rejected` or `unverified`, a right build reads `read_back_missing`, `duty_missing`, `duty_failed` or `map_gap`, `scope_unreadable` or `limit_reached`, a merge says `would block`, a killed run left a checkout or temp files behind, `bee verdict reclaim` keeps a folder, you add an evidence kind, profile or reason code, or you rename a protocol field.
 
 ## Why
 
@@ -45,7 +45,7 @@ The caller must not be able to talk its way to `verified`. Bee reads evidence it
 
 ## The acceptance policy
 
-- `acceptance.mode` is `off`, `observe` or `enforce`, and an absent key is `off`, so a project changes nothing by taking a new bee release (e8c99f51). The mode is read in `packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs`; any other value is an error, never a silent `off`.
+- `acceptance.mode` is `off`, `observe` or `enforce`, and an absent key is `off`, so a project changes nothing by taking a new bee release (behavior-acceptance D2). The mode is read in `packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs`; any other value is an error, never a silent `off`.
 - This repo observes. Only the owner moves a project to `enforce` or removes a required CI job. Enforcing at once was rejected, because the request asked for an observed trial first.
 - `off` stops the verbs that write a new plan, submit, run or decision. Reading, reporting and revoking stay, so a stored verdict is never stranded by a switch.
 - The policy changes what counts as proof for new behavior work, not only the merge. The tester side of it is in `docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md`; the deep run stays a separate stage (`docs/knowledge/areas/workflow-state/deep-verify.md`).
@@ -127,6 +127,22 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 <!-- /bee:not-a-deferral -->
 - An artifact criterion with no case has no proof that `decide` can build; only a `check` request can cite the file.
 
+## The duties of the feature map
+
+Read this part when a verdict reads `duty_missing`, `duty_failed` or `map_gap`, or a merge prints open duties. The contract is `docs/history/feature-map-dev/CONTEXT.md`, section Contract: verify-v33.
+
+- The duties are computed for the commit of the verdict each time it is made or printed, from the pages of that commit and of the locked base. A copy kept only in the stored verdict was rejected, because a verdict made before a failed run of the same commit would then hide it.
+- A later print can only lower a stored verdict. After a passed `bee verify affected`, run `bee verdict decide` again; `show` alone keeps the old reasons while its `duties` already read `passed`.
+- The map counts when a page of the commit or of the base has a block, also an invalid one. Without that the verdict has no `duties` key and nothing changes, also when the config has `verify.required` items. Reading only the commit was rejected: a build that removes the map would remove its own duties.
+- A failed item or red tests of any affected run of the commit reject, also for a behavior that journeys cover, and a later green run of the same commit does not clear it. An item that failed only because the verdict case failed is not counted: the case history of the verdict already judges it, and an approved change of the criteria must be able to start that history again.
+- A pass of an affected run counts only with its evidence files unchanged and its scratch folder reclaimed. So an item that a journey case proved, which has no evidence of its own, never counts as a second proof.
+- `verify` of the config is read from the store checkout with the committed `.bee/config.json` of the candidate laid over it. The candidate alone was rejected because a local setting of the store would be lost.
+- An approved map change reaches the verdict as data in the affected record. The reason line of the record was rejected as the source: parsing free text would let a reason that names a person count as an approval.
+- With a counting approval, a failure of a dropped base duty no longer rejects, also from a run before the approval. Keeping it was rejected: the old check must fail after a behavior changes on purpose, and the commit could then never be verified. Every other failure still rejects.
+- "The same map" means the pages with a block and the `verify.required` items. Comparing pages alone was rejected, because the approval also drops a kept required item. A prose edit of a page with no block does not count as a change.
+- An affected run with `--request-id` does not run a duty that journey cases cover, so it records no failure of a kept base check for that behavior.
+- The merge line of the mode `off` has no locked plan, so it reads no approval.
+
 ## Reason codes
 
 The whole set is the `reason_codes!` table in `packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs`. The plain sentence and next step that `verdict report` prints for each code is in `report.rs`.
@@ -142,6 +158,7 @@ Read this part when `bee worktree merge` refuses with `WORKTREE_MERGE_ACCEPTANCE
 - Observe looks before the full suite door and the CI door and writes its row after them, so a merge that an old door refuses still leaves evidence of what the new policy would have done. Enforce looks only after them, because a full suite run takes long and an earlier look would be old.
 - In observe the door has no way to stop a merge, also when the audit row cannot be written. In enforce it refuses what it cannot read. This differs from the CI door, which passes a worktree with no readable head.
 - The verdict readers skip a line they cannot parse. The door does not: a skipped line can hide a newer submit, a revocation or a rejected verdict, so an unreadable line makes the store unreadable.
+- In `off` the door only names the open duties of the worktree head against the head of the main checkout. Journey cases are not counted there, and anything it cannot read prints nothing, because `off` must never stop a merge.
 - The door asks for `verified` on the worktree head, not for release eligibility. A pending UAT does not stop the merge.
 - The door looks once, before the merge queue. A commit that lands in the worktree while the merge waits is not judged.
 - A direct edit of a verdict store file is refused by the write guard. This stops an agent's edit tool, not a process that writes the file.
@@ -153,7 +170,8 @@ Read this part when `bee worktree merge` refuses with `WORKTREE_MERGE_ACCEPTANCE
 - Bee cannot prove who wrote a plan. The dispatch record shows the worker, and keeping the Verifier and the code worker apart is a rule, not a check.
 - The acceptance journeys left the repository, because one run made too many files (remove-old-tests D10). The kept checks are `verdict_protocol.rs` and `verdict_acceptance_contract.rs`. Their journeys print lines that the test wrote, so no kept check judges a build by what a user of that build sees.
 - No automatic check: `verdict report` and `verdict revoke`; the `release` field, and a user approval that makes a build `eligible`; the refusals of `off`, and a merge in `observe`; a plan that changes with no approver, a build that changes its own journey, and one case with two different results. The harm of each one is in `docs/history/remove-old-tests/reports/acceptance-removal.md`.
-- The unit tests of the verdict code cover some of these points until remove-old-tests D1 removes them. Do not count them as kept.
+- The unit tests of the verdict code that covered some of these points are gone (remove-old-tests D1).
+- The four sample tasks of the plan template were planned by an agent that had only the template, and the binary locked the four plans (behavior-acceptance D14). The web trial is an isolated sample application in this repo with a real browser; it proves nothing about a real application project (behavior-acceptance D13).
 - The harness-v32 case matrix is not part of the repository and no check runs it; only narrow cases went into `verdict_acceptance_contract.rs` (harness-v32 D12).
 - The kept checks read CI from a stored list or a fake `gh`, so they prove what bee decides from a CI answer and not that GitHub gives it.
 - The web journey under `.bee/verify/acceptance-web/` drives a sample application. It is no proof about a real application project (D13).

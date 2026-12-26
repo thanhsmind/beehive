@@ -65,9 +65,22 @@ route. Refuses outside the main checkout.
 closed list; historical skill wording that used other names (e.g.
 "exploring-complete", "validated") is invalid at the record layer.
 
-**B2a — The hand-copied terminal-phase memberships are pinned to the
-vocabulary by a standing check.** Trigger: the verification chain runs. What
-is checked: the set of phases meaning no work is in flight is written out by
+**B2a — The hand-copied terminal-phase memberships must match the
+vocabulary.** No automatic check compares them now, so compare them by hand
+when a phase changes. Four copies are
+declared as a constant: `packages/bee-rs/crates/bee/src/hooks/compaction.rs`,
+`packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`,
+`packages/bee-rs/crates/bee/src/hooks/session_preamble/mod.rs` and
+`packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs`. Many
+more are written inline. The first to compare is `is_terminal_phase` in
+`packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs`, because it
+governs write-denial. To find them all, run
+`rg -n -U -g '*.rs' '"idle"[^;{}]{0,120}"compounding-complete"' packages/bee-rs/crates/bee/src/`;
+it also prints the full lists of phases, which are not copies. Two checks
+compared some of the copies before. A Node check went with the Node runtime on 2026-08-02,
+and a Rust test with a fixed list of the four copies was removed on 2026-12-25.
+The rest of this entry tells how the Node check worked, when there were six
+copies. Trigger: the verification chain ran. What it checked: the set of phases meaning no work is in flight is written out by
 hand in six places under three different names, each place layering its own
 semantics on the shared list, and every one of those copies is asserted to
 agree with every other and with the closed vocabulary itself — the canonical
@@ -594,10 +607,9 @@ a malformed record has earned none.
   This ladder is applied at **every** gate step, not just some: each
   gate-presenting step reads the active level and self-approves before it would
   present, so a runtime that follows a step literally (rather than inferring the
-  rule from doctrine elsewhere) still honors the level. A machine-check asserts
-  every gate surface carries the level-aware rule and none carries a stale
-  floor-is-absolute phrasing, so the per-gate application cannot silently
-  regress (decision 5aedc024; cell codex-bypass-per-skill-1). Bypass suppresses
+  rule from doctrine elsewhere) still honors the level. A machine-check of
+  this on each gate surface went with the Node runtime on 2026-08-02; no automatic
+  check finds a gate surface that lost the level-aware rule now (decision 5aedc024; cell codex-bypass-per-skill-1). Bypass suppresses
   **approvals**, never genuine **information-gathering**: under `full`/`total`
   the agent never asks merely to be approved (it takes its own confident best
   answer and proceeds), but a question whose answer only the human holds — a
@@ -625,10 +637,12 @@ a malformed record has earned none.
   giv-1 (2026-08-10) added the five regression pins after PBI p-94ecc5a2
   suspected the validation missing.
 - R79 — Every hand-written copy of the terminal-phase membership must agree
-  with every other copy and with the closed phase vocabulary; drift fails the
-  verification chain naming the offending place and line. The copies are
-  discovered by the shape of their declaration, never from a maintained list
-  of locations, so the check cannot go blind to a copy nobody registered
+  with every other copy and with the closed phase vocabulary; drift failed the
+  Node verification chain, which named the place and line. That check went with
+  the Node runtime on 2026-08-02. A Rust test of four copies followed it and was
+  removed on 2026-12-25, so no automatic check compares the copies now (B2a).
+  The Node check discovered the copies by the shape of their declaration, never from a maintained list
+  of locations, so that it could not go blind to a copy nobody registered
   (derived-check-hardening E5).
 - R80 — `bee close`'s promote proposal is computed after the tests and
   scribing-debt doors pass, but before the feature's cells are retired. It is
@@ -662,12 +676,13 @@ a malformed record has earned none.
   and git runs with stdin nulled — bee's own bookkeeping commit is unsigned
   by chosen policy, so a signing repo's pinentry can never hang close
   (close-bookkeeping-p3 cell cbp-1) — and since review-p1-batch-fixes cell
-  rpb-2 (2026-08-11) that claim is PROVEN by failing-signer stub tests on
+  rpb-2 (2026-08-11) that claim was PROVEN by failing-signer stub tests
+  (removed on 2026-12-25; no automatic check covers a failing signer now) on
   both this path and `worktree merge`'s own commit, which now carries the
   same `--no-gpg-sign` + stdin-null hardening (the defense had shipped
   unpinned and per-copy; review B-P1-2) — and since review-p2-hardening
   cell rph-1 (2026-08-11) both paths call ONE shared unsigned-commit
-  helper, so removing the flag there reds both stub tests at once: the
+  helper: the
   hardening lives on the mechanism, not on copies. Same cell made the
   config refusal honest: the message names the file actually carrying the
   offending value across the merged overlay (`.bee/config.local.json`
@@ -834,7 +849,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `planning`). Review stays local to its review
   record. Proof: state/CLI suites, cell codex-hook-state-parity-1 (trace purged from .bee/cells/),
   and `docs/history/codex-hook-state-parity/reports/codex-hook-state-parity-1.md`.
-- Tests: 15 start-feature rows in packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02).
+- Tests: 15 start-feature rows in test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02).
 - Evidence: commit `928abf1`; trace cell codex-parity-5 (trace purged from .bee/cells/).
 - Workflow-record creation on start (D1) and plan-rev-scoped gates (D7,
   widened by validation-diet D15): see `workflow-records-and-projections.md`
@@ -857,11 +872,11 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `--name` approval is byte-for-byte unchanged. `handleStateGate` in
   `the bee binary` + `.bee/bin/bee`. Evidence: trace
   cell vd-3 (trace purged from .bee/cells/); `test_cli_state.mjs`, `test_state_projection.mjs`,
-  `test_bee_cli.mjs` all green.
+  `test_bee_cli.mjs` all green at that time.
 - Terminal-phase parity (B2a/R79): scripts/tests/test_terminal_phase_parity.mjs (retired with the Node runtime, 2026-08-02)
-  — scans `packages/bee-rs/crates/bee/src/` (formerly packages/bee/lib) and `packages/bee-rs/crates/bee/src/` (formerly .bee/bin/lib) for top-level
+  — scanned `packages/bee-rs/crates/bee/src/` (formerly packages/bee/lib) and `packages/bee-rs/crates/bee/src/` (formerly .bee/bin/lib) for top-level
   `const <NAME> = new Set([...])` under `TERMINAL_PHASES` / `NO_WORK_PHASES` /
-  `TERMINAL_LANE_PHASES`, and compares all 12 discovered declarations (6
+  `TERMINAL_LANE_PHASES`, and compared all 12 discovered declarations (6
   canonical + their 6 mirrored twins) against `KNOWN_PHASES` in
   `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs). The six canonical sites: `lib/guards.mjs:151`,
   `lib/compaction.mjs:81`, `lib/scratch.mjs:62` (`TERMINAL_PHASES`);
@@ -889,7 +904,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   commit `c8d25dff`.
 - Plan-time conflict check (R136/R137, knowledge-one-home D5):
   `packages/bee-rs/crates/bee/src/verbs/state_group/plan_conflicts.rs` — the
-  two handlers plus `derive_candidates` / `build_conflict_review` /
+  two handlers plus `derive_from_cells` / `build_conflict_review` /
   `apply_conflict_verdict`, routed from `set_gate.rs`'s `try_native` table
   beside `plan-rev bump` and sharing its lock order verbatim. Nothing here is
   a new scorer: it calls `decisions::read`'s own `conflict_candidates` and
@@ -899,7 +914,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `verbs/workflow_store/record.rs` (`base_workflow_defaults`), deliberately
   unseeded. Help text for both spellings lives in
   `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (hand-edited — no generator exists in
-  this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` at
+  this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` (removed on 2026-12-25) then at
   180 for the one new flag name `--verdict`. Proof: the six
   `plan-conflicts` rows in the removed `state_group` unit tests, plus
   the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`; core `K6-gates` runs `plan-conflicts derive` once and reads no row of it, so no automatic check covers the conflict rows now. Hygiene note:
@@ -919,8 +934,8 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   `write_through_projection` and the durable gate stamp already take: there
   is no `plan_rev` to compare and no record a derive could have written to,
   so the precondition does not apply. Help text for both `gate` spellings is
-  hand-edited in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`; koh-9 adds no flag
-  name, so `catalog.rs`'s `PINNED_FLAG_COUNT` stays 180. Proof: the ten
+  hand-edited in `packages/bee-rs/crates/bee/src/generated/registry_payload.json`; koh-9 added no flag
+  name, so `catalog.rs`'s `PINNED_FLAG_COUNT` stayed 180 (removed on 2026-12-25). Proof: the ten
   `koh9-*` rows in `verbs/state_group/set_gate.rs`'s own test module, beside
   the advisor-precondition cases they are modelled on. That module was removed on 2026-12-25.
 - Approvals-map shape coercion (B53/R104): `spread_gates` in

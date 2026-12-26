@@ -3,18 +3,18 @@
   "bee_version": "2.139.0",
   "managed": {
     "agents_block": "8f157b7074f52a7cbeeb0ab2faa63fe60917cfaf258db0b03d2fc625795fc283",
-    "gitignore_block": "1538eb63de3a0c069dffe752c5a2f834b71622288be00524cfd100990a976772",
+    "gitignore_block": "c5efd7e81989bcc2c0d1c44855d6c6c08d32ef94330fe1ffe6b21aead19d744b",
     "gitattributes_block": "fa8225074440b32beb1e4876ec40b0d3b7c0bc09ed04e98a9c344b3bc9e8414d",
     "helpers": {},
     "lib": {},
     "expertise": {
-      "INDEX.md": "6670ae7517f402e1a7beab477c1b0439a6d2fb19f1c09c1cd6c41df8dd3bfa70",
+      "INDEX.md": "8065854421e98e3f252ffeab6f1fde3a149f0a1d9ebb71d821ec43a9dbd8d6ac",
       "README.md": "1909579c938dbcdda01d2c0dac770f5e6fddc5b240b0d9684a06ac5ddbfea6b9",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
       "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
-      "behavior-acceptance.md": "6f0c1539c221b04775dcd3bb0800e398f093978b7a01bdaf7b6e1e68d754b9e0",
+      "behavior-acceptance.md": "c50bff9d9bbff4ebee8e16a691975b1d13c15344d6db1ffdb3c4eb3a2eb123bb",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
-      "debugging.md": "114908df761eaec4a1bb1152fbb508aeba1aa226b21d097af8edeb9fca90735c",
+      "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
       "decisions.md": "47542962c99424bbcf3ff214bba46a6c5d7e2a96ed9517c3f158b7832822fa61",
       "documentation.md": "7b3cf8afcea9dcb969d2a6965671f0282b53897da9275d09da5686b53f8aca19",
       "frontend.md": "1abcec2e73165a5c2c1b4537a377a30d0da9608de64d1cacab97434e77a78439",
@@ -24,12 +24,12 @@
       "merges.md": "bca07c0dce2296d5d1b1b4b5d2714bd92085371589de6383037ca13d4277af1d",
       "operations.md": "3ed0389975c84cfb6276ca01aa7cbb9fe6646b84ab3b4096d7f7e09ab545ef05",
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
-      "planning.md": "f259bcd0bc9d275bc06d9e0a044ca076381b0173577574f98b6f14f3f8d9c098",
+      "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
       "review-author.md": "4af04796719780264c7df35ac3e884090ec6262329a581f4f1e2e68d40665bd1",
       "review.md": "adfd9ef7522179b12502dd659c54863409678e5d7e98eef8c096f8cc6a4f384a",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
-      "tests.md": "93bd4246a018f31ecb40a2f4a78b9367fd9d4fbd1a74dbe0c3dc97f53f01fe64",
+      "tests.md": "c787dd74cabadf1354410c7a62ed3cce3a82ca3cac83cbce51b57f1c9df0df20",
       "tests/patterns/asserting-on-generated-output.md": "4f7c229210b0c8ee952d21881b3a616259f0ac3cfc6c7719efbe473521065626",
       "tests/patterns/comparing-structured-data.md": "708d72115b3c9c0e5dfad84ac27c8ef153dc36620a4d1c5ce7050e005da363e7",
       "tests/patterns/differential-testing.md": "2c089b719275b401ae62c5f6f6af4cdcdfc7e5a2528fc64ce16eff8a1d0b6add",
@@ -42,22 +42,22 @@
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
-      "reviewer.md": "1bc22eaa59f29a5bffeb1402b74317defe0d988d80ff6826252b643c2cc686cf",
-      "worker-cell.md": "77834071eb5da09f64ba7c929a4ed4639d621256899dfcb84576ee564abdaf3e"
+      "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
+      "worker-cell.md": "74f80d154b26c14834d35a4648236177483b13bbf3c769e306e00ea81fcc0b38"
     },
     "leader": {
-      "LEADER.md": "2ac13f0b0971b1c86104ea4fce145846e0c8301c10f0f25db661464e7f65c7a5"
+      "LEADER.md": "0926e35f3cb29039e29ff5fcc620b75c7764f88c5a7a72508fb49b371677ac7d"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "0f4396109616df8c661ae8c32374a93040bdf6bf5010911a6db5bb5c4cd5d89d",
+      "leader-detail.md": "1c7f66116c8b3c7767cb15e18be4234dcaa36a29e987594e8f15a1cad7195d0e",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "823109236ee9f0287f2e0afb7837272ec0d3d1c345ac1e2a7189a847a05c120c"
+      "verb-shapes.md": "61b4e8105cf199bc483cd5f6d25579b46ae13c68ad4bd0b3dc2143446fbcfc2e"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -167,7 +167,7 @@
         "run-web-journey": "e28164e1f700f3dfa02dc109422c70b90f49e5e0fb97b9d59a788c321f06cb19"
       },
       ".claude/skills/core": {
-        "README-install-and-gates.md": "fa71912e6e26f7e0d33535cf89bbc11f16f25f79de897fa4ca91304641d08138",
+        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -190,7 +190,7 @@
         "run-core": "258637a55da8cb3eec02ec5dde243789c039624662c69ed415f14f62a61b0a33"
       },
       ".agents/skills/core": {
-        "README-install-and-gates.md": "fa71912e6e26f7e0d33535cf89bbc11f16f25f79de897fa4ca91304641d08138",
+        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T00:51:56.273Z"
+  "updated_at": "2026-12-26T03:12:41.852Z"
 }

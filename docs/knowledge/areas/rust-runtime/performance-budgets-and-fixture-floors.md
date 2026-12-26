@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Compiled runtime: per-command performance budgets and the host-real fixture floors"
-description: "Speed is a gated contract, not an aspiration: per-command budgets measured spawn-inclusive over a store pinned to real sizes, both cache states reported, the reference figure recorded beside every result. Includes the status supersession to an interim 70 ms, its measured cause, and the mandatory follow-up that tightens it."
+description: "Speed was a gated contract until its benchmark gate was removed: per-command budgets measured spawn-inclusive over a store pinned to real sizes, both cache states reported, the reference figure recorded beside every result. Includes the status supersession to an interim 70 ms, its measured cause, and the mandatory follow-up that tightens it."
 tags: [rust-runtime, performance, budgets, benchmark, fixtures]
 timestamp: 2026-07-26
 bee:
@@ -13,6 +13,10 @@ bee:
   sources: [docs/history/rust-port/CONTEXT.md, docs/history/rust-port/reports/rust-port-15.md, docs/history/rust-port/reports/rust-port-19.md]
   authoritative_for: "rust-runtime: performance budgets and the host-real fixture floors"
 ---
+
+> **The benchmark gate does not run today.** Its crate, `crates/queen-bench`, is no
+> longer in the tree, and no automatic check measures these budgets. This page tells
+> how the gate worked.
 
 ## Purpose
 

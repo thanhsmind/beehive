@@ -12,7 +12,7 @@
     },
     {
       "name": "bee-blast-radius",
-      "sha256": "8e98b10254b0ccb88aa968c812fed7ff1bdd7a6139c250863fe1ddd12c676954"
+      "sha256": "1ce345c9fd465cbf27677fbe698a3c918702f786720b17fe63b21e38390e38a0"
     },
     {
       "name": "bee-capturing",
@@ -32,7 +32,7 @@
     },
     {
       "name": "bee-deploying",
-      "sha256": "3ff778892e2250ab5e3763c1c32edb3555cc222cd7df3440d4afba115439e942"
+      "sha256": "0940e75add64cc494da8d4a8d1a85638fe350659c76863d0575803ef99acc1fe"
     },
     {
       "name": "bee-eval-upkeep",
@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-herding",
-      "sha256": "da29d70de194bcc1cdff9191c244f66e6aeae10580dc8933a7a195b6f9c2fb09"
+      "sha256": "70a4674c07d4df898ba4feb68941097a154714b860279eac46d406fe9091bfe9"
     },
     {
       "name": "bee-herdr",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "dd506733991a9c7ecdc6300609b44ebf26f697421c8afe9c9152ae2fac117106"
+      "sha256": "451433197df516dd18f22bb1b68a6f943fe0a181ccddbbbb7319ea5867087923"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -184,7 +184,7 @@
     },
     {
       "name": "bee-principle-prove-it-works",
-      "sha256": "d9c1a0ebdbecc72405f9322898bd86aaf01ffcb7130fabc51e1fe74d4150e575"
+      "sha256": "304bdb1469c614fc60a96a81085b6882f2f394b1acafe7705b62226d7336a623"
     },
     {
       "name": "bee-principle-record-at-the-moment-of-settlement",
@@ -192,7 +192,7 @@
     },
     {
       "name": "bee-principle-red-before-green",
-      "sha256": "f840a8067ffe88ecfb4030d69b802fe801add98738a03c61fcb17d6427828239"
+      "sha256": "309d98a18470be9ea3c1a35c16b04182bcc8e20a209d167d01babe51e2a4753e"
     },
     {
       "name": "bee-principle-redesign-from-first-principles",
@@ -200,7 +200,7 @@
     },
     {
       "name": "bee-principle-reproduce-first",
-      "sha256": "6d6bf0867f5f06b4205c2f0456148424845c42e1fb88981ccc8087dff46c453d"
+      "sha256": "e507189c36065ceff12ba34da0bc29e1abd11a54b6b3bb3e3f75a709afcdcb8e"
     },
     {
       "name": "bee-principle-separate-before-serializing-shared-state",
@@ -260,11 +260,11 @@
     },
     {
       "name": "bee-reviewing",
-      "sha256": "92d12cce2001e9a45b0cdb34b8fe66d1901d8b64ff39522637cbd8bb14785994"
+      "sha256": "f0df5d36ca3c9ac9106cced8e79943926b267e03c3fb251b4d7ba109fe605a67"
     },
     {
       "name": "bee-shaping",
-      "sha256": "e88a89d1e2aaef1f8462d69bed400fcf595664629623f713e3df9d04c27ae640"
+      "sha256": "fcb5794f100a0dde25091ad69b0a829da0d966de407e113aff3aa30caf1e16c5"
     },
     {
       "name": "bee-show-me-your-work",
@@ -272,11 +272,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "33e306ae7820aeb341899958e39f10576f8aaad761424bb35c3b5404cff1d8b7"
+      "sha256": "f740cede428142ba60dcf8b0778a8b1bc765d225122f55c078c12042e5a0483e"
     },
     {
       "name": "bee-tdd",
-      "sha256": "c9dbbacb38e8e7272c087631b63283ed6f905be0fb732f77661dc9bf644d7d0a"
+      "sha256": "c71dcf5c95c456236b71160faf49b37ca5f2f0976c12ddb4a6486dec04229965"
     },
     {
       "name": "bee-teach",
@@ -292,11 +292,11 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "2ef4018df313d2ed94e9d8760610eaf65d4d7e67943494376cdcb1b1432b9e9f"
+      "sha256": "8c7030f5397eb56d1933439764c9ae173b0f613fa1547e217141361cea18e30c"
     },
     {
       "name": "bee-verifying",
-      "sha256": "2b01a716a9300e566f2570cefa391159670b7c1364f3c9d20b2f301ace5c29e5"
+      "sha256": "c6b95a95a9d075b6bdd282e90ca090c27c303f18e8dd23da0e3c5b1a4d53dc08"
     },
     {
       "name": "bee-wayfinding",

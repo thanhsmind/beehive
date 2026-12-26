@@ -1,0 +1,283 @@
+#![cfg(unix)]
+
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+struct Project {
+    _tmp: tempfile::TempDir,
+    root: PathBuf,
+}
+
+fn git(dir: &Path, args: &[&str]) {
+    let out = Command::new("git").args(args).current_dir(dir).output().unwrap();
+    assert!(out.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&out.stderr));
+}
+
+fn text(out: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr))
+}
+
+fn check(id: &str) -> Value {
+    json!({"id": id, "method": "command", "run": format!("cat src/{id}.txt"), "expect": [{"contains": "ok"}], "observe": format!("{id} prints ok"), "cost": {"secs": 1, "starts": []}})
+}
+
+fn map(checks: Vec<Value>) -> Value {
+    json!({"paths": ["src/**"], "behaviors": [{"id": "list", "checks": checks}]})
+}
+
+fn cell(id: &str, role: &str, files: &[&str], verify: &str) -> Value {
+    json!({"id": id, "feature": "fx", "title": "t", "lane": "tiny", "role": role, "action": "do it", "verify": verify, "files": files, "must_haves": {"truths": ["t"]}, "deps": [], "affects_skills": [], "affects_specs": []})
+}
+
+impl Project {
+    fn new(block: Option<Value>) -> Project {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap().join("repo");
+        let project = Project { _tmp: tmp, root };
+        project.write(".bee/onboarding.json", r#"{"version":1,"completed":true}"#);
+        project.write(".bee/config.json", r#"{"commands":{"test":"run-the-whole-suite"}}"#);
+        project.write(".gitignore", ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n");
+        project.write(".bee/state.json", &json!({"phase": "swarming", "feature": "fx", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}).to_string());
+        project.write("src/a.js", "export default 1\n");
+        if let Some(block) = block {
+            project.write(".bee/verify/verify-app/features/approve.md", &format!("# Approve\n\n## How to get to it\n\n- Button\n\n```json bee-map\n{block}\n```\n"));
+        }
+        git(&project.root, &["init", "-q", "-b", "main"]);
+        git(&project.root, &["config", "user.email", "t@example.com"]);
+        git(&project.root, &["config", "user.name", "t"]);
+        project.commit();
+        git(&project.root, &["checkout", "-q", "-b", "work"]);
+        let out = project.bee(&["state", "route", "--set", "--class", "feature", "--lane", "tiny", "--flags", "", "--files", "1"]);
+        assert!(out.status.success(), "{}", text(&out));
+        project
+    }
+
+    fn write(&self, path: &str, content: &str) {
+        let full = self.root.join(path);
+        std::fs::create_dir_all(full.parent().unwrap()).unwrap();
+        std::fs::write(full, content).unwrap();
+    }
+
+    fn commit(&self) {
+        git(&self.root, &["add", "-A"]);
+        git(&self.root, &["commit", "-q", "--allow-empty", "-m", "step"]);
+    }
+
+    fn bee(&self, args: &[&str]) -> Output {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+        for (key, _) in std::env::vars() {
+            if key.starts_with("BEE_") || key.starts_with("HERDR_") || key == "TMUX" {
+                command.env_remove(key);
+            }
+        }
+        command
+            .args(args)
+            .current_dir(&self.root)
+            .env("HOME", self.root.parent().unwrap())
+            .env("BEEHIVE_CONFIG_DIR", self.root.parent().unwrap().join("config"))
+            .output()
+            .unwrap()
+    }
+
+    fn add(&self, cell: &Value) {
+        let id = cell["id"].as_str().unwrap();
+        self.write(&format!(".bee/tmp/{id}.json"), &cell.to_string());
+        let out = self.bee(&["cells", "add", "--file", &format!(".bee/tmp/{id}.json")]);
+        assert!(out.status.success(), "{}", text(&out));
+        let out = self.bee(&["cells", "claim", "--id", id, "--worker", "w1"]);
+        assert!(out.status.success(), "{}", text(&out));
+    }
+
+    fn prompt(&self, id: &str) -> String {
+        let out = self.bee(&["dispatch", "prepare", "--kind", "cell", "--cell", id, "--worker", "w1", "--runtime", "claude", "--json"]);
+        assert!(out.status.success(), "{}", text(&out));
+        let value: Value = serde_json::from_slice(&out.stdout).unwrap();
+        fn find(value: &Value) -> Option<String> {
+            match value {
+                Value::String(s) if s.contains("Proof rules:") => Some(s.clone()),
+                Value::Object(map) => map.values().find_map(find),
+                Value::Array(items) => items.iter().find_map(find),
+                _ => None,
+            }
+        }
+        find(&value).unwrap_or_else(|| panic!("no prompt in {value}"))
+    }
+
+    fn cap(&self, id: &str, proof: &str) -> Output {
+        let report = json!({"outcome": "done", "commit": "none", "files": ["src/a.js"], "tests": proof, "deviations": []}).to_string();
+        self.bee(&["cells", "cap", "--id", id, "--report", &report, "--files", "src/a.js", "--outcome", "done"])
+    }
+
+    fn trace(&self, id: &str) -> Value {
+        let out = self.bee(&["cells", "show", "--id", id, "--json"]);
+        assert!(out.status.success(), "{}", text(&out));
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()["trace"].clone()
+    }
+
+    fn record(&self, run_id: &str, conclusion: &str) -> PathBuf {
+        let path = format!(".bee/verdict-runs/{run_id}/record.json");
+        self.write(&path, &json!({"schema": "bee-verify/1", "stage": "quick", "run_id": run_id, "files": ["src/a.js"], "conclusion": conclusion}).to_string());
+        self.root.join(path)
+    }
+
+    fn brief(&self, id: &str, extra: &[&str]) -> String {
+        let out = self.bee(&[&["herding", "run", "--dry-run", "--json", "--task", "do it", "--cell-id", id, "--agent", "claude"], extra].concat());
+        fn find(value: &Value) -> Option<String> {
+            match value {
+                Value::String(s) if s.contains("standalone executor") => Some(s.clone()),
+                Value::Object(map) => map.values().find_map(find),
+                Value::Array(items) => items.iter().find_map(find),
+                _ => None,
+            }
+        }
+        serde_json::from_slice(&out.stdout).ok().as_ref().and_then(find).unwrap_or_else(|| panic!("no brief in {}", text(&out)))
+    }
+}
+
+#[test]
+fn the_prompt_has_the_stage_of_the_role_and_the_checks_of_the_cell_files() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    project.add(&cell("fx-2", "test", &["src/b.js"], "true"));
+    project.add(&cell("fx-3", "code", &["docs/x.md"], "true"));
+
+    let code = project.prompt("fx-1");
+    assert!(code.contains("Verification plan, stage quick, for the files of this cell:"), "{code}");
+    assert!(code.contains("- approve/list/one: `cat src/one.txt` — observe: one prints ok"), "{code}");
+
+    let tester = project.prompt("fx-2");
+    assert!(tester.contains("Verification plan, stage affected,"), "{tester}");
+
+    let other = project.prompt("fx-3");
+    assert!(other.contains("No check of the feature map covers these files."), "{other}");
+    assert!(!other.contains("approve/list/one"), "{other}");
+}
+
+#[test]
+fn a_deferred_duty_is_named_and_the_block_stops_at_twelve_items() {
+    let mut checks: Vec<Value> = (0..14).map(|n| check(&format!("c{n:02}"))).collect();
+    checks.push(json!({"id": "crash", "method": "e2e", "run": "playwright test", "expect": [{"contains": "ok"}]}));
+    let project = Project::new(Some(map(checks)));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let prompt = project.prompt("fx-1");
+    assert_eq!(prompt.matches("- approve/list/").count(), 12, "{prompt}");
+    assert!(prompt.contains("And 4 more: `bee verify impact --stage quick --files src/a.js`"), "{prompt}");
+
+    let small = Project::new(Some(map(vec![check("one"), json!({"id": "crash", "method": "e2e", "run": "playwright test"})])));
+    small.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let prompt = small.prompt("fx-1");
+    assert!(prompt.contains("Left for the verifier:\n- approve/list/crash: needs_e2e"), "{prompt}");
+}
+
+#[test]
+fn a_project_with_no_map_gets_one_sentence_and_a_cap_that_names_the_gap() {
+    let project = Project::new(None);
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let prompt = project.prompt("fx-1");
+    assert!(
+        prompt.contains("Verification plan: the project has no feature map data. Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge; name the gap `map_missing` in your report."),
+        "{prompt}"
+    );
+
+    project.add(&cell("fx-2", "test", &["src/b.js"], "true"));
+    let tester = project.prompt("fx-2");
+    assert!(
+        tester.contains("Verification plan: the project has no feature map data. As the tester, drive the changed entry points of the project now and name the gap `map_missing` in your report."),
+        "{tester}"
+    );
+    assert!(!tester.contains("waits for the tester"), "{tester}");
+
+    let out = project.cap("fx-1", "true — green:unit — touched a.js");
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(text(&out).contains("0 open duty(ies) (gap map_missing"), "{}", text(&out));
+    let verify = project.trace("fx-1")["verify"].clone();
+    assert_eq!(verify["acceptance"], "unverified");
+    assert_eq!(verify["duties"], json!([]));
+    assert!(verify["gap"].as_str().unwrap().starts_with("map_missing"), "{verify}");
+}
+
+#[test]
+fn a_cap_after_a_green_quick_run_stays_unverified_with_the_open_duties() {
+    let project = Project::new(Some(map(vec![check("one"), check("two")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    project.write("src/a.js", "export default 2\n");
+    project.commit();
+    project.record("q1", "local_pass");
+
+    let out = project.cap("fx-1", "true — green:unit — touched a.js");
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(text(&out).contains("acceptance unverified, 2 open duty(ies) — bee verify affected"), "{}", text(&out));
+    let verify = project.trace("fx-1")["verify"].clone();
+    assert_eq!(verify["acceptance"], "unverified");
+    assert_eq!(verify["quick"], json!({"run_id": "q1", "conclusion": "local_pass"}));
+    assert_eq!(verify["duties"][0]["behavior"], "list");
+    assert_eq!(verify["duties"][1]["check"], "two");
+    assert!(verify.get("gap").is_none(), "{verify}");
+}
+
+#[test]
+fn a_live_proof_that_names_a_record_that_is_not_green_is_refused() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    for conclusion in ["local_fail", "local_incomplete", "unverified"] {
+        let record = project.record("bad", conclusion);
+        for proof in [record.clone(), record.parent().unwrap().to_path_buf()] {
+            let out = project.cap("fx-1", &format!("true — green:live — approve@Button — {}", proof.display()));
+            assert!(!out.status.success(), "{}", text(&out));
+            assert!(text(&out).contains(&format!("record with the conclusion {conclusion}")), "{}", text(&out));
+        }
+        let out = project.cap("fx-1", &format!("true — green:live — seen in {}", record.display()));
+        assert!(!out.status.success(), "{}", text(&out));
+    }
+    let record = project.record("good", "local_pass");
+    let out = project.cap("fx-1", &format!("true — green:live — approve@Button — {}", record.display()));
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
+fn a_live_refusal_names_a_fix_with_no_new_run_and_a_run_record_is_a_locator() {
+    let project = Project::new(Some(map(vec![check("one")])));
+    project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
+    let refused = |reason: &str, needle: &str| {
+        let out = project.cap("fx-1", &format!("true — green:live — {reason}"));
+        let said = text(&out);
+        assert!(!out.status.success(), "{said}");
+        for part in [needle, "without a new run of the app", "docs/history/<feature>/evidence/", ".bee/verdict-runs/<run_id>/record.json", "green:unit"] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+        assert!(!said.contains("drive") && !said.contains("control-bee"), "{said}");
+    };
+    refused("saw ok in the output", "names no evidence locator");
+    refused("approve@Button — out/none.txt", "does not exist");
+    refused("seen in .bee/verdict-runs/none/record.json", "does not exist");
+    project.write(".bee/verdict-runs/other/record.json", "{}");
+    refused("seen in .bee/verdict-runs/other/record.json", "not a bee-verify/1 record");
+
+    project.record("bad", "local_fail");
+    let out = project.cap("fx-1", "true — green:live — seen in .bee/verdict-runs/bad/record.json");
+    assert!(text(&out).contains("record with the conclusion local_fail"), "{}", text(&out));
+    assert!(!out.status.success(), "{}", text(&out));
+
+    project.record("good", "local_pass");
+    let out = project.cap("fx-1", "true — green:live — seen in .bee/verdict-runs/good/record.json.");
+    assert!(out.status.success(), "{}", text(&out));
+}
+
+#[test]
+fn a_herded_brief_names_the_cell_verify_and_the_verify_commands_of_the_role() {
+    let project = Project::new(None);
+    project.add(&cell("fx-1", "code", &["src/a.js"], "run-one-test"));
+    project.add(&cell("fx-2", "test", &["src/b.js"], "run-one-test"));
+
+    let code = project.brief("fx-1", &[]);
+    assert!(code.contains("# Proof command\n\nrun-one-test\n"), "{code}");
+    assert!(!code.contains("run-the-whole-suite"), "{code}");
+    assert!(code.contains("except `bee herding notify`, `bee principle show`, `bee verify impact` and `bee verify quick`."), "{code}");
+
+    let tester = project.brief("fx-2", &[]);
+    assert!(tester.contains("`bee verify quick` and `bee verify affected`."), "{tester}");
+
+    let unknown = project.brief("fx-9", &[]);
+    assert!(!unknown.contains("# Proof command"), "{unknown}");
+}

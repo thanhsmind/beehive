@@ -36,6 +36,16 @@ Preconditions:
 - **CLI miss.** Search for an absent value. Run `control-notes cli -- notes search "volcano" --format json`. Exit code `0` and stdout are `[]`.
 - **Proof.** Capture the populated result state. Run `control-notes browser snapshot --aria --path artifacts/search/results.aria.txt` and `control-notes browser screenshot --path artifacts/search/results.png`. Both artifacts identify Notes, the query, and `Quarterly plan`.
 
+```json bee-map
+{"paths":["src/notes/search/**"],
+ "behaviors":[
+  {"id":"search-cli","line":"Run `notes search <query>` in a terminal.","result":"the matching notes are listed","risk":"low",
+   "checks":[
+    {"id":"cli-match","method":"command","run":"control-notes cli -- notes search quarterly --format json",
+     "expect":[{"exit":0},{"json":"/0/title","equals":"Quarterly plan"}],"observe":"one note, `Quarterly plan`",
+     "cost":{"secs":2,"starts":[]},"ready":"control-notes doctor"}]}]}
+```
+
 ## Gotchas
 
 - Pressing `/` while the editor or searchbox has focus inserts text instead of opening search.

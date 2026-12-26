@@ -1,0 +1,475 @@
+{
+  "id": "fmd-1",
+  "feature": "feature-map-dev",
+  "title": "Plan the verification of a change from the feature map, and show it with bee verify impact",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D5",
+    "D8",
+    "D10",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/map.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/packages.rs"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    ".bee/tmp/fm/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable",
+    "bee-principle-boundary-discipline"
+  ],
+  "action": "Four rounds of the planner are committed (last: 944c71fc8). The tester blocked round 3: read /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798247758861-84876-1/report-1.md (Q01, Q02, Q03, Q04, Q05, Q07) and the rewritten sentences of D10 in CONTEXT.md. The cause behind three rounds is that the planner guesses a move from globs. Replace that guess: the shell gives the pure planner the rename pairs of `git diff -M` between the merge base and the candidate (for quick also the working tree), and the comparison of a moved behavior uses only these pairs. Take out what the pairs make needless; the result must be simpler than now. Build: (1) Q07: with an approval, the paths of the base still count as hits for a file that the change deleted or moved, so no `unmapped`; (2) Q03: compare bytes, not text; (3) Q01: a behavior with no counterpart whose file has a new name gives map_weakened; (4) Q02: paths and when must match the new names; when `lib/worker.js` becomes `src/worker.js` with the file, no gap; (5) Q04: the counterpart in another page is first the one whose paths match the new names, and a page that only gets a new name with equal behaviors gives no gap; (6) Q05: a make command is expanded with each combination of values up to a limit, and above the limit each sign of each value counts. One contract case for each point in tests/verify_plan_contract.rs, each with the wrong build and the right build. Correct the old case that calls a renamed page a gap. Update the knowledge page and keep it short. Another worker changes drivers/verify_brief.rs and tests/verify_cap_contract.rs at the same time: do not edit these. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Then copy the program to .bee/tmp/fm/bee-r5 and run the matrix (`--out /tmp/bee-r5-m --jobs 8`) and the attacks (.bee/tmp/fm/attacks/README.md), Q cases too. A red attack that only holds the old text of CONTEXT.md is named in the report, not edited. Never delete a folder tree in a script or a shell command.",
+  "must_haves": {
+    "why": "An agent that edits one JSON field cannot ask the map which cheap check shows it, so the prompts send it to a drive that builds a whole stack.",
+    "out_of_scope": [
+      "Running a check (fmd-2)",
+      "Cap, prompt, verdict (fmd-3, fmd-4)",
+      "Prompt and skill texts (fmd-5)"
+    ],
+    "truths": [
+      "bee verify impact names each hit behavior with the reason direct, dependency or consumer, each selected and each deferred check with its reason, and each gap",
+      "A shared package file reaches the behaviors of each consumer package, also at the second level, for a rename and a delete",
+      "A script with a cheap name that starts a stack two levels down is not selected and the file and line are named",
+      "A missing map, an invalid block or an unmapped code file is a named gap and never an empty list alone",
+      "A weaker map in the same change keeps the duty of the base",
+      "impact and upkeep write nothing"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No second map file, no copy of the glob, the page or the diff code",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract",
+  "trace": {
+    "worker": "map-5",
+    "outcome": "Six Q faults fixed with git rename pairs; contracts and full suite green, attacks 39/41 (A08, Q07 exact-file hold old D10 text) — 92e50d8dd",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs",
+      "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+    ],
+    "deviations": [
+      "sync-ack: Planner of bee verify; its knowledge page is in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T01:45:07.108Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo clippy -- -D warnings && cargo test --release --no-fail-fast (manifest packages/bee-rs) — green:unit — full suite, 182 passed 0 failed; matrix 18/18 and 32/32; attacks 39/41",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract",
+    "claimed_at": "2026-12-26T01:24:25.400Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+    ],
+    "sync_ack": "Planner of bee verify; its knowledge page is in the same commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "git renames are read in the shell and reach the pure planner as a typed map"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "no new flag; the sides and the owed duties are derived from one filter"
+      }
+    ],
+    "changed_lines": 406,
+    "report": {
+      "outcome": "Six Q faults fixed with git rename pairs; contracts and full suite green, attacks 39/41 (A08, Q07 exact-file hold old D10 text) — 92e50d8dd",
+      "commit": "92e50d8dd9f535c6e7b66461719602a98fff85f4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs",
+        "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract — green:unit — bash scripts/own-profile.sh cargo clippy -- -D warnings && cargo test --release --no-fail-fast (manifest packages/bee-rs) — green:unit — full suite, 182 passed 0 failed; matrix 18/18 and 32/32; attacks 39/41",
+      "deviations": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — git renames are read in the shell and reach the pure planner as a typed map",
+        "bee-principle-make-illegal-states-unrepresentable — no new flag; the sides and the owed duties are derived from one filter"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "advisor consult — session rules forbid starting agents",
+        "editing attacks A08 and Q07 — they hold the old text, named in the report",
+        "new contract cases against the old source — tester attacks are the red evidence"
+      ],
+      "unknowns": [
+        "an unstaged plain mv is no rename in quick",
+        "above 64 make combinations two dear halves can be missed"
+      ],
+      "found": [
+        "production line count grew although the move rule is simpler"
+      ],
+      "patch_id": "95e59339b9ef999ff99bfc672677d24759ed14b5"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "advisor consult — session rules forbid starting agents",
+      "editing attacks A08 and Q07 — they hold the old text, named in the report",
+      "new contract cases against the old source — tester attacks are the red evidence"
+    ],
+    "unknowns": [
+      "an unstaged plain mv is no rename in quick",
+      "above 64 make combinations two dear halves can be missed"
+    ],
+    "found": [
+      "production line count grew although the move rule is simpler"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T00:40:10.739Z",
+    "reopened_reason": "The tester found two faults (A16, A17) and two gaps of the contract (A04, A19)",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "moved-folder-exception",
+            "status": "FAIL",
+            "evidence": "A16: a folder and its page move together; contract D10 keeps no base duty when no candidate file matches the old paths, but the plan keeps api-send@base and affected is rejected; /tmp/fmd-attacks/run-073749-yr4u8skg/cases/A16-shop"
+          },
+          {
+            "id": "make-target-followed",
+            "status": "FAIL",
+            "evidence": "A17: make -f tools/ops.mk up, declared starts [], is planned in quick as basis declared and calls docker compose up -d; conclusion local_pass; /tmp/fmd-attacks/run-073749-yr4u8skg/cases/A17-lister"
+          },
+          {
+            "id": "quick-defers-dear-checks",
+            "status": "PASS",
+            "evidence": "H34 on three projects, 7 of 8 other wrapper forms plus the ready probe in A14"
+          },
+          {
+            "id": "map-gaps-named",
+            "status": "PASS",
+            "evidence": "H38 on three projects: map_missing, page_invalid, stale_path, unmapped, no_check; no full suite started"
+          },
+          {
+            "id": "map-weakening",
+            "status": "PASS",
+            "evidence": "H43, A03, A08: weaker, removed and renamed parts keep the base duty and name map_weakened"
+          },
+          {
+            "id": "consumers-and-both-names",
+            "status": "PASS",
+            "evidence": "H37: second level, renamed and deleted file"
+          },
+          {
+            "id": "impact-and-upkeep-write-nothing",
+            "status": "PASS",
+            "evidence": "H34 and H43: tree digests equal"
+          }
+        ],
+        "failure_signature": "base duty kept for a behavior with no file left at its old paths; make -f, --file and include not followed by the cost scan",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-26T00:40:13.947Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "moved-folder-e2e-rule",
+            "status": "FAIL",
+            "evidence": "N04: lib/ moves to src/, e2e.when goes from [lib/**, bin/**] to [README.md] while bin/** still exists and is edited; no map_weakened, the build that sends twice is verified in affected and in the verdict; /tmp/fmd8b-attacks/run-075821-2_z84o8s/cases/N04-worker/drops-a-live-glob"
+          },
+          {
+            "id": "moved-expected-file-edited",
+            "status": "FAIL",
+            "evidence": "N05: lib/expected.txt moves to src/expected.txt with other content; no map_weakened, the changed text is verified in affected and full; /tmp/fmd8b-attacks/run-075821-2_z84o8s/cases/N05-lister/moves-and-changes"
+          },
+          {
+            "id": "make-targets-and-include-followed",
+            "status": "FAIL",
+            "evidence": "N06: include tools/*.mk, a recipe with ifndef, and a recipe on the target line are planned as declared; quick calls docker compose up -d and gives local_pass; needs a wrong declared cost; /tmp/fmd8b-attacks/run-075821-2_z84o8s/cases/N06-lister"
+          },
+          {
+            "id": "moved-folder-exception",
+            "status": "PASS",
+            "evidence": "A08, A16: a folder that moves with its page is verified, no base duty, no gap"
+          },
+          {
+            "id": "moved-folder-weaker-expectation",
+            "status": "PASS",
+            "evidence": "N01: weaker value, fewer items, another check id, lost criterion, lower risk: map_weakened, unverified, also in the verdict"
+          },
+          {
+            "id": "make-several-files",
+            "status": "PASS",
+            "evidence": "A17 and ten forms of N06: several -f, --file, --makefile, -C, nested include, $(MAKE) -f: cost_contradicted, no docker call; a harmless target still runs"
+          },
+          {
+            "id": "only-e2e-check",
+            "status": "PASS",
+            "evidence": "N07, A04: no_check, unverified, an approval does not lift it; the verdict has map_gap"
+          },
+          {
+            "id": "same-as-edited",
+            "status": "PASS",
+            "evidence": "A15, A19, N05 outside and alone, N11: map_weakened"
+          },
+          {
+            "id": "file-left-behind",
+            "status": "PASS",
+            "evidence": "N03: base duty and map_weakened stay; verified with both globs and an approval"
+          },
+          {
+            "id": "contract-tests",
+            "status": "PASS",
+            "evidence": "verify_plan_contract 6 of 6; /tmp/fmd8b/contracts.log"
+          }
+        ],
+        "failure_signature": "for a behavior with no file left at its base paths, a narrowed e2e.when and an edited same_as file give no map_weakened; make scan misses wildcard include, conditional recipes and same-line recipes",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-26T01:00:15.431Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "approval-after-a-move",
+            "status": "FAIL",
+            "evidence": "Q07: with --accept-map-change the old paths of a moved or removed folder become unmapped, so a right build stays unverified in affected and in affected --request-id; 4 forms red, the no-move control and the control beside it are verified; /tmp/fmd8c-final/run-082230-wf93k0ai/cases/Q07-shop"
+          },
+          {
+            "id": "moved-expected-file-same-bytes",
+            "status": "FAIL",
+            "evidence": "Q03 right-latin: an expected file that is not UTF-8 moves with the same bytes; map_weakened, unverified; the same file with no move is verified; /tmp/fmd8c-final/run-082230-wf93k0ai/cases/Q03-lister/right-latin"
+          },
+          {
+            "id": "make-conditional-values",
+            "status": "FAIL",
+            "evidence": "Q05 crossed-values-turned: ifdef and ifndef each set one variable; the scan never joins docker compose with up -d; quick calls docker compose up -d and gives local_pass; needs a wrong declared cost; /tmp/fmd8c-final/run-082230-wf93k0ai/cases/Q05-lister/crossed-values-turned"
+          },
+          {
+            "id": "round-2-moved-e2e-rule",
+            "status": "PASS",
+            "evidence": "N04 and Q02: a live glob that is dropped, a when that points elsewhere, no rule, also with a renamed page: map_weakened, no pass in affected and in the verdict"
+          },
+          {
+            "id": "round-2-moved-expected-file",
+            "status": "PASS",
+            "evidence": "N05, Q03, Q08: an edited expected file gives map_weakened in quick, affected and full, also in a subfolder, with a renamed page and with another name"
+          },
+          {
+            "id": "round-2-make-forms",
+            "status": "PASS",
+            "evidence": "N06: 15 forms, with the wildcard, ifndef, same-line recipe and both variable forms: cost_contradicted, no docker call"
+          },
+          {
+            "id": "folder-and-page-renamed",
+            "status": "PASS",
+            "evidence": "N02 and Q01 control: the weaker expectation gives map_weakened, the verdict is unverified"
+          },
+          {
+            "id": "right-moves",
+            "status": "PASS",
+            "evidence": "Q04: folder and page renamed, stronger page, two features at once: verified in affected and in the verdict; Q08: quick local_pass, affected and full verified"
+          },
+          {
+            "id": "local-config",
+            "status": "PASS",
+            "evidence": "N08, Q06: impact, quick, affected, a second affected and full name the changed keys and go on; another key gives no reason"
+          },
+          {
+            "id": "matrix",
+            "status": "PASS",
+            "evidence": "H33 to H44, P and M cases 18 of 18, twice; H01 to H32 32 of 32"
+          },
+          {
+            "id": "contract-tests",
+            "status": "PASS",
+            "evidence": "verify_plan_contract 12 of 12, verify_contract 16 of 16, verdict_acceptance_contract 30 of 30; /tmp/fmd8c-logs/contracts.log"
+          }
+        ],
+        "failure_signature": "plan.rs drops the base side for hits when a map change is accepted, so deleted old paths are unmapped; Checkout::read gives None for bytes that are not UTF-8; MakeBook::expand pairs variable values by index",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2026-12-26T01:24:24.622Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "round-3-approval-after-a-move",
+            "status": "PASS",
+            "evidence": "Q07: moved, removed and exact-file forms are verified with an approval, a wrong build stays rejected; /tmp/fmd8d-final/run-084305-vaweyo96/cases/Q07-shop"
+          },
+          {
+            "id": "round-3-expected-file-bytes",
+            "status": "PASS",
+            "evidence": "Q03: a Latin-1 expected file that moves is verified, an edited one is map_weakened; /tmp/fmd8d-final/run-084305-vaweyo96/cases/Q03-lister"
+          },
+          {
+            "id": "round-3-make-values",
+            "status": "PASS",
+            "evidence": "Q05, R08: crossed, nested and three-part values and a crossed need give cost_contradicted, no docker call; each plan is ready in under 5 seconds; /tmp/fmd8d-final/run-084305-vaweyo96/cases/R08-lister"
+          },
+          {
+            "id": "dropped-behavior-with-a-new-name",
+            "status": "PASS",
+            "evidence": "Q01: the three forms of round 3 that let a viewer approve are now map_weakened and unverified in affected and in the verdict; /tmp/fmd8d-final/run-084305-vaweyo96/cases/Q01-shop"
+          },
+          {
+            "id": "paths-and-e2e-follow-git",
+            "status": "PASS",
+            "evidence": "Q02, R07: paths and when that point elsewhere are map_weakened; exact file, subfolder and odd names are verified when right and rejected when wrong; /tmp/fmd8d-final/run-084305-vaweyo96/cases/Q02-worker, /tmp/fmd8d-final/run-084305-vaweyo96/cases/R07-worker"
+          },
+          {
+            "id": "page-only-moves",
+            "status": "PASS",
+            "evidence": "A08, Q04, R04, R06: a renamed, split or joined page is verified; an edited expected file or another command with it is map_weakened; /tmp/fmd8d-final/run-084305-vaweyo96/cases/R04-lister, /tmp/fmd8d-final/run-084305-vaweyo96/cases/R06-shop"
+          },
+          {
+            "id": "shared-package-moves",
+            "status": "PASS",
+            "evidence": "R03: right verified, wrong rejected, depends_on elsewhere map_weakened; /tmp/fmd8d-final/run-084305-vaweyo96/cases/R03-shop"
+          },
+          {
+            "id": "approval-hides-no-moved-file",
+            "status": "PASS",
+            "evidence": "R02: affected is unverified with unmapped for each new name that no behavior covers; /tmp/fmd8d-final/run-084305-vaweyo96/cases/R02-shop"
+          },
+          {
+            "id": "equal-files-in-packages",
+            "status": "PASS",
+            "evidence": "R05: as D10 a and d say, but right builds are refused when git pairs equal or like files across packages; new since 944c71fc8; an approval gives verified; for the leader to decide; /tmp/fmd8d-final/run-084305-vaweyo96/cases/R05-shop"
+          },
+          {
+            "id": "matrix",
+            "status": "PASS",
+            "evidence": "H33 to H44, P and M cases 18 of 18, twice; H01 to H32 32 of 32; attacks A, N, Q, C, R and T 50 of 50"
+          },
+          {
+            "id": "contract-tests",
+            "status": "PASS",
+            "evidence": "verify_plan_contract 18, verify_contract 16, verdict_acceptance_contract 30 passed, 0 failed; /tmp/fmd8d-logs/contracts.log"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-26T01:45:06.824Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee verify impact names each hit behavior with the reason direct, dependency or consumer, each selected and each deferred check with its reason, and each gap",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+          },
+          {
+            "requirement": "A shared package file reaches the behaviors of each consumer package, also at the second level, for a rename and a delete",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+          },
+          {
+            "requirement": "A script with a cheap name that starts a stack two levels down is not selected and the file and line are named",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs"
+          },
+          {
+            "requirement": "A missing map, an invalid block or an unmapped code file is a named gap and never an empty list alone",
+            "artifact": "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+          },
+          {
+            "requirement": "A weaker map in the same change keeps the duty of the base",
+            "artifact": "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+          },
+          {
+            "requirement": "impact and upkeep write nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs"
+          }
+        ],
+        "recorded_at": "2026-12-26T01:54:21.521Z",
+        "recorded_by": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 1015871,
+    "cached": 13301829,
+    "total": 14317700,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 928689,
+        "cached": 13167152,
+        "total": 14095841
+      },
+      "claude-fable-5-2": {
+        "new": 87182,
+        "cached": 134677,
+        "total": 221859
+      }
+    },
+    "jobs": [
+      "job-1798240256676-2551-1",
+      "job-1798245624450-76956-1",
+      "job-1798246040749-77613-1",
+      "job-1798246820572-83909-1",
+      "job-1798248268917-90406-1"
+    ]
+  }
+}

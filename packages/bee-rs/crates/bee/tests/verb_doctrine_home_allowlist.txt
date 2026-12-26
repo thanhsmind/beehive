@@ -55,3 +55,5 @@ verdict report :: the report of a planned request, named in the acceptance contr
 verdict revoke :: the withdrawal of a wrong verdict, named in the acceptance contract and reached through the bee help of the verdict group
 verdict run :: the registered acceptance runner, named in the acceptance contract and reached through the bee help of the verdict group
 verdict submit :: the build report of a planned request, named in the acceptance contract and reached through the bee help of the verdict group
+verify impact :: the plan of the feature map, named in the verify-v33 contract and reached through the bee help of the verify group
+verify upkeep :: the map check of the feature map, named in the verify-v33 contract and reached through the bee help of the verify group

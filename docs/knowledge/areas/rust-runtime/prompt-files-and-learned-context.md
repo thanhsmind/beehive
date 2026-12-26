@@ -141,17 +141,17 @@ into another checkout.
 
 ## The vendored tree was pinned file for file (vendored-prompt-parity-guard D1, 2026-11-19)
 
-In the bee repo, the test `vendored_prompts_match_source_file_for_file` in
-`packages/bee-rs/crates/bee/src/devtools/prompts.rs` reads the
-`packages/bee/prompts/` directory and fails when any `.md` there has no twin
+In the bee repo, the removed test `vendored_prompts_match_source_file_for_file` in
+`packages/bee-rs/crates/bee/src/devtools/prompts.rs` read the
+`packages/bee/prompts/` directory and failed when any `.md` there had no twin
 in `.bee/bin/prompts/` with equal text (CRLF folded to LF), or when the
-vendored tree holds a file the source lacks. The file set comes from the
-directory, so no name list exists for a worker to narrow. It replaced the
+vendored tree held a file the source lacked. The file set came from the
+directory, so no name list existed for a worker to narrow. It replaced the
 reliance on per-feature checks that loop over hand lists, one of which a
 worker narrowed so a stale vendored prompt passed; `peer-boot.md` had no
 vendored check before it.
 
-That test was removed on 2026-12-25 (decision 3c8f8828). No automatic check pins
+That test was removed on 2026-12-25 (remove-old-tests D1). No automatic check pins
 the vendored tree now, so compare the two folders after a prompt change.
 
 ## Open Gaps

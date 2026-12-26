@@ -1,0 +1,142 @@
+{
+  "id": "ata-5",
+  "feature": "agent-text-ablation",
+  "title": "Refuse a repeated sentence and a dead pointer in the leader text",
+  "lane": "standard",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "ata-4"
+  ],
+  "decisions": [
+    "D2",
+    "D7",
+    "2274227c-6c7a-457b-9480-df07e500ecf9"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+    "scripts/tests/own-profile-guards.sh"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+    "scripts/tests/own-profile-guards.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Two guards in agent_context_surface/mod.rs, each a pure detector function with one negative control. (1) A sentence of 60 or more characters, after folding of white space, case and list marks, that is in both packages/bee/LEADER.md and packages/bee/playbooks/leader-detail.md is a fault; name the sentence. Code fences do not count. (2) Each pointer `leader-detail` + section sign + name in LEADER.md names a heading of leader-detail.md, also when the pointer wraps over a line end, and each heading of leader-detail.md has a pointer or a line that starts with `Read when:`. Also delete the EXIT trap with rm -rf in scripts/tests/own-profile-guards.sh: the machine policy forbids a folder delete in a script. Print the scratch folder at the end instead.",
+  "must_haves": {
+    "why": "The detail file repeated a third of the short file, and only a reader could see it.",
+    "out_of_scope": [
+      "A size limit on instruction text",
+      "Changes to the leader text"
+    ],
+    "truths": [
+      "A sentence that is in both leader files turns a test red",
+      "A pointer to a missing section turns a test red",
+      "The guard script deletes no folder"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ata-w5",
+    "outcome": "Two leader-text guards added and the folder delete removed from own-profile-guards.sh; commit 1ec96d9c5122474532825534efa41a9d8754da25",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+      "scripts/tests/own-profile-guards.sh",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "deviations": [
+      "sync-ack: the concept names the guard file, and its statement did not change"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T00:42:50.640Z",
+    "behavior_change": false,
+    "verification_evidence": "agent_context_surface green on 1ec96d9c5 with one negative control for each new guard",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface",
+    "claimed_at": "2026-12-26T00:36:45.389Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+    ],
+    "sync_ack": "the concept names the guard file, and its statement did not change",
+    "mistakes": [
+      {
+        "wrong": "the first version of the guard script tried to delete its scratch folder, which the machine policy forbids",
+        "better": "name the policy limit in the brief of each script cell — doctrine",
+        "fix_at": "doctrine"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "changed": "the guard note went into this owning concept"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 82,
+    "report": {
+      "outcome": "Two leader-text guards added and the folder delete removed from own-profile-guards.sh; commit 1ec96d9c5122474532825534efa41a9d8754da25",
+      "commit": "f10f06fb050ef85e646e54e1a0c51b61261d75fa",
+      "files": [
+        "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+        "scripts/tests/own-profile-guards.sh",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface — green:unit — agent_context_surface green on 1ec96d9c5 with one negative control for each new guard",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md — the guard note went into this owning concept"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "red run against mutated real leader files — outside this cell's files; negative controls cover the detectors"
+      ],
+      "found": [
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md is far past 300 lines and was not split"
+      ],
+      "patch_id": "2263448cc0cddba134af7e672fcfcae58b7ee5d1"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "red run against mutated real leader files — outside this cell's files; negative controls cover the detectors"
+    ],
+    "found": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md is far past 300 lines and was not split"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 55691,
+    "cached": 471759,
+    "total": 527450,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 55691,
+        "cached": 471759,
+        "total": 527450
+      }
+    },
+    "jobs": [
+      "job-1798245405973-216553-1"
+    ]
+  }
+}

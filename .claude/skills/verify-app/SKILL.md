@@ -164,9 +164,9 @@ adds a `state-<label>/` folder holding the sandbox's `.bee/state.json`,
 Proof standards:
 
 - **Drive the real user path.** Run the verb a user runs. Do not hand-write
-  `.bee/*.json` to reach a state — that proves the fixture, not bee. (The Rust
-  integration tests already do fixture-shaped setup; this skill exists to cover
-  what they do not.)
+  `.bee/*.json` to reach a state — that proves the fixture, not bee. (The core
+  journeys in `.bee/verify/core/` hold the critical refusals; this skill exists
+  to cover what they do not.)
 - **Capture the action and the resulting state.** A `cells cap` that exits 0 is
   half a proof. Snapshot `.bee/cells/<id>.json` and show `status: "capped"` with
   the recorded proof line on `trace.report.tests`.
@@ -236,11 +236,18 @@ and continues through all selected features even after a failure.
   or `--full`.
 - `drive --fast` runs 6 core features: `orient-and-status`, `feature-gates`,
   `cells-and-proof`, `onboard`, `comment-guard`, `worker-outward-guard`.
-- `drive --full` runs all 13 mapped features (`--fast` plus
+- `drive --full` runs the 13 features that have a drive function (`--fast` plus
   `worktree-and-close`, `config-layers`, `semantic-role-routing`,
   `codex-runtime`, `pi-runtime`, `pi-harness-dispatch`, `pi-hat-wave`).
 - Never starts a paid model: `codex-runtime`, `pi-harness-dispatch` and
   `pi-hat-wave` drive their CLI surface only and say so on their `ok` line.
+
+## Map checks
+
+A feature page can carry one `json bee-map` block, which `bee verify` reads to
+select checks for a change. The sandbox checks of those blocks are
+`bash .bee/verify/verify-app/map-check <feature>`: it builds the program,
+onboards a new sandbox under `TMPDIR`, prints the payloads and removes nothing.
 
 ## Gotchas
 

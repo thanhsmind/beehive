@@ -1,7 +1,7 @@
 ---
 name: bee-tdd
 description: >-
-  Fix a bug test-first: write a failing regression test, watch it fail for the reported reason, then fix. Use when the user asks for TDD, a failing test or a regression test, or the bug has a cheap local test target. Not when the test path is unclear or costly, or for new-feature tests.
+  Fix a bug red-first: show the reported failure through the cheapest path that exists, then fix. Use when the user asks for TDD, a failing test or a regression test, or the bug has a cheap local test target. Not the default for a new feature, or when the test path is unclear or costly.
 metadata:
   version: '0.1'
   ecosystem: bee
@@ -18,7 +18,7 @@ In a bee cell the split of labor is the Tester contract in `bee-swarming`: the i
 ## Workflow
 
 1. **Understand the bug.** Identify the intended behavior, current behavior, affected path, and smallest observable reproduction.
-2. **Choose the narrowest executable check.** Run a path that exists already first: a command, journey, contract or test for that codepath. If no practical path is obvious, do not create one from scratch just to satisfy the workflow. With `acceptance.mode` `observe` or `enforce`, use the journey or contract of that behavior (`.bee/expertise/behavior-acceptance.md`).
+2. **Choose the cheapest executable check.** The red is the reported failure through the cheapest path that exists: a command, request, contract or test for that codepath. An end-to-end run waits for the affected proof before the merge (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). If no practical path is obvious, do not create one from scratch just to satisfy the workflow.
 3. **Add a case only for a real gap.** When no existing path can show the bug, or the user or a project rule asks for TDD, write the smallest focused test that would have caught it. The test should encode intended behavior, not mirror the current implementation (`bee-principle-test-behavior-not-structure`).
 4. **Watch the check fail before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the check or reproduction before editing the implementation.
 5. **Fix the bug.** Make the smallest production change that satisfies the intended behavior while preserving nearby contracts.

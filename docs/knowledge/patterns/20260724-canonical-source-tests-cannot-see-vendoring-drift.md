@@ -24,8 +24,10 @@ suite that executes the CANONICAL source cannot reproduce the bug, because the
 canonical sibling always resolves. The drift is only visible where it exists —
 in the vendored copy — so the only honest detectors are (a) a static
 import-closure check over the ship list itself, and (b) a subprocess spawn of
-the actually-installed file inside a fresh-install fixture. Mechanized here as
-scripts/tests/test_hook_vendor_closure.mjs.
+the actually-installed file inside a fresh-install fixture. Mechanized here
+once as scripts/tests/test_hook_vendor_closure.mjs, which went with the Node
+runtime on 2026-08-02; bee ships one program now, and no automatic check
+replaces it.
 
 **The tell:** a hand-maintained ship/allowlist next to files that import each
 other, with green tests that all import from the source tree.

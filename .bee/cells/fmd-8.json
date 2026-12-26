@@ -1,0 +1,226 @@
+{
+  "id": "fmd-8",
+  "feature": "feature-map-dev",
+  "title": "Verify the built program against the matrix on projects outside this repo",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "fmd-1",
+    "fmd-2",
+    "fmd-3",
+    "fmd-4",
+    "fmd-5",
+    "fmd-6",
+    "fmd-7"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    ".bee/tmp/fm/matrix/*",
+    ".bee/tmp/fm/attacks/*"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    ".bee/tmp/fm/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "You are the independent tester, round 4. Round 3 is in /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798247758861-84876-1/report-1.md: it blocked fmd-1 on Q03, Q05 and Q07, and left Q01, Q02 and Q04 to the leader. CONTEXT.md now decides them: D10 a to d take the moves of a change from the rename pairs of git. fmd-1 changed after 944c71fc8. fmd-3 changed one paragraph of the DEV prompt for a project with no map, and its tester variant. The program to test is .bee/tmp/fm/bee-new, a copy of the build of HEAD; prove that with own-profile.sh --dir and cmp. Do: (1) the matrix H33 to H44 with --out /tmp/fmd8d and H01 to H32 once by attacks/run-v32; (2) all attacks A, N and Q; correct an attack only where CONTEXT.md changed, and say so; (3) at most eight new attacks, only at the code that changed since round 3, with the largest weight on a wrong build that becomes verified after a move, and on a right build with an ordinary move that is refused; (4) render the prompts of a DEV worker and of a tester, in a project with a map and in one without, and check that each agrees with CONTEXT.md and that no DEV prompt asks for an E2E start; (5) verify_plan_contract, verify_contract, verdict_acceptance_contract, verify_cap_contract. A credible path with a real effect only: a finding that needs a hostile worker who can write to .bee is a stated limit. Do not edit product code. Independent suites may run at the same time. Return a judge block for fmd-1 and for fmd-3 and write them to .bee/tmp/fm/attacks/judge4-fmd-1.json and judge4-fmd-3.json. A red result is [BLOCKED] with the case, expected, actual and the evidence path. Never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command.",
+  "must_haves": {
+    "why": "No code cell certifies itself.",
+    "out_of_scope": [
+      "Live agents: the leader runs those",
+      "The full suite"
+    ],
+    "truths": [
+      "Each case H33 to H44 has a result with evidence on the built program",
+      "H01 to H32 have no new red case",
+      "Each code cell has one judge block"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/fm/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No product code change",
+      "No changed expectation to reach a pass"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new --jobs 8",
+  "trace": {
+    "worker": "job-1798248938269-91453-1",
+    "outcome": "No red case: matrix 18/18 and 32/32, attacks 50/50, contracts 71/71; fmd-1 and fmd-3 PASS; four points for the leader, one a new refusal of right builds when packages hold equal files; commit none",
+    "files_changed": [
+      ".bee/tmp/fm/attacks/cases.py",
+      ".bee/tmp/fm/attacks/cases3.py",
+      ".bee/tmp/fm/attacks/cases-round3.py",
+      ".bee/tmp/fm/attacks/cases3-round3.py",
+      ".bee/tmp/fm/attacks/cases4.py",
+      ".bee/tmp/fm/attacks/prompts4.py",
+      ".bee/tmp/fm/attacks/run-attacks",
+      ".bee/tmp/fm/attacks/README.md",
+      ".bee/tmp/fm/attacks/judge4-fmd-1.json",
+      ".bee/tmp/fm/attacks/judge4-fmd-3.json"
+    ],
+    "deviations": [
+      "sync-ack: No file changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T01:54:06.299Z",
+    "behavior_change": false,
+    "verification_evidence": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new --jobs 8 — green:live — 18 of 18 driven cases on the build of HEAD 92e50d8dd",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": null,
+    "verify_command": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new --jobs 8",
+    "claimed_at": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — out of scope of the cell",
+      "clippy — not run, no product code changed",
+      "live agents — the leader runs them",
+      "herding form of the worker prompt — not rendered",
+      "advisor consult — session rules forbid starting agents",
+      "one git trial in /tmp — refused by the write guard, not retried"
+    ],
+    "unknowns": null,
+    "found": [
+      "R05: git pairs equal or like files across packages, so right builds with two moves, a move beside a new package, or a removal beside a new package get map_weakened; new since 944c71fc8, D10 a and d allow it",
+      "R06: a file renamed inside its feature folder with its run updated is rejected until an approval; older than round 3",
+      "R01: code moved over an existing file with its page deleted is verified although a viewer can approve; not in the stated limits",
+      "R02: after an approval, verdict decide is verified with a wide locked scope while affected is unverified with unmapped",
+      "CONTEXT.md still describes the prompt block without a map as one sentence"
+    ],
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "No file changed",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "bee-new was compared byte for byte with the HEAD build before any run"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the new attacks also ran on the round 3 program to show which refusals are new"
+      }
+    ],
+    "commit_pending": "The tester changes no file",
+    "changed_lines": 57,
+    "report": {
+      "outcome": "No red case: matrix 18/18 and 32/32, attacks 50/50, contracts 71/71; fmd-1 and fmd-3 PASS; four points for the leader, one a new refusal of right builds when packages hold equal files; commit none",
+      "commit": "fb41e5ee6721e1d71a6ffdd1606236a76f155fde",
+      "files": [
+        ".bee/tmp/fm/attacks/cases.py",
+        ".bee/tmp/fm/attacks/cases3.py",
+        ".bee/tmp/fm/attacks/cases-round3.py",
+        ".bee/tmp/fm/attacks/cases3-round3.py",
+        ".bee/tmp/fm/attacks/cases4.py",
+        ".bee/tmp/fm/attacks/prompts4.py",
+        ".bee/tmp/fm/attacks/run-attacks",
+        ".bee/tmp/fm/attacks/README.md",
+        ".bee/tmp/fm/attacks/judge4-fmd-1.json",
+        ".bee/tmp/fm/attacks/judge4-fmd-3.json"
+      ],
+      "tests": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new --jobs 8 — green:live — python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-new --out /tmp/fmd-new --jobs 8 — green:live — 18 of 18 driven cases on the build of HEAD 92e50d8dd",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — bee-new was compared byte for byte with the HEAD build before any run",
+        "bee-principle-red-before-green — the new attacks also ran on the round 3 program to show which refusals are new"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — out of scope of the cell",
+        "clippy — not run, no product code changed",
+        "live agents — the leader runs them",
+        "herding form of the worker prompt — not rendered",
+        "advisor consult — session rules forbid starting agents",
+        "one git trial in /tmp — refused by the write guard, not retried"
+      ],
+      "found": [
+        "R05: git pairs equal or like files across packages, so right builds with two moves, a move beside a new package, or a removal beside a new package get map_weakened; new since 944c71fc8, D10 a and d allow it",
+        "R06: a file renamed inside its feature folder with its run updated is rejected until an approval; older than round 3",
+        "R01: code moved over an existing file with its page deleted is verified although a viewer can approve; not in the stated limits",
+        "R02: after an approval, verdict decide is verified with a wide locked scope while affected is unverified with unmapped",
+        "CONTEXT.md still describes the prompt block without a map as one sentence"
+      ],
+      "patch_id": "80004cc30acb62e7e434285e92869a826cb82f8b"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T01:54:05.804Z",
+    "reopened_reason": "Bookkeeping: restore the dependency on fmd-1, which this tester verified in round 4; no work is repeated",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each case H33 to H44 has a result with evidence on the built program",
+            "artifact": ".bee/tmp/fm/attacks/README.md"
+          },
+          {
+            "requirement": "H01 to H32 have no new red case",
+            "artifact": ".bee/tmp/fm/attacks/run-attacks"
+          },
+          {
+            "requirement": "Each code cell has one judge block",
+            "artifact": ".bee/tmp/fm/attacks/judge4-fmd-1.json"
+          }
+        ],
+        "recorded_at": "2026-12-26T01:54:21.775Z",
+        "recorded_by": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 1031397,
+    "cached": 7836148,
+    "total": 8867545,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 1031397,
+        "cached": 7836148,
+        "total": 8867545
+      }
+    },
+    "jobs": [
+      "job-1798245053528-60426-1",
+      "job-1798246409147-78222-1",
+      "job-1798247758861-84876-1",
+      "job-1798248938269-91453-1"
+    ]
+  }
+}

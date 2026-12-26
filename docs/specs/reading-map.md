@@ -71,7 +71,7 @@ before this file when you do not yet know which area you are in.
   (okf-foundation D20/D29): purpose, vocabulary, actors and open gaps (`overview.md`); what
   belongs on the always-loaded sheet versus a stage's procedure reference — a rule needed when
   no stage is running is silently absent from every such turn if buried in a reference — how
-  doctrine reaches every project by copy, and the anchor tests that keep a rule from drifting
+  doctrine reaches every project by copy, and the anchor checks that remain to keep a rule from drifting
   back out of the layer (`placement-and-anchoring.md`); the rules with nothing enforcing them —
   an unblocked action is not an approved action, doctrine is not gated, the machinery is run by
   the assistant, its vocabulary stays out of the conversation (`unenforced-obedience.md`); the
@@ -149,9 +149,9 @@ before this file when you do not yet know which area you are in.
 
 - The workflow's skills themselves (`skills/bee-*`) have no area
   specs by convention. Their contracts live in `docs/07-contracts.md` and in each skill's own
-  `SKILL.md` (creation logs under `docs/decisions/skills/`); `scripts/render_openai_metadata.mjs`
+  `SKILL.md` (creation logs under `docs/decisions/skills/`); `skills/bee-writing-skills/scripts/render_openai_metadata.mjs`
   projects each canonical frontmatter identity into `agents/openai.yaml` for Codex, and its
-  `--check` mode guards drift. The self-improvement loop itself is a maintainer guide,
+  `--check` mode compares them when a person runs it; no automatic check runs it. The self-improvement loop itself is a maintainer guide,
   `docs/handbook/evolving.md`. The self-improvement *process* behavior is specced in
   `docs/knowledge/areas/feedback-digest/ranking-and-self-improvement.md` (B5).
 - `docs/specs/system-overview.md` exists only as a fenced, empty placeholder: the overview is not written, and it
@@ -159,8 +159,6 @@ before this file when you do not yet know which area you are in.
 
 ## Elsewhere
 
-- `scripts/lib/run-module-worker.mjs` — shared isolated test-entrypoint runner
-  for onboarding, hook, command, metadata, and concurrency verification.
 - Communication doctrine (plain language, Gate Presentation Contract, and the work-language
   rule — bee vocabulary stays out of chat, but every step is still ticked; supersedes the
   old "Silent Bookkeeping" silence rule of decision 1689af1b) lives in
@@ -174,7 +172,7 @@ before this file when you do not yet know which area you are in.
 - `docs/history/<feature>/` — how a feature was decided, planned, validated, reviewed, and shipped.
 - `docs/decisions/` — numbered design decisions. `.bee/decisions.jsonl` — the live decision log.
 - `docs/backlog.md` — the product backlog. `.bee/backlog.jsonl` — friction and findings.
-- `.bee/state.json` and `.bee/backlog.jsonl` are **CLI-owned**: every mutation goes through `bee state` (generic routing changes require the selected record's pre-change phase as owner; gates use their dedicated verb; worker/scribing-run remain dedicated; `worker prune` cleans `.bee/workers` transients — prefix keep-set, fail-closed destructive verbs) or `bee backlog add`; direct edits are denied by the write-guard, and a standing suite keeps `packages/bee/` byte-identical to `.bee/bin/`.
+- `.bee/state.json` and `.bee/backlog.jsonl` are **CLI-owned**: every mutation goes through `bee state` (generic routing changes require the selected record's pre-change phase as owner; gates use their dedicated verb; worker/scribing-run remain dedicated; `worker prune` cleans `.bee/workers` transients — prefix keep-set, fail-closed destructive verbs) or `bee backlog add`; direct edits are denied by the write-guard. The suite that kept the vendored copies equal to `packages/bee/` went with the Node runtime on 2026-08-02; no automatic check compares them now.
 - `docs/history/research/` — standalone `bee-researching` briefs (topic-slug files; each leads with its Bottom Line).
 - `packages/bee/hooks/` — the catalog and handlers for the installed plugin projection and generated repository fallback. It declares the pre-spawn model-tier guard on both runtimes (Claude via its dispatch tools, Codex via its native spawn call on the observed envelope — unobserved shapes pass through open) and the paired Codex-only child-start/child-stop audit; onboarding activates exactly one source. Vendored handlers live under `.bee/bin/hooks/`.
 - `bee dev plugin-distribution` (`packages/bee-rs/crates/bee/src/devtools/plugin_distribution.rs`) — the strict distribution planner/prover and its removal transaction, driven by `scripts/install.sh` and `scripts/install.ps1`. Ported from the former `packages/bee/scripts/plugin_distribution.mjs`, which was the last script either installer needed a Node runtime for.
@@ -183,9 +181,9 @@ before this file when you do not yet know which area you are in.
   okf-migration-f2 F9): per-module suites (the monolith is deleted; 430-check conservation),
   convention-based suite discovery in the retired Node runner (zero-registration; serial by
   filename convention), the floor+existence manifest guard, and the shared fixture helper
-  (`scripts/lib/test-fixture.mjs`) split by TOPIC into `suite-topology-and-discovery.md`; the
+  (`scripts/lib/test-fixture.mjs`; these Node parts went on 2026-08-02) split by TOPIC into `suite-topology-and-discovery.md`; the
   lock+tmp-swap plugin-tree render, multi-worker checkout etiquette, and hermetic session-id
-  scrubbing proven by deterministic race/isolation suites into
+  scrubbing, once proven by race and isolation suites that are gone, into
   `concurrency-and-hermetic-runs.md`. The legacy path
   [`verify-pipeline.md`](./verify-pipeline.md) remains as a pointer stub carrying the full
   14-anchor map (D37). Read before adding/moving any test file.

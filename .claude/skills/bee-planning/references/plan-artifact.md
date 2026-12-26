@@ -95,7 +95,7 @@ execution gate.>
 
 | id | title | files | deps | you see | proof |
 |---|---|---|---|---|---|
-| <feat-1> | <imperative title> | <paths; mark new and deleted> | <ids, or —> | <the effect the user or the product shows> | <the proof the cap will carry> |
+| <feat-1> | <imperative title> | <paths; mark new and deleted> | <ids, or —> | <the effect the user or the product shows> | <behavior id: what quick shows; what waits for affected> |
 
 ## Test matrix
 <standard and below: the triad — happy path, edge cases, error paths — at
@@ -105,7 +105,8 @@ tester cell runs the existing checks first and adds only for a material gap
 (`.bee/expertise/tests.md`). Skip a row for a case that does not count
 (`.bee/expertise/behavior-acceptance.md`, "Which risks count"). For each
 criterion, the plan names the outcome that the user sees, the feature and
-entry points, the evidence and the forbidden side effect. It starts from the
+entry points, the behavior id, what quick shows, what waits for affected and
+the forbidden side effect. It starts from the
 matching feature page, includes the affected consumers of shared code, and
 says what each existing check proves and what stays open. Every row ends with
 `Pass when <literal output or state>`. A cell that changes existing
@@ -314,7 +315,7 @@ the work is flawed until proven so. Verify exactly 5 dimensions:
 
 1. Requirement/decision coverage — every locked decision lands in at least one cell.
 2. Cell completeness — each cell has files, read_first, directive action, must_haves
-   (per lane tier), and a testable exit the declared suite can prove.
+   (per lane tier), and a testable exit that a cheap cell `verify` can show.
 3. Dependency correctness — deps form a DAG; no cell depends on a future slice.
 4. Key links — integration points named in plan.md are owned by a specific cell.
 5. Scope sanity — no cell is doing hidden architecture work or exceeds its lane.

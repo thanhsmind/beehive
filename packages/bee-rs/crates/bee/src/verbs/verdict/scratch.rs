@@ -81,13 +81,13 @@ impl Process {
 }
 
 #[cfg(unix)]
-pub(super) fn kill_group(pid: u32) {
+pub(crate) fn kill_group(pid: u32) {
     // SAFETY: kill takes plain integers; a negative pid names the process group that the runner made for its journey.
     unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
 }
 
 #[cfg(not(unix))]
-pub(super) fn kill_group(_pid: u32) {}
+pub(crate) fn kill_group(_pid: u32) {}
 
 pub(super) fn remove_any(path: &Path) -> std::io::Result<()> {
     let done = match std::fs::symlink_metadata(path) {
@@ -123,7 +123,7 @@ pub(super) fn discard(repo: &Path, dir: &Path) {
     forget_gone(repo, &listed);
 }
 
-pub(super) fn measure(dir: &Path) -> (u64, u64) {
+pub(crate) fn measure(dir: &Path) -> (u64, u64) {
     let (mut entries, mut bytes) = (0, 0);
     let mut open = vec![dir.to_path_buf()];
     while let Some(next) = open.pop() {
@@ -141,21 +141,21 @@ pub(super) fn measure(dir: &Path) -> (u64, u64) {
     (entries, bytes)
 }
 
-pub(super) struct Meter {
+pub(crate) struct Meter {
     max_entries: Option<u64>,
     max_bytes: Option<u64>,
-    pub entries_peak: u64,
-    pub bytes_peak: u64,
-    pub hit: Option<Value>,
+    pub(crate) entries_peak: u64,
+    pub(crate) bytes_peak: u64,
+    pub(crate) hit: Option<Value>,
     next: Instant,
 }
 
 impl Meter {
-    pub fn new(max_entries: Option<u64>, max_bytes: Option<u64>) -> Meter {
+    pub(crate) fn new(max_entries: Option<u64>, max_bytes: Option<u64>) -> Meter {
         Meter { max_entries, max_bytes, entries_peak: 0, bytes_peak: 0, hit: None, next: Instant::now() }
     }
 
-    pub fn sample(&mut self, dir: &Path) -> bool {
+    pub(crate) fn sample(&mut self, dir: &Path) -> bool {
         let began = Instant::now();
         let (entries, bytes) = measure(dir);
         self.next = Instant::now() + SAMPLE_GAP.max(began.elapsed() * 10);
@@ -301,7 +301,7 @@ fn empty_out(dir: &Path) -> std::io::Result<()> {
     std::fs::remove_dir(dir)
 }
 
-pub(super) struct Scratch {
+pub(crate) struct Scratch {
     file: PathBuf,
     owner: Owner,
     _alive: File,
@@ -325,7 +325,7 @@ impl Drop for Scratch {
 }
 
 impl Scratch {
-    pub fn create(root: &Path, work: &Path, run_id: &str, max_runs: Option<u64>) -> Result<Scratch, Refusal> {
+    pub(crate) fn create(root: &Path, work: &Path, run_id: &str, max_runs: Option<u64>) -> Result<Scratch, Refusal> {
         let failed = |what: &str, e: std::io::Error| Refusal::store(format!("{what}: {e}"));
         let _guard = store::lock_store(root).map_err(Refusal::store)?;
         if let Some(max) = max_runs {
@@ -360,7 +360,7 @@ impl Scratch {
         crate::fsutil::write_text_atomic(&self.file, &format!("{}\n", crate::jsjson::stringify_pretty(&self.owner.json())))
     }
 
-    pub fn dir(&self) -> &Path {
+    pub(crate) fn dir(&self) -> &Path {
         &self.owner.scratch
     }
 
@@ -375,7 +375,7 @@ impl Scratch {
         }
     }
 
-    pub fn release(self) -> bool {
+    pub(crate) fn release(self) -> bool {
         let dir = self.owner.scratch.clone();
         drop(self);
         std::fs::symlink_metadata(dir).is_err()
@@ -412,7 +412,7 @@ fn reclaim_one(root: &Path, run_id: &str) -> Result<Option<u64>, Refusal> {
     Ok(Some(entries))
 }
 
-pub(super) fn reclaim(root: &Path, run_id: Option<&str>) -> Result<Value, Refusal> {
+pub(crate) fn reclaim(root: &Path, run_id: Option<&str>) -> Result<Value, Refusal> {
     let mut reclaimed = Vec::new();
     let mut kept = Vec::new();
     let done = |id: &str, entries: u64| json!({(f::RUN_ID): id, "entries": entries});

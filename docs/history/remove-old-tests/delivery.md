@@ -89,7 +89,9 @@ One line for each thing that can go wrong with no red check. A line says that th
 - A release can publish wrong or incomplete files.
 - `verdict report` can give wrong text.
 - With acceptance `observe`, a merge can stop. With `off`, the policy can stay on. This repository runs `observe`.
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 - Review findings, the deferred queue and feedback records can be lost.
+<!-- /bee:not-a-deferral -->
 - A live Pi, agy, Paseo or GitHub can behave differently from the fakes. The live Paseo check is gone.
 - A Pi worker can start agents, because nothing checks the Pi worker guard.
 - `doctor` can miss an installed program that is older than its source.
@@ -107,6 +109,8 @@ One line for each thing that can go wrong with no red check. A line says that th
 ## Cover by group
 
 The groups come from `docs/history/behavior-acceptance/reports/conversion-table.md`. `yes` means that the kept checks hold the behavior of the group. `partly` means that they hold a part.
+
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 
 | Group | Cover | The check that gives it | No longer checked, and the harm for a user |
 |---|---|---|---|
@@ -136,6 +140,8 @@ The groups come from `docs/history/behavior-acceptance/reports/conversion-table.
 | instruction and doctrine laws | partly | the static rules of D4 | The three critical regression files and the principle load tests. The end-phase guard, the no-fail-fast rule of CI and a principle load can break with no red. |
 | CLI surface and config | partly | `repository_text_rules.rs`, and the cases that call commands | Parsing, refusal codes, config layer order, the audit log and help. A command or setting can behave wrong. |
 | shared primitives | partly | `K4-claims-and-caps`, `K3-worktree-removal` | Output spill, path identity, shell choice and linked roots, on Windows and macOS above all. Data can be lost on one system. |
+
+<!-- /bee:not-a-deferral -->
 
 The acceptance journeys left the repository in their own commit. `reports/acceptance-removal.md` lists what they proved. One point of that report is old now: a skipped case, or a case that did not run, with no failure beside it, has a check since commit `3e19b15da` (`a_gap_with_no_failure_beside_it_is_unverified`).
 
@@ -210,14 +216,18 @@ The removal commit took out test code, three constants that only tests used and 
 
 ## How to bring the old tests back
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 The removal is one commit, `1352cf61a` (D9). Three later commits change files that say or check that the tests are gone, so they go first:
+<!-- /bee:not-a-deferral -->
 
     git revert --no-edit "$(git log -1 --format=%H --grep='^Run the text rules when only documents change$')"
     git revert --no-edit "$(git log -1 --format=%H --grep='^cell: rot-4$')"
     git revert --no-edit 81f2a57b5
     git revert --no-edit 1352cf61a
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 The third revert also removes this file. A revert of `1352cf61a` alone conflicts in 47 documents. Later commits can add conflicts, so the undo gets harder with each change of the code.
+<!-- /bee:not-a-deferral -->
 
 This was tested in a scratch clone at `81f2a57b5`, with real reverts: no conflict, and the tree of files is the same as before the removal. The old tests build and pass there. 31 of them need the release tags of the repository, and they fail in a clone that has no tags.
 
@@ -231,10 +241,10 @@ The acceptance journeys come back only with a revert of their own commit: `git r
 
 ## Left to do
 
-- Say if you accept the groups with no automatic check. `reports/after-removal.md` holds the fault table and the choice.
+- Done on 2026-12-26: the owner accepted this feature. `reports/after-removal.md` holds the fault table.
 - A code comment in `.pi/extensions/bee-guard/index.ts` still names `pi_plugin_contracts.rs`, a removed test. Code comments in 21 Rust source files name removed tests too. These files are product code, so this work did not change them.
-- Some documents outside this work still speak of removed tests as if they exist: `WORKSPACE_PROTOCOL.md`, `docs/specs/onboarding.md` (row P10), four files in `docs/product-description`, `docs/codebase-overview.md` (lines 85 and 86) and `docs/06-runtime-integration.md` (line 159). None of them gives a command that runs a removed test.
+- Done on 2026-12-26 (feature close-accepted-features): the documents that spoke of removed tests as if they exist are corrected where a search by test name and by wording found them. A sentence in other words can remain.
 - Record the new copies of six `verify-app` maps in `.bee/onboarding.json`. The copies in `.claude/skills` and `.agents/skills` were written by hand and equal their sources, but the file still holds the old hashes. If one of the six sources changes first, `bee onboard` skips that copy and calls it edited by hand. To repair: `git checkout 1352cf61a -- .claude/skills/verify-app/features .agents/skills/verify-app/features`, then `bee onboard --verify-only --apply`. I read this in the code and did not run it.
-- Say if the core journeys stay. They stay as long as you give no answer.
+- Done on 2026-12-25: the core journeys stay (decision 7f1d93bd).
 - The comment baseline still allows the old line counts of removed code, because two unmerged branches hold it. After those branches merge or go, run `bee dev comment-baseline --write`.
-- Push the branch and let CI run on Linux and Windows before the merge. This needs your word.
+- Done on 2026-12-25: the owner allowed the merge and the push (decision 7f1d93bd).

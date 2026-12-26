@@ -308,11 +308,10 @@ the gap first hit on knowledge-search ks-2 and filed as friction rows
 670/707). A registration failure after a standing claim — or after a
 claim-less ownership check passes — is loud in the payload
 (`worker_registered: false` + `registration_error`), never silent.
-The payload keys are pinned through the REAL dispatch-prepare entry (an
-out-of-process test child, since the entry resolves its root off the
-process working directory); the registration-failure shape stays pinned on
-the inner claim seam — the entry has no cleanly corrupt-able failure seam
-of its own, a recorded split (review-p2-hardening cell rph-4, 2026-08-11).
+No automatic check pins the payload keys or the registration-failure shape
+since 2026-12-25. A new check of the keys needs a child process, since the
+entry resolves its root off the process working directory; the failure shape
+needs the inner claim seam, because the entry has no failure seam of its own (review-p2-hardening cell rph-4, 2026-08-11).
 Completion also records DEVIATIONS structurally: `cells cap` and `cells
 finish` accept `--deviation "<one line>"` (one line per call; a batch
 rides the pre-existing `--deviations-file`), appended to the unit's
@@ -880,6 +879,10 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 - A test-role cell whose floor is red-first also caps on `green:live` of that form with a non-empty file, never a URL or a folder: a tester of a bug fix has live proof but no build on which to show red. Decision D13.
 - A test-role cell caps with an empty file list and no commit, in every lane, because a tester whose proof suffices has nothing to write and had to make a file to finish. When a commit carries the cell's trailer, the empty list is refused and the commit is named. Every other role still needs a file from lane `small` up. Decision D14.
 - For that tester, nothing is read from git on its behalf: `--from-job` records commit `none` and no files instead of the branch diff and the dirty tree, `bee herding run` caps without a trailer commit, and the sync door skips the files of the HEAD commit. In a shared worktree those belong to other workers.
+
+## The cap is a local result (feature-map-dev D11, 2026-12-26)
+
+A cap or a finish of a cell with code files stores `trace.verify`: the acceptance `unverified`, the open duties of the feature map and the newest quick run. It prints one line with their number. It never refuses because a plan is missing. The words are in `docs/knowledge/areas/verify-pipeline/feature-map-plan.md`.
 
 ## One combined refusal and the judge override write order (leader-call-thrift D1)
 

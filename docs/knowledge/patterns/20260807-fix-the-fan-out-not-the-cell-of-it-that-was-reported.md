@@ -1,7 +1,7 @@
 ---
 type: bee.pattern
 title: "Fix the fan-out, not the one cell of it that was reported"
-description: "A rule stated over a grid gets patched one cell at a time: three fixes to one dispatch-label rule each touched a single runtime-kind-transport combination, and the untouched combinations never failed — they resurfaced weeks later as a screenshot."
+description: "A rule stated over a grid gets patched one cell at a time: three fixes to one dispatch-label rule each touched a single runtime-kind-transport combination, and the untouched combinations never failed — they resurfaced after weeks as a screenshot."
 tags: [fan-out, scope, recurrence, enforcement, dispatch]
 timestamp: 2026-08-07
 bee:
@@ -9,7 +9,7 @@ bee:
   lifecycle: active
   areas: [advisor-protocol, hook-runtime]
   decisions: ["4439bd7e (work-visibility D2): every dispatch description is one work-language intent sentence, 2026-07-24", "dispatch-label-chokepoint Gate 2: close the grid and add the device that makes an uncovered combination unshippable, 2026-08-07"]
-  sources: ["bee 2.2.6: kind==cell on the claude Agent transport was fixed and a written rationale shipped for leaving the rest", "audit 2026-08-07: four gaps — codex task_name was the bare cell id (prepare.rs:687), claude gather/reviewer/advisor rendered kind-plus-model, cli-exec carried no label field, and the guard read the label and only logged it (model_guard.rs:732)", "cells dlc-1 and dlc-2: full suite 1350 passed, 3 ignored", "traceable-runs cell trun-9 (trace .bee/cells/archive/traceable-runs/trun-9.json, 2026-08-14, three cap rounds): a shared reconciliation helper (deferred_debt_cleared) was extracted for the scribing-debt scan, but the first cap wired only two of six call sites and each of two rework rounds found more the prior round's own count had missed — see docs/knowledge/areas/workflow-state/deferred-work-queue.md"]
+  sources: ["bee 2.2.6: kind==cell on the claude Agent transport was fixed and a written rationale shipped for leaving the rest", "audit 2026-08-07: four gaps — codex task_name was the bare cell id (prepare.rs:687), claude gather/reviewer/advisor rendered kind-plus-model, cli-exec carried no label field, and the guard read the label and only logged it (model_guard.rs:732)", "cells dlc-1 and dlc-2: full suite 1350 passed, 3 ignored", "traceable-runs cell trun-9 (trace .bee/cells/archive/traceable-runs/trun-9.json, 2026-08-14, three cap rounds): a shared reconciliation helper (deferred_debt_cleared) was extracted for the scribing-debt scan, but the first cap wired only two of six call sites and each of two rework rounds found more the prior round's own count had missed — see rule R123 under docs/knowledge/areas/workflow-state/"]
   polarity: pitfall
   critical: true
   evidence: wired

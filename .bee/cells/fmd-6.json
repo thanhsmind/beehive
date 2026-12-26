@@ -1,0 +1,190 @@
+{
+  "id": "fmd-6",
+  "feature": "feature-map-dev",
+  "title": "Write the H33 to H44 matrix from the contract, before the code",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D16",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    ".bee/tmp/fm/matrix/*"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "docs/history/feature-map-dev/scenarios.json",
+    ".bee/tmp/fm/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "action": "You are the Verifier. Write the acceptance matrix for H33 to H44 and the program parts of P08, P09, P11 and P12 before the code exists. Never read the diff of a code cell. Read .bee/tmp/fm/matrix-brief.md in full: it gives the layout, the projects, the traps and the limits. Then run the matrix on the base program and keep that run as the before state. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The one who writes the code must not decide what counts as proof.",
+    "out_of_scope": [
+      "Product code",
+      "Live agents: the leader runs those",
+      "A check in commands.test or CI"
+    ],
+    "truths": [
+      "run-matrix takes the program and an output folder and prints one line for each case",
+      "Each of H33 to H44 is driven, or its agent part is listed with the reason",
+      "The worker project has a correct build and a build that handles an event twice",
+      "The base run is kept"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/fm/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No product file changes",
+      "No expectation taken from the output of the program"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-base --out /tmp/fmd-base",
+  "trace": {
+    "worker": "verifier-1",
+    "outcome": "The H33 to H44 matrix, P08, P09, P11, P12 and two mode cases run in 21 s; the base run is kept and gives 1 of 18 as expected, because the base has no bee verify; commit none",
+    "files_changed": [
+      ".bee/tmp/fm/matrix/run-matrix",
+      ".bee/tmp/fm/matrix/engine.py",
+      ".bee/tmp/fm/matrix/maps.py",
+      ".bee/tmp/fm/matrix/work.py",
+      ".bee/tmp/fm/matrix/README.md",
+      ".bee/tmp/fm/matrix/cases/*",
+      ".bee/tmp/fm/matrix/projects/*",
+      ".bee/tmp/fm/matrix-base/*"
+    ],
+    "deviations": [
+      "sync-ack: The contract verify-v33 orders these texts and files; the leader read the diff"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-25T23:30:44.056Z",
+    "behavior_change": false,
+    "verification_evidence": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-base --out /tmp/fmd-base — exit 1, 1 of 18 driven cases as expected, the intended before state, not green — the base program does not know bee verify",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+    "verify_command": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-base --out /tmp/fmd-base",
+    "claimed_at": "2026-12-25T23:10:53.413Z",
+    "knowledge_delta": [],
+    "sync_ack": "The contract verify-v33 orders these texts and files; the leader read the diff",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "tried the matrix on a stand-in written from the contract and on one that always claims a pass"
+      },
+      {
+        "slug": "bee-principle-separate-before-serializing-shared-state",
+        "changed": "each part of a case has its own project, HOME and temp folder"
+      }
+    ],
+    "commit_pending": "D16: the acceptance matrix stays outside the shipped tree, in the ignored folder .bee/tmp/fm/matrix",
+    "changed_lines": 11,
+    "report": {
+      "outcome": "The H33 to H44 matrix, P08, P09, P11, P12 and two mode cases run in 21 s; the base run is kept and gives 1 of 18 as expected, because the base has no bee verify; commit none",
+      "commit": "4f064fc3d1f467a20a9ce38d7942c34eb2bd9f5a",
+      "files": [
+        ".bee/tmp/fm/matrix/run-matrix",
+        ".bee/tmp/fm/matrix/engine.py",
+        ".bee/tmp/fm/matrix/maps.py",
+        ".bee/tmp/fm/matrix/work.py",
+        ".bee/tmp/fm/matrix/README.md",
+        ".bee/tmp/fm/matrix/cases/*",
+        ".bee/tmp/fm/matrix/projects/*",
+        ".bee/tmp/fm/matrix-base/*"
+      ],
+      "tests": "python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-base --out /tmp/fmd-base — green:live — python3 .bee/tmp/fm/matrix/run-matrix --bee .bee/tmp/fm/bee-base --out /tmp/fmd-base — exit 1, 1 of 18 driven cases as expected, the intended before state, not green — the base program does not know bee verify",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — tried the matrix on a stand-in written from the contract and on one that always claims a pass",
+        "bee-principle-separate-before-serializing-shared-state — each part of a case has its own project, HOME and temp folder"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "advisor consult — the session rules forbid starting agents",
+        "live agent parts of H33, H44, P08 to P12 — the leader runs them"
+      ],
+      "unknowns": [
+        "the passing side of H42, H44, P08, P09, P11, P12, M2 and parts of H34 to H37 and H39 was never seen green, because no program does that yet",
+        "seven points where the contract is open and the matrix takes one reading; the report lists them"
+      ],
+      "found": [
+        "cargo test --release on the worktree gives exit 101 with 2 failures from other cells: skill_command_refs (text names bee verify before the code has it) and knowledge_ratchet (stale knowledge index)",
+        "clippy with -D warnings gives exit 0"
+      ],
+      "patch_id": "91eb41fc0635c32b20bd83476276718b6de44fed"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "advisor consult — the session rules forbid starting agents",
+      "live agent parts of H33, H44, P08 to P12 — the leader runs them"
+    ],
+    "unknowns": [
+      "the passing side of H42, H44, P08, P09, P11, P12, M2 and parts of H34 to H37 and H39 was never seen green, because no program does that yet",
+      "seven points where the contract is open and the matrix takes one reading; the report lists them"
+    ],
+    "found": [
+      "cargo test --release on the worktree gives exit 101 with 2 failures from other cells: skill_command_refs (text names bee verify before the code has it) and knowledge_ratchet (stale knowledge index)",
+      "clippy with -D warnings gives exit 0"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "run-matrix takes the program and an output folder and prints one line for each case",
+            "artifact": ".bee/tmp/fm/matrix/run-matrix"
+          },
+          {
+            "requirement": "Each of H33 to H44 is driven, or its agent part is listed with the reason",
+            "artifact": ".bee/tmp/fm/matrix/README.md"
+          },
+          {
+            "requirement": "The worker project has a correct build and a build that handles an event twice",
+            "artifact": ".bee/tmp/fm/matrix/work.py"
+          },
+          {
+            "requirement": "The base run is kept",
+            "artifact": ".bee/tmp/fm/matrix/README.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T01:54:21.702Z",
+        "recorded_by": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 364251,
+    "cached": 3338785,
+    "total": 3703036,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 364251,
+        "cached": 3338785,
+        "total": 3703036
+      }
+    },
+    "jobs": [
+      "job-1798240258485-2755-1"
+    ]
+  }
+}

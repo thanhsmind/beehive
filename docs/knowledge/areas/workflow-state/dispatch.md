@@ -81,9 +81,10 @@ envelope lacks is `null`. The full stdout of each run goes to
 to launch, because bee cannot start a host subagent. The verb exits 0 only
 when every `ran` row's outcome is `done`. bee never retries and never caps a
 cell here; the leader still caps each one. A new boolean flag also needs its
-`FLAG_ALONE_BOOLEANS` entry in `verbs/reservations/flags.rs` and a
-`PINNED_FLAG_COUNT` bump in `catalog.rs`, or a bare `--run` swallows the next
-token and the catalog ratchet goes red. Pointers:
+`FLAG_ALONE_BOOLEANS` entry in `verbs/reservations/flags.rs`, or a bare
+`--run` swallows the next token. The catalog ratchet that counted the flag
+names (`PINNED_FLAG_COUNT`) was removed on 2026-12-25, so no automatic check
+finds a missing entry now. Pointers:
 `packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs`,
 `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`
 (`run_dispatch_wave`).
@@ -415,6 +416,8 @@ decision 80b64c20).
   holdout measures. Limits (file count, deviation length) live in
   `upstream_lines` in `drivers/prepare.rs`.
 
+
+- The worker prompt has the block `verify_plan` for the files of the cell: the stage `quick`, or `affected` for the role `test`, the selected checks and what waits. Each transport renders the same block (feature-map-dev D14).
 
 ## Edge Cases Settled
 

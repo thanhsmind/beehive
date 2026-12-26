@@ -45,7 +45,7 @@ Not checkable by hand:
 
 - Whether the missing `--version` is intended (the preamble and `status` carry it) or an omission — a product call, filed in [bug-triage.md](../bug-triage.md) and referenced from [Open questions](../foundations/invocation.md#open-questions-and-verification).
 - The full set of verbs affected by the inherited-delegation catch-all: the document says the set was not enumerated, and enumerating it is a code read, not a hand probe ([Open questions](../foundations/invocation.md#open-questions-and-verification)).
-- The registry-to-binary two-way check (every registry example runs, every served shape is advertised) is a test-suite property, not a hand item ([Edge cases](../foundations/invocation.md#edge-cases)).
+- The registry-to-binary two-way check (every registry example runs, every served shape is advertised) was a test-suite property, not a hand item; those tests were removed on 2026-12-25, so nothing checks it now ([Edge cases](../foundations/invocation.md#edge-cases)).
 - Which store lock each verb chooses ([First side effect](../foundations/invocation.md#first-side-effect)) — the lock is held for single-digit milliseconds and is not observable from outside the process.
 
 ## foundations/store.md
