@@ -167,7 +167,7 @@
         "run-web-journey": "e28164e1f700f3dfa02dc109422c70b90f49e5e0fb97b9d59a788c321f06cb19"
       },
       ".claude/skills/core": {
-        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
+        "README-install-and-gates.md": "e9e7076c77196e39b762196838fdf3d016a04f1f7ba77b467ca9051a7cf3ac38",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -177,9 +177,10 @@
         "cases/K2-merge.py": "dc7bda7ba399c8c9c4a96093f9e20d5b5e8992e24ec20081384b82e03c6c784b",
         "cases/K3-worktree-removal.py": "e18ce2f54a0f4269d1d6ed4a7d2ed327a3ce3864c7849f4460e49aae9477f8f8",
         "cases/K4-claims-and-caps.py": "35c348500657f60d1626af2522136b8ca3c8be25b2dab26ee6497156cad2581b",
-        "cases/K5-installer.py": "5479f3284b0f5797b8fd292383ba13a0201e9371ff911a3aa5737f03221aa5ce",
+        "cases/K5-code-nav.py": "fd3cd2b2512efa2237009ffc14ce2b40ad0612c79884a2ba1f9c0c9cfd84ac51",
+        "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "0c42d7c885f16c8e1f887f63f1749f642e4931a881cdddf70cab6706fa156bca",
+        "cases/K5_host.py": "56d1d2d514ff2ab23ccb2def8e5ed8f6f11e75316176e0c10cde8dfd151074de",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
@@ -190,7 +191,7 @@
         "run-core": "258637a55da8cb3eec02ec5dde243789c039624662c69ed415f14f62a61b0a33"
       },
       ".agents/skills/core": {
-        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
+        "README-install-and-gates.md": "e9e7076c77196e39b762196838fdf3d016a04f1f7ba77b467ca9051a7cf3ac38",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -200,9 +201,10 @@
         "cases/K2-merge.py": "dc7bda7ba399c8c9c4a96093f9e20d5b5e8992e24ec20081384b82e03c6c784b",
         "cases/K3-worktree-removal.py": "e18ce2f54a0f4269d1d6ed4a7d2ed327a3ce3864c7849f4460e49aae9477f8f8",
         "cases/K4-claims-and-caps.py": "35c348500657f60d1626af2522136b8ca3c8be25b2dab26ee6497156cad2581b",
-        "cases/K5-installer.py": "5479f3284b0f5797b8fd292383ba13a0201e9371ff911a3aa5737f03221aa5ce",
+        "cases/K5-code-nav.py": "fd3cd2b2512efa2237009ffc14ce2b40ad0612c79884a2ba1f9c0c9cfd84ac51",
+        "cases/K5-installer.py": "331445bbc7934921ffd73e853b93221ffb3214d70d64bfe43261c6077ec2eb4b",
         "cases/K5-onboard.py": "68a98208b1b9b4ac38aa30f333adc96b393bfd0e6f5625a620e4a2c43e112e08",
-        "cases/K5_host.py": "0c42d7c885f16c8e1f887f63f1749f642e4931a881cdddf70cab6706fa156bca",
+        "cases/K5_host.py": "56d1d2d514ff2ab23ccb2def8e5ed8f6f11e75316176e0c10cde8dfd151074de",
         "cases/K5_shared.py": "97312b37d8aef110f346dfa5ca5c8112122f5326d3c5d3f3f3bbc2ee3d51ecd4",
         "cases/K6-gates.py": "e153045201f749b2dd94843be92b755dc2c0924084ea0d986a6b05ba6a0d4bfc",
         "cases/K7-test-records.py": "ffd42baa2f0cde9f159590701b4d572ad96a5d8434a071ff8b0878854021ce6f",
@@ -237,5 +239,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T06:41:36.128Z"
+  "updated_at": "2026-12-26T12:44:52.770Z"
 }
