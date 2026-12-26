@@ -31,6 +31,7 @@ Read when: `bee verify impact` defers a check you expected, a `bee verify quick`
 - A page without a block is a `no_data` gap for every change, so a half-filled map never reads as complete. The gap is advice and does not stop a result; `map_missing` for a code change does.
 
 - The prompt and the cap are callers, not planners. The prompt block holds only the files of the cell and at most 12 items, because a whole map makes a worker pick the expensive drive. Gaps that are only advice go last, so the cut drops them first.
+- With no map data, or with no plan, the block says who does the costly proof: a `code` worker leaves it to the tester, the `test` worker drives the entry points now. Rejected: only "pick one cheap real command"; in two live runs the worker saw the right value and then also ran `control-* drive` of the project's old verify skill, which started a stack.
 - A cap stores the duties and says `unverified`, also after a green quick run. It never refuses for a plan it cannot make; the gap is in `trace.verify`. The one refusal is a `green:live` line that names a `bee-verify/1` record that did not pass.
 - A quick run is shown at the cap only when its record covers the code files of the cell and is newer than the claim and the last edit of those files, so an old green run is not read as proof of new code.
 

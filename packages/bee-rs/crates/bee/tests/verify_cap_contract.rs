@@ -175,7 +175,18 @@ fn a_project_with_no_map_gets_one_sentence_and_a_cap_that_names_the_gap() {
     let project = Project::new(None);
     project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
     let prompt = project.prompt("fx-1");
-    assert!(prompt.contains("Verification plan: the project has no feature map data"), "{prompt}");
+    assert!(
+        prompt.contains("Verification plan: the project has no feature map data. Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge; name the gap `map_missing` in your report."),
+        "{prompt}"
+    );
+
+    project.add(&cell("fx-2", "test", &["src/b.js"], "true"));
+    let tester = project.prompt("fx-2");
+    assert!(
+        tester.contains("Verification plan: the project has no feature map data. As the tester, drive the changed entry points of the project now and name the gap `map_missing` in your report."),
+        "{tester}"
+    );
+    assert!(!tester.contains("waits for the tester"), "{tester}");
 
     let out = project.cap("fx-1", "true — green:unit — touched a.js");
     assert!(out.status.success(), "{}", text(&out));

@@ -15,12 +15,18 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
         .map(|list| list.iter().filter_map(Value::as_str).map(str::to_string).collect())
         .unwrap_or_default();
     match plan_for(tree, &Request { stage, base: None, files: Some(files) }) {
-        Ok(report) => block_text(&report),
-        Err(refusal) => format!(
-            "Verification plan: none could be made ({}), so pick one cheap real command that shows the changed behavior and name this gap in your report.",
-            one_line(&refusal.message)
-        ),
+        Ok(report) => block_text(&report, tester),
+        Err(refusal) => unplanned(&format!("none could be made ({})", one_line(&refusal.message)), "this gap", tester),
     }
+}
+
+fn unplanned(cause: &str, gap: &str, tester: bool) -> String {
+    let proof = if tester {
+        "As the tester, drive the changed entry points of the project now and"
+    } else {
+        "Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge;"
+    };
+    format!("Verification plan: {cause}. {proof} name {gap} in your report.")
 }
 
 fn one_line(text: &str) -> String {
@@ -48,14 +54,14 @@ fn gap_line(gap: &Gap) -> String {
     format!("- {}{at}: {}", gap.kind.word(), one_line(&gap.detail))
 }
 
-fn block_text(report: &Report) -> String {
+fn block_text(report: &Report, tester: bool) -> String {
     let mut entries: Vec<(&str, String)> = report.planned.iter().map(|item| (RUN_TITLE, run_line(item))).collect();
     entries.extend(report.deferred.iter().filter_map(left_line).map(|line| (LEFT_TITLE, line)));
     let no_data = matches!(report.map.state, MapState::Missing)
         && entries.is_empty()
         && !report.map.gaps.iter().any(|g| g.kind == GapKind::PageInvalid);
     if no_data {
-        return "Verification plan: the project has no feature map data, so pick one cheap real command that shows the changed behavior and name the gap `map_missing` in your report.".to_string();
+        return unplanned("the project has no feature map data", "the gap `map_missing`", tester);
     }
     let (later, first): (Vec<&Gap>, Vec<&Gap>) = report.map.gaps.iter().partition(|g| advice(g));
     entries.extend(first.into_iter().chain(later).map(|gap| (GAP_TITLE, gap_line(gap))));
