@@ -1,4 +1,4 @@
-Code questions: `bee nav` reads TypeScript and JavaScript.
+Code questions: `bee nav` reads TypeScript, JavaScript and Python.
 - What a file holds: `bee nav overview --file <f>`.
 - One declaration and its text: `bee nav definition --file <f> --symbol <s>`.
 - Who uses a symbol: `bee nav references --file <f> --symbol <s>`.

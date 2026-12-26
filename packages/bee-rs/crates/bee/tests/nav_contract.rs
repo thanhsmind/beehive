@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-const WRAPPER: &str = r#"#!/usr/bin/env python3
+const WRAPPER: &str = r#"#!/usr/bin/python3
 import os, sys, time
 if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), "slow-python")):
     time.sleep(0.5)
@@ -21,6 +21,39 @@ if [ "$1" = --version ]; then echo v0.0.0; exit 0; fi
 sleep 600 </dev/null >/dev/null 2>&1 &
 echo $! >> "$(dirname "$0")/grandchildren"
 exec cat >/dev/null
+"#;
+
+const PYRIGHT: &str = r#"
+import os
+import subprocess
+import threading
+import time
+
+from solidlsp.language_servers.typescript_language_server import Server
+
+
+class PyrightServer:
+    class DependencyProvider:
+        def _get_or_install_core_dependency(self):
+            raise AssertionError("an install started")
+
+        def _create_launch_command(self, core):
+            return [core]
+
+    def __init__(self, root):
+        provider = self.DependencyProvider()
+        command = provider._create_launch_command(provider._get_or_install_core_dependency())
+        self.process = subprocess.Popen(command, stdin=subprocess.PIPE, start_new_session=True)
+        self.server = Server()
+        self.server.root = root
+        self.server.on_notification("window/logMessage", lambda message: None)
+        late = os.path.join(root, "scan-late")
+        wait = float(open(late).read()) if os.path.exists(late) else 0
+        threading.Thread(target=self.scan, args=(wait,), daemon=True).start()
+
+    def scan(self, wait):
+        time.sleep(wait)
+        self.server.handlers["window/logMessage"]({"message": "Found 2 source files"})
 "#;
 
 const BRIDGE: &str = r#"
@@ -50,6 +83,11 @@ def _build_agent(root):
     if os.path.exists(os.path.join(root, "slow-start")):
         time.sleep(30)
     swelsp_core.analysis_scope.prepare(root)
+    held = open(os.path.join(os.environ["SERENA_HOME"], "projects", "nav", "project.yml")).read()
+    if "[python]" in held:
+        from solidlsp.language_servers.pyright_server import PyrightServer
+
+        return Agent(PyrightServer(root), time.monotonic())
     late = os.path.join(root, "late-manager")
     wait = float(open(late).read()) if os.path.exists(late) else 0
     return Agent(TypeScriptLanguageServer(root), time.monotonic() + wait)
@@ -68,6 +106,10 @@ const LS_PROCESS: &str = r#"
 class LanguageServerProcess:
     def __init__(self):
         self._pending_requests = {}
+        self.handlers = {}
+
+    def on_notification(self, method, callback):
+        self.handlers[method] = callback
 
     def send_request(self, method, params=None):
         return {"capabilities": {}}
@@ -85,8 +127,8 @@ from urllib.parse import unquote, urlparse
 
 from solidlsp.ls_process import LanguageServerProcess
 
-DECLARATION = re.compile(r"^(\s*)(?:export )?(?:default )?(function|class|method|const) ([^\W\d]\w*|<unknown>)")
-KINDS = {"function": 12, "class": 5, "method": 6, "const": 14}
+DECLARATION = re.compile(r"^(\s*)(?:export )?(?:default )?(function|class|method|const|def) ([^\W\d]\w*|<unknown>)")
+KINDS = {"function": 12, "class": 5, "method": 6, "const": 14, "def": 12}
 
 
 def units(text):
@@ -323,6 +365,8 @@ impl Bench {
             write(&tools.join(name).join("package.json"), &json!({"version": version}).to_string());
             write(&tools.join(name).join("lib").join(entry), "");
         }
+        write(&tools.join("pyright/dist/package.json"), &json!({"version": "1.1.403"}).to_string());
+        write(&tools.join("pyright/dist/langserver.index.js"), "");
         let stubs = tools.join("stubs");
         for (path, text) in [
             ("serena/__init__.py", ""),
@@ -336,6 +380,7 @@ impl Bench {
             ("solidlsp/ls_process.py", LS_PROCESS),
             ("solidlsp/language_servers/__init__.py", ""),
             ("solidlsp/language_servers/typescript_language_server.py", SERVER),
+            ("solidlsp/language_servers/pyright_server.py", PYRIGHT),
             ("serena_agent-1.1.2.dist-info/METADATA", "Name: serena-agent\nVersion: 1.1.2\n"),
             ("swelsp_workspace-0.1.0.dist-info/METADATA", "Name: swelsp-workspace\nVersion: 0.1.0\n"),
         ] {
@@ -1553,4 +1598,121 @@ fn annotate_that_stopped_to_read_is_partial_and_never_empty() {
     let (code, value) = finished(child);
     drop(held);
     assert_eq!((code, value["status"].as_str(), value["coverage"]["state"].as_str()), (0, Some("ok"), Some("partial")), "{value}");
+}
+
+impl Bench {
+    fn with_python(&self, extra: Value) -> PathBuf {
+        let mut backend = self.backend();
+        backend["pyright"] = json!(self.base.join("tools/pyright/dist/langserver.index.js"));
+        let mut code_nav = extra;
+        code_nav["backend"] = backend;
+        self.config(code_nav);
+        let root = self.project("repo");
+        write(&root.join("tool.py"), "def make():\n    return 1\n");
+        root
+    }
+}
+
+fn outcome(answer: &(i32, Value)) -> (i32, &str, &str) {
+    (answer.0, answer.1["status"].as_str().unwrap_or_default(), answer.1["reason"].as_str().unwrap_or_default())
+}
+
+#[test]
+fn a_python_load_over_the_query_limit_is_loading_and_is_neither_a_failure_nor_a_new_backend() {
+    let bench = Bench::new();
+    let root = bench.with_python(json!({"query_secs": 1}));
+    write(&root.join("scan-late"), "7");
+    let first = bench.overview(&root, "tool.py");
+    assert_eq!(outcome(&first), (6, "timeout", "loading"), "{}", first.1);
+    let pid = bench.nav(&root, &["status"]).1["data"]["pid"].clone();
+    let second = bench.overview(&root, "tool.py");
+    assert_eq!(outcome(&second), (6, "timeout", "loading"), "{}", second.1);
+    let until = Instant::now() + Duration::from_secs(30);
+    let loaded = loop {
+        let next = bench.overview(&root, "tool.py");
+        if next.1["reason"] != "loading" {
+            break next;
+        }
+        assert!(Instant::now() < until, "{}", next.1);
+    };
+    assert_eq!(outcome(&loaded), (0, "ok", ""), "{}", loaded.1);
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["pid"], pid);
+}
+
+#[test]
+fn a_python_load_over_load_secs_is_a_failure() {
+    let bench = Bench::new();
+    let root = bench.with_python(json!({"load_secs": 1}));
+    write(&root.join("scan-late"), "60");
+    let failed = bench.overview(&root, "tool.py");
+    assert_eq!(outcome(&failed), (1, "error", "backend_failed"), "{}", failed.1);
+}
+
+#[test]
+fn a_stop_of_the_python_backend_leaves_the_script_backend_and_stop_ends_both() {
+    let bench = Bench::new();
+    let root = bench.with_python(json!({}));
+    assert_eq!(bench.overview(&root, "src/app.ts").0, 0);
+    assert_eq!(bench.overview(&root, "tool.py").0, 0);
+    let pids = |status: &Value| -> Vec<(String, i64)> {
+        let held = status["data"]["backends"].as_array().unwrap();
+        held.iter().filter_map(|b| Some((b["group"].as_str()?.to_string(), b["pid"].as_i64()?))).collect()
+    };
+    let both = bench.nav(&root, &["status"]).1;
+    assert_eq!((pids(&both).len(), both["data"]["pid"].is_null()), (2, true), "{both}");
+    let python = pids(&both)[1].1 as i32;
+    signal(python, "-KILL");
+    all_gone(&[python], 5);
+    assert_eq!(pids(&bench.nav(&root, &["status"]).1), pids(&both)[..1]);
+    assert_eq!(bench.overview(&root, "tool.py").0, 0);
+    let (_, stopped) = bench.nav(&root, &["stop"]);
+    assert_eq!(stopped["data"]["stopped"].as_array().map(Vec::len), Some(2), "{stopped}");
+}
+
+#[test]
+fn a_config_of_four_keys_names_the_absent_key_of_each_other_language_and_annotate_starts_none() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    write(&root.join("tool.py"), "def make():\n    return 1\n");
+    write(&root.join("main.rs"), "fn make() {}\n");
+    let (_, value) = bench.nav(&root, &["capabilities"]);
+    let rows: Vec<(&str, bool, &str)> = value["data"]["languages"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{value}"))
+        .iter()
+        .map(|r| (r["id"].as_str().unwrap(), r["available"] == true, r["missing"][0].as_str().unwrap_or_default()))
+        .collect();
+    assert_eq!(
+        rows,
+        [("typescript", true, ""), ("javascript", true, ""), ("python", false, "pyright"), ("rust", false, "rust_analyzer"), ("go", false, "gopls")]
+    );
+    let python = bench.overview(&root, "tool.py");
+    assert_eq!(outcome(&python), (5, "unsupported", "backend_not_configured"), "{}", python.1);
+    let note = python.1["notes"].to_string();
+    assert!(note.contains("python") && note.contains("code_nav.backend.pyright"), "{note}");
+    let rust = bench.overview(&root, "main.rs");
+    assert_eq!(rust.0, 5, "{}", rust.1);
+    let root = bench.with_python(json!({}));
+    let (_, annotated) = bench.annotate(&root, "tool.py:2\n");
+    assert_eq!((annotated["coverage"]["state"].as_str(), annotated["data"]["skipped"].as_u64()), (Some("partial"), Some(1)), "{annotated}");
+    assert!(bench.processes().is_empty());
+}
+
+#[test]
+fn a_rustup_proxy_is_refused_before_it_runs() {
+    let bench = Bench::new();
+    let root = bench.project("repo");
+    let tools = bench.base.join("cargo-bin");
+    script(&tools.join("rustup"), "#!/bin/sh\ntouch \"$(dirname \"$0\")/ran\"\n");
+    for name in ["rust-analyzer", "cargo", "rustc"] {
+        std::os::unix::fs::symlink("rustup", tools.join(name)).unwrap();
+    }
+    let mut backend = bench.backend();
+    for (key, name) in [("rust_analyzer", "rust-analyzer"), ("cargo", "cargo"), ("rustc", "rustc")] {
+        backend[key] = json!(tools.join(name));
+    }
+    bench.config(json!({"backend": backend}));
+    let (_, value) = bench.nav(&root, &["capabilities"]);
+    assert_eq!(value["data"]["languages"][3]["reason"], "backend_untrusted", "{value}");
+    assert!(!tools.join("ran").exists());
 }

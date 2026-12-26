@@ -1,4 +1,5 @@
-use super::model::{Mode, Reason, SERVER_PIN, TYPESCRIPT_PIN};
+use super::lang::{Group, Key, Pin};
+use super::model::{Mode, Reason};
 use crate::config_layers::{self, CorruptPolicy, Layer};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -12,18 +13,18 @@ pub(crate) struct Settings {
     pub(crate) page_bytes: u64,
     pub(crate) idle_secs: u64,
     pub(crate) max_open: u64,
+    pub(crate) load_secs: u64,
 }
 
-const NUMBERS: [(&str, u64, u64, u64); 6] = [
+const NUMBERS: [(&str, u64, u64, u64); 7] = [
     ("start_secs", 8, 1, 120),
     ("query_secs", 10, 1, 60),
     ("max_groups", 30, 1, 500),
     ("page_bytes", 8192, 512, 65536),
     ("idle_secs", 300, 1, 3600),
     ("max_open", 40, 1, 500),
+    ("load_secs", 180, 1, 3600),
 ];
-
-const PROGRAM_KEYS: [&str; 4] = ["python", "node", "typescript_language_server", "tsserver"];
 
 fn mode_of(value: &Value) -> Option<Mode> {
     match value.as_str()? {
@@ -65,8 +66,8 @@ fn settings(merged: &Map<String, Value>) -> (Settings, Vec<(String, String)>) {
             }
         },
     });
-    let [start_secs, query_secs, max_groups, page_bytes, idle_secs, max_open] = numbers;
-    (Settings { mode, start_secs, query_secs, max_groups, page_bytes, idle_secs, max_open }, problems)
+    let [start_secs, query_secs, max_groups, page_bytes, idle_secs, max_open, load_secs] = numbers;
+    (Settings { mode, start_secs, query_secs, max_groups, page_bytes, idle_secs, max_open, load_secs }, problems)
 }
 
 fn has_backend(layer: Option<&Map<String, Value>>) -> bool {
@@ -123,22 +124,37 @@ pub(crate) fn load(root: &Path) -> Loaded {
     Loaded { settings, session_off, notes, backend }
 }
 
+const PYTHON: &str = "python";
+pub(crate) const PYTHON_KEY: Key =
+    Key { name: PYTHON, pin: Pin::Any, asks: &[], linked: false, rustup_refused: false };
+
 #[derive(Clone, Debug)]
 pub(crate) struct Programs {
+    pub(crate) group: Group,
     pub(crate) python: PathBuf,
-    pub(crate) node: PathBuf,
-    pub(crate) typescript_language_server: PathBuf,
-    pub(crate) tsserver: PathBuf,
+    pub(crate) own: Vec<(&'static str, PathBuf)>,
 }
 
 impl Programs {
-    pub(crate) fn named(&self) -> [(&'static str, &Path); 4] {
-        [
-            (PROGRAM_KEYS[0], &self.python),
-            (PROGRAM_KEYS[1], &self.node),
-            (PROGRAM_KEYS[2], &self.typescript_language_server),
-            (PROGRAM_KEYS[3], &self.tsserver),
-        ]
+    pub(crate) fn named(&self) -> Vec<(&'static str, &Path)> {
+        std::iter::once((PYTHON, self.python.as_path())).chain(self.own.iter().map(|(key, path)| (*key, path.as_path()))).collect()
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Refused {
+    pub(crate) reason: Reason,
+    pub(crate) key: Option<&'static str>,
+}
+
+impl Refused {
+    pub(crate) fn note(&self, group: Group) -> Option<String> {
+        let word = group.word();
+        let key = self.key?;
+        Some(match self.reason {
+            Reason::BackendNotConfigured => format!("{word}: code_nav.backend.{key} is not set in the global config"),
+            reason => format!("{word}: code_nav.backend.{key} is refused with {}", reason.word()),
+        })
     }
 }
 
@@ -154,41 +170,79 @@ fn trusted(path: &Path, root: &Path) -> Result<(), Reason> {
     Ok(())
 }
 
-pub(crate) fn package_version(script: &Path) -> Option<String> {
-    let manifest = script.parent()?.parent()?.join("package.json");
+#[cfg(unix)]
+fn rustup_proxy(path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(real) = path.canonicalize() else { return false };
+    let identity = |file: &Path| std::fs::metadata(file).ok().map(|m| (m.dev(), m.ino()));
+    real.file_name().is_some_and(|name| name == "rustup")
+        || [path.parent(), real.parent()].into_iter().flatten().any(|folder| {
+            identity(&folder.join("rustup")).is_some_and(|proxy| identity(&real) == Some(proxy))
+        })
+}
+
+#[cfg(not(unix))]
+fn rustup_proxy(_: &Path) -> bool {
+    false
+}
+
+pub(crate) fn package_version(pin: &Pin, script: &Path) -> Option<String> {
+    let folder = match pin {
+        Pin::Beside(_) => script.parent()?,
+        _ => script.parent()?.parent()?,
+    };
+    let manifest = folder.join("package.json");
     let value: Value = serde_json::from_slice(&std::fs::read(manifest).ok()?).ok()?;
     value.get("version")?.as_str().map(str::to_string)
 }
 
-impl Loaded {
-    pub(crate) fn declared(&self) -> Result<Programs, Reason> {
-        let backend = self.backend.as_ref().ok_or(Reason::BackendNotConfigured)?;
-        if backend.get("kind").and_then(Value::as_str) != Some(super::model::BACKEND_NAME) {
-            return Err(Reason::BackendNotConfigured);
-        }
-        let [python, node, typescript_language_server, tsserver] =
-            PROGRAM_KEYS.map(|key| backend.get(key).and_then(Value::as_str).map(PathBuf::from));
-        match (python, node, typescript_language_server, tsserver) {
-            (Some(python), Some(node), Some(typescript_language_server), Some(tsserver)) => {
-                Ok(Programs { python, node, typescript_language_server, tsserver })
-            }
-            _ => Err(Reason::BackendNotConfigured),
-        }
-    }
-
-    pub(crate) fn programs(&self, root: &Path) -> Result<Programs, Reason> {
-        let programs = self.declared()?;
-        for (_, path) in programs.named() {
-            trusted(path, root)?;
-        }
-        let pinned = |script: &Path, pin: &str| package_version(script).as_deref() == Some(pin);
-        if !pinned(&programs.typescript_language_server, SERVER_PIN) || !pinned(&programs.tsserver, TYPESCRIPT_PIN) {
-            return Err(Reason::BackendVersion);
-        }
-        Ok(programs)
-    }
+pub(crate) fn program_problem(key: &Key, path: &Path, root: &Path) -> Option<Reason> {
+    trusted(path, root)
+        .err()
+        .or_else(|| (key.rustup_refused && rustup_proxy(path)).then_some(Reason::BackendUntrusted))
 }
 
-pub(crate) fn program_problem(path: &Path, root: &Path) -> Option<Reason> {
-    trusted(path, root).err()
+impl Loaded {
+    fn declared(&self) -> Option<&Value> {
+        self.backend.as_ref().filter(|b| b.get("kind").and_then(Value::as_str) == Some(super::model::BACKEND_NAME))
+    }
+
+    pub(crate) fn path(&self, key: &str) -> Option<PathBuf> {
+        self.declared()?.get(key)?.as_str().map(PathBuf::from)
+    }
+
+    pub(crate) fn absent(&self, group: Group) -> Vec<&'static str> {
+        std::iter::once(PYTHON)
+            .chain(group.spec().keys.iter().map(|key| key.name))
+            .filter(|key| self.path(key).is_none())
+            .collect()
+    }
+
+    pub(crate) fn programs(&self, root: &Path, group: Group) -> Result<Programs, Refused> {
+        let absent = |key: &'static str| Refused { reason: Reason::BackendNotConfigured, key: Some(key) };
+        if self.declared().is_none() {
+            return Err(Refused { reason: Reason::BackendNotConfigured, key: None });
+        }
+        if let Some(key) = self.absent(group).first() {
+            return Err(absent(key));
+        }
+        let python = self.path(PYTHON).ok_or(absent(PYTHON))?;
+        trusted(&python, root).map_err(|reason| Refused { reason, key: Some(PYTHON) })?;
+        let mut own = Vec::new();
+        for key in group.spec().keys {
+            let path = self.path(key.name).ok_or(absent(key.name))?;
+            if let Some(reason) = program_problem(key, &path, root) {
+                return Err(Refused { reason, key: Some(key.name) });
+            }
+            own.push((key.name, path));
+        }
+        for (key, (_, path)) in group.spec().keys.iter().zip(&own) {
+            if let Pin::Package(pin) | Pin::Beside(pin) = key.pin
+                && package_version(&key.pin, path).as_deref() != Some(pin)
+            {
+                return Err(Refused { reason: Reason::BackendVersion, key: Some(key.name) });
+            }
+        }
+        Ok(Programs { group, python, own })
+    }
 }

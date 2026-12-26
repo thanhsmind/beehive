@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import select
 import signal
 import socket
@@ -10,16 +11,6 @@ import sys
 import threading
 import time
 
-LANGUAGE_IDS = {
-    ".ts": "typescript",
-    ".mts": "typescript",
-    ".cts": "typescript",
-    ".tsx": "typescriptreact",
-    ".js": "javascript",
-    ".mjs": "javascript",
-    ".cjs": "javascript",
-    ".jsx": "javascriptreact",
-}
 FILE_LIMIT = 2 * 1024 * 1024
 
 
@@ -141,6 +132,7 @@ class Record:
         self.spawned = {}
         self.watcher = {"pid": watcher, "start": identity(watcher)}
         self.data = {
+            "group": config["group"],
             "root": config["root"],
             "pid": os.getpid(),
             "start": identity(os.getpid()),
@@ -222,33 +214,27 @@ def need(owner, name):
     return getattr(owner, name)
 
 
-class Upstream:
-    def __init__(self, config, seen):
-        self.root = config["root"]
-        self.commits = versions()["commits"]
-        self.encoding = "utf-16"
-        folder = os.path.join(os.environ["SERENA_HOME"], "projects", "nav")
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "project.yml"), "w") as handle:
-            handle.write("project_name: nav\nlanguages: [typescript]\nread_only: true\n")
-        try:
-            import serena.config.serena_config as serena_config
-            import swelsp_core.analysis_scope as analysis_scope
-            from serena_agent import bridge
-            from solidlsp import ls_process
-            from solidlsp.language_servers.typescript_language_server import TypeScriptLanguageServer
-        except ImportError as error:
-            raise Fail("backend_incompatible", str(error))
-        base = need(serena_config, "SerenaConfig")
+class Script:
+    language = "typescript"
+    background = False
+    ids = {
+        ".ts": "typescript",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".tsx": "typescriptreact",
+        ".js": "javascript",
+        ".mjs": "javascript",
+        ".cjs": "javascript",
+        ".jsx": "javascriptreact",
+    }
 
-        class Private(base):
-            def __init__(self, *args, **kwargs):
-                super().__init__(*args, **kwargs)
-                self.project_serena_folder_location = folder
+    def check(self, config):
+        if not os.path.isfile(config["tsserver"]):
+            raise Fail("backend_incompatible", "tsserver.path is not a file")
 
-        serena_config.SerenaConfig = Private
-        need(analysis_scope, "prepare")
-        analysis_scope.prepare = lambda project: ({}, "")
+    def install(self, config):
+        from solidlsp.language_servers.typescript_language_server import TypeScriptLanguageServer
+
         provider = need(TypeScriptLanguageServer, "DependencyProvider")
         need(provider, "_get_or_install_core_dependency")
         need(provider, "_create_launch_command")
@@ -265,6 +251,106 @@ class Upstream:
             return value
 
         TypeScriptLanguageServer._get_initialize_params = params
+
+    def states(self, root):
+        return {}
+
+    def wait_load(self, deadline, seen):
+        pass
+
+
+class Python:
+    language = "python"
+    background = True
+    ids = {".py": "python", ".pyi": "python"}
+
+    def __init__(self):
+        self.scanned = threading.Event()
+
+    def states(self, root):
+        found = {}
+        for folder, names, files in os.walk(root):
+            names[:] = [name for name in names if name not in (".git", "node_modules", "__pycache__")]
+            for name in files:
+                if os.path.splitext(name)[1].lower() not in self.ids:
+                    continue
+                path = os.path.join(folder, name)
+                try:
+                    held = os.lstat(path)
+                except OSError:
+                    continue
+                found[path] = (held.st_mtime_ns, held.st_ctime_ns, held.st_size, held.st_ino)
+        return found
+
+    def check(self, config):
+        if not os.path.isfile(config["pyright"]):
+            raise Fail("backend_incompatible", "pyright is not a file")
+
+    def install(self, config):
+        from solidlsp import ls_process
+        from solidlsp.language_servers.pyright_server import PyrightServer
+
+        provider = need(PyrightServer, "DependencyProvider")
+        need(provider, "_get_or_install_core_dependency")
+        need(provider, "_create_launch_command")
+        provider._get_or_install_core_dependency = lambda _: config["pyright"]
+        provider._create_launch_command = lambda _, core: [config["node"], core, "--stdio"]
+        process = need(ls_process, "LanguageServerProcess")
+        register = need(process, "on_notification")
+        scanned = self.scanned
+
+        def watched(server, method, callback):
+            if method != "window/logMessage":
+                return register(server, method, callback)
+
+            def logged(message):
+                if re.search(r"Found \d+ source files?|No source files found", str(message.get("message", ""))):
+                    scanned.set()
+                return callback(message)
+
+            return register(server, method, logged)
+
+        process.on_notification = watched
+
+    def wait_load(self, deadline, seen):
+        while not self.scanned.wait(0.05):
+            if time.monotonic() > deadline:
+                raise Fail("backend_failed", "the server did not report the end of its load")
+            seen()
+
+
+GROUPS = {"script": Script, "python": Python}
+
+
+class Upstream:
+    def __init__(self, config, group, seen, deadline):
+        self.root = config["root"]
+        self.group = group
+        self.commits = versions()["commits"]
+        self.encoding = "utf-16"
+        folder = os.path.join(os.environ["SERENA_HOME"], "projects", "nav")
+        os.makedirs(folder, exist_ok=True)
+        with open(os.path.join(folder, "project.yml"), "w") as handle:
+            handle.write(f"project_name: nav\nlanguages: [{group.language}]\nread_only: true\n")
+        try:
+            import serena.config.serena_config as serena_config
+            import swelsp_core.analysis_scope as analysis_scope
+            from serena_agent import bridge
+            from solidlsp import ls_process
+
+            group.install(config)
+        except ImportError as error:
+            raise Fail("backend_incompatible", str(error))
+        base = need(serena_config, "SerenaConfig")
+
+        class Private(base):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.project_serena_folder_location = folder
+
+        serena_config.SerenaConfig = Private
+        need(analysis_scope, "prepare")
+        analysis_scope.prepare = lambda project: ({}, "")
         process = need(ls_process, "LanguageServerProcess")
         send_request = need(process, "send_request")
         upstream = self
@@ -276,6 +362,7 @@ class Upstream:
             return result
 
         process.send_request = watched
+        self.states = group.states(self.root)
         build = need(bridge, "_build_agent")
         self.agent = build(self.root)
         ready = need(self.agent, "get_language_server_manager")
@@ -284,6 +371,8 @@ class Upstream:
             failure = getattr(project, "_language_server_manager_init_error", None)
             if failure is not None:
                 raise Fail("backend_failed", str(failure))
+            if time.monotonic() > deadline:
+                raise Fail("backend_failed", "the language server did not start")
             seen()
             time.sleep(0.05)
         self.server = manager.get_language_server(config["sample"])
@@ -309,7 +398,19 @@ class Upstream:
             raise Fail("content_changed", "the file grew")
         return data
 
+    def refresh(self):
+        from pathlib import Path
+
+        before, now = self.states, self.group.states(self.root)
+        changes = [(path, 1 if path not in before else 2) for path, state in now.items() if before.get(path) != state]
+        changes += [(path, 3) for path in before if path not in now]
+        if changes:
+            events = [{"uri": Path(path).as_uri(), "type": kind} for path, kind in changes]
+            self.server.server.send_notification("workspace/didChangeWatchedFiles", {"changes": events})
+        self.states = now
+
     def query(self, request):
+        self.refresh()
         operation = request["op"]
         relative = request["file"]
         names = [relative] + [name for name in request.get("open", []) if name != relative]
@@ -326,7 +427,7 @@ class Upstream:
                         raise Fail("encoding")
                     continue
                 uri = self.uri(name)
-                language = LANGUAGE_IDS.get(os.path.splitext(name)[1].lower(), "typescript")
+                language = self.group.ids.get(os.path.splitext(name)[1].lower(), self.group.language)
                 self.server.server.notify.did_open_text_document(
                     {"textDocument": {"uri": uri, "languageId": language, "version": 0, "text": text}}
                 )
@@ -394,16 +495,34 @@ class Upstream:
 
 
 class Backend:
-    def __init__(self, config, record, upstream):
+    def __init__(self, config, record, group):
         self.config = config
         self.record = record
-        self.upstream = upstream
+        self.group = group
+        self.upstream = None
+        self.loaded = threading.Event()
+        self.failure = None
         self.worker = threading.Lock()
         self.active = 0
         self.last = time.monotonic()
         self.state = threading.Lock()
         self.stopping = False
         self.lock = config["lock"]
+
+    def load(self):
+        deadline = time.monotonic() + self.config["load_secs"]
+        upstream = Upstream(self.config, self.group, self.record.refresh, deadline)
+        self.record.refresh()
+        self.group.wait_load(deadline, self.record.refresh)
+        self.upstream = upstream
+        with self.state:
+            self.last = time.monotonic()
+        self.loaded.set()
+
+    def refuse(self, reason, detail):
+        if not self.loaded.is_set():
+            self.failure = {"ok": False, "reason": reason, "detail": detail}
+            self.loaded.set()
 
     def stop(self):
         with self.state:
@@ -416,9 +535,10 @@ class Backend:
             except OSError:
                 pass
         os.close(self.lock)
-        polite = threading.Thread(target=self.upstream.stop, daemon=True)
-        polite.start()
-        polite.join(2.0)
+        if self.upstream is not None:
+            polite = threading.Thread(target=self.upstream.stop, daemon=True)
+            polite.start()
+            polite.join(2.0)
         with self.record.lock:
             known = dict(self.record.spawned)
         signal_recorded(known, signal.SIGTERM)
@@ -470,13 +590,32 @@ class Backend:
                 self.last = time.monotonic()
 
     def query(self, connection, request):
+        began = time.monotonic()
+        limit = float(request.get("limit", 30))
+        announced = not self.loaded.is_set()
+        if announced:
+            self.answer(connection, {"event": "started"})
+            until = began + limit - min(0.5, limit * 0.2)
+            while not self.loaded.wait(0.05):
+                if self.gone(connection):
+                    return
+                if time.monotonic() > until:
+                    self.answer(connection, {"ok": False, "reason": "loading"})
+                    return
+        if self.failure is not None:
+            if not announced:
+                self.answer(connection, {"event": "started"})
+            self.answer(connection, self.failure)
+            return
+        waited = time.monotonic() - began if announced else 0.0
         while not self.worker.acquire(timeout=0.05):
             if self.gone(connection):
                 return
         try:
             if self.gone(connection):
                 return
-            self.answer(connection, {"event": "started"})
+            if not announced:
+                self.answer(connection, {"event": "started"})
             outcome = []
 
             def run():
@@ -487,7 +626,7 @@ class Backend:
                 except BaseException as error:
                     outcome.append({"ok": False, "reason": "backend_failed", "detail": repr(error)[:400]})
 
-            deadline = time.monotonic() + float(request.get("limit", 30)) + 1.0
+            deadline = time.monotonic() + limit - waited + 1.0
             thread = threading.Thread(target=run, daemon=True)
             thread.start()
             cancelled = False
@@ -537,7 +676,7 @@ class Backend:
                 connection, _ = listener.accept()
             except socket.timeout:
                 with self.state:
-                    idle = self.active == 0 and time.monotonic() - self.last > self.config["idle_secs"]
+                    idle = self.active == 0 and self.loaded.is_set() and time.monotonic() - self.last > self.config["idle_secs"]
                 gone = not (os.path.isdir(self.config["root"]) and os.path.exists(self.config["socket"]))
                 if idle or gone or not self.record.owns_file():
                     self.stop()
@@ -586,19 +725,46 @@ def serve(config):
                 raise Fail("backend_version", f"{name} is {found.get(name)}, the pin is {pinned}")
             if found["commits"].get(name) not in (None, commit):
                 raise Fail("backend_version", f"{name} is at commit {found['commits'][name]}, the pin is {commit}")
-        if not os.path.isfile(config["tsserver"]):
-            raise Fail("backend_incompatible", "tsserver.path is not a file")
-        upstream = Upstream(config, record.refresh)
-        record.refresh()
-        backend = Backend(config, record, upstream)
+        group = GROUPS[config["group"]]()
+        group.check(config)
+        backend = Backend(config, record, group)
         signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=backend.stop).start())
-        backend.run(late.cancel)
+        if group.background:
+            load_while_listening(backend, late)
+        else:
+            backend.load()
+            backend.run(late.cancel)
     except BaseException as error:
         reason = error.reason if isinstance(error, Fail) else "backend_failed"
         with open(os.path.join(config["folder"], "start-error.json"), "w") as handle:
             json.dump({"reason": reason, "detail": repr(error)[:400]}, handle)
         print(repr(error), file=sys.stderr)
         abandon(record)
+
+
+def load_while_listening(backend, late):
+    listening = threading.Event()
+
+    def listen():
+        try:
+            backend.run(lambda: (late.cancel(), listening.set()))
+        except BaseException as error:
+            print(repr(error), file=sys.stderr)
+            abandon(backend.record)
+
+    server = threading.Thread(target=listen)
+    server.start()
+    listening.wait()
+    limit = threading.Timer(backend.config["load_secs"] + 1, backend.refuse, ("backend_failed", "the load passed load_secs"))
+    limit.daemon = True
+    limit.start()
+    try:
+        backend.load()
+    except BaseException as error:
+        print(repr(error), file=sys.stderr)
+        reason = error.reason if isinstance(error, Fail) else "backend_failed"
+        backend.refuse(reason, repr(error)[:400])
+    server.join()
 
 
 def main(arguments):

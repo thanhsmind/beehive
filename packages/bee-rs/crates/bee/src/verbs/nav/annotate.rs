@@ -1,7 +1,8 @@
 use super::backend::Client;
-use super::model::{Answer, Gap, Reason, Verdict};
+use super::lang::Group;
+use super::model::{Answer, Gap, Outcome, Reason, Verdict};
 use super::overview::{Outline, Symbol};
-use super::paths;
+use super::paths::{self, Root};
 use super::Hit;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,17 +69,18 @@ fn innermost(outline: &Outline, line: usize) -> Option<&Symbol> {
         .min_by_key(|s| (s.end_line - s.start_line, usize::MAX - s.depth))
 }
 
-pub(crate) fn confirmed(client: &mut Client, cwd: &Path, hits: Vec<Hit>) -> Vec<(String, usize)> {
+pub(crate) fn confirmed(client: &mut Client, cwd: &Path, hits: &[Hit], room: usize) -> Vec<(String, usize)> {
     let limit = usize::try_from(client.spec.settings.max_open).unwrap_or(usize::MAX);
-    let mut names: BTreeMap<String, Option<String>> = BTreeMap::new();
+    let group = client.group();
+    let mut names: BTreeMap<&str, Option<String>> = BTreeMap::new();
     let mut files: BTreeSet<String> = BTreeSet::new();
     let mut places: Vec<(String, usize)> = Vec::new();
     for hit in hits {
-        if places.len() == HOOK_LOCATIONS {
+        if places.len() == room {
             break;
         }
-        let name = names.entry(hit.file).or_insert_with_key(|argument| {
-            paths::inside(client.spec.root, cwd, argument).ok().map(|(_, name)| name).filter(|name| super::language(name))
+        let name = names.entry(hit.file.as_str()).or_insert_with_key(|argument| {
+            paths::inside(client.spec.root, cwd, argument).ok().map(|(_, name)| name).filter(|name| group.owns(name))
         });
         let Some(name) = name.clone() else { continue };
         if !files.contains(&name) && files.len() >= limit {
@@ -102,10 +104,34 @@ fn holding(outline: &Outline, line: usize) -> Option<&Symbol> {
         .min_by_key(|s| (s.end_line - s.start_line, usize::MAX - s.depth))
 }
 
-pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>) -> Result<(Option<String>, Answer), Reason> {
+#[derive(Default)]
+pub(crate) struct Rows {
+    context: String,
+    taken: usize,
+    gaps: BTreeSet<Gap>,
+    pub(crate) refused: Option<Reason>,
+}
+
+impl Rows {
+    pub(crate) fn room(&self) -> usize {
+        HOOK_LOCATIONS.saturating_sub(self.taken)
+    }
+
+    pub(crate) fn finish(self) -> Option<(Option<String>, Outcome)> {
+        if self.taken == 0 {
+            return self.refused.map(|reason| (None, Outcome::Refused(reason)));
+        }
+        let context = (!self.context.is_empty()).then(|| format!("{CONTEXT_HEAD}{}", self.context));
+        let answer = Answer { data: Value::Null, gaps: self.gaps, cursor: None, verdict: Verdict::Found, module: None };
+        Some((context, Outcome::Answered(answer)))
+    }
+}
+
+pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>, rows: &mut Rows) -> Result<(), Reason> {
     let files: Vec<String> = places.iter().map(|(file, _)| file.clone()).collect::<BTreeSet<_>>().into_iter().collect();
     let outlines = client.outlines(&files)?;
     client.unchanged()?;
+    rows.taken += places.len();
     let mut groups: Vec<((&str, &Symbol), Vec<String>)> = Vec::new();
     for (file, line) in &places {
         let Some(symbol) = outlines.get(file).and_then(|o| holding(o, *line)) else { continue };
@@ -114,8 +140,6 @@ pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>) -> Resul
             None => groups.push(((file, symbol), vec![line.to_string()])),
         }
     }
-    let mut context = CONTEXT_HEAD.to_string();
-    let mut gaps = BTreeSet::new();
     for ((file, symbol), lines) in groups {
         let row = format!(
             "\n{file}:{} in {} ({}, lines {}-{})",
@@ -125,73 +149,97 @@ pub(crate) fn around(client: &mut Client, places: Vec<(String, usize)>) -> Resul
             symbol.start_line,
             symbol.end_line
         );
-        if context.len() + row.len() > CONTEXT_BYTES {
-            gaps.insert(Gap::PageLimit);
+        if CONTEXT_HEAD.len() + rows.context.len() + row.len() > CONTEXT_BYTES {
+            rows.gaps.insert(Gap::PageLimit);
             continue;
         }
-        context.push_str(&row);
+        rows.context.push_str(&row);
     }
     if outlines.values().any(|o| o.mismatch) {
-        gaps.insert(Gap::PositionMismatch);
+        rows.gaps.insert(Gap::PositionMismatch);
     }
-    let context = (context.len() > CONTEXT_HEAD.len()).then_some(context);
-    Ok((context, Answer { data: Value::Null, gaps, cursor: None, verdict: Verdict::Found, module: None }))
+    Ok(())
 }
 
-pub(crate) fn answer(client: &mut Client, cwd: &Path, input: Input, closed: bool) -> Result<Answer, Reason> {
-    let mut gaps = BTreeSet::new();
-    let mut skipped = input.unread;
-    let none = closed && input.locations.is_empty();
-    if !closed {
-        gaps.insert(Gap::PageLimit);
-    }
-    let mut locations = input.locations;
-    if locations.len() > LOCATIONS {
-        skipped += locations.len() - LOCATIONS;
-        locations.truncate(LOCATIONS);
-        gaps.insert(Gap::PageLimit);
-    }
-    let limit = usize::try_from(client.spec.settings.max_open).unwrap_or(usize::MAX);
-    let mut files: Vec<String> = Vec::new();
-    let mut wanted = Vec::new();
-    for (argument, line) in locations {
-        let name = paths::inside(client.spec.root, cwd, &argument).ok().map(|(_, name)| name);
-        let Some(name) = name.filter(|name| super::language(name)) else {
-            skipped += 1;
-            continue;
+pub(crate) struct Plan {
+    wanted: Vec<(Group, String, usize)>,
+    skipped: usize,
+    none: bool,
+    pub(crate) gaps: BTreeSet<Gap>,
+}
+
+impl Plan {
+    pub(crate) fn of(root: &Root, cwd: &Path, input: Input, closed: bool, max_open: u64) -> Plan {
+        let mut plan = Plan {
+            wanted: Vec::new(),
+            skipped: input.unread,
+            none: closed && input.locations.is_empty(),
+            gaps: BTreeSet::new(),
         };
-        if !files.contains(&name) {
-            if files.len() >= limit {
-                gaps.insert(Gap::OpenLimit);
-                skipped += 1;
-                continue;
-            }
-            if client.load(&name).is_err() {
-                skipped += 1;
-                continue;
-            }
-            files.push(name.clone());
+        if !closed {
+            plan.gaps.insert(Gap::PageLimit);
         }
-        wanted.push((name, line));
+        let mut locations = input.locations;
+        if locations.len() > LOCATIONS {
+            plan.skipped += locations.len() - LOCATIONS;
+            locations.truncate(LOCATIONS);
+            plan.gaps.insert(Gap::PageLimit);
+        }
+        let limit = usize::try_from(max_open).unwrap_or(usize::MAX);
+        let mut files: BTreeSet<String> = BTreeSet::new();
+        for (argument, line) in locations {
+            let name = paths::inside(root, cwd, &argument).ok().map(|(_, name)| name);
+            let Some((group, name)) = name.and_then(|name| Some((Group::of(&name)?, name))) else {
+                plan.skipped += 1;
+                continue;
+            };
+            if !files.contains(&name) && files.len() >= limit {
+                plan.gaps.insert(Gap::OpenLimit);
+                plan.skipped += 1;
+                continue;
+            }
+            files.insert(name.clone());
+            plan.wanted.push((group, name, line));
+        }
+        plan
     }
-    let outlines: BTreeMap<String, Outline> = client.outlines(&files)?;
-    let annotations: Vec<Value> = wanted
-        .into_iter()
-        .map(|(file, line)| {
-            let symbol = outlines.get(&file).and_then(|o| innermost(o, line));
-            json!({
+
+    pub(crate) fn groups(&self) -> Vec<Group> {
+        self.wanted.iter().map(|(group, _, _)| *group).collect::<BTreeSet<_>>().into_iter().collect()
+    }
+
+    pub(crate) fn files(&self, group: Group) -> Vec<String> {
+        let held = self.wanted.iter().filter(|(owner, _, _)| *owner == group).map(|(_, name, _)| name.clone());
+        held.collect::<BTreeSet<_>>().into_iter().collect()
+    }
+
+    pub(crate) fn answer(mut self, outlines: &BTreeMap<String, Outline>) -> Answer {
+        let mut annotations: Vec<Value> = Vec::new();
+        for (_, file, line) in &self.wanted {
+            let Some(outline) = outlines.get(file) else {
+                self.skipped += 1;
+                continue;
+            };
+            let symbol = innermost(outline, *line);
+            annotations.push(json!({
                 "file": file,
                 "line": line,
                 "symbol": symbol.map(|s| &s.path),
                 "kind": symbol.map(|s| s.kind),
                 "start_line": symbol.map(|s| s.start_line),
                 "end_line": symbol.map(|s| s.end_line),
-            })
-        })
-        .collect();
-    if outlines.values().any(|o| o.mismatch) {
-        gaps.insert(Gap::PositionMismatch);
+            }));
+        }
+        if outlines.values().any(|o| o.mismatch) {
+            self.gaps.insert(Gap::PositionMismatch);
+        }
+        let verdict = if self.none { Verdict::NoLocation } else { Verdict::Found };
+        let data = json!({"annotations": annotations, "skipped": self.skipped});
+        Answer { data, gaps: self.gaps, cursor: None, verdict, module: None }
     }
-    let verdict = if none { Verdict::NoLocation } else { Verdict::Found };
-    Ok(Answer { data: json!({"annotations": annotations, "skipped": skipped}), gaps, cursor: None, verdict, module: None })
+}
+
+pub(crate) fn outlines(client: &mut Client, files: &[String]) -> Result<BTreeMap<String, Outline>, Reason> {
+    let held: Vec<String> = files.iter().filter(|name| client.load(name).is_ok()).cloned().collect();
+    client.outlines(&held)
 }

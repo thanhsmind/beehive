@@ -9,13 +9,13 @@ bee:
   lifecycle: active
   areas: [code-navigation]
   required_context: []
-  decisions: [swelsp-navigation D1-D12 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
+  decisions: [swelsp-navigation D1-D15 (docs/history/swelsp-navigation/CONTEXT.md), d7871ef2 (contract code-nav-v35)]
   sources: [docs/history/swelsp-navigation/CONTEXT.md, docs/history/swelsp-navigation/PRD.md, docs/history/swelsp-navigation/survey.md]
   authoritative_for: "code-navigation: the contract of bee nav, its trust boundary and what its answers prove"
-  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
+  owns.code: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/nav_contract.rs]
-  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs, packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs, packages/bee-rs/crates/bee/src/verbs/nav/mod.rs, packages/bee-rs/crates/bee/src/verbs/nav/config.rs, packages/bee-rs/crates/bee/src/verbs/nav/backend.rs, packages/bee-rs/crates/bee/src/verbs/nav/model.rs, packages/bee-rs/crates/bee/src/verbs/nav/paths.rs, packages/bee-rs/crates/bee/src/verbs/nav/program.py, packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs, packages/bee-rs/crates/bee/src/verbs/nav/references.rs, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/tests/nav_contract.rs]
 ---
 
 # Code navigation — bee nav
@@ -58,10 +58,11 @@ or money: the evidence of the feature holds no A/B run.
   TypeScript or JavaScript file is in the file list of a loaded project or was
   opened. Rejected: a list of import forms; each verification round found a form
   that the list did not know. A search for importers stays only to open files.
-- Two cases stay outside that proof. A project that sets `moduleSuffixes` loads
-  every platform file but resolves an import to one of them, so it is never
-  proven. An alias that only a bundler knows loads the importer but links it to
-  nothing, so the answer can be `empty` and `complete` while the alias is used.
+- The loaded files are not enough for two cases. An alias that only a bundler
+  knows loads the importer and links it to nothing, so such a symbol is also
+  `partial` when a listed file imports a string that ends in the module name and
+  holds no confirmed use. A project that sets `moduleSuffixes` is never proven:
+  the import string check does not cover a suffixed project with no importer.
 - In a project where one listed file is in no loaded project, such as a tool
   config outside `include`, a default export is never `complete`.
 - `partial` means that the answer did not cover something that the page or the
@@ -78,13 +79,43 @@ or money: the evidence of the feature holds no A/B run.
   second slice and waits for the v3.4 map writer; until it ships, `bee nav`
   has no write path.
 
+## Language groups
+
+- What differs between languages lives in one place for each group: a module
+  below `nav/lang` and a class in `program.py`. Shared code that names a
+  language by hand is a fault.
+- Pyright leaves the uses of a new name (`import x as y`) out of its references
+  answer, but its definition request leads from the new name to the original
+  declaration, also over two steps (seen with 1.1.403). So the Python proof asks
+  for the definition at each match of each name. Rejected: the references
+  request alone, which gave a `complete` answer with uses missing.
+- A match that leads into a `.pyi` twin or an ignored copy of the module stays
+  unconfirmed, because it may be the same symbol.
+- Pyright reads a closed file one time and asks its client to report changes.
+  Without that report a repointed star re-export, in a file that does not hold
+  the name, gave `empty` and `complete` for a symbol in use. The Python backend
+  sends `workspace/didChangeWatchedFiles` before each query.
+- Pyright needs no loaded-file proof: the text matches are the set that must be
+  explained.
+- The upstream wait for Pyright ends after 5 seconds and then continues, so Bee
+  waits for the log line of the server that names its source files.
+- A question on Python or a Python backend lists no text match of another
+  language group. A TypeScript or JavaScript answer still lists all of them, so
+  a setup that names only the four first keys answers as before.
+- `annotate` starts a `script` backend as before, and attaches to the others
+  only when one runs.
+
 ## The backend
 
-- One backend serves one real worktree root, one set of programs, one config and
-  one user, because two worktrees have the same relative paths and different
-  bytes.
+- One backend serves one real worktree root, one language group, one set of
+  programs, one config and one user, because two worktrees have the same
+  relative paths and different bytes, and a fault of one language must not stop
+  another.
+- The project files of a group are searched in the folders that hold a listed
+  file. One in a folder with only ignored files is not seen; a walk of each
+  ignored folder was rejected for its cost.
 - It ends after the idle time, at `bee nav stop`, when the mode is `off`, or
-  when the branch or a TypeScript config changes. One server holds some hundreds
+  when the branch or a project file of its language changes. One server holds some hundreds
   of megabytes on this repository.
 - Two failures in a row in one session pause the backend for that session, so a
   broken install costs two waits and not one for each question.
@@ -110,8 +141,10 @@ run costs the agent a turn.
 
 ## Known limits
 
-- TypeScript and JavaScript only. Vue, Svelte and other languages give
-  `unsupported`.
+- TypeScript, JavaScript and Python. Rust, Go, Vue, Svelte and other languages
+  give `unsupported`.
+- Python names that `getattr`, `importlib` or an assignment makes are not
+  followed. A string that holds the name gives `partial`.
 - Linux and macOS only.
 - The runtime folder of one sandbox is not visible in another, so two sandboxes
   on one worktree have two backends.

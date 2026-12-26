@@ -3,7 +3,8 @@ use super::cursor::{self, Cursor};
 use super::model::{Answer, Gap, Reason, Verdict};
 use super::overview::{Outline, Symbol};
 use super::paths::{Root, Running, GIT_LIMIT};
-use super::text::{Script, Source};
+use super::lang::Group;
+use super::text::Source;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -145,8 +146,8 @@ pub(crate) fn matching(root: &Root, how: &[&str], patterns: &[&str]) -> Result<V
     Ok(found.into_iter().collect())
 }
 
-pub(crate) fn ordered(mut names: Vec<String>, first: &str) -> Vec<String> {
-    names.sort_by_key(|name| (name != first, !super::language(name), name.clone()));
+pub(crate) fn ordered(mut names: Vec<String>, first: &str, group: Group) -> Vec<String> {
+    names.sort_by_key(|name| (name != first, !group.owns(name), name.clone()));
     names
 }
 
@@ -182,15 +183,15 @@ fn many(client: &mut Client, declarations: &[Declaration], verdict: Verdict) -> 
     Ok(Found::Many { candidates, verdict })
 }
 
-struct Target {
-    uri: String,
-    line: usize,
-    character: usize,
+pub(crate) struct Target {
+    pub(crate) uri: String,
+    pub(crate) line: usize,
+    pub(crate) character: usize,
     lines: Option<(usize, usize)>,
-    asked: usize,
+    pub(crate) asked: usize,
 }
 
-fn targets(raw: &Value) -> Vec<Target> {
+pub(crate) fn targets(raw: &Value) -> Vec<Target> {
     let mut found = Vec::new();
     for (asked, answer) in raw.as_array().into_iter().flatten().enumerate() {
         let items = match answer {
@@ -246,7 +247,7 @@ fn follow(client: &mut Client, ask: &Question, offsets: &[usize], resolution: &m
     for (name, held) in inside {
         let file = client.load(&name)?;
         let source = Source::new(&file.content.text);
-        let script = Script::of(source.text());
+        let script = client.reader.lex(source.text());
         let outline: &Outline = outlines.get(&name).ok_or(Reason::BackendFailed)?;
         for target in held {
             let Some(at) = source.offset(client.unit, target.line, target.character).filter(|at| source.names(*at, ask.name())) else {
@@ -306,16 +307,16 @@ pub(crate) fn resolve(client: &mut Client, ask: &Question) -> Result<Resolution,
     if own.mismatch {
         resolution.gaps.insert(Gap::PositionMismatch);
     }
-    let script = Script::of(source.text());
+    let script = client.reader.lex(source.text());
     let matches: Vec<&Symbol> = own.symbols.iter().filter(|s| s.named_by(&ask.names())).collect();
-    let unnamed = matches.iter().any(|s| script.unnamed_default(s.name_at, ask.name()));
+    let unnamed = matches.iter().any(|s| script.unnamed(s.name_at, ask.name()));
     let held = if unnamed { Vec::new() } else { holders(client.spec.root, ask.name())? };
     let holders: Vec<String> = held
         .into_iter()
-        .filter(|name| name != ask.file && super::language(name) && client.listed.contains(name))
+        .filter(|name| name != ask.file && client.group().owns(name) && client.listed.contains(name))
         .collect();
     let limit = usize::try_from(client.spec.settings.max_open).unwrap_or(usize::MAX).saturating_sub(1);
-    for name in ordered(holders, ask.file) {
+    for name in ordered(holders, ask.file, client.group()) {
         if resolution.open.len() >= limit || client.load(&name).is_err() {
             resolution.gaps.insert(Gap::OpenLimit);
             continue;

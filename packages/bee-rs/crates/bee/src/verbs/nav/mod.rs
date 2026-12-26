@@ -7,6 +7,7 @@ mod config;
 mod cursor;
 #[cfg(unix)]
 mod definition;
+mod lang;
 #[cfg(unix)]
 mod log;
 mod model;
@@ -33,15 +34,19 @@ use std::time::Instant;
 use config::Loaded;
 #[cfg(unix)]
 use model::{
-    Answer, BackendId, Commits, Document, Mode, Op, Outcome, Reply, SERENA_COMMIT, SERENA_PIN, SERVER_PIN, TYPESCRIPT_PIN, UNPROVEN,
-    WORKSPACE_COMMIT, WORKSPACE_PIN,
+    Answer, BackendId, Commits, Document, Gap, Mode, Op, Outcome, Reply, SERENA_COMMIT, SERENA_PIN, UNPROVEN, WORKSPACE_COMMIT,
+    WORKSPACE_PIN,
 };
+#[cfg(unix)]
+use lang::{Group, Pin};
+#[cfg(unix)]
+use config::{Programs, Refused};
 #[cfg(unix)]
 use model::Reason;
 #[cfg(unix)]
 use paths::{Content, RepoFile, Root};
 #[cfg(unix)]
-use backend::{Client, Reach};
+use backend::{Checker, Client, Reach};
 #[cfg(unix)]
 use cursor::Cursor;
 #[cfg(unix)]
@@ -63,8 +68,19 @@ const AGENT_TEXT: &str = include_str!("agent.md");
 
 pub(crate) fn agent_text(root: &std::path::Path) -> Option<&'static str> {
     let loaded = config::load(root);
-    let usable = cfg!(unix) && loaded.settings.mode == model::Mode::Auto && loaded.programs(root).is_ok();
+    let ready = |group: lang::Group| reads(group) && loaded.programs(root, group).is_ok();
+    let usable = cfg!(unix) && loaded.settings.mode == model::Mode::Auto && lang::Group::ALL.into_iter().any(ready);
     usable.then(|| AGENT_TEXT.trim_end())
+}
+
+#[cfg(unix)]
+fn reads(group: lang::Group) -> bool {
+    group.spec().reader.is_some()
+}
+
+#[cfg(not(unix))]
+fn reads(_: lang::Group) -> bool {
+    false
 }
 
 pub(crate) fn hook_wanted(root: &std::path::Path) -> bool {
@@ -85,23 +101,28 @@ pub(crate) fn hook_context(cwd: &Path, hits: Vec<Hit>) -> Option<String> {
     if mode == Mode::Off || !SUPPORTED_PLATFORM || backend::status(&root)["running"] != true {
         return None;
     }
-    let programs = loaded.programs(root.path()).ok()?;
-    let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach };
-    let mut client = Client::new(spec).ok()?;
-    let places = annotate::confirmed(&mut client, cwd, hits);
-    if places.is_empty() {
-        return None;
+    let mut rows = annotate::Rows::default();
+    let mut commits = None;
+    for group in backend::live(&root) {
+        let Ok(programs) = loaded.programs(root.path(), group) else { continue };
+        let spec = backend::Spec { root: &root, programs: &programs, settings: loaded.settings, reach: Reach::Attach };
+        let Ok(mut client) = Client::new(spec) else { continue };
+        let places = annotate::confirmed(&mut client, cwd, &hits, rows.room());
+        if places.is_empty() {
+            continue;
+        }
+        match annotate::around(&mut client, places, &mut rows) {
+            Ok(()) => commits = client.commits.as_ref().map(|held| BackendId::of(held, group)),
+            Err(reason) => rows.refused = Some(reason),
+        }
     }
-    let (context, outcome) = match annotate::around(&mut client, places) {
-        Ok((context, answer)) => (context, Outcome::Answered(answer)),
-        Err(reason) => (None, Outcome::Refused(reason)),
-    };
+    let (context, outcome) = rows.finish()?;
     let reply = Reply {
         op: Op::Annotate,
         mode,
         outcome,
         document: None,
-        backend: client.commits.as_ref().map(BackendId::of),
+        backend: commits,
         notes: Vec::new(),
         file: None,
         symbol: None,
@@ -211,14 +232,12 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
 }
 
 #[cfg(unix)]
-const LANGUAGES: [(&str, &[&str]); 2] = [("typescript", &["ts", "tsx", "mts", "cts"]), ("javascript", &["js", "jsx", "mjs", "cjs"])];
-#[cfg(unix)]
 const SUPPORTED_PLATFORM: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 
 #[cfg(unix)]
-fn language(file: &str) -> bool {
-    let ending = Path::new(file).extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
-    ending.is_some_and(|e| LANGUAGES.iter().any(|(_, list)| list.contains(&e.as_str())))
+fn unread(group: Group, reply: &mut Reply) -> Reason {
+    reply.notes.push(format!("bee nav does not answer {} questions yet", group.word()));
+    Reason::Language
 }
 
 #[cfg(unix)]
@@ -256,7 +275,7 @@ impl Call {
         Ok(())
     }
 
-    fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, RepoFile, Content), Reason> {
+    fn source_file(&self, argument: &str, reply: &mut Reply) -> Result<(&Root, Group, RepoFile, Content), Reason> {
         reply.file = self.root().ok().and_then(|root| paths::readable(root, &self.cwd, argument));
         self.gate()?;
         let (root, file) = self.file(argument)?;
@@ -264,31 +283,50 @@ impl Call {
         if !SUPPORTED_PLATFORM {
             return Err(Reason::Platform);
         }
-        if !language(file.relative()) {
-            return Err(Reason::Language);
+        let group = Group::of(file.relative()).ok_or(Reason::Language)?;
+        if !reads(group) {
+            return Err(unread(group, reply));
         }
         let content = file.read()?;
         reply.document = Some(Document { file: file.relative().to_string(), version: content.version() });
-        Ok((root, file, content))
+        Ok((root, group, file, content))
+    }
+
+    fn programs(&self, root: &Root, group: Group, reply: &mut Reply) -> Result<Programs, Reason> {
+        let refused = |held: Refused, reply: &mut Reply| {
+            reply.notes.extend(held.note(group));
+            held.reason
+        };
+        let programs = self.loaded.programs(root.path(), group).map_err(|held| refused(held, reply))?;
+        for key in group.spec().keys {
+            let Pin::Printed(pin) = key.pin else { continue };
+            let limit = Duration::from_secs(self.loaded.settings.start_secs);
+            let checker = Checker::new(root, &programs, limit)?;
+            let path = programs.own.iter().find(|(name, _)| *name == key.name).map(|(_, path)| path);
+            if path.and_then(|path| checker.printed(path, key.asks)).as_deref() != Some(pin) {
+                return Err(refused(Refused { reason: Reason::BackendVersion, key: Some(key.name) }, reply));
+            }
+        }
+        Ok(programs)
     }
 
     fn run<T>(
         &self,
-        root: &Root,
+        (root, group, reach): (&Root, Group, Reach),
         reply: &mut Reply,
         cost: &mut log::Cost,
         work: impl FnOnce(&mut Client) -> Result<T, Reason>,
     ) -> Result<T, Reason> {
-        let programs = self.loaded.programs(root.path())?;
-        reply.backend = Some(BackendId::of(&Commits::default()));
-        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach: Reach::Start })?;
+        let programs = self.programs(root, group, reply)?;
+        reply.backend = Some(BackendId::of(&Commits::default(), group));
+        let mut client = Client::new(backend::Spec { root, programs: &programs, settings: self.loaded.settings, reach })?;
         let result = work(&mut client).and_then(|value| client.unchanged().map(|()| value));
         client.settle(result.as_ref().err().copied());
-        cost.started = client.started;
-        cost.resident_mb = client.resident_mb;
+        cost.started |= client.started;
+        cost.resident_mb += client.resident_mb;
         if let Some(commits) = &client.commits {
-            reply.backend = Some(BackendId::of(commits));
-            if !commits.proven() {
+            reply.backend = Some(BackendId::of(commits, group));
+            if !commits.proven() && !reply.notes.iter().any(|note| note == UNPROVEN) {
                 reply.notes.push(UNPROVEN.to_string());
             }
         }
@@ -297,11 +335,11 @@ impl Call {
     }
 
     fn overview(&self, argument: &str, cursor: Option<&str>, reply: &mut Reply, cost: &mut log::Cost) -> Result<Answer, Reason> {
-        let (root, file, content) = self.source_file(argument, reply)?;
+        let (root, group, file, content) = self.source_file(argument, reply)?;
         let version = content.version();
         let page = Cursor::of(Op::Overview, &[file.relative()], cursor)?;
         let name = file.relative().to_string();
-        self.run(root, reply, cost, |client| {
+        self.run((root, group, Reach::Start), reply, cost, |client| {
             client.hold(&name, content);
             let outline = client.outlines(std::slice::from_ref(&name))?.remove(&name).ok_or(Reason::BackendFailed)?;
             let mut answer = overview::answer(outline, page, client.spec.settings.page_bytes, &version)?;
@@ -321,13 +359,13 @@ impl Call {
         cost: &mut log::Cost,
     ) -> Result<Answer, Reason> {
         reply.symbol = Some(target.symbol.clone());
-        let (root, file, content) = self.source_file(&target.file, reply)?;
+        let (root, group, file, content) = self.source_file(&target.file, reply)?;
         let ask = definition::Question { file: file.relative(), symbol: &target.symbol, position: target.position };
         let parts = ask.parts();
         let page = Cursor::of(op, &parts.each_ref().map(String::as_str), target.cursor.as_deref())?;
         let saving = (save && self.loaded.settings.mode == Mode::Auto)
             .then(|| references::Saving { session: crate::session_identity::env_session_id() });
-        let answer = self.run(root, reply, cost, |client| {
+        let answer = self.run((root, group, Reach::Start), reply, cost, |client| {
             client.hold(ask.file, content);
             match op {
                 Op::References => references::answer(client, &ask, &page, saving.as_ref()),
@@ -355,65 +393,134 @@ impl Call {
             reply.notes.push("stdin stayed open without input; only the lines read so far were used".to_string());
         }
         let input = annotate::Input::parse(&String::from_utf8_lossy(&bytes));
-        self.run(root, reply, cost, |client| annotate::answer(client, &self.cwd, input, closed))
+        let mut plan = annotate::Plan::of(root, &self.cwd, input, closed, self.loaded.settings.max_open);
+        let mut groups = plan.groups();
+        if groups.is_empty() {
+            let ready = |group: &Group| reads(*group) && self.loaded.programs(root.path(), *group).is_ok();
+            groups.push(Group::ALL.into_iter().find(ready).unwrap_or_default());
+        }
+        let live = backend::live(root);
+        let alone = groups.len() == 1;
+        let mut outlines = std::collections::BTreeMap::new();
+        for group in groups {
+            let starts = group == Group::Script;
+            if !reads(group) || !(starts || live.contains(&group)) {
+                reply.notes.push(format!("{}: no backend runs, and annotate starts none", group.word()));
+                plan.gaps.insert(Gap::NotLoaded);
+                continue;
+            }
+            let reach = if starts { Reach::Start } else { Reach::Attach };
+            let files = plan.files(group);
+            match self.run((root, group, reach), reply, cost, |client| annotate::outlines(client, &files)) {
+                Ok(found) => outlines.extend(found),
+                Err(reason) if alone => return Err(reason),
+                Err(reason) => {
+                    reply.notes.push(format!("{}: {}", group.word(), reason.word()));
+                    plan.gaps.insert(Gap::NotLoaded);
+                }
+            }
+        }
+        Ok(plan.answer(&outlines))
     }
 
     fn capabilities(&self, argument: Option<&str>, reply: &mut Reply) -> Result<Answer, Reason> {
         let settings = self.loaded.settings;
-        self.halt_when_off();
         let root = self.root()?;
         let file = argument.map(|a| self.file(a).map(|(_, f)| f)).transpose()?;
         let limit = Duration::from_secs(settings.start_secs);
-        let ready = self.loaded.programs(root.path());
-        let mut programs = Vec::new();
+        let python = self.loaded.path("python");
+        let mut programs: Vec<Value> = Vec::new();
         let mut packages_ok = false;
         let mut commits = Commits::default();
-        if let Ok(declared) = self.loaded.declared() {
-            for (name, path) in declared.named() {
-                let problem = config::program_problem(path, root.path());
-                let version = match (name, problem) {
-                    (_, Some(_)) => None,
-                    ("python", None) => {
-                        let found = backend::python_versions(path, limit);
-                        for (package, pin, commit) in
-                            [("serena-agent", SERENA_PIN, SERENA_COMMIT), ("swelsp-workspace", WORKSPACE_PIN, WORKSPACE_COMMIT)]
-                        {
-                            let version = found.as_ref().and_then(|v| v[package].as_str()).map(str::to_string);
-                            let seen = found.as_ref().and_then(|v| v["commits"][package].as_str()).map(str::to_string);
-                            let ok = version.as_deref() == Some(pin) && seen.as_deref().is_none_or(|seen| seen == commit);
-                            programs.push(json!({"name": package, "path": path, "version": version, "commit": seen, "ok": ok}));
-                        }
-                        commits = found.as_ref().map(|v| Commits::of(&v["commits"])).unwrap_or_default();
-                        packages_ok = programs.iter().all(|p| p["ok"] == true);
-                        found.and_then(|v| v["python"].as_str().map(str::to_string))
+        let mut python_checked = false;
+        let mut languages = Vec::new();
+        let mut reasons = std::collections::BTreeMap::new();
+        for group in Group::ALL {
+            let spec = group.spec();
+            let held: Vec<_> = spec.keys.iter().filter_map(|key| Some((key, self.loaded.path(key.name)?))).collect();
+            let trusted = held.iter().filter(|(key, path)| config::program_problem(key, path, root.path()).is_none());
+            let partial = Programs {
+                group,
+                python: python.clone().unwrap_or_default(),
+                own: trusted.map(|(key, path)| (key.name, path.clone())).collect(),
+            };
+            let checker = (!held.is_empty() || python.is_some()).then(|| Checker::new(root, &partial, limit)).transpose()?;
+            if !python_checked
+                && let (Some(path), Some(checker)) = (&python, &checker)
+            {
+                python_checked = true;
+                let mut version = None;
+                if config::program_problem(&config::PYTHON_KEY, path, root.path()).is_none() {
+                    let found = checker.python_versions(path);
+                    for (package, pin, commit) in
+                        [("serena-agent", SERENA_PIN, SERENA_COMMIT), ("swelsp-workspace", WORKSPACE_PIN, WORKSPACE_COMMIT)]
+                    {
+                        let version = found.as_ref().and_then(|v| v[package].as_str()).map(str::to_string);
+                        let seen = found.as_ref().and_then(|v| v["commits"][package].as_str()).map(str::to_string);
+                        let ok = version.as_deref() == Some(pin) && seen.as_deref().is_none_or(|seen| seen == commit);
+                        programs.push(json!({"name": package, "path": path, "version": version, "commit": seen, "ok": ok}));
                     }
-                    ("node", None) => backend::node_version(path, limit),
-                    (_, None) => config::package_version(path),
+                    commits = found.as_ref().map(|v| Commits::of(&v["commits"])).unwrap_or_default();
+                    packages_ok = programs.iter().all(|p| p["ok"] == true);
+                    version = found.and_then(|v| v["python"].as_str().map(str::to_string));
+                }
+                programs.push(json!({"name": "python", "path": path, "version": version, "ok": version.is_some()}));
+            }
+            let mut versions_ok = true;
+            for (key, path) in &held {
+                if let Some(row) = programs.iter().find(|row| row["name"] == key.name) {
+                    versions_ok &= row["ok"] == true;
+                    continue;
+                }
+                let trusted = config::program_problem(key, path, root.path()).is_none();
+                let version = checker.as_ref().filter(|_| trusted).and_then(|checker| match key.pin {
+                    Pin::Package(_) | Pin::Beside(_) => config::package_version(&key.pin, path),
+                    Pin::Printed(_) => checker.printed(path, key.asks),
+                    Pin::Any => checker.output(path, key.asks).and_then(|out| out.lines().next().map(str::to_string)),
+                });
+                let ok = match key.pin {
+                    Pin::Package(pin) | Pin::Beside(pin) | Pin::Printed(pin) => version.as_deref() == Some(pin),
+                    Pin::Any => version.is_some(),
                 };
-                let ok = match name {
-                    "typescript_language_server" => version.as_deref() == Some(SERVER_PIN),
-                    "tsserver" => version.as_deref() == Some(TYPESCRIPT_PIN),
-                    _ => version.is_some(),
-                };
-                programs.push(json!({"name": name, "path": path, "version": version, "ok": ok}));
+                versions_ok &= ok;
+                programs.push(json!({"name": key.name, "path": path, "version": version, "ok": ok}));
+            }
+            let missing = self.loaded.absent(group);
+            let reason = match self.loaded.programs(root.path(), group) {
+                Err(refused) => {
+                    reply.notes.extend(refused.note(group));
+                    Some(refused.reason)
+                }
+                Ok(_) if !packages_ok || !versions_ok => Some(Reason::BackendVersion),
+                Ok(_) if !reads(group) => Some(unread(group, reply)),
+                Ok(_) => None,
+            };
+            reasons.insert(group, reason);
+            for (id, ends) in spec.languages {
+                languages.push(json!({
+                    "id": id, "extensions": ends, "available": reason.is_none(),
+                    "reason": reason.map(Reason::word), "missing": missing,
+                }));
             }
         }
-        if ready.is_ok() {
-            reply.backend = Some(BackendId::of(&commits));
-            if packages_ok && !commits.proven() {
+        let available = reasons.iter().find(|(_, reason)| reason.is_none()).map(|(group, _)| *group);
+        if let Some(group) = available {
+            reply.backend = Some(BackendId::of(&commits, group));
+            if !commits.proven() {
                 reply.notes.push(UNPROVEN.to_string());
             }
         }
+        let asked = match &file {
+            Some(file) => Group::of(file.relative()).map_or(Some(Reason::Language), |group| reasons[&group]),
+            None if available.is_some() => None,
+            None => reasons[&Group::Script],
+        };
         let absent = if settings.mode == Mode::Off {
             Some(Reason::ModeOff)
         } else if !SUPPORTED_PLATFORM {
             Some(Reason::Platform)
-        } else if file.as_ref().is_some_and(|f| !language(f.relative())) {
-            Some(Reason::Language)
-        } else if let Err(reason) = &ready {
-            Some(*reason)
-        } else if !packages_ok {
-            Some(Reason::BackendVersion)
+        } else if asked.is_some() {
+            asked
         } else if settings.mode == Mode::Shadow {
             Some(Reason::Shadow)
         } else {
@@ -427,7 +534,6 @@ impl Call {
                 json!({"op": op, "supported": reason.is_none(), "reason": reason.map(Reason::word)})
             })
             .collect();
-        let languages: Vec<Value> = LANGUAGES.iter().map(|(id, ends)| json!({"id": id, "extensions": ends})).collect();
         let running = backend::status(root)["running"].clone();
         Ok(Answer::complete(json!({"languages": languages, "operations": operations, "programs": programs, "running": running})))
     }

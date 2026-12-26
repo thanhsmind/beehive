@@ -1,12 +1,14 @@
 use super::config::{Programs, Settings};
-use super::model::{Commits, Reason, SERENA_COMMIT, SERENA_PIN, SERVER_PIN, TYPESCRIPT_PIN, WORKSPACE_COMMIT, WORKSPACE_PIN};
+use super::lang::{Group, Language, Pin, ProjectFiles};
+use super::model::{Commits, Reason, SERENA_COMMIT, SERENA_PIN, WORKSPACE_COMMIT, WORKSPACE_PIN};
 use super::overview::{self, Outline};
 use super::paths::{self, Content, Root};
 use super::process::{self, Proc};
 use super::text::Unit;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::ffi::OsString;
 use std::io::{Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt, PermissionsExt};
@@ -26,6 +28,8 @@ const BEAT: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Deserialize)]
 struct Record {
+    #[serde(default)]
+    group: String,
     root: String,
     pid: i32,
     start: String,
@@ -103,7 +107,7 @@ pub(crate) struct Answered {
     pub(crate) resident_mb: u64,
 }
 
-fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> Result<(String, bool), Reason> {
+fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64, group: Group) -> Result<(String, bool), Reason> {
     let mut seen = format!("idle {idle_secs}\n").into_bytes();
     let dir = match paths::git(root.path(), &["rev-parse", "--absolute-git-dir"]) {
         Ok(out) => String::from_utf8(out).ok(),
@@ -113,34 +117,107 @@ fn config_digest(root: &Root, listed: &HashSet<String>, idle_secs: u64) -> Resul
     let head = dir
         .and_then(|dir| std::fs::read(Path::new(dir.trim_end_matches('\n')).join("HEAD")).ok());
     seen.extend(head.unwrap_or_default());
-    let files = project_configs(listed);
+    let files = project_files(root, listed, group);
     for name in files.iter().take(CONFIG_FILES) {
-        if let Some(Ok(content)) = root.member(listed, name).map(|file| file.read()) {
-            seen.extend(format!("\n{name} {}", content.digest).into_bytes());
+        if let Some(digest) = file_state(root, name) {
+            seen.extend(format!("\n{name} {digest}").into_bytes());
         }
     }
     Ok((paths::digest(&seen), files.len() > CONFIG_FILES))
 }
 
-pub(crate) fn project_configs(listed: &HashSet<String>) -> Vec<&String> {
-    let mut found: Vec<&String> = listed
-        .iter()
-        .filter(|path| {
-            let name = path.rsplit('/').next().unwrap_or(path);
-            name == "jsconfig.json" || (name.starts_with("tsconfig") && name.ends_with(".json"))
-        })
-        .collect();
-    found.sort();
-    found
+fn file_state(root: &Root, name: &str) -> Option<String> {
+    let full = root.path().join(name);
+    match full.canonicalize() {
+        Ok(real) if real.starts_with(root.path()) && real.is_file() => {
+            let mut bytes = Vec::new();
+            std::fs::File::open(real).ok()?.take(paths::FILE_LIMIT).read_to_end(&mut bytes).ok()?;
+            Some(paths::digest(&bytes))
+        }
+        _ => std::fs::read_link(full).ok().map(|target| target.to_string_lossy().into_owned()),
+    }
+}
+
+pub(crate) fn project_files(root: &Root, listed: &HashSet<String>, group: Group) -> Vec<String> {
+    match &group.spec().project_files {
+        ProjectFiles::Listed(wanted) => {
+            let mut found: Vec<String> =
+                listed.iter().filter(|path| wanted(path.rsplit('/').next().unwrap_or(path))).cloned().collect();
+            found.sort();
+            found
+        }
+        ProjectFiles::OnDisk(names) => {
+            let mut folders = BTreeSet::from([""]);
+            for path in listed {
+                let mut held = path.as_str();
+                while let Some((above, _)) = held.rsplit_once('/') {
+                    if !folders.insert(above) {
+                        break;
+                    }
+                    held = above;
+                }
+            }
+            folders
+                .iter()
+                .flat_map(|folder| {
+                    names.iter().map(move |name| if folder.is_empty() { name.to_string() } else { format!("{folder}/{name}") })
+                })
+                .filter(|name| std::fs::symlink_metadata(root.path().join(name)).is_ok())
+                .collect()
+        }
+    }
 }
 
 fn key(root: &str, programs: &Programs) -> String {
-    let mut seen = format!("{root}\0{}\0{SERENA_PIN}\0{WORKSPACE_PIN}\0{SERVER_PIN}\0{TYPESCRIPT_PIN}\0{}", uid(), paths::digest(PROGRAM.as_bytes()));
+    let group = programs.group.spec();
+    let mut seen = format!("{root}\0{}\0{}\0{SERENA_PIN}\0{WORKSPACE_PIN}\0{}", group.word, uid(), paths::digest(PROGRAM.as_bytes()));
+    for held in group.keys {
+        if let Pin::Package(pin) | Pin::Beside(pin) | Pin::Printed(pin) = held.pin {
+            seen.push('\0');
+            seen.push_str(pin);
+        }
+    }
     for (_, path) in programs.named() {
         seen.push('\0');
         seen.push_str(&path.to_string_lossy());
     }
     paths::digest(seen.as_bytes()).chars().take(16).collect()
+}
+
+fn private_path(folder: &Path, programs: &Programs) -> Result<(), Reason> {
+    let spec = programs.group.spec();
+    private_directory(&folder.join("home"))?;
+    if !spec.private_path {
+        return Ok(());
+    }
+    let links = folder.join("bin");
+    private_directory(&links)?;
+    for (name, path) in &programs.own {
+        if !spec.keys.iter().any(|key| key.linked && key.name == *name) {
+            continue;
+        }
+        let link = links.join(name);
+        if std::fs::read_link(&link).is_ok_and(|target| target == *path) {
+            continue;
+        }
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(path, &link).map_err(|_| Reason::RuntimeUnusable)?;
+    }
+    Ok(())
+}
+
+fn environment(folder: &Path, programs: &Programs) -> Vec<(&'static str, OsString)> {
+    let spec = programs.group.spec();
+    let mut found = vec![
+        ("PATH", (spec.search_path)(folder, &programs.named())),
+        ("HOME", std::env::var_os("HOME").unwrap_or_default()),
+        ("LANG", std::env::var_os("LANG").unwrap_or_else(|| "C.UTF-8".into())),
+        ("XDG_RUNTIME_DIR", runtime().into_os_string()),
+        ("SERENA_HOME", folder.join("serena").into_os_string()),
+        ("npm_config_offline", "true".into()),
+    ];
+    found.extend((spec.environment)(folder));
+    found
 }
 
 fn folder_of(spec: &Spec) -> Result<PathBuf, Reason> {
@@ -152,6 +229,44 @@ fn folder_of(spec: &Spec) -> Result<PathBuf, Reason> {
     Ok(folder)
 }
 
+pub(crate) struct Checker {
+    folder: PathBuf,
+    environment: Vec<(&'static str, OsString)>,
+    limit: Duration,
+}
+
+impl Checker {
+    pub(crate) fn new(root: &Root, programs: &Programs, limit: Duration) -> Result<Checker, Reason> {
+        let root = root.text().ok_or(Reason::RuntimeUnusable)?;
+        let base = base();
+        private_directory(&base)?;
+        let folder = base.join(key(root, programs));
+        private_directory(&folder)?;
+        private_path(&folder, programs)?;
+        let environment = environment(&folder, programs);
+        Ok(Checker { folder, environment, limit })
+    }
+
+    pub(crate) fn output(&self, program: &Path, args: &[&str]) -> Option<String> {
+        let mut command = Command::new(program);
+        command.args(args).env_clear().envs(self.environment.iter().map(|(k, v)| (k, v))).current_dir(&self.folder);
+        let (code, out) = paths::Running::of(&mut command)?.within(self.limit)?;
+        (code == Some(0)).then(|| String::from_utf8_lossy(&out).trim().to_string())
+    }
+
+    pub(crate) fn python_versions(&self, python: &Path) -> Option<Value> {
+        serde_json::from_str(&self.output(python, &["-I", "-c", PROGRAM, "probe"])?).ok()
+    }
+
+    pub(crate) fn printed(&self, path: &Path, args: &[&str]) -> Option<String> {
+        let out = self.output(path, args)?;
+        let line = out.lines().next()?;
+        let mut words = line.split_whitespace();
+        let first = words.next()?;
+        Some(words.next().unwrap_or(first).to_string())
+    }
+}
+
 fn prepare<'a>(spec: &'a Spec<'a>, listed: &HashSet<String>) -> Result<(Prepared<'a>, bool), Reason> {
     let root = spec.root.text().ok_or(Reason::RuntimeUnusable)?;
     let folder = folder_of(spec)?;
@@ -159,7 +274,7 @@ fn prepare<'a>(spec: &'a Spec<'a>, listed: &HashSet<String>) -> Result<(Prepared
     if socket.as_os_str().len() > SOCKET_LIMIT {
         return Err(Reason::RuntimeUnusable);
     }
-    let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs)?;
+    let (digest, config_limit) = config_digest(spec.root, listed, spec.settings.idle_secs, spec.programs.group)?;
     Ok((Prepared { spec, root, folder, socket, digest }, config_limit))
 }
 
@@ -297,6 +412,7 @@ impl Prepared<'_> {
     fn name(&self, pid: i32) -> Result<(), Reason> {
         let Some(leader) = Proc::of(pid) else { return Ok(()) };
         let record = json!({
+            "group": self.spec.programs.group.word(),
             "root": self.root,
             "pid": leader.pid,
             "start": leader.start,
@@ -325,20 +441,23 @@ impl Prepared<'_> {
     fn spawn(&self, sample: &str, held: std::fs::File) -> Result<Child, Reason> {
         let programs = self.spec.programs;
         let settings = &self.spec.settings;
-        let config = json!({
+        private_path(&self.folder, programs)?;
+        let mut config = json!({
+            "group": programs.group.word(),
             "folder": self.folder.to_str(),
             "socket": self.socket.to_str(),
             "root": self.root,
             "sample": sample,
-            "node": programs.node.to_str(),
-            "typescript_language_server": programs.typescript_language_server.to_str(),
-            "tsserver": programs.tsserver.to_str(),
             "idle_secs": settings.idle_secs,
             "start_secs": settings.start_secs,
+            "load_secs": settings.load_secs,
             "lock": held.as_raw_fd(),
             "digest": self.digest,
             "pins": {"serena-agent": [SERENA_PIN, SERENA_COMMIT], "swelsp-workspace": [WORKSPACE_PIN, WORKSPACE_COMMIT]},
         });
+        for (name, path) in &programs.own {
+            config[*name] = json!(path.to_str());
+        }
         let log = std::fs::OpenOptions::new()
             .write(true)
             .create(true)
@@ -346,17 +465,11 @@ impl Prepared<'_> {
             .mode(0o600)
             .open(self.folder.join("backend.log"))
             .map_err(|_| Reason::RuntimeUnusable)?;
-        let node_folder = programs.node.parent().and_then(Path::to_str).ok_or(Reason::BackendMissing)?;
         let mut command = Command::new(&programs.python);
         command
             .args(["-I", "-c", PROGRAM, "serve", &config.to_string()])
             .env_clear()
-            .env("PATH", format!("{node_folder}:/usr/bin:/bin"))
-            .env("HOME", std::env::var_os("HOME").unwrap_or_default())
-            .env("LANG", std::env::var_os("LANG").unwrap_or_else(|| "C.UTF-8".into()))
-            .env("XDG_RUNTIME_DIR", runtime())
-            .env("SERENA_HOME", self.folder.join("serena"))
-            .env("npm_config_offline", "true")
+            .envs(environment(&self.folder, programs))
             .current_dir(&self.folder)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -497,7 +610,7 @@ fn query(spec: &Spec, listed: &HashSet<String>, request: &Value, sample: &str, u
         });
         match outcome {
             Ok(Some(value)) => {
-                if value["ok"] != true && !matches!(value["reason"].as_str(), Some("content_changed" | "encoding")) {
+                if value["ok"] != true && !matches!(value["reason"].as_str(), Some("content_changed" | "encoding" | "loading")) {
                     prepared.interrupt();
                 }
                 let resident = Record::read(&prepared.folder)
@@ -558,6 +671,7 @@ pub(crate) struct File {
 
 pub(crate) struct Client<'a> {
     pub(crate) spec: Spec<'a>,
+    pub(crate) reader: &'static dyn Language,
     pub(crate) listed: HashSet<String>,
     files: BTreeMap<String, Rc<File>>,
     pub(crate) unit: Unit,
@@ -572,9 +686,11 @@ pub(crate) struct Client<'a> {
 
 impl<'a> Client<'a> {
     pub(crate) fn new(spec: Spec<'a>) -> Result<Client<'a>, Reason> {
+        let reader = spec.programs.group.spec().reader.ok_or(Reason::Language)?;
         let listed = spec.root.everything()?;
         Ok(Client {
             spec,
+            reader,
             listed,
             files: BTreeMap::new(),
             unit: Unit::Utf16,
@@ -586,6 +702,10 @@ impl<'a> Client<'a> {
             asked: false,
             until: None,
         })
+    }
+
+    pub(crate) fn group(&self) -> Group {
+        self.spec.programs.group
     }
 
     pub(crate) fn hold(&mut self, name: &str, content: Content) {
@@ -667,6 +787,7 @@ impl<'a> Client<'a> {
             return Err(match value["reason"].as_str() {
                 Some("content_changed") => Reason::ContentChanged,
                 Some("encoding") => Reason::Encoding,
+                Some("loading") => Reason::Loading,
                 _ => Reason::BackendFailed,
             });
         }
@@ -727,9 +848,8 @@ pub(crate) fn stop(root: Option<&Root>) -> Vec<i32> {
         .collect()
 }
 
-pub(crate) fn status(root: &Root) -> Value {
-    let live = folders(Some(root)).iter().filter_map(|f| Record::read(f)).find(|r| r.leader().alive());
-    match live {
+fn facts(record: Option<&Record>) -> Value {
+    match record {
         Some(record) => {
             let alive: Vec<&Proc> = record.processes.iter().filter(|p| p.alive()).collect();
             let resident: u64 = alive.iter().map(|p| process::resident_kb(p.pid)).sum();
@@ -739,16 +859,33 @@ pub(crate) fn status(root: &Root) -> Value {
     }
 }
 
-fn output_within(command: &mut Command, limit: Duration) -> Option<String> {
-    let (code, out) = paths::Running::of(command)?.within(limit)?;
-    (code == Some(0)).then(|| String::from_utf8_lossy(&out).trim().to_string())
+pub(crate) fn live(root: &Root) -> Vec<Group> {
+    let records: Vec<Record> =
+        folders(Some(root)).iter().filter_map(|f| Record::read(f)).filter(|r| r.leader().alive()).collect();
+    Group::ALL.into_iter().filter(|group| records.iter().any(|r| r.group == group.word())).collect()
 }
 
-pub(crate) fn python_versions(python: &Path, limit: Duration) -> Option<Value> {
-    let out = output_within(Command::new(python).args(["-I", "-c", PROGRAM, "probe"]).env_clear(), limit)?;
-    serde_json::from_str(&out).ok()
-}
-
-pub(crate) fn node_version(node: &Path, limit: Duration) -> Option<String> {
-    output_within(Command::new(node).arg("--version").env_clear(), limit)
+pub(crate) fn status(root: &Root) -> Value {
+    let records: Vec<Record> =
+        folders(Some(root)).iter().filter_map(|f| Record::read(f)).filter(|r| r.leader().alive()).collect();
+    let mut backends = Vec::new();
+    let mut running = Vec::new();
+    for group in Group::ALL {
+        let held = records.iter().find(|r| r.group == group.word());
+        let mut entry = facts(held);
+        if held.is_some() {
+            running.push(entry.clone());
+        }
+        entry["group"] = json!(group.word());
+        backends.push(entry);
+    }
+    let mut total = running.first().cloned().unwrap_or_else(|| facts(None));
+    if running.len() > 1 {
+        total["pid"] = Value::Null;
+        for key in ["processes", "rss_mb", "queries"] {
+            total[key] = json!(running.iter().filter_map(|entry| entry[key].as_u64()).sum::<u64>());
+        }
+    }
+    total["backends"] = json!(backends);
+    total
 }

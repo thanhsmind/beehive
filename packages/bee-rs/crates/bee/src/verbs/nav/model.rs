@@ -1,3 +1,4 @@
+use super::lang::Group;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -7,8 +8,6 @@ pub(crate) const BACKEND_NAME: &str = "swelsp";
 pub(crate) const WORKSPACE_COMMIT: &str = "7248816ac053cc0fb774b542f06b0954fd16cae0";
 pub(crate) const SERENA_COMMIT: &str = "daa98c404a96a9b2afc0a307defb3e872cc797b4";
 pub(crate) const UNPROVEN: &str = "commit not proven by the install";
-pub(crate) const SERVER_PIN: &str = "5.1.3";
-pub(crate) const TYPESCRIPT_PIN: &str = "5.9.3";
 pub(crate) const SERENA_PIN: &str = "1.1.2";
 pub(crate) const WORKSPACE_PIN: &str = "0.1.0";
 
@@ -122,6 +121,7 @@ pub(crate) enum Reason {
     Query,
     GitHung,
     Busy,
+    Loading,
     OutsideRoot,
     NotListed,
     BackendFailed,
@@ -177,6 +177,7 @@ impl Reason {
             Reason::Start => "start",
             Reason::Query | Reason::GitHung => "query",
             Reason::Busy => "busy",
+            Reason::Loading => "loading",
             Reason::OutsideRoot => "outside_root",
             Reason::NotListed => "not_listed",
             Reason::BackendFailed => "backend_failed",
@@ -206,7 +207,7 @@ impl Reason {
             | Reason::BackendPaused
             | Reason::RuntimeUnusable => State::Unsupported,
             Reason::ContentChanged | Reason::CursorExpired => State::Stale,
-            Reason::Start | Reason::Query | Reason::GitHung | Reason::Busy => State::Timeout,
+            Reason::Start | Reason::Query | Reason::GitHung | Reason::Busy | Reason::Loading => State::Timeout,
             Reason::OutsideRoot | Reason::NotListed | Reason::BackendFailed | Reason::PositionOutsideFile | Reason::BadCursor => State::Error,
             Reason::Declarations | Reason::Targets => State::Ambiguous,
             Reason::NoReference | Reason::NoLocation => State::Empty,
@@ -227,6 +228,8 @@ pub(crate) enum Gap {
     PositionMismatch,
     ConfigLimit,
     NoDeclaration,
+    Renamed,
+    NotLoaded,
 }
 
 impl Gap {
@@ -243,6 +246,8 @@ impl Gap {
             Gap::PositionMismatch => "position_mismatch",
             Gap::ConfigLimit => "config_limit",
             Gap::NoDeclaration => "no_declaration",
+            Gap::Renamed => "renamed",
+            Gap::NotLoaded => "not_loaded",
         }
     }
 }
@@ -292,11 +297,11 @@ pub(crate) struct BackendId {
 }
 
 impl BackendId {
-    pub(crate) fn of(commits: &Commits) -> BackendId {
+    pub(crate) fn of(commits: &Commits, group: Group) -> BackendId {
         BackendId {
             name: BACKEND_NAME,
             version: commits.version(),
-            server: format!("typescript-language-server {SERVER_PIN}, typescript {TYPESCRIPT_PIN}"),
+            server: group.spec().server.to_string(),
         }
     }
 }
@@ -419,10 +424,8 @@ impl Reply {
             Some(file) => {
                 let file = format!("{}{file}", self.way_up);
                 if self.symbol.is_none() {
-                    commands.push(format!(
-                        r"rg -n '^\s*(export\s+)?(default\s+)?(declare\s+)?(async\s+)?(abstract\s+)?(function|class|interface|type|enum|const|let)\b' -- {}",
-                        quote(&file)
-                    ));
+                    let search = Group::of(&file).unwrap_or_default().spec().outline_search;
+                    commands.push(format!("rg -n '{search}' -- {}", quote(&file)));
                 }
                 commands.push(format!("sed -n '1,200p' -- {}", quote(&file)));
             }
