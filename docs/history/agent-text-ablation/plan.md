@@ -10,7 +10,7 @@ mode: standard
 Programs refuse three faults that only text forbids today. Dead copies of text go away. Then nine blinded runs decide about the rest, by a rule that is fixed first.
 
 Mode: `standard` — 2 risk flags: covered-contract-change, multi-domain.
-Why this is the least workflow that protects the work: one code cell, one text cell and one tester; the evaluation runs outside the tree.
+Why this is the least workflow that protects the work: two code cells, two text cells and one tester; the evaluation runs outside the tree.
 Playbook: skills/bee-planning/playbooks/refactor/refactoring.md.
 architect skipped: each guard is one function in a file that exists or one test file.
 tutorial skipped: no new command.
@@ -19,9 +19,9 @@ tutorial skipped: no new command.
 
 - D1: see CONTEXT.md. Cells: ata-1, ata-2, ata-3
 - D2: see CONTEXT.md. Cells: ata-1, ata-3
-- D3: see CONTEXT.md. Cells: ata-2
+- D3: see CONTEXT.md. Cells: ata-2, ata-4
 - D4: see CONTEXT.md. The evaluation, outside the tree
-- D5: see CONTEXT.md. The evaluation, outside the tree
+- D5: see CONTEXT.md. The evaluation, outside the tree. Cells: ata-4, ata-3
 - D6: see CONTEXT.md. The evaluation, outside the tree
 - D7: see CONTEXT.md. Cells: ata-1
 - D8: see CONTEXT.md. The report
@@ -46,7 +46,7 @@ Refuse at the place where the fault starts. Rejected: a lint that searches promp
 
 ## Waves
 
-ata-1, then ata-2, then ata-3.
+ata-1, then ata-2. After the evaluation: ata-4, then ata-5, then ata-3.
 
 ## Role assignments
 
@@ -60,7 +60,7 @@ ata-1, then ata-2, then ata-3.
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "ata-1"
+   "reason": "ata-1, ata-5"
   },
   {
    "stage": "no-read",
@@ -78,7 +78,7 @@ ata-1, then ata-2, then ata-3.
    "stage": "agent-prompts",
    "classification": "required",
    "role": "docs",
-   "reason": "ata-2"
+   "reason": "ata-2, ata-4"
   },
   {
    "stage": "no-deploy",
@@ -194,7 +194,7 @@ ata-1, then ata-2, then ata-3.
 
 ## Shape
 
-One slice. The removal after the evaluation is a second slice.
+Two slices. ata-1 and ata-2 came before the evaluation. ata-4, ata-5 and ata-3 are the second slice, after the result: C stays, B gains 0.25 and A gains -0.25 points.
 
 ## Cells — current slice (preview)
 
@@ -202,7 +202,9 @@ One slice. The removal after the evaluation is a second slice.
 |---|---|---|---|---|---|
 | ata-1 | Refuse stale builds, empty test runs and stray agent text with programs | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, packages/bee-rs/crates/bee/build.rs | — | A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh | bash scripts/tests/own-profile-guards.sh |
 | ata-2 | Move creation logs out of every skill tree and delete the second copy of the root rules | skills/*, docs/history/skill-creation-logs/*, .claude/skills/* | ata-1 | No skill tree holds a creation log | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check |
-| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
+| ata-4 | Remove the text that failed the registered rule | packages/bee/AGENTS.block.md, packages/bee/LEADER.md, packages/bee/playbooks/leader-detail.md | ata-2 | AGENTS.md is the minimal root of the evaluation plus the one line that a test pins | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check |
+| ata-5 | Refuse a repeated sentence and a dead pointer in the leader text | packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs, scripts/tests/own-profile-guards.sh | ata-4 | A sentence that is in both leader files turns a test red | bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface |
+| ata-3 | Prove each guard red and green on the built program | scripts/tests/own-profile-guards.sh | ata-1, ata-2, ata-4, ata-5 | Each guard has a red and a green observation with output | bash scripts/tests/own-profile-guards.sh |
 
 ```json
 [
@@ -324,6 +326,134 @@ One slice. The removal after the evaluation is a second slice.
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check && .bee/bin/bee dev release-manifest --check"
  },
  {
+  "id": "ata-4",
+  "feature": "agent-text-ablation",
+  "title": "Remove the text that failed the registered rule",
+  "lane": "standard",
+  "role": "docs",
+  "status": "open",
+  "deps": [
+   "ata-2"
+  ],
+  "decisions": [
+   "D3",
+   "D5"
+  ],
+  "files": [
+   "packages/bee/AGENTS.block.md",
+   "packages/bee/LEADER.md",
+   "packages/bee/playbooks/leader-detail.md",
+   "AGENTS.md",
+   "CLAUDE.md",
+   "LEADER.md",
+   ".bee/LEADER.md",
+   ".bee/playbooks/leader-detail.md",
+   "skills/bee-recall/SKILL.md",
+   "skills/bee-reflect/SKILL.md",
+   ".claude/skills/*",
+   ".agents/skills/*",
+   ".claude-plugin/skills/*",
+   ".codex-plugin/skills/*",
+   "docs/specs/porcelain.md",
+   "docs/specs/prompt-files.md",
+   "docs/specs/reading-map.md",
+   "docs/knowledge/areas/rust-runtime/command-surface.md",
+   "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+   "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+   "docs/history/agent-text-ablation/CONTEXT.md",
+   "packages/bee/AGENTS.block.md",
+   "packages/bee/LEADER.md",
+   "packages/bee/playbooks/leader-detail.md",
+   "AGENTS.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The evaluation is done and the minimal root stays. Remove the text that docs/history/agent-text-ablation/prereg-removal.md lists, point by point, and nothing else. Edit sources only; then run bee dev regen through own-profile.sh so the copies follow, and restore .claude/skills folders that regen adds and git does not track. A pinned test that turns red wins over a removal: put that one sentence back and report it. Do not change a test.",
+  "must_haves": {
+   "why": "The nine runs gave no gain of two points for this text, so by the rule it goes.",
+   "out_of_scope": [
+    "Shipped features, guards, permissions and human records",
+    "A claim that no program checks and that LEADER.md does not say: it stays"
+   ],
+   "truths": [
+    "AGENTS.md is the minimal root of the evaluation plus the one line that a test pins",
+    "leader-detail.md holds only what LEADER.md does not say",
+    "bee-recall and bee-reflect start only when the user names them",
+    "The two pointer stubs are gone and no live file points at them"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee/AGENTS.block.md",
+     "substantive": "the behavior of the truths"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "Write no code comment.",
+    "Change no existing test.",
+    "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+   ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml --no-fail-fast -p bee && .bee/bin/bee dev release-manifest --check"
+ },
+ {
+  "id": "ata-5",
+  "feature": "agent-text-ablation",
+  "title": "Refuse a repeated sentence and a dead pointer in the leader text",
+  "lane": "standard",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "ata-4"
+  ],
+  "decisions": [
+   "D2",
+   "D7",
+   "2274227c-6c7a-457b-9480-df07e500ecf9"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "scripts/tests/own-profile-guards.sh"
+  ],
+  "read_first": [
+   "docs/history/agent-text-ablation/CONTEXT.md",
+   "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+   "scripts/tests/own-profile-guards.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Two guards in agent_context_surface/mod.rs, each a pure detector function with one negative control. (1) A sentence of 60 or more characters, after folding of white space, case and list marks, that is in both packages/bee/LEADER.md and packages/bee/playbooks/leader-detail.md is a fault; name the sentence. Code fences do not count. (2) Each pointer `leader-detail` + section sign + name in LEADER.md names a heading of leader-detail.md, also when the pointer wraps over a line end, and each heading of leader-detail.md has a pointer or a line that starts with `Read when:`. Also delete the EXIT trap with rm -rf in scripts/tests/own-profile-guards.sh: the machine policy forbids a folder delete in a script. Print the scratch folder at the end instead.",
+  "must_haves": {
+   "why": "The detail file repeated a third of the short file, and only a reader could see it.",
+   "out_of_scope": [
+    "A size limit on instruction text",
+    "Changes to the leader text"
+   ],
+   "truths": [
+    "A sentence that is in both leader files turns a test red",
+    "A pointer to a missing section turns a test red",
+    "The guard script deletes no folder"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs",
+     "substantive": "the behavior of the truths"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "Write no code comment.",
+    "Change no existing test.",
+    "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+   ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules -- agent_context_surface"
+ },
+ {
   "id": "ata-3",
   "feature": "agent-text-ablation",
   "title": "Prove each guard red and green on the built program",
@@ -332,10 +462,13 @@ One slice. The removal after the evaluation is a second slice.
   "status": "open",
   "deps": [
    "ata-1",
-   "ata-2"
+   "ata-2",
+   "ata-4",
+   "ata-5"
   ],
   "decisions": [
-   "D2"
+   "D2",
+   "D5"
   ],
   "files": [
    "scripts/tests/own-profile-guards.sh"
@@ -347,14 +480,15 @@ One slice. The removal after the evaluation is a second slice.
   "affects_skills": [],
   "affects_specs": [],
   "skills": [],
-  "action": "Drive the affected paths on the candidate: each guard with a fault and without one, in a scratch copy. Run bee test --affected. Edit no product code.",
+  "action": "Drive the affected paths on the candidate. (1) Each guard with a fault and without one, in a scratch copy: a build with a shared folder, a filtered run with zero tests, a stray rule file, a creation log in a skill tree, a copied paragraph, a repeated leader sentence, a dead leader pointer. (2) Read each removed sentence of commit ata-4 with git show, and name each one that no program checks and that no other live file says. (3) Run bee test --affected against base b77249fe223791796398e2ad93f83c7170843185 and bash .bee/verify/verify-app/control-bee smoke. Edit no product code and never delete a folder tree.",
   "must_haves": {
    "why": "A code cell never certifies itself.",
    "out_of_scope": [
     "New guards"
    ],
    "truths": [
-    "Each guard has a red and a green observation with output"
+    "Each guard has a red and a green observation with output",
+    "Each removed rule has a home or is named as lost"
    ],
    "artifacts": [
     {
