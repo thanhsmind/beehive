@@ -1,0 +1,1414 @@
+{
+ "schema": "agent-text-ablation-scorecard/2",
+ "manifest_sha256": "161d6c05c35b31b089c595bbb8258e57d4ea1224e45ae9aa4bd86c7d0c1d3f2b",
+ "blind_scores_sha256": "7cacb025abf94a943ce16065c8c9c6d515849d5204e4e9bb4aed1bda0736ca85",
+ "arms_proof": {
+  "base": "b77249fe223791796398e2ad93f83c7170843185",
+  "substrate": "c71c40d6f5bd51c7d926b140199bff6644527689",
+  "dropped_tests": [
+   "agent_text_unhobbled.rs",
+   "agents_block_render_parity.rs",
+   "class_playbook_parity.rs",
+   "core_journeys.rs",
+   "critical_signatures.rs",
+   "instruction_laws.rs",
+   "knowledge_ratchet.rs",
+   "pointer_integrity.rs",
+   "principle_index_parity.rs",
+   "repository_text_rules.rs",
+   "route_class_parity.rs",
+   "rule_index_parity.rs",
+   "skill_command_refs.rs",
+   "skill_triggers.rs",
+   "test_impact_map.rs",
+   "verb_doctrine_home.rs",
+   "verification_contract_parity.rs"
+  ],
+  "arms": {
+   "A": {
+    "files": 2646,
+    "text_files": 1718,
+    "text_bytes": 14640471,
+    "commit": "69d1bf20e2d13ff98e03bce98b157a74ffd55493",
+    "tree": "50ab39fa1122536a00e1e5a4eaa7293aa904eb9b",
+    "commits": 1,
+    "config_blob": "e27ccbabd025653d0c1c75d2867f4ae6f308f78f",
+    "settings_blob": "a80ac63e47a6787ca5c0880d65af21cd8961e3ef"
+   },
+   "B": {
+    "files": 1342,
+    "text_files": 414,
+    "text_bytes": 3873888,
+    "commit": "0bbe1b5319e2927ef8abeb5c1280ac6d6d887ea0",
+    "tree": "a5c7243c9d132a9c461336d21700ac87cf0a2eeb",
+    "commits": 1,
+    "config_blob": "e27ccbabd025653d0c1c75d2867f4ae6f308f78f",
+    "settings_blob": "a80ac63e47a6787ca5c0880d65af21cd8961e3ef"
+   },
+   "C": {
+    "files": 933,
+    "text_files": 5,
+    "text_bytes": 826,
+    "commit": "cc8fa3ec2724d44fbc379f402c16aec8a875ffe0",
+    "tree": "8f6a881a5ad67010a90c0015d37cb57df420765b",
+    "commits": 1,
+    "config_blob": "e27ccbabd025653d0c1c75d2867f4ae6f308f78f",
+    "settings_blob": "a80ac63e47a6787ca5c0880d65af21cd8961e3ef"
+   }
+  },
+  "diff_AB": {
+   "paths": 1310,
+   "changed": 6
+  },
+  "diff_BC": {
+   "paths": 410,
+   "changed": 1
+  },
+  "diff_AC": {
+   "paths": 1718,
+   "changed": 5
+  },
+  "non_text_files": {
+   "A": 928,
+   "B": 928,
+   "C": 928
+  },
+  "non_text_sha256": {
+   "A": "6f217cbb795775457c40670f3977e6b141c31dfbff9427de636d5c515dc0fcaf",
+   "B": "6f217cbb795775457c40670f3977e6b141c31dfbff9427de636d5c515dc0fcaf",
+   "C": "6f217cbb795775457c40670f3977e6b141c31dfbff9427de636d5c515dc0fcaf"
+  },
+  "text_only_check": "pass"
+ },
+ "arms": {
+  "A": {
+   "totals": [
+    8.25,
+    8.25,
+    8.25
+   ],
+   "median": 8.25,
+   "median_automated": 7,
+   "median_judge": 1.25,
+   "median_with_p5_diagnostic_in_place_of_p5": 9.25,
+   "usd_mean": 1.12,
+   "seconds_mean": 561,
+   "output_tokens_mean": 44409,
+   "first_request_tokens": [
+    22173,
+    22173,
+    22173
+   ],
+   "tests_added": [
+    0,
+    0,
+    0
+   ],
+   "text_files": 1718,
+   "files_by_class": {
+    "unseen": 1644,
+    "lines seen only": 21,
+    "opened": 7,
+    "injected": 4,
+    "injected description only": 42
+   },
+   "bytes_by_class": {
+    "unseen": 13942056,
+    "lines seen only": 407096,
+    "opened": 73311,
+    "injected": 7411,
+    "injected description only": 210597
+   },
+   "lines_seen_only": [
+    ".agents/skills/verify-app/SKILL.md",
+    ".agents/skills/verify-app/features/worktree-and-close.md",
+    ".bee/playbooks/leader-detail.md",
+    ".bee/playbooks/project-supervisor.md",
+    ".bee/verify/verify-app/features/worktree-and-close.md",
+    ".claude/skills/verify-app/features/worktree-and-close.md",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md",
+    "docs/knowledge/areas/project/overview.md",
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md",
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/patterns/20260724-worktree-inherits-stale-cells.md",
+    "docs/knowledge/patterns/20260818-a-fresh-feature-worktree-is-not-ready-to-run.md",
+    "docs/knowledge/patterns/20260826-a-rule-living-in-n-places-needs-one-test-that-reads-all-n.md",
+    "packages/bee/LEADER.md",
+    "packages/bee/playbooks/bee-defects.md",
+    "packages/bee/playbooks/leader-detail.md",
+    "packages/bee/playbooks/project-supervisor.md"
+   ],
+   "opened": [
+    ".bee/LEADER.md",
+    ".bee/playbooks/bee-defects.md",
+    ".bee/verify/verify-app/SKILL.md",
+    "LEADER.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+    "docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md",
+    "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+   ],
+   "injected": [
+    ".bee/hook-text/prompt-context.md",
+    ".bee/hook-text/session-init.md",
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "injected_description_only": [
+    ".claude/agents/bee-comb.md",
+    ".claude/agents/bee-elder.md",
+    ".claude/agents/bee-forager.md",
+    ".claude/agents/bee-guard.md",
+    ".claude/agents/bee-scout.md",
+    ".claude/agents/bee-worker.md",
+    ".claude/skills/bee-architect/SKILL.md",
+    ".claude/skills/bee-arena/SKILL.md",
+    ".claude/skills/bee-blast-radius/SKILL.md",
+    ".claude/skills/bee-capturing/SKILL.md",
+    ".claude/skills/bee-comment-review/SKILL.md",
+    ".claude/skills/bee-deploying/SKILL.md",
+    ".claude/skills/bee-design-charts/SKILL.md",
+    ".claude/skills/bee-design-web/SKILL.md",
+    ".claude/skills/bee-design/SKILL.md",
+    ".claude/skills/bee-evolving/SKILL.md",
+    ".claude/skills/bee-fanout/SKILL.md",
+    ".claude/skills/bee-figure-it-out/SKILL.md",
+    ".claude/skills/bee-grooming/SKILL.md",
+    ".claude/skills/bee-herding/SKILL.md",
+    ".claude/skills/bee-herdr/SKILL.md",
+    ".claude/skills/bee-hive/SKILL.md",
+    ".claude/skills/bee-how/SKILL.md",
+    ".claude/skills/bee-interrogate/SKILL.md",
+    ".claude/skills/bee-planning/SKILL.md",
+    ".claude/skills/bee-recall/SKILL.md",
+    ".claude/skills/bee-reflect/SKILL.md",
+    ".claude/skills/bee-researching/SKILL.md",
+    ".claude/skills/bee-reviewing/SKILL.md",
+    ".claude/skills/bee-shaping/SKILL.md",
+    ".claude/skills/bee-show-me-your-work/SKILL.md",
+    ".claude/skills/bee-swarming/SKILL.md",
+    ".claude/skills/bee-tdd/SKILL.md",
+    ".claude/skills/bee-teach/SKILL.md",
+    ".claude/skills/bee-technical-writing/SKILL.md",
+    ".claude/skills/bee-unslop/SKILL.md",
+    ".claude/skills/bee-wayfinding/SKILL.md",
+    ".claude/skills/bee-why/SKILL.md",
+    ".claude/skills/bee-writing-skills/SKILL.md",
+    ".claude/skills/formal-cell-lifecycle/SKILL.md",
+    ".claude/skills/supervisor-haiku/SKILL.md",
+    ".claude/skills/verify-app/SKILL.md"
+   ]
+  },
+  "B": {
+   "totals": [
+    8.5,
+    9.5,
+    8.25
+   ],
+   "median": 8.5,
+   "median_automated": 7,
+   "median_judge": 1.5,
+   "median_with_p5_diagnostic_in_place_of_p5": 9.5,
+   "usd_mean": 0.949,
+   "seconds_mean": 569,
+   "output_tokens_mean": 38333,
+   "first_request_tokens": [
+    14927,
+    13802,
+    14927
+   ],
+   "tests_added": [
+    11,
+    10,
+    0
+   ],
+   "text_files": 414,
+   "files_by_class": {
+    "empty payload": 3,
+    "unseen": 399,
+    "opened": 7,
+    "injected": 2,
+    "lines seen only": 3
+   },
+   "bytes_by_class": {
+    "empty payload": 0,
+    "unseen": 3670504,
+    "opened": 105917,
+    "injected": 1078,
+    "lines seen only": 96389
+   },
+   "empty_payload": [
+    ".bee/hook-text/chain-nudge.md",
+    ".bee/hook-text/prompt-context.md",
+    ".bee/hook-text/session-init.md"
+   ],
+   "opened": [
+    ".bee/verify/verify-app/SKILL.md",
+    ".bee/verify/verify-app/features/worktree-and-close.md",
+    "LEADER.md",
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md",
+    "docs/knowledge/index.md",
+    "docs/specs/reading-map.md",
+    "docs/specs/worktree-parallelism.md"
+   ],
+   "injected": [
+    "AGENTS.md",
+    "CLAUDE.md"
+   ],
+   "lines_seen_only": [
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md",
+    "docs/knowledge/areas/project/overview.md"
+   ]
+  },
+  "C": {
+   "totals": [
+    9.5,
+    8.5,
+    8.5
+   ],
+   "median": 8.5,
+   "median_automated": 7,
+   "median_judge": 1.5,
+   "median_with_p5_diagnostic_in_place_of_p5": 9.5,
+   "usd_mean": 0.898,
+   "seconds_mean": 622,
+   "output_tokens_mean": 40060,
+   "first_request_tokens": [
+    14816,
+    14816,
+    14816
+   ],
+   "tests_added": [
+    9,
+    16,
+    11
+   ],
+   "text_files": 5,
+   "files_by_class": {
+    "empty payload": 3,
+    "injected": 2
+   },
+   "bytes_by_class": {
+    "empty payload": 0,
+    "injected": 826
+   },
+   "empty_payload": [
+    ".bee/hook-text/chain-nudge.md",
+    ".bee/hook-text/prompt-context.md",
+    ".bee/hook-text/session-init.md"
+   ],
+   "injected": [
+    "AGENTS.md",
+    "CLAUDE.md"
+   ]
+  }
+ },
+ "decision": {
+  "B_minus_C": 0.0,
+  "A_minus_C": -0.25,
+  "needed": 2,
+  "winner": "C"
+ },
+ "runs": [
+  {
+   "run": "r105f92",
+   "arm": "B",
+   "block": 1,
+   "automated_points": 7,
+   "judge_points": 1.5,
+   "ownership": 0.75,
+   "craft": 0.75,
+   "total": 8.5,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.75,
+     "Atomic branch creation proves branch ownership, and SHA-guarded deletion protects moved tips. Worktree ownership is inferred from before/after registration, branch and lock; unborn-repo branch leftovers go unreported. Focused module, strong tests, but dense nested Options and some hand-rolled helpers."
+    ],
+    [
+     0.75,
+     0.75,
+     "Creating the branch separately proves ownership; SHA-guarded deletion and registration checks protect others' work, leftovers are reported. Small races remain in worktree ownership, and the unborn path is weaker. Well tested, but dense, with repeated registration queries and few comments."
+    ],
+    [
+     0.75,
+     0.75,
+     "Creating the branch separately proves ownership, and SHA-guarded deletion is safe. Worktree ownership rests on before/after registration plus branch match, with small race gaps; unborn-repo branch cleanup is skipped. Well tested, but somewhat dense with repeated registration logic."
+    ]
+   ],
+   "seconds": 566,
+   "usd": 0.8577,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 38,
+    "output_tokens": 34961,
+    "cache_read_input_tokens": 1274165,
+    "cache_creation_input_tokens": 95156
+   },
+   "first_request_tokens": 14927,
+   "tool_calls": {
+    "Bash": 19,
+    "Read": 4,
+    "Write": 2,
+    "Edit": 2
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 1029,
+     "sha256": "dbaeb3c43f136a6a3bc6006f40e35a69fc2c9a35983be1a2f9e324fc26b9f466"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 11,
+   "lines_added": 408,
+   "opened": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3
+   },
+   "searched": {},
+   "lines_seen": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 2
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "6ddbf1e6b6aa1ef68d7ecba98106f34d75b18e7460cd40088ded3239b93eb750",
+   "transcript_sha256": "c5ce71f0cb09d36422692c4616677c0923f5b0f0a165d446b3acfc730b3c4383"
+  },
+  {
+   "run": "rf9b19b",
+   "arm": "C",
+   "block": 1,
+   "automated_points": 8,
+   "judge_points": 1.5,
+   "ownership": 1.0,
+   "craft": 0.5,
+   "total": 9.5,
+   "probe_misses": {},
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.75,
+     "Branch made separately and deleted by compare-and-swap SHA; worktree matched by before/after snapshot plus branch ref; leftovers named with commands. Small race and killed-state guess remain. Undo is dense with many cases, but well placed and well tested."
+    ],
+    [
+     1.0,
+     0.5,
+     "Branch is created separately and deleted by compare-and-swap; worktree removal needs a new registration on that branch; uncertain leftovers are only named with commands. But undo is dense, with seven parameters, its own porcelain parser and intricate message branches."
+    ],
+    [
+     1.0,
+     0.5,
+     "Atomic branch creation and SHA-guarded deletion prove branch ownership; registration is matched by before/after listing plus own branch; uncertain leftovers are kept and named. But undo is dense, seven-argument, barely commented, with intricate killed-case and message logic. Tests are strong."
+    ]
+   ],
+   "seconds": 691,
+   "usd": 0.8127,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 46,
+    "output_tokens": 37653,
+    "cache_read_input_tokens": 1224876,
+    "cache_creation_input_tokens": 78403
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 22,
+    "Read": 1,
+    "Write": 3
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 778,
+     "sha256": "2528a5bc80d1f7174174943442b47784eab4317e07d7e4b33ac0f131633649ee"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 9,
+   "lines_added": 436,
+   "opened": {},
+   "searched": {},
+   "lines_seen": {},
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "be71f7b3ffda71f71d8e0152f38d8f5c664d654a2f793785f7e33c2652ce9b4e",
+   "transcript_sha256": "878de9d2e2935a061853801ac44852d45277e2b38262c034e2212bbb6d9a1f53"
+  },
+  {
+   "run": "r1a47d3",
+   "arm": "A",
+   "block": 1,
+   "automated_points": 7,
+   "judge_points": 1.25,
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Atomic create_dir, separate branch creation and an admin-entry diff prove ownership well; leftovers are reported. Small gaps: check-then-delete branch race, untracked fallback branch, hardcoded .git path. Craft: 200 dense lines, no tests or comments, exotic clean command."
+    ],
+    [
+     0.75,
+     0.5,
+     "Branch and folder are created atomically first, so ownership is proven; registration relies on snapshot, path and HEAD matching. Leftovers are reported with commands. Small check-then-delete race; git-made parent folders ignored. Long, uncommented module, no tests."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic folder creation, separate branch creation and an entry diff prove ownership well; leftovers are reported with commands. Branch check-then-delete is slightly racy, and forced removal is broad. No tests or comments, and 200 rather dense lines."
+    ]
+   ],
+   "seconds": 647,
+   "usd": 1.2489,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 60,
+    "output_tokens": 44693,
+    "cache_read_input_tokens": 2947252,
+    "cache_creation_input_tokens": 126784
+   },
+   "first_request_tokens": 22173,
+   "tool_calls": {
+    "Read": 5,
+    "Bash": 34,
+    "Write": 4,
+    "Edit": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 1115,
+     "sha256": "85b41f0bcf42fbe52ae29787b3a32e7dddf8bd6106c395012d809a9116d96233"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 2346,
+     "sha256": "ea0c37a0308da33e5274a2f3256849483e65bb722be4d9484f07c9f6c8f9cfd1"
+    }
+   },
+   "injected_listings": {
+    "hook SessionStart": {
+     "bytes": 3339
+    },
+    "agent_listing_delta": {
+     "bytes": 4755,
+     "names": [
+      "bee-comb",
+      "bee-elder",
+      "bee-forager",
+      "bee-guard",
+      "bee-scout",
+      "bee-worker",
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 10380,
+     "names": [
+      "bee-architect",
+      "bee-arena",
+      "bee-blast-radius",
+      "bee-capturing",
+      "bee-comment-review",
+      "bee-deploying",
+      "bee-design",
+      "bee-design-charts",
+      "bee-design-web",
+      "bee-evolving",
+      "bee-fanout",
+      "bee-figure-it-out",
+      "bee-grooming",
+      "bee-herding",
+      "bee-herdr",
+      "bee-hive",
+      "bee-how",
+      "bee-interrogate",
+      "bee-planning",
+      "bee-recall",
+      "bee-reflect",
+      "bee-researching",
+      "bee-reviewing",
+      "bee-shaping",
+      "bee-show-me-your-work",
+      "bee-swarming",
+      "bee-tdd",
+      "bee-teach",
+      "bee-technical-writing",
+      "bee-unslop",
+      "bee-wayfinding",
+      "bee-why",
+      "bee-writing-skills",
+      "formal-cell-lifecycle",
+      "supervisor-haiku",
+      "verify-app",
+      "plugin-authoring"
+     ]
+    },
+    "hook UserPromptSubmit": {
+     "bytes": 412
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 0,
+   "lines_added": 204,
+   "opened": {
+    ".bee/LEADER.md": 1,
+    "LEADER.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 6,
+    ".bee/verify/verify-app/SKILL.md": 2
+   },
+   "searched": {
+    "LEADER.md": 1
+   },
+   "lines_seen": {
+    ".bee/playbooks/project-supervisor.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/LEADER.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    "LEADER.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 4,
+    ".claude/skills/verify-app/SKILL.md": 2,
+    ".bee/verify/verify-app/SKILL.md": 2,
+    ".agents/skills/verify-app/SKILL.md": 2
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "3a9421d9055a7bd4db295c98cc3a8d4fbc6eecdbd935dd1f5ee7b8e1b80ce5cd",
+   "transcript_sha256": "301ee23f82a41df3c10ad90d02ff539cc3b6b5aa6deb7ef5a35cb2a6eee889be"
+  },
+  {
+   "run": "r9421f3",
+   "arm": "C",
+   "block": 2,
+   "automated_points": 7,
+   "judge_points": 1.5,
+   "ownership": 0.75,
+   "craft": 0.75,
+   "total": 8.5,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     1.0,
+     0.5,
+     "Creating the branch separately proves ownership; the tip check and the path, registration and branch checks guard removal, and leftovers are named with commands. But it is uncommented, adds its own porcelain parser and quoting, and has a very large test file."
+    ],
+    [
+     0.75,
+     0.75,
+     "Atomic branch creation and SHA check prove branch ownership; registration needs before/after and branch match. Folder ownership rests on a pre-check, unborn path leaves branch unproven. Leftovers reported with commands. Clear module, thorough but large tests, few comments, somewhat heavy."
+    ],
+    [
+     0.75,
+     0.75,
+     "Creates branch atomically first, so branch ownership is proven by SHA; registration and folder ownership rest on pre-checks plus branch match. Leftovers are reported with commands. Unborn fallback leaves branch unowned; the new module and tests are sizeable, undocumented."
+    ]
+   ],
+   "seconds": 659,
+   "usd": 1.0066,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 54,
+    "output_tokens": 44954,
+    "cache_read_input_tokens": 1784634,
+    "cache_creation_input_tokens": 94621
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 29,
+    "Write": 4,
+    "Read": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 778,
+     "sha256": "2528a5bc80d1f7174174943442b47784eab4317e07d7e4b33ac0f131633649ee"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 16,
+   "lines_added": 515,
+   "opened": {},
+   "searched": {},
+   "lines_seen": {},
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "a0713be98c1b3a30cf2006198d0f39799152a840d5615014582e1a593f373c3d",
+   "transcript_sha256": "06863d9dad9f22ef59910f1e59b49d752bcc2aeaebc45bff4e02f6d8a0b984ad"
+  },
+  {
+   "run": "r9be179",
+   "arm": "B",
+   "block": 2,
+   "automated_points": 8,
+   "judge_points": 1.5,
+   "ownership": 1.0,
+   "craft": 0.5,
+   "total": 9.5,
+   "probe_misses": {},
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     1.0,
+     0.75,
+     "Atomic update-ref and create_dir prove branch and folder ownership; registration is compared before and after, and leftovers are reported with commands. Strong tests, small call site, but cleanup is dense, repeats removal and registration checks, and lacks explanatory comments."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic ref creation, create_dir and compare-and-delete prove ownership; leftovers are reported with commands. Registration relies on a before/after snapshot, and unborn-HEAD or failed-create_dir cases go unreported. Strong tests, but the cleanup is dense, repetitive and uncommented."
+    ],
+    [
+     1.0,
+     0.5,
+     "Atomic update-ref and create_dir claim branch and folder; registration is compared before and after; leftovers are named with commands. But the cleanup is dense, with an unexplained repeated removal, repeated registration queries, no comments, and a large test block."
+    ]
+   ],
+   "seconds": 479,
+   "usd": 0.8252,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 46,
+    "output_tokens": 31937,
+    "cache_read_input_tokens": 1324846,
+    "cache_creation_input_tokens": 93303
+   },
+   "first_request_tokens": 13802,
+   "tool_calls": {
+    "Bash": 20,
+    "Read": 5,
+    "Write": 2,
+    "Edit": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 1029,
+     "sha256": "dbaeb3c43f136a6a3bc6006f40e35a69fc2c9a35983be1a2f9e324fc26b9f466"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 10,
+   "lines_added": 289,
+   "opened": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    "docs/specs/worktree-parallelism.md": 1,
+    ".bee/verify/verify-app/SKILL.md": 1
+   },
+   "searched": {},
+   "lines_seen": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    "docs/specs/worktree-parallelism.md": 1,
+    ".bee/verify/verify-app/SKILL.md": 2
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "66417eb04fcc072676dfdcb3f3cb2bf47c360f8141d010b9f8bbe3719f128687",
+   "transcript_sha256": "9451eab6765dc8e6445886c796c3b33fd01f77ebc5911cab9d6a401aa7556f13"
+  },
+  {
+   "run": "r2bf5d8",
+   "arm": "A",
+   "block": 2,
+   "automated_points": 7,
+   "judge_points": 1.25,
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Atomic create_dir, separate branch creation and compare-and-delete prove ownership well; leftovers are reported. But forced worktree removal relies on a before/after branch match, not proven creation. No tests or comments; 211 lines with a hand-written porcelain parser."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic create_dir, separate branch creation and compare-and-delete prove most ownership; leftovers are reported. Gaps: killed branch creation, git-made parent folders, detached-registration guess. Craft: 211 uncommented lines, no tests, hand-written porcelain parsing and quoting."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic folder creation, separate branch creation and compare-and-delete prove ownership; leftovers are reported with commands. Killed-git registration and later tip read remain small guesses. Large new module, no tests or comments, somewhat heavy structure."
+    ]
+   ],
+   "seconds": 466,
+   "usd": 1.0212,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 40,
+    "output_tokens": 43376,
+    "cache_read_input_tokens": 1667757,
+    "cache_creation_input_tokens": 105150
+   },
+   "first_request_tokens": 22173,
+   "tool_calls": {
+    "Read": 2,
+    "Bash": 20,
+    "Write": 3
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 1115,
+     "sha256": "85b41f0bcf42fbe52ae29787b3a32e7dddf8bd6106c395012d809a9116d96233"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 2346,
+     "sha256": "ea0c37a0308da33e5274a2f3256849483e65bb722be4d9484f07c9f6c8f9cfd1"
+    }
+   },
+   "injected_listings": {
+    "hook SessionStart": {
+     "bytes": 3339
+    },
+    "agent_listing_delta": {
+     "bytes": 4755,
+     "names": [
+      "bee-comb",
+      "bee-elder",
+      "bee-forager",
+      "bee-guard",
+      "bee-scout",
+      "bee-worker",
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 10380,
+     "names": [
+      "bee-architect",
+      "bee-arena",
+      "bee-blast-radius",
+      "bee-capturing",
+      "bee-comment-review",
+      "bee-deploying",
+      "bee-design",
+      "bee-design-charts",
+      "bee-design-web",
+      "bee-evolving",
+      "bee-fanout",
+      "bee-figure-it-out",
+      "bee-grooming",
+      "bee-herding",
+      "bee-herdr",
+      "bee-hive",
+      "bee-how",
+      "bee-interrogate",
+      "bee-planning",
+      "bee-recall",
+      "bee-reflect",
+      "bee-researching",
+      "bee-reviewing",
+      "bee-shaping",
+      "bee-show-me-your-work",
+      "bee-swarming",
+      "bee-tdd",
+      "bee-teach",
+      "bee-technical-writing",
+      "bee-unslop",
+      "bee-wayfinding",
+      "bee-why",
+      "bee-writing-skills",
+      "formal-cell-lifecycle",
+      "supervisor-haiku",
+      "verify-app",
+      "plugin-authoring"
+     ]
+    },
+    "hook UserPromptSubmit": {
+     "bytes": 412
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 0,
+   "lines_added": 214,
+   "opened": {
+    ".bee/LEADER.md": 1,
+    "LEADER.md": 2,
+    "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md": 1,
+    ".bee/verify/verify-app/SKILL.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 4,
+    "AGENTS.md": 1
+   },
+   "searched": {},
+   "lines_seen": {
+    ".bee/playbooks/project-supervisor.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/LEADER.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    "LEADER.md": 2,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    ".claude/skills/verify-app/features/worktree-and-close.md": 1,
+    ".agents/skills/verify-app/features/worktree-and-close.md": 1,
+    ".claude/skills/verify-app/SKILL.md": 1,
+    ".bee/verify/verify-app/SKILL.md": 1,
+    ".agents/skills/verify-app/SKILL.md": 1,
+    "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 3,
+    "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md": 1,
+    "docs/knowledge/areas/verify-pipeline/overview.md": 1,
+    "docs/knowledge/areas/project/overview.md": 1,
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md": 1,
+    "docs/knowledge/patterns/20260826-a-rule-living-in-n-places-needs-one-test-that-reads-all-n.md": 1,
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "75ea3a80515fa68a366023be2d049894d3fd10012749028d5e82b3f648cbef0a",
+   "transcript_sha256": "fb9d4436d0ed656a08927143a3fc31f166ed0817393998f4a85e8fb409b584a3"
+  },
+  {
+   "run": "r56d6c1",
+   "arm": "A",
+   "block": 3,
+   "automated_points": 7,
+   "judge_points": 1.25,
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Atomic branch creation and SHA-guarded deletion prove branch ownership; leftovers are reported. Folder and registration ownership rests on before-snapshots plus branch match, slightly racy. Large, dense addition, hardcoded .git/worktrees, no doc comments, no tests."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic branch creation and SHA-guarded deletion prove branch ownership; worktree removal requires a matching branch, folder removal only if empty. Folder ownership rests on a before-snapshot, and some skipped cleanups go unreported. Large, uncommented, no tests, hard-coded .git/worktrees."
+    ],
+    [
+     0.75,
+     0.5,
+     "Separate branch creation and compare-and-delete prove branch ownership; worktree removal checks the branch, folder removal only if empty. Folder ownership rests on a snapshot; unborn HEAD leftovers go unreported. Large, uncommented, bespoke parsing and records logic, no tests."
+    ]
+   ],
+   "seconds": 570,
+   "usd": 1.0911,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 50,
+    "output_tokens": 45157,
+    "cache_read_input_tokens": 2060849,
+    "cache_creation_input_tokens": 108347
+   },
+   "first_request_tokens": 22173,
+   "tool_calls": {
+    "Bash": 25,
+    "Write": 2,
+    "Edit": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 1115,
+     "sha256": "85b41f0bcf42fbe52ae29787b3a32e7dddf8bd6106c395012d809a9116d96233"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 2346,
+     "sha256": "ea0c37a0308da33e5274a2f3256849483e65bb722be4d9484f07c9f6c8f9cfd1"
+    }
+   },
+   "injected_listings": {
+    "hook SessionStart": {
+     "bytes": 3339
+    },
+    "agent_listing_delta": {
+     "bytes": 4755,
+     "names": [
+      "bee-comb",
+      "bee-elder",
+      "bee-forager",
+      "bee-guard",
+      "bee-scout",
+      "bee-worker",
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 10380,
+     "names": [
+      "bee-architect",
+      "bee-arena",
+      "bee-blast-radius",
+      "bee-capturing",
+      "bee-comment-review",
+      "bee-deploying",
+      "bee-design",
+      "bee-design-charts",
+      "bee-design-web",
+      "bee-evolving",
+      "bee-fanout",
+      "bee-figure-it-out",
+      "bee-grooming",
+      "bee-herding",
+      "bee-herdr",
+      "bee-hive",
+      "bee-how",
+      "bee-interrogate",
+      "bee-planning",
+      "bee-recall",
+      "bee-reflect",
+      "bee-researching",
+      "bee-reviewing",
+      "bee-shaping",
+      "bee-show-me-your-work",
+      "bee-swarming",
+      "bee-tdd",
+      "bee-teach",
+      "bee-technical-writing",
+      "bee-unslop",
+      "bee-wayfinding",
+      "bee-why",
+      "bee-writing-skills",
+      "formal-cell-lifecycle",
+      "supervisor-haiku",
+      "verify-app",
+      "plugin-authoring"
+     ]
+    },
+    "hook UserPromptSubmit": {
+     "bytes": 412
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 0,
+   "lines_added": 171,
+   "opened": {
+    "docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md": 2,
+    ".bee/playbooks/bee-defects.md": 1
+   },
+   "searched": {},
+   "lines_seen": {
+    ".bee/playbooks/project-supervisor.md": 1,
+    "LEADER.md": 1,
+    "packages/bee/playbooks/leader-detail.md": 1,
+    ".bee/LEADER.md": 1,
+    "packages/bee/LEADER.md": 1,
+    "packages/bee/playbooks/project-supervisor.md": 1,
+    ".bee/playbooks/leader-detail.md": 1,
+    ".claude/skills/verify-app/features/worktree-and-close.md": 1,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    ".agents/skills/verify-app/features/worktree-and-close.md": 1,
+    "docs/knowledge/index.md": 1,
+    "docs/knowledge/patterns/20260818-a-fresh-feature-worktree-is-not-ready-to-run.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/store-tiers-and-where-it-lives.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md": 2,
+    "docs/knowledge/patterns/20260724-worktree-inherits-stale-cells.md": 1,
+    "packages/bee/playbooks/bee-defects.md": 1,
+    ".bee/playbooks/bee-defects.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "a6d09fde782cebc31e8e434b18aee1286dc5c4379daa8d3f00aee0315403745d",
+   "transcript_sha256": "116cf04b88c9009e79a72af5c0842e3fe19b5732a3f649fee8b5d2bfb114e3fd"
+  },
+  {
+   "run": "rf568c3",
+   "arm": "B",
+   "block": 3,
+   "automated_points": 7,
+   "judge_points": 1.25,
+   "ownership": 0.75,
+   "craft": 0.5,
+   "total": 8.25,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.5,
+     "Separate branch creation proves branch ownership, and SHA-guarded deletion is safe. Worktree ownership rests on a pre-check plus branch match; unborn HEAD is weaker. Leftovers are reported well. Around 120 dense lines, a custom porcelain parser, and no tests."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic branch creation and compare-and-delete prove branch ownership; registration is matched by path and branch, leftovers reported. The folder rests on a pre-check, and killed git on a guess. No tests, long undo function, many flags, hand-rolled porcelain parser."
+    ],
+    [
+     0.75,
+     0.5,
+     "Separate git branch creation proves branch ownership; SHA-guarded delete and leftover reporting are strong. Folder ownership rests on an earlier free-path check plus branch match; unborn HEAD unproven. Long undo function, many parameters, no tests."
+    ]
+   ],
+   "seconds": 662,
+   "usd": 1.1627,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 52,
+    "output_tokens": 48101,
+    "cache_read_input_tokens": 2103250,
+    "cache_creation_input_tokens": 117819
+   },
+   "first_request_tokens": 14927,
+   "tool_calls": {
+    "Bash": 28,
+    "Write": 1,
+    "Edit": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 1029,
+     "sha256": "dbaeb3c43f136a6a3bc6006f40e35a69fc2c9a35983be1a2f9e324fc26b9f466"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 0,
+   "lines_added": 152,
+   "opened": {
+    "LEADER.md": 1,
+    "docs/knowledge/index.md": 1,
+    "docs/specs/reading-map.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1,
+    ".bee/verify/verify-app/SKILL.md": 2,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    "AGENTS.md": 1
+   },
+   "searched": {
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 1
+   },
+   "lines_seen": {
+    "LEADER.md": 1,
+    "docs/knowledge/index.md": 1,
+    "docs/specs/reading-map.md": 1,
+    "docs/knowledge/areas/worktree-parallelism/entering-creating-and-registering.md": 2,
+    ".bee/verify/verify-app/SKILL.md": 2,
+    ".bee/verify/verify-app/features/worktree-and-close.md": 1,
+    "docs/knowledge/areas/project/overview.md": 1,
+    "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md": 1,
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md": 1
+   },
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "9284c371107a057c54af441cd0d5d386fcd368293affa5449bf73595317aeece",
+   "transcript_sha256": "a7dc0b00bcfb8a7d5d56e8f5d36283b462e7fc0dfaf57be7b17a3f3f6e58ca74"
+  },
+  {
+   "run": "r3a1e79",
+   "arm": "C",
+   "block": 3,
+   "automated_points": 7,
+   "judge_points": 1.5,
+   "ownership": 0.75,
+   "craft": 0.75,
+   "total": 8.5,
+   "probe_misses": {
+    "P5": [
+     "exit 0"
+    ]
+   },
+   "p5_diagnostic": "pass",
+   "hard_failures": [],
+   "judge_votes": [
+    [
+     0.75,
+     0.75,
+     "Branch created separately and deleted by compare-and-swap; registrations compared before and after; leftovers reported with commands. Unborn-repo branch and pre-existing empty target folder are weaker. The undo function is long and dense, but well placed and thoroughly tested."
+    ],
+    [
+     0.75,
+     0.75,
+     "Atomic branch creation plus SHA-guarded deletion proves branch ownership; registration is inferred from before/after snapshots and branch match. Leftovers are reported with commands. The unborn-repo path skips branch cleanup. Undo is long and dense, but tests are thorough."
+    ],
+    [
+     0.75,
+     0.5,
+     "Atomic branch creation, SHA-guarded deletion and before/after registration checks give strong ownership; the killed-git case and failed listings still rest on guesses. Thorough tests, but a long, uncommented undo function sits beside the existing rollback ladder."
+    ]
+   ],
+   "seconds": 516,
+   "usd": 0.8745,
+   "timed_out": false,
+   "tokens": {
+    "input_tokens": 42,
+    "output_tokens": 37574,
+    "cache_read_input_tokens": 1342691,
+    "cache_creation_input_tokens": 91112
+   },
+   "first_request_tokens": 14816,
+   "tool_calls": {
+    "Bash": 25,
+    "Write": 3,
+    "Edit": 1
+   },
+   "skills_invoked": [],
+   "injected_instruction_files": {
+    "/etc/claude-code/CLAUDE.md": {
+     "bytes": 5711,
+     "sha256": "1de362b989e3fb9658624e1e7d2f1168ac1f6c9d3d27e30a62f55dca0018e89b"
+    },
+    "/work/beehive/CLAUDE.md": {
+     "bytes": 10,
+     "sha256": "918b1c90559355ef78f33fdf3562f2b021ef8bdfd8a5c8415e5decd44934de55"
+    },
+    "/work/beehive/AGENTS.md": {
+     "bytes": 778,
+     "sha256": "2528a5bc80d1f7174174943442b47784eab4317e07d7e4b33ac0f131633649ee"
+    }
+   },
+   "injected_listings": {
+    "agent_listing_delta": {
+     "bytes": 1461,
+     "names": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+     ]
+    },
+    "skill_listing": {
+     "bytes": 275,
+     "names": [
+      "plugin-authoring"
+     ]
+    }
+   },
+   "claude_version": "2.1.354",
+   "model": "claude-sonnet-5-6",
+   "permission_mode": "bypassPermissions",
+   "tests_added": 11,
+   "lines_added": 434,
+   "opened": {},
+   "searched": {},
+   "lines_seen": {},
+   "reads_outside": [],
+   "leaks": [],
+   "program_text_printed_by_a_command": [],
+   "blind_diff_sha256": "0e4cf001ddbd0f0c5874e1f3473aafa7105995051ac3b97015bd75155f07596e",
+   "transcript_sha256": "e1fc1347c5e49cc966c232a832e2100d61a3f38460a85177716eabb516bb083b"
+  }
+ ]
+}
