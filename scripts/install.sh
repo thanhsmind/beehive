@@ -807,13 +807,11 @@ code_nav_dir_of() {
 }
 
 code_nav_outside_target() {
-  local real_target
-  real_target="$(code_nav_dir_of "$TARGET_DIR")"
   case "$1" in
     "$TARGET_DIR"|"$TARGET_DIR"/*) return 1 ;;
   esac
-  if [ -n "$real_target" ]; then
-    case "$1" in "$real_target"|"$real_target"/*) return 1 ;; esac
+  if [ -n "$CODE_NAV_REAL_TARGET" ]; then
+    case "$1" in "$CODE_NAV_REAL_TARGET"|"$CODE_NAV_REAL_TARGET"/*) return 1 ;; esac
   fi
   return 0
 }
@@ -826,23 +824,28 @@ code_nav_readlink() {
 }
 
 code_nav_trusted() {
-  local path="$1" folder link count=0
-  code_nav_outside_target "$path" || return 1
-  while :; do
-    folder="$(code_nav_dir_of "${path%/*}/")"
-    [ -n "$folder" ] || return 1
-    path="${folder%/}/${path##*/}"
-    code_nav_outside_target "$path" || return 1
-    [ -L "$path" ] || return 0
+  local rest current="" part link count=0
+  case "$1" in /*) rest="${1#/}" ;; *) return 1 ;; esac
+  while [ -n "$rest" ]; do
+    part="${rest%%/*}"
+    case "$rest" in */*) rest="${rest#*/}" ;; *) rest="" ;; esac
+    case "$part" in
+      ""|.) continue ;;
+      ..) current="${current%/*}"; continue ;;
+    esac
+    current="$current/$part"
+    code_nav_outside_target "$current" || return 1
+    [ -L "$current" ] || continue
     count=$((count + 1))
     [ "$count" -le 40 ] || return 1
-    link="$(code_nav_readlink "$path" 2>/dev/null)" || return 1
+    link="$(code_nav_readlink "$current" 2>/dev/null)" || return 1
     case "$link" in
-      /*) path="$link" ;;
-      *) path="${path%/*}/$link" ;;
+      /*) current="" ;;
+      *) current="${current%/*}" ;;
     esac
-    code_nav_outside_target "$path" || return 1
+    rest="$link${rest:+/$rest}"
   done
+  return 0
 }
 
 code_nav_python_ok() {
@@ -856,13 +859,11 @@ if (3, 12) <= sys.version_info[:2] < (3, 15) and sys.prefix == sys.base_prefix:
 }
 
 code_nav_clean_path() {
-  local folder entry real kept=""
+  local folder entry kept=""
   local folders=()
   IFS=':' read -r -a folders <<<"$PATH" || true
   for folder in ${folders[@]+"${folders[@]}"}; do
-    case "$folder" in /*) ;; *) continue ;; esac
-    real="$(code_nav_dir_of "$folder")"
-    [ -n "$real" ] && code_nav_outside_target "$real" || continue
+    [ -d "$folder" ] && code_nav_trusted "$folder" || continue
     for entry in "$folder"/python*; do
       [ -L "$entry" ] || continue
       code_nav_trusted "$entry" || continue 2
@@ -902,8 +903,14 @@ code_nav_agent_session() {
   return 1
 }
 
+code_nav_not_set_up() {
+  log "code-nav not set up: $2"
+  [ "$1" = "--plan" ] || log "code-nav bee itself is installed. Run the same install command again to try again."
+}
+
 code_nav_step() {
   local program="$BEE_SRC/scripts/code-nav/setup.py" work
+  CODE_NAV_REAL_TARGET="$(code_nav_dir_of "$TARGET_DIR")"
   log ""
   if [ "$CODE_NAV" -eq 0 ]; then
     log "code-nav skipped (--no-code-nav). To set it up, run the same install command without it."
@@ -923,17 +930,16 @@ code_nav_step() {
     return 0
   fi
   if ! code_nav_find_python; then
-    log "code-nav not set up: no usable Python. Install Python 3.12, 3.13 or 3.14 with the venv and ensurepip modules."
-    [ "${1:-}" = "--plan" ] || log "code-nav bee itself is installed. Run the same install command again to try again."
+    code_nav_not_set_up "${1:-}" "no usable Python. Install Python 3.12, 3.13 or 3.14 with the venv and ensurepip modules."
     return 0
   fi
   if ! work="$(mktemp -d "$CLEANUP_DIR/code-nav.XXXXXX")"; then
-    log "code-nav not set up: no scratch folder. Run the same install command again to try again."
+    code_nav_not_set_up "${1:-}" "no scratch folder."
     return 0
   fi
   "$CODE_NAV_PYTHON" -I "$program" --bee "$BEE_BIN" --project "$TARGET_DIR" --work "$work" \
     --dir "$CODE_NAV_DIR" ${1+"$1"} </dev/null \
-    || log "code-nav not set up: the step ended early. bee itself is installed. Run the same install command again to try again."
+    || code_nav_not_set_up "${1:-}" "the step ended early."
   return 0
 }
 

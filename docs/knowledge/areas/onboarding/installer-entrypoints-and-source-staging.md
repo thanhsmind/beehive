@@ -84,8 +84,11 @@ and its versions pass, inside the lock. Rejected: finished only after the real
 question; a second install then built in the folder that the first one already
 named, and a question that always failed built a new copy in each run. SWELSP,
 the TypeScript servers, rust-analyzer and gopls have one folder each, so that an
-absent node or npm does not stop Rust or Go. A path is resolved through its whole
-chain of links before the first start of a program, and a child gets no PATH
+absent node or npm does not stop Rust or Go. A path is trusted only when no step
+of its resolution is in the target: the path, each folder link, each link target
+and the end. It is walked before the first start of a program. Rejected: a check
+of the path and of the end of its links; a link in the target between the two
+then chose the program that runs. A child gets no PATH
 folder that holds a link into the target, because pip and uv look for programs by
 themselves. For the same reason a scratch folder inside the target stops the
 step: a tool reads configuration from the folders above its working directory.

@@ -263,20 +263,55 @@ class Setup:
         self.built = set()
         self.blocked = None
         self.links = {}
+        self.folders = set()
         self.sequence = 0
 
+    def walk(self, path):
+        parts = str(path).split(os.sep)[::-1]
+        current, followed = os.sep, 0
+        while parts:
+            part = parts.pop()
+            if part in ("", "."):
+                continue
+            if part == "..":
+                current = os.path.dirname(current)
+                continue
+            step = os.path.join(current, part)
+            if inside(step, self.roots):
+                return None, True
+            if step in self.folders:
+                current = step
+                continue
+            try:
+                mode = os.lstat(step).st_mode
+                target = os.readlink(step) if stat.S_ISLNK(mode) else None
+            except (FileNotFoundError, NotADirectoryError):
+                current = step
+                continue
+            except OSError:
+                return None, False
+            if target is None:
+                if stat.S_ISDIR(mode):
+                    self.folders.add(step)
+                current = step
+                continue
+            followed += 1
+            if followed > 40:
+                return None, False
+            parts.extend(target.split(os.sep)[::-1])
+            if os.path.isabs(target):
+                current = os.sep
+        return current, False
+
     def safe_dirs(self):
-        kept = []
-        for part in os.environ.get("PATH", "").split(os.pathsep):
-            if os.path.isabs(part) and not inside(part, self.roots) and not inside(os.path.realpath(part), self.roots):
-                kept.append(part)
-        return kept
+        parts = os.environ.get("PATH", "").split(os.pathsep)
+        return [part for part in parts if os.path.isabs(part) and self.walk(part)[0] is not None]
 
     def holds_project_link(self, folder):
         if folder not in self.links:
             try:
                 with os.scandir(folder) as entries:
-                    self.links[folder] = any(entry.is_symlink() and inside(os.path.realpath(entry.path), self.roots) for entry in entries)
+                    self.links[folder] = any(entry.is_symlink() and self.walk(entry.path)[1] for entry in entries)
             except OSError:
                 self.links[folder] = True
         return self.links[folder]
@@ -293,8 +328,8 @@ class Setup:
             return "it is not an absolute path outside the project"
         if not os.path.exists(value):
             return "nothing is at this path"
-        real = os.path.realpath(value)
-        if inside(os.path.realpath(os.path.dirname(value)), self.roots) or inside(real, self.roots) or not os.path.isfile(real):
+        end, _ = self.walk(value)
+        if end is None or not os.path.isfile(end):
             return "it is inside the project or it is not a file"
         return None
 
@@ -411,16 +446,20 @@ class Setup:
     def pyright_of(self, python):
         venv = Path(python).parent.parent
         for found in sorted(venv.glob("lib/python3.*/site-packages/pyright/dist/langserver.index.js")):
-            if package_version(found) == PYRIGHT_VERSION:
+            if self.trust_problem(str(found)) is None and package_version(found) == PYRIGHT_VERSION:
                 return str(found)
         return None
 
     def account(self):
         me = os.geteuid()
         for what, path in (("config folder", self.config), ("backend folder", self.folder), ("project", Path(self.project))):
-            real = os.path.realpath(path)
-            if inside(real, self.roots) and what != "project":
+            if what == "project":
+                continue
+            end, in_project = self.walk(path)
+            if in_project:
                 raise Stop(f"the {what} {path} is inside the project. A project never holds the programs or the global config.")
+            if end is None:
+                raise Stop(f"the links of the {what} {path} cannot be followed. Correct them.")
         foreign = nearest(os.path.realpath(self.project)).stat().st_uid != me
         hint = "Run the installer as the account that uses the project, or set BEEHIVE_CONFIG_DIR and --code-nav-dir."
         if foreign and not self.named:
@@ -649,7 +688,7 @@ class Setup:
 
     def npm_command(self, node):
         cli = Path(os.path.realpath(node)).parent.parent / "lib" / "node_modules" / "npm" / "bin" / "npm-cli.js"
-        if cli.is_file() and not inside(cli, self.roots):
+        if self.trust_problem(str(cli)) is None:
             return [node, cli]
         found = self.tool("npm")
         if found is None:
@@ -1013,9 +1052,9 @@ class Setup:
         if not (sys.platform.startswith("linux") or sys.platform == "darwin"):
             say("skipped: `bee nav` has no support on this platform. It works on Linux and macOS.")
             return
-        if inside(str(HERE), self.roots) or inside(os.path.realpath(self.bee), self.roots):
+        if inside(str(HERE), self.roots) or self.walk(self.bee)[1]:
             raise Stop("the bee source is inside the project, so none of its programs is used. Run the installer from a source outside the project.")
-        if inside(self.work, self.roots) or inside(os.path.realpath(self.work), self.roots):
+        if self.walk(self.work)[1]:
             raise Stop(f"the scratch folder {self.work} is inside the project, so no program runs there. Set TMPDIR to a folder outside the project.")
         self.account()
         raw, config, backend, groups, states, reasons = self.assess()
