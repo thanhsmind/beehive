@@ -211,7 +211,7 @@ at the gate — never self-approved.
 
 ## Hard rules
 
-- Locked decisions are cited, never reinterpreted (AGENTS.md), never scope-reduced.
+- Locked decisions are cited, never reinterpreted (.bee/LEADER.md), never scope-reduced.
 - No cells, no prep artifacts, before the gate is approved.
 - Current slice only — a future-slice cell does not exist yet.
 - Scope gaps go back to `bee-shaping`; the finished shape only to `bee-swarming`.

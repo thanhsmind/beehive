@@ -145,7 +145,7 @@ Question, never a guess. Concrete language only. Deferred ideas that are
 real future work get `bee backlog pbi add --brief-file <draft>` in the
 same turn, the cost paragraph saying why the scope moved out and what
 waiting costs. Downstream work
-cites D-IDs, never reinterprets them (AGENTS.md). When a
+cites D-IDs, never reinterprets them (.bee/LEADER.md). When a
 `docs/discovery/<effort>/` map backs the feature, Lock consumes the
 map's Decisions so far — the settled answers and their D-IDs — straight
 into CONTEXT.md, citing them; it never re-asks a question the map
