@@ -302,6 +302,7 @@ One slice.
    ],
    "open_choices": []
   },
+  "regen_obligation_ack": "wave-barrier",
   "verify": "bash .bee/verify/core/run-core --build --only K5-installer --out .bee/tmp/cni/core-1",
   "trace": {
    "worker": null,
