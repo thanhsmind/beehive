@@ -63,4 +63,4 @@ and not a reason to invent structure that was never there.
 | P5 | [docs/knowledge/areas/feedback-digest/cross-repo-trust-boundary.md](../knowledge/areas/feedback-digest/cross-repo-trust-boundary.md) | credential / instruction patterns and the neutralizer |
 | P6 | [docs/knowledge/areas/feedback-digest/generation-and-refresh.md](../knowledge/areas/feedback-digest/generation-and-refresh.md) | close-time refresh — `skills/bee-capturing/SKILL.md`, "Compound" step 5 (housekeeping digest refresh) |
 | P7 | [docs/knowledge/areas/feedback-digest/generation-and-refresh.md](../knowledge/areas/feedback-digest/generation-and-refresh.md) | written artifact — `.bee/feedback-digest.json` |
-| P8 | [docs/knowledge/areas/feedback-digest/data-model.md](../knowledge/areas/feedback-digest/data-model.md) | tests — `packages/bee/tests/test_lib.mjs` |
+| P8 | [docs/knowledge/areas/feedback-digest/data-model.md](../knowledge/areas/feedback-digest/data-model.md) | tests — test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02) |

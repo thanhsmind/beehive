@@ -191,7 +191,7 @@ item's invoke to that project's leader, one dispatch per project, kind and windo
 ## Concepts in this area
 
 - [Bee OKF Profile — the bee.critical bar and the selective pool it grades](critical-bar.md) — The three-leg bar a pattern must clear to carry bee.critical (recurrence-prone, cross-feature, costly-when-missed — failing any leg disqualifies it), why the label needed a bar at all, and how the pool is kept selective as new patterns are authored.
-- [Bee OKF Profile — the instruction-layer fence](the-instruction-layer-fence.md) — Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence grades every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model.
+- [Bee OKF Profile — the instruction-layer fence](the-instruction-layer-fence.md) — Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence, which went with the Node runtime, graded every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model.
 
 ## Patterns in this area
 

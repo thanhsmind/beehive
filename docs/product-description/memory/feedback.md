@@ -185,7 +185,7 @@ Because the digest is regenerated whole, no interrupt ever leaves it half-correc
 - **The area's own overview names `bee feedback add`**, which does not exist. Filing is `bee backlog add`, and the unknown-verb refusal says so.
 - **The cluster `key` is still in the machine-readable output.** The ranked groups carry the neutralization-stripped comparison form alongside the stored title, so a consumer that dumps the payload into a prompt re-exposes what the reader stripped. Keeping it out rests on the evolving skill's written instructions, not on the tool. Recorded in the area's own open gaps; repeated here because it is visible in `--json`.
 - **Nothing in the binary fires the close-time refresh.** The refresh is an instruction in the capture skill's compound step ("warn-never-block"), not a step `bee close` performs. Whether a close that skips it is noticed anywhere was not determined.
-- The credential and injection pattern sets were read as "exist and drop" and are pinned by vectors in the module's own tests; their coverage was not enumerated, and the area itself records that detection is heuristic.
+- The credential and injection pattern sets were read as "exist and drop" and were pinned by vectors in the module's own tests, which were removed on 2026-12-25; their coverage was not enumerated, and the area itself records that detection is heuristic.
 - Confirmed by running the binary in this repository: `feedback count` with and without `--json`, `feedback collect`, `feedback rank`, the unknown-verb refusal, the bad-`--out` refusal, and the exit code of each. `feedback digest` was not run, because it writes.
 
 Verified against beehive commit `6b0ae488`.

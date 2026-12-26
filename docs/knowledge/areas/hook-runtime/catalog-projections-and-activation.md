@@ -18,7 +18,7 @@ bee:
 
 # Hook Runtime — the catalog of record, its rendered projections, the hand-authored belts, and checkpoint activation
 
-Read when: you change the hook catalog or a belt, a belt parity or coverage test fails, or a project's checkpoints do not fire.
+Read when: you change the hook catalog or a belt, the hook manifest check in `repository_text_rules.rs` fails, or a project's checkpoints do not fire.
 
 Which checkpoints exist is one question; whether they fire in a given project is
 another. The first is answered by a single catalog of record. Two of bee's four
@@ -76,9 +76,10 @@ definition.
 ## Behaviors & Operations
 
 **B5 — Two projections, one truth.** Changing the catalog of record and
-re-rendering updates both projections in the same change; the parity check in
-the installation suite compares the assistant-facing settings against the
-correct projection for that runtime and fails on any un-allowed drift. Each
+re-rendering updates both projections in the same change;
+`repository_text_rules.rs` runs `bee dev render-hook-manifests --check`, which
+fails when a committed manifest differs from the catalog. No automatic check
+compares `.claude/settings.json` with its projection now. Each
 difference is declared by runtime, event, and handler, and each projection is
 proved independently.
 
@@ -238,15 +239,15 @@ recovery.
   that goes green having proved nothing is worse than no proof at all. A
   named, explicit opt-out may still choose to degrade to a visible skip
   that states its own reason; the default is fail (opencode-support oc-9).
-  The rule now holds for the Pi suite, which needs a `node` that runs
-  TypeScript.
+  The rule now holds for core `K1-pi-and-agy`, which needs a `node` that runs
+  TypeScript and reports that it did not run when there is none.
 
 - R46 — When a runtime leaves bee, a test that also proves a rule for another
   runtime stays and runs (remove-opencode D2). The parity test lives in
   `belt_parity_contracts.rs`, carries no ignore mark, and covers Claude, Codex
   and Pi. The reason: while the OpenCode suite was parked, the parity test
   inside it was parked too, so it hid the other three runtimes. The owner removed
-  that test on 2026-12-25 (decision 3c8f8828). No automatic check compares the
+  that test on 2026-12-25 (remove-old-tests D2). No automatic check compares the
   runtimes now; core `K1-pi-and-agy` covers only the Pi and agy refusals.
 
 ## Edge Cases Settled
@@ -262,7 +263,7 @@ recovery.
   superset — Codex's native plan tool (`update_plan`) alongside the legacy
   Claude names — extended at the generator sources (catalog + both host
   renderers), never by hand-editing a rendered manifest; behavior proven by a
-  contract row driving a real `update_plan` payload (codex-native-runtime-v2,
+  contract row, gone with the Node runtime on 2026-08-02, that drove a real `update_plan` payload (codex-native-runtime-v2,
   cnr2-2).
 
 ## Open Gaps
@@ -372,10 +373,10 @@ recovery.
   refuses another destination now.
 <!-- /bee:not-a-deferral -->
 - Pi belt proofs:
-  the removed `pi_plugin_contracts.rs` holds the tool
+  the removed `pi_plugin_contracts.rs` held the tool
   routing and the deny, crash and missing-binary cases, and the fail-not-skip
-  opt-out (R28) is `BEE_PI_SUITE_ALLOW_SKIP`.
-  the removed `belt_parity_contracts.rs` holds the parity
+  opt-out (R28) was `BEE_PI_SUITE_ALLOW_SKIP`.
+  the removed `belt_parity_contracts.rs` held the parity
   run and the advisory-gap gate (R46). Both suites were removed on 2026-12-25.
   Core `K1-pi-and-agy` covers the deny and missing-binary cases; no automatic
   check covers the routing table, the parity run or the advisory-gap gate.

@@ -72,8 +72,8 @@ emits `codex exec --sandbox read-only --ephemeral -` to guarantee filesystem rea
 - A payload constructed directly in the doc-canonical shape, and a payload
   actually emitted by the dispatch helper, both round-trip through the guard to
   the identical verdict — the exact untested direction a doc/helper/guard
-  three-way mismatch had left unproven is now covered by explicit round-trip
-  tests in both directions.
+  three-way mismatch had left unproven. Round-trip tests in both directions
+  proved it once; they are gone, and no automatic check covers this now.
 - A payload built in the legacy `{agent_type, message}` shape is judged
   identically to the doc-canonical shape by the same marker check; the guard's
   widening is additive only — no shape that used to deny now allows, and no
@@ -88,7 +88,7 @@ emits `codex exec --sandbox read-only --ephemeral -` to guarantee filesystem rea
 - Doc: the Spawn row in `skills/bee-swarming/references/swarming-reference.md`.
 - Historical Node implementations (historical evidence):
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs), `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly packages/bee/lib/dispatch-guard.mjs),
-  the removed `drivers` unit tests (formerly scripts/tests/test_dispatch_prepare.mjs), and `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs).
+  the removed `drivers` unit tests (formerly scripts/tests/test_dispatch_prepare.mjs), and the removed `model_guard` unit tests (formerly hooks/test_model_guard.mjs).
 - Evidence: cell i54-closeout-1 (trace purged from .bee/cells/),
   `docs/history/i54-closeout/reports/validation-canary.md`,
   `docs/history/i54-closeout/reports/i54-closeout-1.md`.

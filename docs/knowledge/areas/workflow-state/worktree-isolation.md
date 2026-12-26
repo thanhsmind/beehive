@@ -187,13 +187,13 @@ checkout at all, nothing about this behavior changes today's write.
   (`RUNNER~1` becomes `runneradmin`) and each assertion failed in turn, one CI
   round each. Two rules fell out. Write each expectation through the helper the
   product function itself calls, never a hand-spelled literal that happens to
-  match on one platform. And when one assertion fails, trace every LATER
+  match on one platform. And when one assertion fails, trace every NEXT
   assertion that shares its expected value before planning the fix — otherwise
   the same defect is paid for once per assertion.
 
 - **A shell invoked by name is not the shell you meant.** A bare
   `Command::new("bash")` on Windows resolves to the WSL launcher in `System32`.
-  The suite goes through the crate's own shell helper, which pins a real Win32
+  A test must go through the crate's own shell helper, which pins a real Win32
   bash on Windows and returns `/bin/sh` elsewhere.
 
 ## Pointers (implementation)

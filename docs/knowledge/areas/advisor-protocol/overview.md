@@ -64,7 +64,7 @@ adding a single human checkpoint.
 
 ## Patterns in this area
 
-- [Fix the fan-out, not the one cell of it that was reported](../../patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md) — A rule stated over a grid gets patched one cell at a time: three fixes to one dispatch-label rule each touched a single runtime-kind-transport combination, and the untouched combinations never failed — they resurfaced weeks later as a screenshot.
+- [Fix the fan-out, not the one cell of it that was reported](../../patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md) — A rule stated over a grid gets patched one cell at a time: three fixes to one dispatch-label rule each touched a single runtime-kind-transport combination, and the untouched combinations never failed — they resurfaced after weeks as a screenshot.
 - [Bound the fix ladder when a lexical rule stands in for a semantic claim](../../patterns/20260828-bound-the-fix-ladder-when-a-lexical-rule-stands-in-for-a-semantic-claim.md) — Bound the fix ladder when a lexical rule stands in for a semantic claim
 - [A section title that names a retired mechanism should be renamed the moment the mechanism retires](../../patterns/proactive-leader-intake-pli-2-pitfall.md) — A live skill section still headlined by a dispatch shape no code path reaches anymore misleads every reader who opens it
 - [bee dev regen's blast radius exceeds the files a cell names](../../patterns/proactive-leader-intake-pli-3-pitfall.md) — Regen renders every vendored skill tree, not just the ones the plan lists — reserve and commit the full render set, and leave leader-owned planning artifacts to the orchestrator

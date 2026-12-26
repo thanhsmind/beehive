@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [workflow-state]
   required_context: [areas/workflow-state/overview.md, areas/workflow-state/capture-queue-and-the-blocker-threshold.md, areas/workflow-state/holds-and-the-coordination-lock.md]
-  decisions: ["traceable-runs D5 (docs/history/traceable-runs/CONTEXT.md, 2026-08-14 — deferred capture, scribing, review, and promote-proposal work all become records in ONE claimable queue, each carrying feature, cells, areas, files, and a reason, plus a claim/lease, so a parallel agent absent when the item was queued can still execute it)", "knowledge-in-the-flow D5 (close no longer enqueues promote records)"]
+  decisions: ["traceable-runs D5 (docs/history/traceable-runs/CONTEXT.md, 2026-08-14 — postponed capture, scribing, review, and promote-proposal work all become records in ONE claimable queue, each carrying feature, cells, areas, files, and a reason, plus a claim/lease, so a parallel agent absent when the item was queued can still execute it)", "knowledge-in-the-flow D5 (close no longer enqueues promote records)"]
   sources: ["traceable-runs cell trun-8 (trace .bee/cells/archive/traceable-runs/trun-8.json, capped 2026-08-14 — new deferred_queue.rs verb module: add/list/claim/release/complete, claim exclusivity proven by a real multi-process race in tests/concurrency.rs plus a negative control)", "traceable-runs cell trun-9 (trace .bee/cells/archive/traceable-runs/trun-9.json, capped 2026-08-14 after two rounds of judge rework — scribe/promote materialization from the two derived scans, reconciled across all six scribing-debt scan copies through state_group::ledger::deferred_debt_cleared and the shared fold scribe_queue_cells)", "docs/history/traceable-runs/plan.md (S4, the reusable primitives: lock::acquire_store_lock, resolve_session_id, backlog.rs's append-then-fold shape, cells/claims.rs's O_EXCL claim protocol and dual-condition stale sweep)", "knowledge-in-the-flow cell kitf-4 (close stops enqueuing promote records, commit aa41de11e, 2026-11-09)", "CONTEXT.md docs/history/knowledge-in-the-flow/CONTEXT.md"]
   authoritative_for: "workflow-state: the deferred-work queue (.bee/deferred-queue.jsonl), its claim protocol, and the scribe/promote scan-to-record materialization"
   anchors: [packages/bee-rs/crates/bee/src/verbs/deferred_queue.rs, packages/bee-rs/crates/bee/src/verbs/state_group/ledger.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs, packages/bee-rs/crates/bee/src/hooks/chain_nudge.rs, packages/bee-rs/crates/bee/src/verbs/drivers/close.rs]
@@ -42,20 +42,20 @@ is ignored (first wins). This cell built the queue and its verbs only —
 **not** migrated or absorbed; CONTEXT.md's open question about whether the
 unified queue eventually absorbs them stays undecided.
 
-**Claiming one item is exclusive, proven by a real multi-process race, not an
-in-process one (D5, trun-8).** Trigger: two concurrent `bee deferred-queue
+<!-- bee:not-a-deferral: the text states how the program works, it promises no later work -->
+**Claiming one item is exclusive (D5, trun-8).** A real multi-process race
+proved it; that test was removed on 2026-12-25 and nothing races this queue now. Trigger: two concurrent `bee deferred-queue
 claim` calls against the same item. What happens: the claim path follows
 `backlog.rs`'s append-then-fold critical section — a pre-lock fold as a cheap
 deterministic-refusal probe, `lock::acquire_store_lock_once` (the same
 O_EXCL-backed store lock every other mutating store in this crate contends
 on), a RE-fold under the lock as the actual race check, the append, then
 release — so only one process's re-fold can ever see the item as claimable
-and win the append. The proof is real OS child processes (never in-process
+and win the append. The proof was real OS child processes (never in-process
 async), an exact-count assertion that exactly one wins, and a NEGATIVE
-CONTROL that must itself produce a violation when exclusivity is removed —
-the same discipline `test_state_projection_race.mjs` set for the workflow
-projection lock (`workflow-records-and-projections.md`), so the suite cannot
-pass vacuously.
+CONTROL that had to produce a violation when exclusivity was removed, so the
+suite could not pass vacuously.
+<!-- /bee:not-a-deferral -->
 
 **Reclaiming an already-claimed item needs BOTH conditions, never lease
 expiry alone (D5, trun-8, re-deriving `cells/claims.rs`'s pattern as a
@@ -85,6 +85,7 @@ that caps and is never followed by a call into that function before the
 process exits leaves no record until the next such call, not until the cap
 itself.
 
+<!-- bee:not-a-deferral: the text states how the program works or what was seen, it promises no later work -->
 **Promote-proposal enqueue retired at close (knowledge-in-the-flow D5, superseding trun-9).**
 Trigger: `bee close`. Historically, `bee close` synchronously enqueued a `promote` record when
 writing `docs/history/<feature>/promote-proposals.md` (trun-9). Under knowledge-in-the-flow (D5),
@@ -93,6 +94,7 @@ writing `docs/history/<feature>/promote-proposals.md` (trun-9). Under knowledge-
 Knowledge consolidation moves upstream to a writer cell running `bee knowledge consolidate` in
 the worktree before merge. Existing queue items of kind `promote` remain supported for
 backward-compatible completion by `bee deferred-queue complete`.
+<!-- /bee:not-a-deferral -->
 
 **All SIX scribing-debt scan copies across four files reconcile through one
 shared function — not three, and not five, the two counts two earlier judge
@@ -133,8 +135,8 @@ found the gap the previous round's own count had missed.
   `files`, `reason`) is complete enough to execute with no session memory —
   the D5 acceptance bar (trun-8).
 - R121 — A claim is exclusive: two concurrent processes claiming the same
-  item produce exactly one winner, proven by a real multi-process race with
-  a negative control that must itself fail without exclusivity (trun-8).
+  item produce exactly one winner (trun-8). No automatic check races it since
+  2026-12-25.
 - R122 — An already-claimed item is reclaimable only when its lease has
   expired AND the claiming owner's session heartbeat is stale — lease
   expiry alone is never sufficient (trun-8, re-deriving `cells/claims.rs`'s

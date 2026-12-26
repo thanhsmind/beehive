@@ -308,11 +308,10 @@ the gap first hit on knowledge-search ks-2 and filed as friction rows
 670/707). A registration failure after a standing claim — or after a
 claim-less ownership check passes — is loud in the payload
 (`worker_registered: false` + `registration_error`), never silent.
-The payload keys are pinned through the REAL dispatch-prepare entry (an
-out-of-process test child, since the entry resolves its root off the
-process working directory); the registration-failure shape stays pinned on
-the inner claim seam — the entry has no cleanly corrupt-able failure seam
-of its own, a recorded split (review-p2-hardening cell rph-4, 2026-08-11).
+No automatic check pins the payload keys or the registration-failure shape
+since 2026-12-25. A new check of the keys needs a child process, since the
+entry resolves its root off the process working directory; the failure shape
+needs the inner claim seam, because the entry has no failure seam of its own (review-p2-hardening cell rph-4, 2026-08-11).
 Completion also records DEVIATIONS structurally: `cells cap` and `cells
 finish` accept `--deviation "<one line>"` (one line per call; a batch
 rides the pre-existing `--deviations-file`), appended to the unit's

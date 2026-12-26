@@ -56,7 +56,7 @@ the refusal names the area's owned skills and both accepted spellings, so the
 answer costs one re-run and no searching. An area that owns no skill, and a
 settlement filed against no area at all, are asked nothing. What each actor
 observes: the agent answers a one-line question while the settlement is still
-fresh in the turn, instead of the reviewer discovering months later that the
+fresh in the turn, instead of the reviewer discovering after months that the
 skill text and the behavior it describes parted ways at this stub. The answer
 travels with the stub into the flush, where it tells the scribe which skill to
 open.
@@ -112,8 +112,8 @@ open.
   2026-08-04).
 - The skill answer (B51/R102): `--skill-answer` is declared on `capture add` in
   `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (hand-edited —
-  no generator exists) and pinned by `PINNED_FLAG_COUNT` 181 in
-  `packages/bee-rs/crates/bee/src/catalog.rs`. The door itself is
+  no generator exists). The count of flags that pinned it was removed on
+  2026-12-25. The door itself is
   `skill_answer_refusal` in
   `packages/bee-rs/crates/bee/src/verbs/capture.rs`, called from `run_add`
   after the store-root preamble (the ownership read needs the root) and before

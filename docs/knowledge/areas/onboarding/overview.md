@@ -70,7 +70,7 @@ run installs from, and are owned by
 
 ## Concepts in this area
 
-- [Onboarding — hook vendoring import-closure completeness](hook-vendoring-import-closure-completeness-for-repo-local-gu.md) — Why a fresh repo-hooks onboard must vendor every module a vendored hook imports, transitively, not merely the hook entrypoints themselves, and the regression suite that guards the class of bug rather than the one instance.
+- [Onboarding — hook vendoring import-closure completeness](hook-vendoring-import-closure-completeness-for-repo-local-gu.md) — Why a fresh repo-hooks onboard must vendor every module a vendored hook imports, transitively, not merely the hook entrypoints themselves, and the regression suite, gone since 2026-08-02, that guarded the class of bug rather than the one instance.
 
 ## Patterns in this area
 

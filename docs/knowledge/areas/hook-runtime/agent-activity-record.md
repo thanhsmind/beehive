@@ -233,8 +233,8 @@ guess.
   (agent-activity-hook aah-4, 2026-08-22).
 - A permission prompt replaces a standing `waiting_input`; the sticky rule in
   B21 and decision 40c707ba say a turn boundary only. The behavior is the
-  intended one (a prompt is a harder stop than a question) and is pinned by
-  test; the rule text is not yet amended (backlog, 2026-08-22).
+  intended one (a prompt is a harder stop than a question) and no
+  automatic check pins it since 2026-12-25; the rule text is not yet amended (backlog, 2026-08-22).
 - In the shipped Codex production manifest (`.codex/hooks.json`), `hook activity` is
   wired ONLY on `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, and `Stop`. `SessionStart`
   runs `hook session-init`, while `SessionEnd` is not a shipped production activity hook
@@ -262,8 +262,8 @@ guess.
 
 ## Adversarial-stdin tests and the fallback directory
 
-Read when: a hook unit test feeds empty, garbage, `null` or array stdin and
-the `hooks.jsonl` file in the repository's logs directory grows after `cargo test`.
+Read when: you feed a hook empty, garbage, `null` or array stdin and the
+`hooks.jsonl` file in the repository's logs directory grows.
 
 A row with no usable `cwd` does not resolve no root: `read_hook_context`
 falls back to the process directory, and under `cargo test` that is the
@@ -271,9 +271,9 @@ checkout, so the hook logged a real crash row there (67 fake activity rows in
 7 days, hiding real hook crashes). The fallback directory is now an input:
 `read_hook_context_in` takes it and `read_hook_context` passes
 `std::env::current_dir()`. The `activity` and `model_guard` adversarial tests
-build their context with the fixture root as fallback and call `run_with`.
+built their context with the fixture root as fallback and called `run_with`.
 Skipping log writes under `cfg(test)` was rejected because it would hide the
-very writes these tests exist to exercise. A test in `adapter.rs` pins the contract: a cwd-less malformed payload logs
+very writes these tests existed to exercise. A test in `adapter.rs` pinned the contract: a cwd-less malformed payload logs
 its gap into the given fallback root. Check a new hook test by counting the
 lines of both the worktree and main-checkout `hooks.jsonl` around a run.
 The unit tests named here were removed on 2026-12-25; no automatic check pins this

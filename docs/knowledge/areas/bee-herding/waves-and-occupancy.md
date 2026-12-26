@@ -84,7 +84,7 @@ ledger exists to prevent.
 
 **The orphan sweep in occupancy and status.** Before computing slot occupancy,
 `bee herding occupancy` (and `bee herding status`) executes an orphan sweep
-(`mark_orphans`; herding-cockpit-completeness d5a1f7e1, 9895e008). Any job in
+(`mark_orphans_with_paseo`; herding-cockpit-completeness d5a1f7e1, 9895e008). Any job in
 `.bee/mailbox/*/job.json` that has a recorded `pane_id` absent from the live pane
 list, with no `result-*.json` file and no prior mark, is marked with
 `mark: "interrupted"` and `mark_reason: "process_restarted"`. The sweep writes
@@ -257,8 +257,8 @@ at all, so neither the closing record nor the empty-fleet verdict reaches them.
   write sides are in `packages/bee-rs/crates/bee/src/herding/wave.rs`.
 - The two live-pane listers and the transport switch between them are
   `live_pane_ids_via_herdr`, `live_pane_ids_via_tmux` and `live_pane_ids` in
-  that same `wave.rs`; the parse half of each is a pure function pinned by
-  tests with no multiplexer binary anywhere.
+  that same `wave.rs`; the parse half of each is a pure function that needs
+  no multiplexer binary. Its tests were removed on 2026-12-25.
 - The two wave backends are `packages/bee-rs/crates/fleet/src/backend/herdr.rs`
   and `packages/bee-rs/crates/fleet/src/backend/tmux.rs`, chosen by
   `wave.rs`'s `run_wave_for_transport`; the shared classifier is

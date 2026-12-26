@@ -167,7 +167,7 @@
         "run-web-journey": "e28164e1f700f3dfa02dc109422c70b90f49e5e0fb97b9d59a788c321f06cb19"
       },
       ".claude/skills/core": {
-        "README-install-and-gates.md": "fa71912e6e26f7e0d33535cf89bbc11f16f25f79de897fa4ca91304641d08138",
+        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -190,7 +190,7 @@
         "run-core": "258637a55da8cb3eec02ec5dde243789c039624662c69ed415f14f62a61b0a33"
       },
       ".agents/skills/core": {
-        "README-install-and-gates.md": "fa71912e6e26f7e0d33535cf89bbc11f16f25f79de897fa4ca91304641d08138",
+        "README-install-and-gates.md": "d47ba0c23911f1672b32447dbae38883756c971532187485369ac51011221248",
         "README.md": "2e0cecb6d826ca6138adb8ce2309d866f5c91ee43db58ae48cd4ac48d3bcb13c",
         "cases/K1-outward-push.py": "99ed4ffd79121bc0936d4226172e814c96d41daf3434b150e085f7107373fbe3",
         "cases/K1-pi-and-agy.py": "eae461101f9604310f3ba0ce1ad71d1e25fe6603d8c76724584d0f01a8dc0510",
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T01:35:52.508Z"
+  "updated_at": "2026-12-26T01:48:37.063Z"
 }

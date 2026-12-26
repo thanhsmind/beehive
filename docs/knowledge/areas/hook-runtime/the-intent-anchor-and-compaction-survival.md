@@ -147,7 +147,7 @@ orientation ended with zero edits to that suite.
   state follows and is framed as serving it (D4).
 - R5 — With no anchor, every surface is byte-identical to its pre-anchor
   behaviour (D5).
-- R6 — The claim "it survives compaction" is proven by a simulation across at
+- R6 — The claim "it survives compaction" needs a simulation across at
   least two compaction boundaries **with a control arm**, not by inspection (D6).
 - R7 — A missing anchor is nudged whenever work is active: on every user prompt,
   deduplicated, and again — forced past that dedup — at the compaction checkpoint

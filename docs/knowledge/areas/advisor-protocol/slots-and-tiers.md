@@ -36,9 +36,11 @@ bee:
   g22-1): `bee dispatch prepare --runtime <r> --kind cell|gather|reviewer|advisor`
   emits the guard-conformant payload (tier marker anchored exactly where the
   guard checks; pinned agent types from the guard's own map), a dispatch id,
-  and the economics block. The guard's decision core is an exported pure
-  function (`evaluateDispatch`) shared by the hook and prepare's tests —
-  prepare's output is proven against the real guard, never a copied regex.
+  and the economics block. The guard's decision core is two functions of
+  `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` that the hook calls:
+  `evaluate_codex_spawn` and `evaluate_claude_dispatch`. A test of
+  prepare's output must run it against the real guard, never a copied regex; the
+  tests that did so are gone.
   Prepare surfaces tier refusals verbatim (a cli-shaped slot stays
   gather-only); the advisor kind resolves its model through the advisor
   resolver, never the generation slot. The same resolvers additionally accept,
@@ -151,8 +153,8 @@ bee:
   codex arm into `task_name`, and the cli-exec arm has no label field — a
   recorded limit, named in a comment there. The anti-recurrence device was
   `every_supported_runtime_and_kind_pair_labels_its_dispatch_with_a_subject`
-  (the removed `drivers` unit tests), which walks `DISPATCH_RUNTIMES` × `DISPATCH_KINDS` from
-  the constants, so a runtime or kind added later failed until it was labelled.
+  (the removed `drivers` unit tests), which walked `DISPATCH_RUNTIMES` × `DISPATCH_KINDS` from
+  the constants, so a new runtime or kind failed until it was labelled.
   That test was removed on 2026-12-25; no automatic check does this now.
   Chokepoint repair for dispatches that never called prepare:
   `repair_dispatch_label` in `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` — repair-only, never a deny,
@@ -161,12 +163,15 @@ bee:
 
 - **P3 —** Read-only validation: `validateModelsConfig` (advice-class token
   blocklist) + `validateAgentFilesDrift`, same lib; suite
-  `packages/bee-rs/crates/bee/src/verbs/config.rs` (formerly scripts/tests/test_config_validate.mjs).
+  scripts/tests/test_config_validate.mjs (gone with the Node runtime, 2026-08-02); the Rust tests that
+  followed it in `packages/bee-rs/crates/bee/src/verbs/config.rs` were removed on 2026-12-25.
 - **P4 —** Guard allowlist fold (E6, cnt-7): `configuredModelSet` in
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly packages/bee/lib/dispatch-guard.mjs) (mirrored in
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly .bee/bin/lib/dispatch-guard.mjs)) calls `resolveAdvisor(root, 'claude')`
   directly, since the adviser slot is deliberately not a `CONFIGURABLE_SLOTS`
-  member. Canary rows: `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs) rows 21-22.
+  member. Canary rows: rows 21-22 of
+  hooks/test_model_guard.mjs (gone with the Node runtime, 2026-08-02); the Rust tests that
+  followed them were removed on 2026-12-25.
 - **P5 —** Resolution: `resolveAdvisor` (state.mjs); external gather contract:
   `skills/bee-hive/references/routing-and-contracts.md` (cli gather branch)
   and `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`
@@ -175,7 +180,8 @@ bee:
   prepare's native branch): capability classification and the doctor unlock
   row are specced in `docs/specs/hook-runtime.md`; the resolver's native leaf
   and explicit-fallback composite sit beside `resolveAdvisor`/`resolveTier`
-  (`packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs)); `prepareDispatch`'s
-  native branch and `deriveEconomics`'s `native-requested` status share
-  `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs) with R8's
-  `evaluateDispatch`.
+  (`packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/lib/state.mjs)); the native branch of
+  prepare is in `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs` (formerly packages/bee/lib/dispatch-prepare.mjs);
+  `derive_economics` and its `native-requested` status are in
+  `packages/bee-rs/crates/bee/src/verbs/drivers/guard.rs`; R8's guard functions
+  (formerly `evaluateDispatch`) are in `packages/bee-rs/crates/bee/src/hooks/model_guard.rs`.

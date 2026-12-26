@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Worktree Parallelism — resolveContext, the control-plane/workspace-local split, and the single write owner per workspace"
-description: "The single topology resolver every store now goes through, the declared plane split that keeps coordination stores shared at main while cells stay per-checkout and decisions/backlog serve the control root, the migrate-or-fail-loud door for worktree-local records stranded by the split, the workspace registry's single write owner, the write-policy default that auto-isolates a second write session instead of refusing it, and the issue-#56 acceptance suite proving the write guard's identity-mandatory checks."
+description: "The single topology resolver every store now goes through, the declared plane split that keeps coordination stores shared at main while cells stay per-checkout and decisions/backlog serve the control root, the migrate-or-fail-loud door for worktree-local records stranded by the split, the workspace registry's single write owner, the write-policy default that auto-isolates a second write session instead of refusing it, and what the issue-#56 acceptance suite, gone now, proved about the write guard's identity-mandatory checks."
 timestamp: 2026-08-06
 bee:
   id: worktree-parallelism-control-plane-topology
@@ -49,9 +49,9 @@ no existing caller changed behavior the day this landed.
   git-worktree-ness regardless of registration — it answers "is this a linked
   worktree at all", never "is it granted".
 - **`localRuntimeRoot`** stays per-checkout, always distinct from
-  `controlRoot` even once the control plane collapses onto main — proven by a
-  dedicated BINDING topology test, because this is the one root the D2 split
-  must never accidentally merge.
+  `controlRoot` even once the control plane collapses onto main. This is the one root the D2 split
+  must never accidentally merge, and no automatic check holds it since
+  the Node runtime went on 2026-08-02.
 - `herding.mjs`'s own `resolveHerdingMainRoot` and a descriptive comment at
   `command-registry.mjs:1947` are deliberately left unreconciled: the former
   exists to mirror `dispatch-interlock.mjs` (a standalone, zero-bee-dependency
@@ -208,8 +208,8 @@ onboard/upgrade time:
 - **All-or-nothing across the whole migration set, not per-store or
   per-record** — a partial migration would leave some records reachable and
   others still stranded with no signal either way.
-- Deliberately does not import `state.mjs`'s real `resolveContext`: this
-  file's own test suite ships a minimal fake `state.mjs` to pin a controlled
+- The Node version deliberately did not import `state.mjs`'s real `resolveContext`: that
+  file's own test suite shipped a minimal fake `state.mjs` to pin a controlled
   version for skill-sync tests, and a static import naming a binding that
   module does not export fails the whole ESM load, uncatchable, before any
   code runs. Migration detection therefore carries its own minimal, cycle-safe
@@ -283,7 +283,7 @@ DEFAULT (non-lane) path:
   entry point regardless of this carve-out.
 - Isolation's own register/create writes never invoke `checkWrite` (the write
   guard hook only intercepts Edit/Write/Bash tool calls, never `bee`'s own
-  internal fs I/O) — proven by a dedicated test that creates an isolated
+  internal fs I/O) — proven once by a test, gone with the Node runtime on 2026-08-02, that created an isolated
   worktree successfully under the most restrictive state (terminal phase,
   every gate unapproved), closing the self-deadlock risk advisor condition 6
   named.
@@ -321,12 +321,14 @@ three cited in the settled-behavior list this feature closes on:
 Legacy/solo repos (no `workspace_id` anywhere, defaulting to `'main'` on both
 sides) stay byte-identical under (b) and (c). The guard never acquires a
 store lock to answer any of the three — `readWorkspace`/`readSession` are
-plain reads — proven by a regression test with a genuinely held lock file
-present; the guard never waits.
+plain reads; the guard never waits. A regression test with a genuinely held
+lock file proved this until the Node runtime went on 2026-08-02; no automatic
+check does now.
 
-**The issue-#56 acceptance suite proves identity-mandatory checks and their legacy
+**The issue-#56 acceptance suite proved identity-mandatory checks and their legacy
 carve-outs, not just the deny classes above (multisession-native D9 invariant 15,
-msn-23).** `test_msn_invariants.mjs` (the numbered, fail-loud index over every
+msn-23).** The suite went with the Node runtime on 2026-08-02, and no automatic check
+replaces it. What it held then: `test_msn_invariants.mjs` (the numbered, fail-loud index over every
 multisession-native invariant — see `returning-and-the-merge-gate.md` for the suite's
 own design) devotes invariant 15 to a narrower claim than "the guard denies": that
 write-capable operations refuse **without identity** specifically where identity is
@@ -365,23 +367,24 @@ execution workers only after the session itself has entered the worktree.
   documented above.
 - Onboarding migration: `detectWorktreeMigration`/`applyWorktreeMigration` in
   `packages/bee-rs/crates/bee/src/main.rs onboard` (formerly packages/bee/scripts/bee); five fixture scenarios in
-  `test_bee onboard` (happy path, conflict abort with zero mutations,
+  `test_onboard_bee.mjs`, gone with the Node runtime on 2026-08-02 (happy path, conflict abort with zero mutations,
   re-run idempotency, identical-content dedup, zero footprint on an
   ordinary/main checkout).
 - Workspace registry: `workspace-store.mjs`
   (`registerWorkspace`/`unregisterWorkspace`/`claimWriteOwnership`/
   `attachWorkspace`); wiring in `worktree-store.mjs` and `claims.mjs`;
-  `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (formerly packages/bee/hooks/bee-session-init.mjs). Tests: `test_workspace_store.mjs`,
+  `packages/bee-rs/crates/bee/src/hooks/session_init.rs` (formerly packages/bee/hooks/bee-session-init.mjs). Tests, gone with the Node runtime
+  on 2026-08-02: `test_workspace_store.mjs`,
   `test_worktree_store.mjs`, plus 3 rows in `test_claims.mjs` — including a
   real exactly-one-owner race proven through the lock.
 - Write policy: `applyWritePolicy` in `state.mjs`; `startFeature`'s default
-  path in `bee`. Tests: `test_write_policy.mjs` (11), two rewritten +
+  path in `bee`. Tests, gone with the Node runtime on 2026-08-02: `test_write_policy.mjs` (11), two rewritten +
   one new CLI-level test in `test_cli_state.mjs` (the retired "any live
   heartbeat blocks a start" test replaced by two tests distinguishing that
   from the new actually-live-owner behavior).
 - Unified write guard: `resolveWriteTopology`/`checkWrite` in `guards.mjs`;
-  `ctx.controlRoot` threaded from `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs). 7 new tests in
-  `test_guards.mjs` (same-workspace lease scoping, ownership deny + its exact
+  `ctx.controlRoot` threaded from `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs). 7 tests, gone
+  with the Node runtime on 2026-08-02, were in `test_guards.mjs` (same-workspace lease scoping, ownership deny + its exact
   scoping boundaries, legacy no-records byte-identical, corrupt-workspace
   fail-closed, linked-worktree topology, never-waits regression).
 - Route recording under a grant (the third un-ported arm): `route_worktree_block`

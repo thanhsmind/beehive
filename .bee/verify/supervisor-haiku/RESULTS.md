@@ -29,4 +29,4 @@ Command: `bash .bee/verify/supervisor-haiku/run.sh`, three runs.
 | B: ask answer | PASS | PASS | PASS | 3 of 3 |
 
 Gap: no scenario runs a NEARBY steer, so this run does not exercise the
-changed lines. The `session_init.rs` playbook test covers them.
+changed lines. The `session_init.rs` playbook test covered them until its removal on 2026-12-25.

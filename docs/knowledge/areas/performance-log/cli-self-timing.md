@@ -47,7 +47,9 @@ authority:
   append-only runtime telemetry — never managed content and never state. Two
   tree-hash guards (compact-check's mutates-nothing control and the repeat-
   install byte-idempotence check) went red the day self-timing shipped,
-  because every CLI invocation appends a timing line; both now exempt
+  because every CLI invocation appends a timing line; both then exempted
   `.bee/logs/**` as a directory-scoped convention, and the compact-check
-  exemption is paired with a negative control proving a genuine state
-  mutation still turns the check red.
+  exemption had a negative control that proved that a genuine state
+  mutation turned the check red. Both old guards are gone.
+  Core `K5-onboard` checks now that a second onboard changes no file, and it
+  leaves out `.bee/logs`. No automatic check covers the compact-check control.

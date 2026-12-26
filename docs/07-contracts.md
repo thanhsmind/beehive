@@ -22,9 +22,8 @@ carries three elements:
 
 A refusal that ends at "not allowed" with no stated next step violates this contract.
 Guard denials follow the same shape (`reason` names the gate/conflict, why, and the route:
-surface Gate 2, reserve first, or return `[BLOCKED]`). Tests assert the FIX element (the
-stated next action) for the three highest-traffic paths: cap-refusal, gate-block,
-reservation-conflict.
+surface Gate 2, reserve first, or return `[BLOCKED]`). No automatic check asserts the FIX element (the
+stated next action) of each path.
 
 ## Runtime files
 
@@ -103,7 +102,7 @@ All functions are sync unless noted. `root` = absolute repo root path.
 - `extractBashTargets(command)` → `{paths:[], broadWrite:boolean}` (khuym patterns: `sed -i`, `tee`, `rm`, `mv`, `cp`, `mkdir`, `touch`, `git add|mv|rm`, redirection `>`).
 
 ### Session preamble (`hooks/session_preamble.rs`, ported from `inject.mjs`)
-- `buildSessionPreamble(root)` → markdown string: bee version + onboarding health; phase/mode/feature; gate states; HANDOFF block ("present it and WAIT — never auto-resume") when present; up to 10-line digest of `docs/history/learnings/critical-patterns.md`; last 3 active decisions (datamarked); when `docs/specs/` exists, one state-layer line ("Area specs + reading map at `docs/specs/` — read the touched area's spec before its code"); "Run `.bee/bin/bee status --json` for detail. Route via bee-hive." This is the **startup-shaped** orientation, and it is what `startup`/`clear`/`resume` render, byte-identical. **R6 note:** this line used to read `node .bee/bin/bee status --json` — the last agent-facing Node spelling, pinned by the byte-parity contract for as long as the Node engine existed. The cutover renders the preamble natively (`hooks/session_preamble.rs`) and the divergence is deliberate: `no_mjs_spelling_survives_anywhere_in_the_preamble` fails the build if any `.mjs` spelling comes back.
+- `buildSessionPreamble(root)` → markdown string: bee version + onboarding health; phase/mode/feature; gate states; HANDOFF block ("present it and WAIT — never auto-resume") when present; up to 10-line digest of `docs/history/learnings/critical-patterns.md`; last 3 active decisions (datamarked); when `docs/specs/` exists, one state-layer line ("Area specs + reading map at `docs/specs/` — read the touched area's spec before its code"); "Run `.bee/bin/bee status --json` for detail. Route via bee-hive." This is the **startup-shaped** orientation, and it is what `startup`/`clear`/`resume` render, byte-identical. **R6 note:** this line used to read `node .bee/bin/bee status --json` — the last agent-facing Node spelling, pinned by the byte-parity contract for as long as the Node engine existed. The cutover renders the preamble natively (`hooks/session_preamble.rs`) and the divergence is deliberate. The test that failed the build when a `.mjs` spelling came back was removed on 2026-12-25; no automatic check does this now.
 - `buildCompactCapsule(root, {sessionId, handoffOutcome})` → markdown string: the **compact-scoped** orientation that replaces the preamble body when `SessionStart` fires with `source=compact`. Narrower by design — the state mismatch line, onboarding-MISSING, the HANDOFF block (including its `- Adoption not applied: <reason>` line, which is why `handoffOutcome` is a required argument at the call site), the gate-bypass banner, phase/mode/feature/lane, the claimed cell with its `verify` command and dependency status, the first open gate, `next_action`, the recorded standard commands, the compaction survival count and its warning, and a one-line pointer to where the critical patterns live. The intent anchor is **not** rendered here: the hook prefixes it, exactly as on `resume`.
 - `buildPromptReminder(root)` → `{text, hash}` — 1–3 lines: phase / mode / next_action / first open gate. `hash` = stable hash of those fields.
 - `shouldInject(root, key, hash)` / `markInjected(root, key, hash)` — via `.bee/.inject-cache.json`; inject when hash differs from last or >30 min elapsed.
@@ -245,8 +244,8 @@ Common prologue for every hook: read stdin fully (may be empty), `findRepoRoot(c
 
 ### OpenAI skill metadata projection
 
-`skills/bee-*/SKILL.md` frontmatter is the canonical identity and trigger-description source for both runtimes. `scripts/render_openai_metadata.mjs` deterministically projects each live bee skill to `skills/bee-*/agents/openai.yaml`: `interface.display_name` comes from the hyphenated `name`, `interface.short_description` comes from the folded `description`, and `policy.allow_implicit_invocation` is always `true`. Independent descriptions, default prompts, and workflow prose in the projection are prohibited.
+`skills/bee-*/SKILL.md` frontmatter is the canonical identity and trigger-description source for both runtimes. `skills/bee-writing-skills/scripts/render_openai_metadata.mjs` deterministically projects each live bee skill to `skills/bee-*/agents/openai.yaml`: `interface.display_name` comes from the hyphenated `name`, `interface.short_description` comes from the folded `description`, and `policy.allow_implicit_invocation` is always `true`. Independent descriptions, default prompts, and workflow prose in the projection are prohibited.
 
-Run the renderer without arguments to regenerate every projection and with `--check` to verify the tree. Check mode exits non-zero and names the first class of drift as `MISSING`, `STALE`, `ORPHAN`, or `MALFORMED`; the canonical library suite invokes this check so absent and stale projections cannot pass repository verification.
+Run the renderer without arguments to regenerate every projection and with `--check` to verify the tree. Check mode exits non-zero and names the first class of drift as `MISSING`, `STALE`, `ORPHAN`, or `MALFORMED`; the canonical library suite invoked this check until the Node runtime went on 2026-08-02; no automatic check compares the projections now.
 
 No runtime-specific installer is added. The plugin already packages the shared `skills/` tree, and onboarding's existing whole-skill manifest comparison emits `sync_skill` whenever any nested byte differs; its deep-mirror apply therefore distributes `agents/openai.yaml`, removes stale nested files, and verifies byte parity through the same path as every other skill file.

@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Verify Pipeline — suite-result cache
-description: "The local content-hash cache that skips a suite whose green result is already proven for the exact bytes of its dependency closure — why red is never cached, why CI never uses it, and how it degrades open on corruption."
+description: "Retired: the local content-hash cache that skipped a suite whose green result is already proven for the exact bytes of its dependency closure — why red is never cached, why CI never uses it, and how it degrades open on corruption."
 tags: [verify-pipeline, performance]
 timestamp: 2026-08-06
 bee:

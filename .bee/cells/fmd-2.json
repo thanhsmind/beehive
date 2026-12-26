@@ -1,0 +1,106 @@
+{
+  "id": "fmd-2",
+  "feature": "feature-map-dev",
+  "title": "Run quick, affected and full from the one plan, and report what ran and what is missing",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "claimed",
+  "deps": [
+    "fmd-1"
+  ],
+  "decisions": [
+    "D3",
+    "D4",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/judge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/snapshot.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/map.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/config.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+    ".bee/tmp/fm/matrix-brief.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "action": "Build the running half of the contract verify-v33 in CONTEXT.md, exactly as written there: the commands quick, affected and full, the judgement of `expect` and of result lines, the process view for `cost_exceeded`, the snapshot, the reuse, the storage, the conclusions, reasons, `next` and exit codes. Reuse the process group, the scratch folder, the owner record, limits, sweep, redaction and evidence code of verdict/runner.rs and scratch.rs, and the test selection and record of test_runner.rs, through functions that both callers use. Do not write a second runner. A check runs in the present checkout with a scratch TMPDIR; bee makes no clone and no install. Write owner.json before the scratch folder, so `bee verdict reclaim` handles a killed run. Each state that is not a real pass must be a separate value of a type, so that a new state cannot become a pass by default. Compare the planned list with the list that ran in one place that makes the conclusion. Extend tests/verify_contract.rs with narrow cases. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. CONTEXT.md changed after fmd-1: build also the new parts of Plan there (the field `open` of a gap, `e2e.when` as a dependency hit, required items of the base config, the approval that drops the base duty, `--base` for full). Read the report of fmd-1 in the upstream block for the entry points.",
+  "must_haves": {
+    "why": "Without a runner that knows the stage and the cost, quick is only advice, and a missing check looks like a pass.",
+    "out_of_scope": [
+      "Cap, prompt, verdict duties (fmd-3, fmd-4)",
+      "Isolation of HOME, network or services"
+    ],
+    "truths": [
+      "quick runs the real list command on sample data, compares the value and the old text, and starts no install, clone, worker or end-to-end run",
+      "A wrong value fails; exit 0 with no expectation is unjudged and never a pass",
+      "affected names each planned duty that did not run and is unverified; a confirmed failure is rejected",
+      "The full suite does not start by itself when the project has no test map",
+      "The same content reuses a result; one more edit does not",
+      "After a cancel or a kill, reclaim leaves no scratch of the run and touches nothing else"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No second process runner, scratch type or verdict store",
+      "No default that starts an end-to-end check in quick",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract --test verdict_acceptance_contract --test skill_command_refs",
+  "trace": {
+    "worker": "run-1",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": true,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+    "verify_command": null,
+    "claimed_at": "2026-12-25T23:30:45.061Z"
+  },
+  "tester_rule": true
+}

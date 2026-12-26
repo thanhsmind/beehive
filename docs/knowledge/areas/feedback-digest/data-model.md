@@ -168,7 +168,7 @@ itself a signal worth reading.
 
 ## Pointers (implementation)
 
-- **P8** — Tests: packages/bee/tests/test_lib.mjs (retired with the Node runtime, 2026-08-02) (124 assertions, incl. a
+- **P8** — Tests: test_lib.mjs (split into other Node suites on 2026-07-20; those went on 2026-08-02) (124 assertions, incl. a
   table-driven payload sweep over every allowed field, the ranking matrix, and a control-byte sweep
   over vendored sources)
 - **P9** — Filing + scoped, gated commit: `the bee binary` `handleBacklogAdd` /

@@ -99,7 +99,7 @@ Every direct run of the binary appends one line to `.bee/logs/timings.jsonl`:
 
 `cmd` is the resolved `<group> <verb>` — `unknown` when resolution failed. `ok` reflects the exit code, so a slow command and a broken command are visible in the same place. The append is wrapped so a logging failure — an unwritable directory, no repo root — never changes the command's outcome or its output. It runs only on direct CLI runs; importing the dispatcher (which the test suite does constantly) records nothing.
 
-Everything under `.bee/logs/` is fail-open, append-only runtime telemetry: never managed content, never state. That distinction is load-bearing. Two tree-hash guards — the compact-check's mutates-nothing control and the repeat-install byte-idempotence check — went red the day self-timing shipped, because every CLI invocation appends a line; both now exempt `.bee/logs/**` as a directory-scoped rule, and the compact-check exemption is paired with a negative control proving a genuine state mutation still turns the check red.
+Everything under `.bee/logs/` is fail-open, append-only runtime telemetry: never managed content, never state. That distinction is load-bearing. Two tree-hash guards — the compact-check's mutates-nothing control and the repeat-install byte-idempotence check — went red the day self-timing shipped, because every CLI invocation appends a line; both then exempted `.bee/logs/**` as a directory-scoped rule. Both old guards are gone. Core `K5-onboard` checks now that a second onboard changes no file, and it leaves out `.bee/logs`. No automatic check covers the compact-check control.
 
 Nothing rotates or prunes the log. It grows for the life of the checkout.
 
@@ -118,7 +118,7 @@ A separate, older machine of a different shape. Its store is one file for the wh
 | `~/.config/beehive/performance.jsonl` | The persistent log: one `bee-perf/v1` row per session, keyed by session id. |
 | `~/.config/beehive/performance.html` | The rendered cross-project matrix. |
 
-The location honors `XDG_CONFIG_HOME`, and `BEEHIVE_PERF_DIR` redirects the whole directory (the tests use it for isolation).
+The location honors `XDG_CONFIG_HOME`, and `BEEHIVE_PERF_DIR` redirects the whole directory (the tests removed on 2026-12-25 used it for isolation).
 
 A session row carries: `session_id`, `project` (the full path) and `project_name` (its last folder), `branch`, `started_at` / `ended_at`, `running_time_ms`, `parallel`, `subagent_count`, `models` and `subagent_models` (per model: `input`, `output`, `cache_write`, `cache_read`, and the derived `new` / `cached` / `total`), `event_count`, and `logged_at`.
 

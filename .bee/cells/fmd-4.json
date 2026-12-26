@@ -1,0 +1,94 @@
+{
+  "id": "fmd-4",
+  "feature": "feature-map-dev",
+  "title": "Hold a verdict to the duties of the map",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+    "fmd-2",
+    "fmd-3"
+  ],
+  "decisions": [
+    "D7",
+    "D12",
+    "D13",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable"
+  ],
+  "action": "Build the verdict and merge parts of the contract verify-v33 in CONTEXT.md: `duties` in the verdict of a locked plan, the reasons `duty_missing`, `duty_failed` and `map_gap`, the text of the report, the joint conclusion of `affected --request-id`, and the one line of the merge in the mode off. Compute the duties for the candidate commit when a verdict is made or shown, from the pages of that commit and of the base, so a stored verdict cannot hide a duty. A project whose pages have no block keeps its present verdict in each mode. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "A build can be verified today while the map says that a second entry point is affected and never ran.",
+    "out_of_scope": [
+      "New modes or a new default mode",
+      "The DEV rule"
+    ],
+    "truths": [
+      "With two behaviors hit and one covered, the verdict is unverified and names the other one",
+      "A failed affected run of the same commit gives rejected although the journeys pass",
+      "A map without data changes no verdict in off, observe or enforce",
+      "The merge in off never stops because of a duty"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No changed meaning of a stored failure",
+      "No weaker existing assertion",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract --test verify_contract --test verdict_protocol",
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": true,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null
+  },
+  "tester_rule": true
+}

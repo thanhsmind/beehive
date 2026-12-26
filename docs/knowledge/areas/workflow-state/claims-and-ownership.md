@@ -61,9 +61,10 @@ happens only under that claim's own exclusive gate, with the claim record
 continuously present throughout — an observer polling at any instant sees the
 unit owned by exactly one session, never unowned mid-transfer. Reclaim
 additionally re-verifies, while holding the gate, that the lifetime is expired
-AND the heartbeat is stale. Single-winner behavior is proven by repeated
+AND the heartbeat is stale. Single-winner behavior was proven by repeated
 multi-process races on both supported platforms (Linux/WSL2 and Windows),
-exercised through every claim path, not only the picker. What each actor
+exercised through every claim path, not only the picker. Those races are gone;
+core `K4-claims-and-caps` races claims and reservations now. What each actor
 observes today: the full flow is wired — sessions and lane bindings are
 commandable (B12), the readers consult them (B13), cross-session holds are
 enforced at write time (B14), a finished task hands itself to a fresh session
@@ -331,7 +332,8 @@ red.
 - Multi-session hardening (B11/B21-B24, R36-R40): coordination lock primitive
   `withStoreLock` in `packages/bee-rs/crates/bee/src/lock.rs` (formerly packages/bee/lib/lock.mjs) (byte-mirrored
   to `.bee/bin/lib/` (the Node-era vendored mirror, retired 2026-08-02; the single `.bee/bin/bee` binary replaces it)), O_EXCL acquire with stale-holder takeover by atomic
-  rename, forked-racer suite `packages/bee-rs/crates/bee/src/lock.rs` (formerly scripts/tests/test_store_lock.mjs); `cells claim --id`
+  rename, forked-racer suite scripts/tests/test_store_lock.mjs (gone with the Node runtime, 2026-08-02); the Rust tests in
+  `packages/bee-rs/crates/bee/src/lock.rs` were removed on 2026-12-25; `cells claim --id`
   re-backed by the same claim-file gate `claim-next` uses
   (`claimCellCrossSession` in `lib/cells.mjs`), forked-racer suite
   the removed `concurrency.rs` (formerly scripts/tests/test_claim_race.mjs); session id self-derivation `resolveSessionId`

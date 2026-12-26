@@ -206,12 +206,12 @@ step and its skips are owned by
   repository boundary can never become the template source (review B-P2-3,
   template-poisoning consequence); and an explicit `--repo-root` is tried
   FIRST as a locate candidate, so onboarding a named bee checkout works
-  from any working directory — a refusal names both candidates. Test
-  discipline riding rph-3: every locate test neutralizes ambient
-  `BEE_JS_ENTRY` with a scoped guard (the env short-circuit fires before
-  the walk and had made the suite red under an exported entry), and
-  `Engine::locate()` stays a pure one-line delegate so the `locate_from`
-  pins cover production.
+  from any working directory — a refusal names both candidates. The
+  locate tests of rph-3 were removed on 2026-12-25; a new one must
+  neutralize ambient `BEE_JS_ENTRY` with a scoped guard (the env
+  short-circuit fires before the walk and had made the suite red under an
+  exported entry), and `Engine::locate()` stays a pure one-line delegate so
+  that a check of `locate_from` covers production.
 
 ## Edge Cases Settled
 
@@ -279,7 +279,7 @@ not thereby agreed that every future commit should become slower.
   `backup_once` before the write. `full` is the `--no-claude-settings` flag AND
   the project's `"claude_settings": false` preference (`onboard/mod.rs`), never
   written by onboarding; passed through by `scripts/install.sh` and
-  `scripts/install.ps1`. Tests: `merge_claude_settings_without_the_baseline_*`,
+  `scripts/install.ps1`. Removed tests: `merge_claude_settings_without_the_baseline_*`,
   `a_fresh_file_gets_the_whole_baseline`, `the_odd_shapes_and_a_non_array_deny_are_left_unchanged`
   and `the_kept_report_names_a_present_mode_and_an_allowed_then_denied_tool` in
   `onboard/hooks_wiring.rs`; `a_virgin_settings_file_gains_the_whole_baseline`,
@@ -304,7 +304,8 @@ not thereby agreed that every future commit should become slower.
 - `.bee/config-sample.json` — the annotated, copyable configuration reference
   (one top-level `_doc` object, and inline notes inside each section); `.bee/config-sample-cli-executors.json` —
   full external-command executor examples; scripts/tests/test_config_samples_safe.mjs (retired with the Node runtime, 2026-08-02)
-  keeps both inert (never diffs against the live `.bee/config.json`).
+  kept both inert (it never compared them with the live `.bee/config.json`); no
+  automatic check does now.
 
 - Verification skill pair and the copy-only render: skills `bee-verifying` and
   `bee-verify-upkeep`; project source `.bee/verify/<name>/`, rendered to the

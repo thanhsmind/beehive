@@ -1,0 +1,80 @@
+{
+  "id": "ata-1",
+  "feature": "agent-text-ablation",
+  "title": "Refuse stale builds, empty test runs and stray agent text with programs",
+  "lane": "standard",
+  "role": "code",
+  "status": "claimed",
+  "deps": [],
+  "decisions": [
+    "D2",
+    "D7",
+    "2274227c-6c7a-457b-9480-df07e500ecf9"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/tests/agent_context_surface.rs",
+    "packages/bee-rs/crates/bee/build.rs",
+    "scripts/own-profile.sh",
+    "scripts/tests/own-profile-guards.sh",
+    "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+  ],
+  "read_first": [
+    "docs/history/agent-text-ablation/CONTEXT.md",
+    "packages/bee-rs/crates/bee/build.rs",
+    "scripts/own-profile.sh",
+    "scripts/tests/own-profile-guards.sh",
+    "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Three guards. (1) build.rs: when the env CARGO_TARGET_DIR is set, points outside the repository root, and OUT_DIR has no path part that starts with wt-, stop the build with a message that names `bash scripts/own-profile.sh cargo <verb>`. A CARGO_TARGET_DIR inside the repository (scripts/install.sh) and an unset one (CI) must still build. Add rerun-if-env-changed. Let own-profile.sh also accept the verb check. Check scripts/codex-parity-canary.sh line 23: it must still work. (2) own-profile.sh: a `test` call that names a filter (a word after `--` that does not start with a dash, or a free word before `--` that is not the value of a flag) and runs zero tests in total exits 1 with a clear line; a test call with no filter keeps its exit code; the output of cargo still streams. (3) agent_context_surface.rs, with pure detector functions and one negative control for each: (a) every tracked file with a name that an agent runtime loads by itself (CLAUDE.md, CLAUDE.local.md, AGENTS.md, AGENTS.override.md, GEMINI.md, LLM.md, .cursorrules, .windsurfrules, copilot-instructions.md, any *.mdc) is on a short list in the test, and the list has no stale entry; (b) no skill tree (skills, .claude/skills, .agents/skills, .claude-plugin/skills, .codex-plugin/skills) has a tracked CREATION-LOG*.md; (c) no paragraph of 160 or more characters is the same, after folding white space, in two hand-written agent files (AGENTS.block.md, packages/bee/LEADER.md, LEADER.md, packages/bee/playbooks, packages/bee/prompts, skills without CREATION-LOG), code fences left out; pairs that exist today go in a list with a reason and a stale check. Case (b) and LLM.md are red until ata-2 lands: write them so, and report that. Change the pattern concept to signature_kind and evidence that the critical_signatures test accepts, now that a guard exists. Do not touch .bee/config.json: another feature holds it. scripts/tests/own-profile-guards.sh drives (1) and (2) with a tiny crate in a mktemp folder and a stub, in under a minute.",
+  "must_haves": {
+    "why": "Agents obey these rules today only when they read a paragraph; a program can refuse the fault.",
+    "out_of_scope": [
+      "Changes to the write guard",
+      "A size limit on instruction text: instruction_laws.rs forbids it"
+    ],
+    "truths": [
+      "A plain cargo build with a shared CARGO_TARGET_DIR outside the repository stops and names own-profile.sh",
+      "A filtered test run that runs zero tests exits 1 through own-profile.sh",
+      "A stray rule file, a shipped creation log and a copied paragraph each turn a test red"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/tests/agent_context_surface.rs",
+        "substantive": "the behavior of the truths"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "Write no code comment.",
+      "Change no existing test.",
+      "Never set CARGO_TARGET_DIR in a command that builds this checkout."
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_context_surface",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ata-w1",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "448febcf-a8e8-4721-97eb-4a9ab910235c",
+    "verify_command": null,
+    "claimed_at": "2026-12-25T23:28:16.329Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null
+  }
+}

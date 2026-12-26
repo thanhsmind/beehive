@@ -64,13 +64,14 @@ Three field failures (reported against a host repo, fixed generically):
 
   The rule this leaves behind is not "remember to tag": a cross-cutting
   write-time refusal is not finished until the callers already in the tree are
-  swept, and the sweep is held by a check that **derives** its call sites by
-  scanning source rather than listing them. A hand-maintained list is what let
+  swept, and a check of the sweep must **derive** its call sites by
+  scanning source rather than listing them. The check of this sweep is gone, so
+  no automatic check finds a new tagless caller now. A hand-maintained list is what let
   the first sweep miss a caller — the census's own scope was set from assumption,
   passed green, and hid a live instance until it was widened by measurement.
   Two properties keep it honest: a caller that legitimately forwards
   a *user's* tags is not an offender and must never be flagged, or an author is
-  pushed to fabricate a value that is not theirs to choose; and the check is
+  pushed to fabricate a value that is not theirs to choose; and the check was
   proven by injection — a tagless call added on purpose must name its own file
   and line.
 - **R1b — A tag slug takes at most ONE interior colon, which namespaces it**
@@ -293,7 +294,8 @@ Three field failures (reported against a host repo, fixed generically):
 - Backfill: 406/406 legacy events classified via extraction batches;
   `--untagged --all` returns zero; 5-event recall spot check green.
 - Store/CLI behavior: suite `test_decisions_propagation.mjs` (84 checks incl.
-  worker-thread log-vs-archive race) + full verify.
+  worker-thread log-vs-archive race) + full verify at that time; the suite
+  went with the Node runtime on 2026-08-02.
 
 ## Actors & Access
 

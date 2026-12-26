@@ -44,7 +44,7 @@ granted feature's cells are filled in from the main store when missing (main rea
 foreign-feature STRAYS are pruned — but only UNTRACKED ones. A tracked foreign cell stays on
 disk untouched: wsh-1's first ship pruned tracked files too, which manufactured tracked
 deletions in the island that a later `worktree merge` would have applied to MAIN, wiping the
-cell archive — caught live pre-merge the same day. The invariant is pinned by test: after
+cell archive — caught live pre-merge the same day. The invariant, which no automatic check pins since 2026-12-25: after
 bootstrap from a real worktree checkout, `git status` inside the island is EMPTY; when git is
 unavailable the prune runs not at all (fail safe). A SYMLINKED store is refused outright:
 symlink metadata is checked on the island `.bee`, `.bee/cells`, the source cells dir, the

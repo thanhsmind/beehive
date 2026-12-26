@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Bee OKF Profile — the instruction-layer fence
-description: "Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence grades every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model."
+description: "Content guards protect where truth is written; nothing tested the prose that TELLS an agent where truth lives. This fence, which went with the Node runtime, graded every instruction line, on the line, so a migration cannot leave its own instructions teaching the retired model."
 timestamp: 2026-07-23
 bee:
   id: okf-profile-instruction-layer-fence
@@ -32,8 +32,10 @@ that a fourth would find an eleventh. This fence exists so the fourth audit is a
 
 ## Entry Points & Triggers
 
-- The verify chain runs it on every green run, in two forms: a self-test proving the classifier
-  bites, and a check of this repo's own instruction surfaces.
+- No automatic check runs this fence today: it went with the Node runtime on 2026-08-02. Before that the
+  verify chain ran it on every green run, in two forms: a self-test proving the classifier
+  bites, and a check of this repo's own instruction surfaces. The rest of this page tells how it
+  worked.
 - It is the sibling of the read-only fence (`specs-read-only-fence.md`): that one governs where new
   truth may LAND, this one governs what the instructions SAY about where truth lives.
 

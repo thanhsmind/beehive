@@ -62,8 +62,9 @@ keeps the recheck after apply at `up_to_date` (skillstation-onboard-aliases D1).
 related skill to the hub as a draft; without it onboard never changes the hub
 (skillstation-onboard-aliases D4, D5). Onboard reuses the alias render, the
 ownership check and the hub read of the verb module rather than copying them,
-and its tests inject the hub runner so a machine with skillstation on PATH
-cannot change their result (skillstation-onboard-aliases D6).
+and a test of it must inject the hub runner so a machine with skillstation on PATH
+cannot change its result (skillstation-onboard-aliases D6). The tests that did
+so were removed on 2026-12-25.
 
 ## Business Rules
 

@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: "Workflow State — the two-kind handoff, its per-workflow mailbox, and pulling the next approved unit"
-description: "How a finished task hands itself to a fresh session through a guarded planned-next record adopted only at a real fresh-session boundary, how that record now lives in a per-workflow mailbox scoped by target role so one workflow pausing never blocks another, how the legacy single HANDOFF.json file survives only as a projection with exactly one sanctioned writer set enforced by a grep audit, how a session out of work pulls its next unit without ever widening the authority a human granted, and how a session's own recorded start manner is what the fresh-boundary rule is now decided on."
+description: "How a finished task hands itself to a fresh session through a guarded planned-next record adopted only at a real fresh-session boundary, how that record now lives in a per-workflow mailbox scoped by target role so one workflow pausing never blocks another, how the legacy single HANDOFF.json file survives only as a projection with exactly one sanctioned writer set, which no audit enforces now, how a session out of work pulls its next unit without ever widening the authority a human granted, and how a session's own recorded start manner is what the fresh-boundary rule is now decided on."
 timestamp: 2026-08-06
 bee:
   id: workflow-state-handoff
@@ -143,8 +143,9 @@ deprecation note naming its removal condition: once no supported repo can lack
 workflow records (every `startFeature` call already seeds one via
 `seedLegacyWorkflows` — this fallback exists only for a repo that predates
 multisession-native or was never onboarded through it), both retire together. A
-grep-audit test (`test_state.mjs`) makes this a structural guarantee, not a
-convention to remember: it scans every `.mjs` file under `lib/` plus `bee` for
+grep-audit test (`test_state.mjs`) made this a structural guarantee until it went
+with the Node runtime on 2026-08-02; today it is a convention that no automatic
+check holds (R77). The old test worked like this: it scans every `.mjs` file under `lib/` plus `bee` for
 the two mutation primitives every legal writer uses
 (`writeJsonAtomic(handoffPath(...))` / `fs.rmSync(handoffPath(...))`), resolves each
 hit's enclosing function name, and asserts the exact production writer set is
@@ -198,7 +199,8 @@ and proceeds rather than refusing, so missing history is never punished.
   new write clears the record under test and bypasses guarded adoption.
 - R77 — The legacy `.bee/HANDOFF.json`'s production writer set is exactly
   `{rebuildHandoffProjection, writeHandoff C1 fallback, adoptHandoff C1
-  fallback}`, enforced by a grep-audit test rather than merely documented; the
+  fallback}`, which no automatic check holds since the grep-audit test went
+  with the Node runtime on 2026-08-02; the
   two fallback writers fire only when no workflow record resolves and each
   carries a dated deprecation note naming its removal condition
   (multisession-native D5 amendment, msn-24, advisor-digest-slice5 condition
@@ -250,8 +252,8 @@ and proceeds rather than refusing, so missing history is never punished.
   condition G.
 - Sanctioned-writer reclassification (R77, msn-24): dated deprecation notes on
   `writeHandoff`/`adoptHandoff` and on `rebuildHandoffProjection`'s own header
-  in `state.mjs`/`state-projection.mjs`; the grep-audit test in
-  `packages/bee-rs/crates/bee/src/state.rs` (formerly packages/bee/tests/test_state.mjs). Evidence: trace
+  in `state.mjs`/`state-projection.mjs`; the grep-audit test
+  packages/bee/tests/test_state.mjs went with the Node runtime on 2026-08-02. Evidence: trace
   cell multisession-native-24 (trace purged from .bee/cells/), commit cee2d5f; advisor digest
   `docs/history/multisession-native/reports/advisor-digest-slice5.md`
   condition E.

@@ -311,5 +311,5 @@ exits; the human answers later, through one verb.
   `verbs/supervisor.rs` (`collect_needs_you` rows); `verbs/drivers/prepare.rs`
   (answered lines in the brief).
 - Both sub-verbs are declared in the cells dispatch table, which the
-  served-but-undeclared law now sweeps — a served verb missing its registry row
-  fails a contract test rather than shipping invisible.
+  served-but-undeclared law swept until 2026-12-25. No automatic check finds a
+  served verb with no registry row now, so it can ship invisible.

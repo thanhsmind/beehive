@@ -55,11 +55,11 @@ distinction invisible in the first place.
 **A stated rationale is only as good as the artefact it names.** The comparator's
 exception originally claimed it kept the release manifest's own path list
 reproducible. A judge pass proved the opposite: that list is ordered by a locale
-comparator, and the file has a test asserting the code-unit order would *not*
+comparator, and the file then had a test asserting the code-unit order would *not*
 reproduce it. The real constraints are elsewhere — a fingerprint feeding stored
 digest sidecars, and the ordering of one diff report's two lists. The exception
 survived; the reason attached to it did not, and was replaced with the one the
-tests actually pin.
+tests pinned then.
 
 ## Business Rules
 

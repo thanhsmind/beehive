@@ -10,7 +10,7 @@ This area's current truth now lives in the knowledge bundle:
 [`docs/knowledge/areas/doctrine-layer/`](../knowledge/areas/doctrine-layer/index.md)
 (okf-foundation D20/D29/D37). Purpose, vocabulary, actors and open gaps are in
 `overview.md`; which layer a rule belongs on, how doctrine reaches every project
-by copy, and the anchor tests that keep a rule from disappearing in
+by copy, and the anchor checks that remain to keep a rule from disappearing in
 `placement-and-anchoring.md`; the rules with no runtime behind them — obey where
 no guard covers the action, doctrine is not gated, run the machinery yourself,
 keep its vocabulary out of the conversation — in `unenforced-obedience.md`; when
@@ -38,7 +38,7 @@ verify-ladder bullet travels with R17, in the concept each anchor landed in.
 | B2 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a rule needed when no stage is running goes on the standing sheet |
 | B3 | [docs/knowledge/areas/doctrine-layer/delegation-threshold.md](../knowledge/areas/doctrine-layer/delegation-threshold.md) | mechanical gathering is delegated to helpers; deciding is not |
 | B3a | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a standing rule carries the mechanics compliance requires |
-| B4 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a doctrine rule is pinned by an anchor the suite enforces |
+| B4 | [docs/knowledge/areas/doctrine-layer/placement-and-anchoring.md](../knowledge/areas/doctrine-layer/placement-and-anchoring.md) | a doctrine rule needs an anchor that a suite enforces |
 | B5 | [docs/knowledge/areas/doctrine-layer/unenforced-obedience.md](../knowledge/areas/doctrine-layer/unenforced-obedience.md) | doctrine binds even where no mechanism enforces it |
 | B6 | [docs/knowledge/areas/doctrine-layer/native-wait-discipline.md](../knowledge/areas/doctrine-layer/native-wait-discipline.md) | an empty wait is separated from any later wait by material progress |
 | B7 | [docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md](../knowledge/areas/doctrine-layer/helper-classes-and-transports.md) | gathering helpers spawn read-only; fan-out synthesizes from partial returns |

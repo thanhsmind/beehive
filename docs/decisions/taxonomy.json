@@ -1195,6 +1195,9 @@
     "remove-old-tests",
     "contract:acceptance-v32",
     "contract:release-2-139-0-published",
-    "contract:ci-red-2-139-repair"
+    "contract:ci-red-2-139-repair",
+    "contract:removed-tests-documents",
+    "contract:verify-v33",
+    "contract:agent-context-guards"
   ]
 }

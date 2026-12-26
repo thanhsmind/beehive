@@ -1,0 +1,95 @@
+{
+  "id": "fmd-3",
+  "feature": "feature-map-dev",
+  "title": "Give each worker its part of the map, and keep a cap a local result",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "claimed",
+  "deps": [
+    "fmd-1",
+    "fmd-5"
+  ],
+  "decisions": [
+    "D2",
+    "D11",
+    "D14",
+    "cc3bd6d6-e125-421b-b47e-a4005c58640d"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/trace.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    ".bee/verify/core/cases/K1-role-guards.py",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+    ".bee/config.json"
+  ],
+  "read_first": [
+    "docs/history/feature-map-dev/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee/prompts/worker-cell.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-single-source-of-truth"
+  ],
+  "action": "Build the parts Worker prompt and Cap of the contract verify-v33 in CONTEXT.md. fmd-5 put the empty variable `verify_plan` in the worker template. Fill it from `plan_for` with the files of the cell, for each transport that renders a worker prompt, so a resume, a second dispatch and another runtime get the same block. Put the text in drivers/verify_brief.rs and the cap part in cells/duties.rs. At the cap, make the plan of affected for the files that the cell changed, store `trace.verify` and print the one line. A plan that cannot be made is a named gap in the trace, never a refused cap. The record check of a `green:live` line that names a `bee-verify/1` record refuses as the contract says. Another cell changes the runner at the same time: do not edit run.rs, judge.rs, snapshot.rs or record.rs; read a record by its contract. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. Also correct two texts in herding/mailbox.rs that fmd-5 found: (1) the brief adds `commands.test` as `# Proof command` to each herded cell, which sends a DEV worker to the full suite: name the `verify` of the cell there, and for a cell with no verify name nothing; (2) the brief forbids each bee command except notify and principle show: let a worker run `bee verify impact` and `bee verify quick`, and let the role test run also `bee verify affected`. Look for the same limit in the worker guard. Update the text checks that fix the old words. Do not edit verbs/verify/, tests/verify_contract.rs or registry_payload.json: another cell has them. Put your cases in tests/verify_cap_contract.rs and add its row to config test_impact.",
+  "must_haves": {
+    "why": "A worker that gets the whole map, or none, picks the expensive drive; and a green quick line looks like an accepted build.",
+    "out_of_scope": [
+      "The runner (fmd-2)",
+      "The verdict and the merge door (fmd-4)",
+      "Prompt wording outside the block"
+    ],
+    "truths": [
+      "The rendered prompt of a code cell has the stage quick, its checks with what to observe, and what waits for the verifier; that of a test cell has the stage affected",
+      "The block is limited to the files of the cell and to 12 items",
+      "A cap after a green quick run shows acceptance unverified and the open duties",
+      "A cap in a project with no map works as before and names the gap",
+      "The brief of a herded worker names no full test suite as its proof command, and a herded tester may run the bee verify commands"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v33"
+    ],
+    "prohibitions": [
+      "No new refusal of a cap except the false record",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract --test verification_contract_parity",
+  "trace": {
+    "worker": "brief-1",
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": true,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": "b138f0d8-8178-4e40-a2a4-ad4d3f2f3b27",
+    "verify_command": null,
+    "claimed_at": "2026-12-25T23:30:47.665Z"
+  },
+  "tester_rule": true
+}

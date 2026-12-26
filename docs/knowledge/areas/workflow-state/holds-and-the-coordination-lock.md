@@ -259,9 +259,10 @@ concern about a lazily-rebuilt projection). One seam is deliberately left
 byte-for-byte untouched (advisor condition B, the biggest risk in this cell):
 `bee`'s atomic cross-worktree seam — `findForeignHolds` + the reservation
 write + the mirrored `insertHold` into the cross-worktree ledger — still runs
-as ONE section under `withHoldsLock`, exactly as before the shim; a new
-CLI-level regression test proves both the mirror write and the foreign-hold
-deny still fire correctly through the shimmed store. See
+as ONE section under `withHoldsLock`, exactly as before the shim. A
+CLI-level regression test proved then that the mirror write and the foreign-hold
+deny both fire through the shimmed store; it is gone, and no automatic check
+covers holds across worktrees now. See
 `worktree-parallelism/cross-worktree-holds.md` for that ledger. What each
 actor observes: reservation behavior is unchanged at every call site; the
 legacy file, when read, always reflects the lease store's true current state
@@ -405,7 +406,7 @@ drift from it.
   lock_wait_ms, holder_session, caller_session, workflow_id, workspace_id,
   resource, result}` written to `.bee/logs/contention.jsonl` via a plain
   `fs.appendFileSync`, mirroring `bee`'s own `timings.jsonl`
-  `recordTiming`. Evidence: `packages/bee-rs/crates/bee/src/lock.rs` (formerly scripts/tests/test_store_lock.mjs) scenario (i);
+  `recordTiming`. Evidence: scripts/tests/test_store_lock.mjs (gone with the Node runtime, 2026-08-02) scenario (i);
   trace cell multisession-native-3 (trace purged from .bee/cells/), commit 2d66ccc.
 - Status contention summary: `buildContentionSummary` in `bee`, reading
   through `readTranscriptTail` (`lib/recovery.mjs`) for the bounded,
@@ -427,7 +428,7 @@ drift from it.
   builtins, `fsutil.mjs`, and `lock.mjs` — proven never to import
   `claims.mjs`/`state.mjs`/`reservations.mjs` by a static source-scan test,
   mirroring `workflow-store.mjs`'s own C4 proof). 12 tests in
-  `test_lease_store.mjs` cover the round-trip, partial-acquire rollback (zero
+  `test_lease_store.mjs` (gone with the Node runtime, 2026-08-02) covered the round-trip, partial-acquire rollback (zero
   residue), disjoint-resource non-contention, hash-sort determinism under
   reversed request order, and TTL never-expires semantics. Evidence: trace
   cell multisession-native-11 (trace purged from .bee/cells/), commit ad19826.
@@ -448,8 +449,8 @@ drift from it.
   `findSessionConflicts`/`leaseToReservation` in `reservations.mjs`;
   `rebuildReservationsProjection` (wired into `state-projection.mjs`'s
   `rebuildAllProjections`); `listActiveReservationsForStart` in `state.mjs`
-  reading through the live shim. A CLI-level regression test proves the
-  cross-worktree mirror write and the foreign-hold deny both still hold
+  reading through the live shim. A CLI-level regression test, gone now, proved
+  that the cross-worktree mirror write and the foreign-hold deny both hold
   through the shim (`bee`'s `withHoldsLock` seam at the
   `findForeignHolds`/reserve/`insertHold` call site, untouched). Evidence:
   trace cell multisession-native-16 (trace purged from .bee/cells/), commit 81a936c; advisor

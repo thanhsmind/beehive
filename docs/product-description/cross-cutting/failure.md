@@ -168,7 +168,7 @@ Columns: before and after the hook's decision reaches the host (its exit).
 - **Suspected gap:** `main` has no top-level panic handler, so a panic inside a verb would print a Rust panic message and exit outside the documented code set. No reachable instance was found; not probed.
 - The fail-open stderr line's stray whitespace is quoted verbatim from source and was not confirmed against a live hook run.
 - The claim that `bee doctor` is the right first read for a misbehaving harness rests on its wiring and binary-freshness rows read from code; a live blocked-doctor run was not performed for this document.
-- The hostile-input matrix (7 adversarial rows plus a 2 MB payload across all ten hooks), the unknown-hook refusal, the no-root silent success, and the exit-2-on-stderr shape of write-guard and model-guard denies are all pinned by `packages/bee-rs/crates/bee/tests/hook_contracts.rs` and were read, not re-run, for this document.
+- The hostile-input matrix (7 adversarial rows plus a 2 MB payload across all ten hooks), the unknown-hook refusal, the no-root silent success, and the exit-2-on-stderr shape of write-guard and model-guard denies were all pinned by `hook_contracts.rs`, which was removed on 2026-12-25, and were read there, not re-run, for this document.
 - Whether any host runtime treats a hook's stderr line as user-visible output (rather than transcript-only) was not examined; the postures assume the agent sees it.
 
 Verified against beehive commit `6b0ae488`.
