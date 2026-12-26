@@ -88,6 +88,8 @@ gap. A page without a block stays a `no_data` gap.
 
 - [Verify a change](./verify.md) covers `bee verify impact`, `quick`,
   `affected`, `full` and `upkeep`.
+- [Storage limits](./storage.md) covers `bee storage`, the turn of event logs and
+  the limit in `bee test`, the write guard and a session start.
 - [Onboard a project](./onboard.md) covers the read-only plan, apply, idempotent
   re-run, and what lands on disk.
 - [Orient and status](./orient-and-status.md) covers the two "where am I" verbs
