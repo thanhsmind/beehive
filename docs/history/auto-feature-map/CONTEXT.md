@@ -159,7 +159,7 @@ A leader can shorten a prompt, so the cap of a test cell is the place that a tes
 ### Merge and close
 
 - When `git merge` stops, and each conflict is in `.bee/verify/verify-app/`, its rendered copies or `.bee/onboarding.json`, bee merges the pages by ID and field from the three versions (an absent base counts as empty), joins the added list lines of the index and of the page, renders, takes the `onboarding.json` of main and continues. A criterion with no key of a cell is one line of prose: when each side replaced the same base line with another text, that is a conflict. When a business field or other prose differs, or another file is in conflict, it aborts as before and names both values.
-- A merge that brings a changed map renders it in main as a part of its commit, staged before the merge writes its tree. When a stopped merge left its state or its copies in main, the refusal of the next merge names the commands that lead out: `git merge --abort`, `bee verify map --apply`, then the same merge.
+- A merge that brings a changed map renders it in main as a part of its commit, staged before the merge writes its tree. When a stopped merge left its state or its copies in main, the refusal of the next merge names the commands that lead out: `git merge --abort`, `bee verify map --apply`, a commit of the map files that stay changed, then the same merge.
 - An untracked map file in main that the branch also writes goes into the bookkeeping commit before the merge, so the seed of an onboarding does not stop it.
 - `bee close` compares the map with the merged tree and prints the state of the behaviors of the feature. Open map work goes into the deferred queue with the kind `scribe`, one row for one feature. This does not block a close.
 
