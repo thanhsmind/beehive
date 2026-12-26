@@ -64,7 +64,8 @@ pub(super) fn submit(root: &Path, work: &Path, request_id: &str, revision: &str,
     {
         return Ok(Submitted { revision, seq, unchanged: true });
     }
-    let row = json!({(f::REQUEST_ID): request_id, (f::REVISION): revision.as_str(), "worker": worker});
+    let mut row = json!({(f::REQUEST_ID): request_id, (f::REVISION): revision.as_str(), "worker": worker});
+    super::trusted::of(root, revision.as_str()).stamp(&mut row);
     let seq = store::append_event(root, "submit", row).map_err(Refusal::store)?;
     Ok(Submitted { revision, seq, unchanged: false })
 }

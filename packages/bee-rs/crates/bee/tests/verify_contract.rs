@@ -69,6 +69,7 @@ impl Project {
     fn branch(&self) {
         self.commit();
         git(&self.root, &["checkout", "-q", "-b", "work"]);
+        git(&self.root, &["update-ref", "refs/remotes/origin/work", "HEAD"]);
     }
 
     fn bee(&self, args: &[&str]) -> Output {
@@ -465,6 +466,7 @@ fn locked_on(project: Project) -> (Project, PathBuf) {
     git(&project.root, &["commit", "-q", "-m", "harness", "journeys"]);
     git(&project.root, &["checkout", "-q", "work"]);
     git(&project.root, &["rebase", "-q", "--autostash", "main"]);
+    git(&project.root, &["update-ref", "refs/remotes/origin/work", "HEAD"]);
     project.commit();
     let locked = project.bee(&["verdict", "plan", "lock", "--file", "../plan.json"]);
     assert!(locked.status.success(), "{}{}", String::from_utf8_lossy(&locked.stdout), String::from_utf8_lossy(&locked.stderr));
@@ -562,14 +564,14 @@ fn a_pass_under_a_self_given_approval_never_clears_the_check_of_the_base() {
     verdict(&["submit", "--revision", "HEAD", "--worker", "builder"]);
     verdict(&["run"]);
     let (report, _) = project.verify(&["affected", "--base", "HEAD~1"]);
-    assert_eq!(states(&report, "planned"), ["list passed -", "rows passed -"], "{report}");
+    assert_eq!(states(&report, "planned"), ["list passed -", "rows passed -", "rows@base failed expected_exit"], "{report}");
     let duties = || -> Vec<String> {
         let decided = verdict(&["decide"]);
         assert_ne!(decided["verification"], "verified", "{decided}");
         decided["duties"].as_array().unwrap().iter().map(|d| format!("{} {}", d["check"].as_str().unwrap(), d["state"].as_str().unwrap())).collect()
     };
     let before = duties();
-    assert_eq!(before, ["list cases", "rows passed", "rows@base missing"]);
+    assert_eq!(before, ["list cases", "rows passed", "rows@base failed"]);
     let record = project.root.join(".bee/verdict-runs").join(report["run_id"].as_str().unwrap()).join("record.json");
     let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
     stored["map_approval"] = json!({"reason": "made by hand", "approved_by": "owner"});

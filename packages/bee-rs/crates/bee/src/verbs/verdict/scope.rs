@@ -343,7 +343,7 @@ pub(super) fn exists_at(project: &Path, base: &str, path: &str) -> bool {
     git(project, History::AsShown, &["cat-file", "-e", &format!("{base}:./{path}")]).is_some()
 }
 
-pub(super) fn changed_files(project: &Path, base: &str, candidate: &str) -> Option<Vec<String>> {
+pub(crate) fn changed_files(project: &Path, base: &str, candidate: &str) -> Option<Vec<String>> {
     let candidate = super::runner::rev_parse(project, &format!("{candidate}^{{commit}}"))?;
     let mut changed = BTreeSet::new();
     for history in [History::AsShown, History::AsCommitted] {

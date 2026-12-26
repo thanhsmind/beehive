@@ -465,6 +465,14 @@ unchanged stays `unchanged`.
   that is older than `base` thus shows all of its own changes. When the two have
   no common commit, or the merge base is the build itself, the reason is
   `scope_unreadable`.
+- The verdict, the merge door in `enforce` and `bee verify affected` and `full`
+  also compare with the trusted base: the merge base of the build and HEAD of
+  the main checkout. The base of the plan or of `--base` only adds to it.
+- When main already holds the build, bee takes the trusted base stored at its
+  submit or decision, else the one from the remote-tracking branch that lacks
+  the build. With none, the answer is `unverified` with `target_unreadable`. A
+  project that works directly on main with no remote gets this answer. The way
+  out: work on a branch in its own worktree and leave the main checkout on main.
 
 ### Read-back
 

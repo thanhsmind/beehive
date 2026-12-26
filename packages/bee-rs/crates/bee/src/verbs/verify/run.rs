@@ -412,6 +412,7 @@ fn force(report: &mut Report, name: &str, reason: &str) -> Result<BTreeSet<Strin
 }
 
 struct Proven {
+    untrusted: Option<String>,
     tests: Option<TestState>,
     reasons: Vec<String>,
     reclaimed: bool,
@@ -425,6 +426,10 @@ fn settle(report: &mut Report, proven: &Proven) {
         report.missing.push(tests_item(&tests.commands, tests.reason.clone(), State::Missing(*why)));
     }
     report.reasons = proven.reasons.iter().cloned().chain(judged.reasons).collect();
+    if let Some(why) = &proven.untrusted {
+        report.conclusion = report.conclusion.map(|ours| ours.lower("unverified"));
+        report.reasons.push(format!("target_unreadable: {why}"));
+    }
 }
 
 fn next(report: &Report, store: &Path) -> Vec<String> {
@@ -483,6 +488,10 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     };
     let request = Request { stage, base: options.base.clone(), files: options.files.clone() };
     let mut report = super::plan_in(work, &request, None)?;
+    let untrusted = match stage {
+        Stage::Affected | Stage::Full => super::trust::add(work, store, &mut report).map_err(usage)?,
+        Stage::Quick => None,
+    };
     if let Some(Claim { reason, name }) = &options.claim {
         report.reasons.push(format!("map_change_claim: {reason} (claimed by {name}); the claim is recorded and is no approval"));
     }
@@ -512,7 +521,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
             if let Some(report_tests) = &mut report.tests {
                 report_tests.state = tests.clone();
             }
-            settle(&mut report, &Proven { tests, reasons, reclaimed: true });
+            settle(&mut report, &Proven { untrusted, tests, reasons, reclaimed: true });
             report.next = next(&report, store);
             return Ok(report);
         }
@@ -610,7 +619,7 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     }));
     report.cost.environments = environments;
     report.cost.actual_ms = Some(began.elapsed().as_millis() as u64);
-    let mut proven = Proven { tests: tests_state, reasons, reclaimed };
+    let mut proven = Proven { untrusted, tests: tests_state, reasons, reclaimed };
     let proofs = if reclaimed { proofs } else { Vec::new() };
     settle(&mut report, &proven);
     report.next = next(&report, store);

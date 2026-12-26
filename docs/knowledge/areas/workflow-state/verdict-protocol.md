@@ -11,7 +11,7 @@ bee:
   decisions: [verify-results D5, verify-results D6, behavior-acceptance D1-D12, "harness-v32 D1-D8, D12, D15, D17", "behavior-acceptance D13, D14"]
   sources: [docs/history/verify-results/protocol-r3.md (supersedes protocol-r2.md where they differ), docs/history/verify-results/CONTEXT.md, docs/history/behavior-acceptance/CONTEXT.md, docs/history/harness-v32/CONTEXT.md]
   authoritative_for: "workflow-state: the bee-verdict/1 verdict, the request evidence shape, .bee/verdict-criteria.jsonl and .bee/verdicts.jsonl"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, .bee/verify/acceptance-web/run-web-journey]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs, packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs, packages/bee-rs/crates/bee/src/verbs/verify/trust.rs, packages/bee-rs/crates/bee/src/verbs/verdict/decide.rs, packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs, packages/bee-rs/crates/bee/src/verbs/verdict/store.rs, packages/bee-rs/crates/bee/src/verbs/verdict/request.rs, packages/bee-rs/crates/bee/src/verbs/verdict/review.rs, packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs, packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs, packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs, packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs, packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs, packages/bee-rs/crates/bee/src/verbs/verdict/report.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs, packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs, packages/bee-rs/crates/bee/tests/verdict_protocol.rs, packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs, packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs, packages/bee-rs/crates/bee/src/verbs/verify/mod.rs, packages/bee-rs/crates/bee/src/verbs/verify/record.rs, .bee/verify/acceptance-web/run-web-journey]
   verified_at: 2026-12-25
 ---
 
@@ -80,6 +80,7 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 <!-- bee:not-a-deferral: the text states how the program works now, it promises no later work -->
 - Later locks keep the first `base`, so a new lock cannot move the start of the compare past work already done.
 <!-- /bee:not-a-deferral -->
+- The changed files come from the base of the plan and from the trusted base, joined.
 - When no change is visible, the answer is `scope_unreadable` and never an empty list, because an empty list reads as nothing outside the plan. This covers no `base`, no common commit, and a merge base that is the build itself.
 - Open limit: only files below the store root are compared, because the diff is relative to it. When the bee project is a folder of a larger repository, a change outside that folder is not seen.
 - A lock that only adds keeps the case history of the earlier criteria revisions. Without that, a worker could add one trivial case, get a new revision with no approval, and rerun until a case that failed on this build passes. Only a change that is locked with `--reason` and `--approved-by` starts the history again, and after a submit the user confirms it. The report shows the name and the reason of each such later lock as a claim, in a code span with control characters removed and the length cut, because a caller writes both and could otherwise write lines that read as the report's own.
@@ -90,6 +91,18 @@ The contract is `docs/history/harness-v32/CONTEXT.md`, section Contract: accepta
 <!-- /bee:not-a-deferral -->
 - A run of an older acceptance policy still counts where it failed. Only its passes are dropped, because a newer rule cannot turn a seen failure into a pass.
 - Open limit: a lock that only adds may add a journey that covers an old criterion, and that journey supplies its own command. It cannot wash out a failure, but it can report a case that no other journey ran.
+
+## The trusted base of main (`target_unreadable`)
+
+Read when: a verdict or `bee verify affected` says `target_unreadable`, or a duty or an unplanned file appears that the base of the plan does not explain.
+
+A branch can choose the base of its plan: `--base` at a lock, or a late lock while HEAD already holds a weaker map. So `verified` from that base alone proved nothing about main (contract:trusted-target). The verdict, the merge door in `enforce` and `bee verify affected` and `full` therefore also hold the trusted base: each merge base of the candidate and HEAD of the main checkout, read with replace objects and grafts off. The base of the plan or of the caller only adds. No caller, flag, bee config key or variable chooses it.
+
+- A candidate that HEAD of the main checkout already holds has itself as merge base, which proves nothing. Bee then takes the trusted base that a `submit` or a decision stored for that candidate, else the merge base with the remote-tracking branch when that branch lacks the candidate, else none. None gives `unverified`, never `rejected`.
+- A project that works directly on main with no remote gets `unverified`. The owner chose this. The way out is a branch in its own worktree, with the main checkout left on main.
+- The rule is about HEAD of the main checkout, not a branch named main. A branch that is checked out in the main checkout itself is the target, so it needs a remote-tracking branch that lacks the build, or a worktree.
+- A passed record counts for a duty only when it ran the same check: the record stores the identity of each check, without the `@base` or `@trusted` suffix. A record from before this counts for a duty of a base only when it names that base. Rejected: match by name, because a weaker check of another base then proved the check of main.
+- Where main and the branch merged each other there are several merge bases and bee holds them all. A check that main changed after one of them then reads as `map_weakened` of the branch; a decision with its token closes it.
 
 ## Scratch folder, reclaim and limits
 

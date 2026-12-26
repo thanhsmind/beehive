@@ -11,12 +11,14 @@ mod runner;
 mod scope;
 mod scratch;
 mod store;
+mod trusted;
 
 pub(crate) use acceptance::{open_duties, standing, Standing};
 pub(crate) use plan::digest;
 pub(crate) use runner::{copy_redacted, evidence_of, execute, log_bytes, outcome_word, redact_bytes, result_rows, Reported, Row, LOG_TAIL, RUN_DIR};
-pub(crate) use scope::{git, page_items, Glob, History, PAGE_DIR};
+pub(crate) use scope::{changed_files, git, page_items, Glob, History, PAGE_DIR};
 pub(crate) use scratch::{measure, reclaim, Meter, Scratch};
+pub(crate) use trusted::of as trusted_base;
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;

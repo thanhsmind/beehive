@@ -64,6 +64,7 @@ impl Project {
     fn branch(&self) {
         self.commit();
         self.git(&["checkout", "-q", "-b", "work"]);
+        self.git(&["update-ref", "refs/remotes/origin/work", "HEAD"]);
     }
 
     fn plan(&self, args: &[&str]) -> Value {
@@ -507,6 +508,7 @@ fn a_local_config_that_changes_the_proof_is_named() {
     project.map("packages/api", vec![check("value", "echo ok")]);
     project.write(".bee/config.json", r#"{"commands":{"test":"false"}}"#);
     project.branch();
+    project.commit();
     let said = |local: &str| {
         project.write(".bee/config.local.json", local);
         let plan = project.plan(&["--stage", "affected", "--files", "packages/api/send.js"]);

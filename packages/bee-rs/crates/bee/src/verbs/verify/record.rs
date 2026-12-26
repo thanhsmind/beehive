@@ -62,6 +62,16 @@ pub(super) fn identity(item: &Item) -> String {
     )
 }
 
+pub(super) fn plain_check(check: &str) -> &str {
+    check.split_once('@').map_or(check, |(plain, _)| plain)
+}
+
+pub(crate) fn duty_identity(item: &Item) -> String {
+    let mut plain = item.clone();
+    plain.check = plain_check(&item.check).to_string();
+    digest(identity(&plain).as_bytes())
+}
+
 pub(super) fn run_dir(store: &Path, run_id: &str) -> PathBuf {
     store.join(".bee").join(RUN_DIR).join(run_id)
 }
@@ -118,6 +128,8 @@ pub(crate) struct Seen {
     pub(crate) behavior: String,
     pub(crate) check: String,
     pub(crate) outcome: Outcome,
+    pub(crate) identity: Option<String>,
+    pub(crate) base: Option<String>,
 }
 
 fn kept(store: &Path, evidence: &Value) -> bool {
@@ -125,13 +137,13 @@ fn kept(store: &Path, evidence: &Value) -> bool {
     !stored.is_empty() && stored.iter().all(|e| std::fs::read(store.join(&e.path)).is_ok_and(|bytes| digest(&bytes) == e.sha256))
 }
 
-fn seen(store: &Path, item: &Value, reclaimed: bool) -> Option<Seen> {
+fn seen(store: &Path, item: &Value, reclaimed: bool, base: &Value) -> Option<Seen> {
     let outcome = match item["state"].as_str()? {
         "failed" if item["reason"] != Fault::CaseFailed.word() => Outcome::Failed,
         "passed" if reclaimed && kept(store, &item["evidence"]) => Outcome::Passed,
         _ => return None,
     };
-    Some(Seen { feature: item["feature"].as_str().map(str::to_string), behavior: item["behavior"].as_str()?.to_string(), check: item["check"].as_str()?.to_string(), outcome })
+    Some(Seen { feature: item["feature"].as_str().map(str::to_string), behavior: item["behavior"].as_str()?.to_string(), check: item["check"].as_str()?.to_string(), outcome, identity: item["identity"].as_str().map(str::to_string), base: base.as_str().map(str::to_string) })
 }
 
 fn affected_records(store: &Path, commit: &str) -> Vec<Value> {
@@ -144,9 +156,9 @@ pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
     let mut out = Vec::new();
     for record in affected_records(store, commit) {
         let reclaimed = record["resources"]["not_reclaimed"] != true;
-        out.extend(record["planned"].as_array().into_iter().flatten().filter_map(|item| seen(store, item, reclaimed)));
+        out.extend(record["planned"].as_array().into_iter().flatten().filter_map(|item| seen(store, item, reclaimed, &record["base"])));
         if record["tests"]["state"] == "red" {
-            out.push(Seen { feature: None, behavior: "tests".to_string(), check: "tests".to_string(), outcome: Outcome::Failed });
+            out.push(Seen { feature: None, behavior: "tests".to_string(), check: "tests".to_string(), outcome: Outcome::Failed, identity: None, base: None });
         }
     }
     out
@@ -154,6 +166,9 @@ pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
 
 pub(super) fn write(store: &Path, run_id: &str, report: &super::Report, proofs: &[Passed]) -> Result<(), String> {
     let mut value = serde_json::to_value(report).map_err(|e| e.to_string())?;
+    for (row, item) in value["planned"].as_array_mut().into_iter().flatten().zip(&report.planned) {
+        row["identity"] = Value::String(duty_identity(item));
+    }
     value["proofs"] = serde_json::to_value(proofs).map_err(|e| e.to_string())?;
     let content = format!("{}\n", crate::jsjson::stringify_pretty(&value));
     crate::fsutil::write_text_atomic(&run_dir(store, run_id).join(RECORD), &content).map_err(|e| format!("cannot write {RECORD}: {e}"))

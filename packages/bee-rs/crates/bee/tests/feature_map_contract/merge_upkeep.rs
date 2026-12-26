@@ -460,6 +460,7 @@ fn a_record_inside_the_window_gives_a_baseline_also_across_a_parent_outside_it()
     let project = half_mapped("cat src/send.js");
     git(&project.root, &["branch", "side"]);
     pile_up(&project, 5001);
+    git(&project.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
     project.write("src/send.js", "export default 2\n");
     project.commit();
     let out = bee(&project, &project.root, &["verify", "affected", "--base", "HEAD~1", "--json"]);

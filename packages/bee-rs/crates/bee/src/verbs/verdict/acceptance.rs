@@ -4,6 +4,7 @@ use super::plan::{self, digest, Locked, Proof, Testing};
 use super::policy::{Mode, Refusal, ACCEPTANCE_POLICY};
 use super::request::{self, same_sha, Approval, Criterion, Decision, Evidence, Executor, Profile, Request, Scope};
 use super::runner::{self, Commit, RUN_DIR};
+use super::trusted::{self, Trusted};
 use super::{evidence, review, scope, store, Decided};
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::ci_group;
@@ -492,14 +493,26 @@ enum Ci {
     Skip,
 }
 
-fn scope_check(ledger: &Ledger, target: Option<&str>) -> (Vec<String>, Option<&'static str>) {
+fn bases_of(locked: &Locked, trusted: &Trusted) -> Vec<String> {
+    let mut bases: Vec<String> = locked.base.iter().cloned().collect();
+    bases.extend(trusted.found().iter().filter(|base| locked.base.as_ref() != Some(base)).cloned());
+    bases
+}
+
+fn scope_check(ledger: &Ledger, target: Option<&str>, trusted: Option<&Trusted>) -> (Vec<String>, Option<&'static str>) {
     let locked = &ledger.locked;
     let Some(target) = target.filter(|_| !locked.plan.scope.is_empty()) else { return (Vec::new(), None) };
-    let Some(changed) = locked.base.as_deref().and_then(|base| scope::changed_files(ledger.root, base, target)) else {
-        return (Vec::new(), Some(f::R_SCOPE_UNREADABLE));
-    };
+    let mut changed = BTreeSet::new();
+    let mut unreadable = locked.base.is_none();
+    for base in trusted.map_or_else(|| locked.base.iter().cloned().collect(), |trusted| bases_of(locked, trusted)) {
+        match scope::changed_files(ledger.root, &base, target) {
+            Some(files) => changed.extend(files),
+            None => unreadable = true,
+        }
+    }
+    let changed: Vec<String> = changed.into_iter().collect();
     let unplanned = scope::unplanned(&changed, &locked.plan.scope, &locked.plan.testing.harness_paths());
-    let gap = (!unplanned.is_empty()).then_some(f::R_SCOPE_NOT_PLANNED);
+    let gap = if unreadable { Some(f::R_SCOPE_UNREADABLE) } else { (!unplanned.is_empty()).then_some(f::R_SCOPE_NOT_PLANNED) };
     (unplanned, gap)
 }
 
@@ -639,7 +652,7 @@ impl Duty {
 type DutyKey = (Option<String>, String, String);
 
 fn taken_out(store: &Path, base: &str, commit: &str, changed: &[String], found: &[verify::Item]) -> Result<BTreeSet<DutyKey>, String> {
-    let planned: BTreeSet<DutyKey> = found.iter().map(|item| (item.feature.clone(), item.behavior.clone(), item.check.clone())).collect();
+    let planned: BTreeSet<DutyKey> = found.iter().map(key_of).collect();
     let stray = |s: verify::Seen| s.outcome == verify::Outcome::Failed && !planned.contains(&(s.feature, s.behavior, s.check));
     if !verify::affected_outcomes(store, commit).into_iter().any(stray) {
         return Ok(BTreeSet::new());
@@ -648,19 +661,69 @@ fn taken_out(store: &Path, base: &str, commit: &str, changed: &[String], found: 
     Ok(unaware.from_base.difference(&planned).cloned().collect())
 }
 
-fn duties_of(store: &Path, commit: &str, items: &[verify::Item], dropped: &BTreeSet<DutyKey>, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
+fn key_of(item: &verify::Item) -> DutyKey {
+    (item.feature.clone(), item.behavior.clone(), item.check.clone())
+}
+
+#[derive(Default)]
+struct Held {
+    items: Vec<verify::Item>,
+    from: BTreeMap<String, BTreeSet<String>>,
+    planned: BTreeSet<DutyKey>,
+    dropped: BTreeSet<DutyKey>,
+    gaps: Vec<Gap>,
+}
+
+impl Held {
+    fn add(&mut self, store: &Path, base: &str, commit: &str, changed: &[String]) -> Result<(), String> {
+        let found = verify::duties_at(store, Some(base), commit, changed, verify::Knowledge::Decisions)?;
+        self.dropped.extend(taken_out(store, base, commit, changed, &found.items)?);
+        for item in &found.items {
+            let key = key_of(item);
+            if found.from_base.contains(&key) {
+                self.from.entry(verify::duty_identity(item)).or_default().insert(base.to_string());
+            }
+            self.planned.insert(key);
+        }
+        verify::add_items(&mut self.items, found.items);
+        for gap in found.gaps {
+            if !self.gaps.contains(&gap) {
+                self.gaps.push(gap);
+            }
+        }
+        Ok(())
+    }
+
+    fn duties(&self, store: &Path, commit: &str, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
+        let dropped = self.dropped.difference(&self.planned).cloned().collect();
+        duties_of(store, commit, &self.items, &self.from, &dropped, cased)
+    }
+}
+
+fn duties_of(store: &Path, commit: &str, items: &[verify::Item], from: &BTreeMap<String, BTreeSet<String>>, dropped: &BTreeSet<DutyKey>, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
     let mut seen = verify::affected_outcomes(store, commit);
     seen.retain(|s| !dropped.contains(&(s.feature.clone(), s.behavior.clone(), s.check.clone())));
-    let failed = |feature: &Option<String>, behavior: &str, check: &str| seen.iter().any(|s| s.outcome == verify::Outcome::Failed && s.feature == *feature && s.behavior == behavior && s.check == check);
+    let failed = |item: &verify::Item| {
+        let identity = verify::duty_identity(item);
+        seen.iter().any(|s| s.outcome == verify::Outcome::Failed && (s.identity.as_ref() == Some(&identity) || (s.feature == item.feature && s.behavior == item.behavior && s.check == item.check)))
+    };
+    let passed = |item: &verify::Item| {
+        let identity = verify::duty_identity(item);
+        let bases = from.get(&identity);
+        let named = |s: &verify::Seen| s.feature == item.feature && s.behavior == item.behavior && s.check == item.check;
+        seen.iter().filter(|s| s.outcome == verify::Outcome::Passed).any(|s| match &s.identity {
+            Some(ran) => *ran == identity,
+            None => named(s) && bases.is_none_or(|bases| s.base.as_ref().is_some_and(|base| bases.contains(base))),
+        })
+    };
     let mut duties: Vec<Duty> = items
         .iter()
         .map(|item| {
-            let same = || seen.iter().filter(|s| s.feature == item.feature && s.behavior == item.behavior && s.check == item.check);
-            let state = if failed(&item.feature, &item.behavior, &item.check) {
+            let state = if failed(item) {
                 DutyState::Failed
             } else if item.feature.as_deref().is_some_and(|feature| cased.contains(&(feature, item.behavior.as_str()))) {
                 DutyState::Cases
-            } else if same().any(|s| s.outcome == verify::Outcome::Passed) {
+            } else if passed(item) {
                 DutyState::Passed
             } else {
                 DutyState::Missing
@@ -686,24 +749,30 @@ fn gap_row(gap: &Gap) -> Value {
     json!({(f::KIND): gap.kind.word(), (f::FEATURE): gap.feature, (f::BEHAVIOR): gap.behavior, (f::FILE): gap.file, (f::DETAIL): gap.detail})
 }
 
-fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
+fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold> {
     let locked = &ledger.locked;
-    let base = locked.base.as_deref();
-    if !verify::has_map(ledger.root, base, commit) {
+    let bases = bases_of(locked, trusted);
+    if !verify::has_map(ledger.root, None, commit) && !bases.iter().any(|base| verify::has_map(ledger.root, Some(base), commit)) {
         return None;
     }
-    let held = |reason: &'static str, gaps: Vec<Value>| Some(MapHold { reasons: BTreeSet::from([reason]), duties: Vec::new(), gaps });
-    let Some(changed) = base.and_then(|base| scope::changed_files(ledger.root, base, commit)) else { return held(f::R_SCOPE_UNREADABLE, Vec::new()) };
-    let planned = |knows| verify::duties_at(ledger.root, base, commit, &changed, knows);
-    let unplanned = |why: String| held(f::R_MAP_GAP, vec![json!({(f::KIND): f::R_MAP_GAP, (f::DETAIL): why})]);
-    let found = match planned(verify::Knowledge::Decisions) {
-        Ok(found) => found,
-        Err(why) => return unplanned(why),
-    };
-    let dropped = match base.map(|base| taken_out(ledger.root, base, commit, &changed, &found.items)).transpose() {
-        Ok(dropped) => dropped.unwrap_or_default(),
-        Err(why) => return unplanned(why),
-    };
+    let mut reasons: BTreeSet<&'static str> = BTreeSet::new();
+    let mut broken: Vec<Value> = Vec::new();
+    let mut held = Held::default();
+    if locked.base.is_none() {
+        reasons.insert(f::R_SCOPE_UNREADABLE);
+    }
+    for base in &bases {
+        let Some(changed) = scope::changed_files(ledger.root, base, commit) else {
+            reasons.insert(f::R_SCOPE_UNREADABLE);
+            continue;
+        };
+        if let Err(why) = held.add(ledger.root, base, commit, &changed) {
+            let row = json!({(f::KIND): f::R_MAP_GAP, (f::DETAIL): why});
+            if !broken.contains(&row) {
+                broken.push(row);
+            }
+        }
+    }
     let mut cased = BTreeSet::new();
     for item in &locked.plan.scope {
         if let scope::Item::Feature { feature, entry_points, .. } = item {
@@ -711,10 +780,11 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
             cased.extend(proven.map(|e| (feature.as_str(), e.id.as_str())));
         }
     }
-    let duties = duties_of(ledger.root, commit, &found.items, &dropped, &cased);
+    let duties = held.duties(ledger.root, commit, &cased);
     let scoped = |gap: &Gap| gap.kind == GapKind::Unmapped && gap.file.as_deref().is_some_and(|file| scope::planned(&locked.plan.scope, file));
-    let gaps: Vec<Value> = found.gaps.iter().filter(|gap| gap.open && !scoped(gap)).map(gap_row).collect();
-    let mut reasons: BTreeSet<&'static str> = duties.iter().filter_map(|d| d.state.reason()).collect();
+    let mut gaps: Vec<Value> = held.gaps.iter().filter(|gap| gap.open && !scoped(gap)).map(gap_row).collect();
+    gaps.extend(broken);
+    reasons.extend(duties.iter().filter_map(|d| d.state.reason()));
     if !gaps.is_empty() {
         reasons.insert(f::R_MAP_GAP);
     }
@@ -723,15 +793,28 @@ fn map_hold(ledger: &Ledger, commit: &str) -> Option<MapHold> {
 
 fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
     let Some(commit) = verdict[f::EXPECTED_REVISION].as_str().map(str::to_string) else { return };
-    let Some(found) = map_hold(ledger, &commit) else { return };
+    let trusted = trusted::of(ledger.root, &commit);
+    if trusted.bases.is_err() {
+        add_reason(verdict, f::R_TARGET_UNREADABLE);
+        lower_verified(verdict);
+    }
+    let (unplanned, scope_gap) = scope_check(ledger, Some(&commit), Some(&trusted));
+    if let Some(reason) = scope_gap {
+        add_reason(verdict, reason);
+        lower_verified(verdict);
+        let mut files: BTreeSet<String> = strings(&verdict[f::UNPLANNED_FILES]).into_iter().collect();
+        files.extend(unplanned);
+        verdict[f::UNPLANNED_FILES] = json!(files);
+    }
+    let Some(found) = map_hold(ledger, &commit, &trusted) else { return };
     let mut reasons: BTreeSet<String> = strings(&verdict[f::REASONS]).into_iter().collect();
     let newly_failed = found.reasons.contains(f::R_DUTY_FAILED) && !reasons.contains(f::R_DUTY_FAILED);
     reasons.extend(found.reasons.iter().map(|r| r.to_string()));
     verdict[f::REASONS] = json!(reasons);
     if newly_failed && !gated {
         verdict[f::VERIFICATION] = json!(decide::Verification::Rejected.as_str());
-    } else if !found.reasons.is_empty() && verdict[f::VERIFICATION] == decide::Verification::Verified.as_str() {
-        verdict[f::VERIFICATION] = json!(decide::Verification::Unverified.as_str());
+    } else if !found.reasons.is_empty() {
+        lower_verified(verdict);
     }
     verdict[f::DUTIES] = json!(found.duties.iter().map(Duty::row).collect::<Vec<_>>());
     verdict[f::MAP_GAPS] = json!(found.gaps);
@@ -740,14 +823,22 @@ fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
     }
 }
 
+fn lower_verified(verdict: &mut Value) {
+    if verdict[f::VERIFICATION] == decide::Verification::Verified.as_str() {
+        verdict[f::VERIFICATION] = json!(decide::Verification::Unverified.as_str());
+    }
+}
+
 pub(crate) fn open_duties(store: &Path, base: &str, commit: &str) -> Vec<String> {
     if !verify::has_map(store, Some(base), commit) {
         return Vec::new();
     }
     let Some(changed) = scope::changed_files(store, base, commit) else { return Vec::new() };
-    let Ok(found) = verify::duties_at(store, Some(base), commit, &changed, verify::Knowledge::Decisions) else { return Vec::new() };
-    let dropped = taken_out(store, base, commit, &changed, &found.items).unwrap_or_default();
-    let duties = duties_of(store, commit, &found.items, &dropped, &BTreeSet::new());
+    let mut held = Held::default();
+    if held.add(store, base, commit, &changed).is_err() {
+        return Vec::new();
+    }
+    let duties = held.duties(store, commit, &BTreeSet::new());
     duties.iter().filter(|d| d.state.reason().is_some()).map(Duty::name).collect()
 }
 
@@ -820,7 +911,7 @@ fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&
     let ci = ci_read.and_then(|(block, _)| evidence::ci_block(&ctx, block));
     let mut results: Vec<CritResult> = judged.iter().map(|(_, j)| j.result.clone()).collect();
     results.extend(ci);
-    let (unplanned, scope_gap) = scope_check(ledger, target.filter(|_| candidate.is_some()));
+    let (unplanned, scope_gap) = scope_check(ledger, target.filter(|_| candidate.is_some()), None);
     results.extend(scope_gap.map(|reason| {
         let row = Criterion { id: f::SCOPE.to_string(), text: String::new(), required: true, scope: Vec::new(), evidence_kind: String::new() };
         CritResult::blank(&row, Outcome::Missing, Some(reason))
@@ -1022,7 +1113,8 @@ fn record(ledger: &Ledger, mut req: Request, assessed: Assessed, id: EventId) ->
     if let Some(stored) = store::find_duplicate(ledger.root, &req.request_id, &req.event_id) {
         return Ok(duplicate(ledger, stored));
     }
-    store::push_verdict(ledger.root, &req, assessed.wrong_build, &verdict).map_err(Refusal::store)?;
+    let trusted = req.expected_revision.as_deref().map(|sha| trusted::of(ledger.root, sha));
+    store::push_verdict(ledger.root, &req, assessed.wrong_build, &verdict, trusted.as_ref()).map_err(Refusal::store)?;
     Ok(view(ledger, verdict))
 }
 

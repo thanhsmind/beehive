@@ -10,6 +10,7 @@ mod record;
 mod reference;
 mod run;
 mod snapshot;
+mod trust;
 mod upkeep;
 
 pub(crate) use config::{Budget, Stage};
@@ -19,7 +20,7 @@ pub(crate) use map::Entry;
 pub(crate) use lifecycle::{apply_for_cell, closing, decided_for, draft_for, few_checks_now, map_action, merge_pages, open_requests, overview, owed, repair_command, PROVE_EACH, STARTED, preview, Preview, parse_proposal, restore, undo, seed_for, write_mode, Action, Applied, Draft, Overview, Saved, Seed, WriteMode};
 pub(crate) use lifecycle::{complete_writes, swap_present, swap_put, swap_take, swap_unopened, Put};
 pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
-pub(crate) use record::{affected_outcomes, conclusion_of, self_approved, Outcome, Seen};
+pub(crate) use record::{affected_outcomes, conclusion_of, duty_identity, self_approved, Outcome, Seen};
 
 use self::cost::Project;
 use self::lifecycle::symbols;
@@ -167,6 +168,8 @@ pub(crate) struct Report {
     pub(crate) run_id: Option<String>,
     pub(crate) project: String,
     pub(crate) base: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(crate) trusted_base: Vec<String>,
     pub(crate) commit: Option<String>,
     pub(crate) snapshot: Option<String>,
     pub(crate) files: Vec<String>,
@@ -214,7 +217,11 @@ impl Checkout<'_> {
             Tree::Worktree => vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
             Tree::Commit(rev) => vec!["ls-tree", "-r", "-z", "--name-only", rev],
         };
-        let out = git(self.root, History::AsShown, &args).unwrap_or_default();
+        let history = match tree {
+            Tree::Worktree => History::AsShown,
+            Tree::Commit(_) => History::AsCommitted,
+        };
+        let out = git(self.root, history, &args).unwrap_or_default();
         out.split(|b| *b == 0)
             .filter(|p| !p.is_empty())
             .map(|p| String::from_utf8_lossy(p).into_owned())
@@ -236,7 +243,7 @@ impl Checkout<'_> {
                 }
                 std::fs::read(full).ok()
             }
-            Tree::Commit(rev) => git(self.root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{path}")]),
+            Tree::Commit(rev) => git(self.root, History::AsCommitted, &["cat-file", "blob", &format!("{rev}:./{path}")]),
         }
     }
 
@@ -258,7 +265,7 @@ impl Checkout<'_> {
             return Vec::new();
         }
         let asked: String = paths.iter().map(|path| format!("{rev}:./{path}\n")).collect();
-        let out = Command::new("git").current_dir(self.root).args(["cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
+        let out = Command::new("git").current_dir(self.root).args(["--no-replace-objects", "cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
             let mut stdin = child.stdin.take()?;
             let writer = std::thread::spawn(move || stdin.write_all(asked.as_bytes()));
             let out = child.wait_with_output().ok()?;
@@ -650,6 +657,30 @@ pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
     })
 }
 
+pub(crate) fn add_items(planned: &mut Vec<Item>, more: Vec<Item>) {
+    for mut item in more {
+        let identity = duty_identity(&item);
+        if let Some(kept) = planned.iter_mut().find(|kept| duty_identity(kept) == identity) {
+            if item.state == plan::State::Missing(plan::Gone::RunRefused) {
+                kept.state = item.state;
+            }
+            continue;
+        }
+        let taken = |check: &str| planned.iter().any(|p| p.feature == item.feature && p.behavior == item.behavior && p.check == check);
+        if taken(&item.check) {
+            let plain = record::plain_check(&item.check).to_string();
+            let mut name = format!("{plain}@trusted");
+            let mut next = 2;
+            while taken(&name) {
+                name = format!("{plain}@trusted{next}");
+                next += 1;
+            }
+            item.check = name;
+        }
+        planned.push(item);
+    }
+}
+
 pub(crate) struct Duties {
     pub(crate) items: Vec<Item>,
     pub(crate) gaps: Vec<Gap>,
@@ -705,6 +736,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
         run_id: None,
         project: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         base,
+        trusted_base: Vec::new(),
         commit,
         snapshot: None,
         files: planned.files,
