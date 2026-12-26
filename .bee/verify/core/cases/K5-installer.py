@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import hashlib
 import os
+import shutil
 import sys
 
 sys.dont_write_bytecode = True
@@ -24,11 +25,17 @@ def published_file(case):
         case.check(f"{label}: the rules of the user stay", (host.target / "AGENTS.md").read_text().startswith("# My rules\n"))
 
 
+def publish_half(case, host):
+    path = host.release / host.asset
+    shutil.copyfile(case.work / "bee", path)
+    os.truncate(path, path.stat().st_size // 2)
+
+
 def refused_files(case):
     half = case.program.read_bytes()
     faults = {
         "a wrong checksum": lambda h, sums: (h.publish(h.asset, BAD_FILE), h.checksum(sums, b"other bytes")),
-        "half a file": lambda h, sums: (h.publish(h.asset, half[: len(half) // 2]), h.checksum(sums, half)),
+        "half a file": lambda h, sums: (publish_half(case, h), h.checksum(sums, half)),
         "no checksum": lambda h, sums: h.publish(h.asset, BAD_FILE),
         "a checksum of another file only": lambda h, sums: (
             h.publish(h.asset, BAD_FILE), h.publish("SHA256SUMS", f"{hashlib.sha256(BAD_FILE).hexdigest()}  bee-of-another-system\n")),

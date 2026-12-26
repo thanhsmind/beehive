@@ -11,7 +11,7 @@ bee:
   decisions: [09b776b5 (both installers prove complete greenfield/brownfield postconditions before success), 17bfc14a (Codex-safe onboarding tests preserve the real CLI entrypoint and observable process contract through an isolated Worker), a83a3613 (shared isolated runner for nested Node entrypoints; real Git/Bash/Codex integration remains external), "e0f3e40e (packages-restructure D1-D5: vendor payload relocated to packages/bee/, skills instruction-only, PLUGIN_ROOT-relative resolution)", "80b64c20 (packages-engine-move D1-D5: onboarding/distribution engine relocated to packages/bee/scripts, strict-flag validation universal, migration-tooling pattern)"]
   sources: ["gh-issue-fixes-172 cell ghf-2 (GH #26: Windows staged source carries the full release identity — sparse checkout includes both package manifests; absent-package removal probed before attempted; trace in .bee/cells/, 2026-07-20)", "installer-probe-quiet cells installer-probe-quiet-1/-2 (tolerated runtime-CLI probe failures — captured stderr, one condensed warning per broken tool, repo-copy proceeds / plugin-first names the broken tool; reports docs/history/installer-probe-quiet/, 2026-07-20)", "codex-sandbox-baseline cells codex-sandbox-baseline-1/codex-sandbox-baseline-2 (real onboarding entrypoint through the shared isolated test runner; full onboarding suite green, 2026-07-16)", "installer-version-parity-1-3-1 D2/D8 Linux Bash E2E (cells -3, 2026-07-16)", "docs/specs/onboarding.md#R20b", "docs/specs/onboarding.md#R23", "docs/specs/onboarding.md#R27", "docs/specs/onboarding.md#P1", "docs/specs/onboarding.md#P2", "docs/specs/onboarding.md#P4", "docs/history/packages-restructure/ (cells packages-restructure-1..4, 2026-07-25/26: vendor payload relocation, hook catalog move, distribution-surface roles, prose sweep)", docs/history/packages-engine-move/, docs/history/install-tty-fix/]
   authoritative_for: "onboarding: installer entry points and source staging"
-  anchors: [packages/bee-rs/crates/bee/src/devtools/, packages/bee/, skills/, packages/bee-rs/crates/bee/tests/, packages/bee/hooks/, scripts/install.ps1, scripts/install.sh, .codex-plugin/plugin.json, .claude-plugin/marketplace.json]
+  anchors: [packages/bee-rs/crates/bee/src/devtools/, packages/bee/, skills/, packages/bee-rs/crates/bee/tests/, packages/bee/hooks/, scripts/install.ps1, scripts/install.sh, scripts/code-nav/setup.py, .codex-plugin/plugin.json, .claude-plugin/marketplace.json]
   verified_at: 2026-11-10
   verified_commit: 32878a03635a413a538709e9ca05050fccd6e6fb
 ---
@@ -61,6 +61,37 @@ for a network fault again. Companion rule (the other half of the same guarantee)
 **every tracked path in this repository must be checkout-able on the restrictive
 platform**, and the repository's verification command fails when any tracked path
 carries a forbidden character, a reserved device name, or a trailing dot/space.
+
+**Set up the `bee nav` backend after a good install (`install.sh` only).**
+Trigger: every install that passed its checks, except with `--no-code-nav`, in an
+agent session, or on Windows. What changes: the programs of the backend in the
+data folder of the account, and `code_nav.backend` in its global config, never
+`code_nav.mode`, because install and turn-on are two decisions. The step never
+changes the exit code: bee does not depend on code navigation. The languages
+follow what the installed release names in `bee nav capabilities`, so a release
+without a language gets no program for it. The program and its pins come from the
+bee source and the checked bee of this install (`$BEE_BIN`), never from the
+target, because a project file must not choose a program that runs. Rejected: a
+bee verb that writes the global config (a new way for an agent around the write
+guard); the version check in the target (with the mode off it stops a live
+backend of that checkout); the copy of bee in the target (it does not exist at
+plan time, and another account can replace it). A key that the owner named and
+that fails is kept; only a program under a folder with the maker's marker, or a
+missing path below the backend folder, is replaced, so that a folder the owner
+deleted is built again. No folder is deleted, so a build that fails two times at
+the same part continues under a new name. A folder is finished when it is built
+and its versions pass, inside the lock. Rejected: finished only after the real
+question; a second install then built in the folder that the first one already
+named, and a question that always failed built a new copy in each run. SWELSP,
+the TypeScript servers, rust-analyzer and gopls have one folder each, so that an
+absent node or npm does not stop Rust or Go. A path is trusted only when no step
+of its resolution is in the target: the path, each folder link, each link target
+and the end. It is walked before the first start of a program. Rejected: a check
+of the path and of the end of its links; a link in the target between the two
+then chose the program that runs. A child gets no PATH
+folder that holds a link into the target, because pip and uv look for programs by
+themselves. For the same reason a scratch folder inside the target stops the
+step: a tool reads configuration from the folders above its working directory.
 
 ## Business Rules
 
@@ -130,6 +161,10 @@ each call site.
 
 ## Pointers (implementation)
 
+- `scripts/code-nav/setup.py` — the whole backend step; the pins beside it are
+  `build.txt`, `requirements.txt`, `package-lock.json`, `gopls-modules.txt` and
+  `rust-analyzer.txt`. A pin of the runtime changes there and in
+  `packages/bee-rs/crates/bee/src/verbs/nav/model.rs` together.
 - `packages/bee/` — the vendored payload's single standard layout (`bee`,
   `lib/`, `packages/bee-rs/crates/bee/tests/` (formerly tests/), `agents/`, `statusline/`, `AGENTS.block.md`), with
   `packages/bee/hooks/` as its hook-catalog subtree (hook modules, `catalog.mjs`,

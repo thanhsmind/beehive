@@ -60,7 +60,7 @@
       "verb-shapes.md": "61b4e8105cf199bc483cd5f6d25579b46ae13c68ad4bd0b3dc2143446fbcfc2e"
     },
     "repo_hooks": {
-      ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
+      ".codex/hooks.json": "38d4bbfbd5fc8b080d5a97c56323d32572e462c1b5c60358052b937df02465e7"
     },
     "statusline": {
       "statusline-command.sh": "ce1cd65f06a1eae7d785e474ff47b6f5eba65bc1b0973d355fda90d53be0bb7c"
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-26T03:30:47.091Z"
+  "updated_at": "2026-12-26T06:41:36.128Z"
 }

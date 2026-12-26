@@ -65,3 +65,11 @@ storage cache put :: shared cache that a test recipe calls, documented in docs/h
 storage cache path :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
 storage cache release :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
 storage cache list :: shared cache that a test recipe calls, documented in docs/handbook/storage-budget.md
+nav capabilities :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
+nav overview :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
+nav status :: an owner looks at the backend process, not a step of an agent flow
+nav stop :: an owner stops the backend process, not a step of an agent flow
+nav annotate :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
+nav definition :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
+nav references :: code navigation is off by default; the doctrine text for agents arrives with the cell that writes it (snav-5)
+nav report :: an owner reads the counts of the navigation log, not a step of an agent flow

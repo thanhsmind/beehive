@@ -5019,14 +5019,14 @@
     },
     {
       "path": "packages/bee/hooks/claude-hooks.json",
-      "sha256": "9382bbd9fc7f02921488c6283fefe78a749663235a819332f6f076f1412c7b4f",
+      "sha256": "f7e07bcb3a04289a7a218ccc527a69e9f4f073796b3afdc8a4c9eda342a36108",
       "mode": "644",
       "role": "plugin_hook",
       "packagePath": "packages/bee/hooks/claude-hooks.json"
     },
     {
       "path": "packages/bee/hooks/hooks.json",
-      "sha256": "1ea9517cef6e41718cf02ac36fc8d1bb4bf9cfeccef6fed0d6b1ea4a467fdfd2",
+      "sha256": "9978b10214d0ec59c1bef0d02201097794d77aa6440b69c939043e47e92ce828",
       "mode": "644",
       "role": "plugin_hook",
       "packagePath": "packages/bee/hooks/hooks.json"
@@ -5144,14 +5144,56 @@
       "packagePath": "packages/bee/statusline/statusline-command.sh"
     },
     {
+      "path": "scripts/code-nav/build.txt",
+      "sha256": "f90f871ad925001a0e053370203561244d482af68482bd751be89cd4e6a3cd05",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/gopls-modules.txt",
+      "sha256": "29963c5bfadb81407f9df669eb5a4155dabb8f3b70b4a9ccb65c968bd04bde8e",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/package-lock.json",
+      "sha256": "3597936fe4679c0bf8181573b2cfd182f76d266b5f65a706f0751f3e336929a4",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/package.json",
+      "sha256": "1d6390741083c1d26f0abada7465989f743cf502f344b4715b938bbb51750e37",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/requirements.txt",
+      "sha256": "1f046a28d34a8fcaa825ea4a70baa7fe442b75ccdd797e5beae466f9902e91f4",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/rust-analyzer.txt",
+      "sha256": "71fa0753f550a65ae8aabbdfc29965be622dccad80d0a7e623feaa656f050068",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
+      "path": "scripts/code-nav/setup.py",
+      "sha256": "2962610dff119009dfbb13313c44b2ada4be0196318ccc852fea9a519791d136",
+      "mode": "644",
+      "role": "distribution_tool"
+    },
+    {
       "path": "scripts/install.ps1",
-      "sha256": "d155e7ba31e9a905ad489e0d13dceb25fd3b879515a084bac93b65250d23fa20",
+      "sha256": "e470229c9156558dfccbd928237f540a6e703131bdd3399b903d360954ea2aaa",
       "mode": "644",
       "role": "distribution_tool"
     },
     {
       "path": "scripts/install.sh",
-      "sha256": "46cc69db202de3f07747018cd122c52b9c6c5eb6625ac21cbee39229772a9de0",
+      "sha256": "9bffdbb0d677f443e8d182cbf4a948126e9acee95f26e5cb5c015e1f276d0c05",
       "mode": "644",
       "role": "distribution_tool"
     },

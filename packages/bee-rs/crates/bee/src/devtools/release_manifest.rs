@@ -83,6 +83,7 @@ pub(crate) const INVENTORY_ROOTS: &[&str] = &[
     "expertise",
     "packages/bee",
     "packages/bee/hooks",
+    "scripts/code-nav",
     "scripts/install.ps1",
     "scripts/install.sh",
     "skills",
@@ -417,10 +418,17 @@ fn build_current_records(root: &Path) -> R<Vec<Record>> {
         "plugin_marketplace",
         true,
     )?);
-    for abs in [
-        root.join("scripts").join("install.sh"),
-        root.join("scripts").join("install.ps1"),
-    ] {
+    let code_nav = [
+        "build.txt",
+        "gopls-modules.txt",
+        "package-lock.json",
+        "package.json",
+        "requirements.txt",
+        "rust-analyzer.txt",
+        "setup.py",
+    ]
+    .map(|name| root.join("scripts").join("code-nav").join(name));
+    for abs in [root.join("scripts").join("install.sh"), root.join("scripts").join("install.ps1")].into_iter().chain(code_nav) {
         records.push(build_record(root, &abs, "distribution_tool", false)?);
     }
 
