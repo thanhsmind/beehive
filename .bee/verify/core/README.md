@@ -4,15 +4,17 @@ These cases drive the real `bee` program the way a user or a runtime does: throu
 
     bash .bee/verify/core/run-core --build --out <dir>
     bash .bee/verify/core/run-core --bee <binary> --only K1,K2-merge --out <dir>
+    bash .bee/verify/core/run-core --build --extended K5-code-nav-full --out <dir>
 
 - `--build` builds the program of this checkout. `--only` takes an id (`K1` is every K1 case) or the full name of one case.
 - `--reverse` runs the cases in the opposite order.
 - A run also runs the cases of `exceptions/`, after the others. Each of these makes its own project. `--without-exceptions` leaves them out.
+- `--extended` runs a case of `extended/`, and only that case when `--only` is absent. No other run starts one: not a run with no `--only`, not `--only K5`, not `core_journeys.rs`. See "The extended part".
 - `--with-exceptions` changes nothing. The runner still accepts it, because stored commands use it.
 
 | Exit | Meaning |
 |---|---|
-| 0 | every case passes, the exceptions too |
+| 0 | every case passes, the exceptions too. An extended case that did not run is named and does not change the code |
 | 1 | a case fails, did not finish (`error`), or did not run because the run stopped |
 | 2 | wrong arguments, no such case, no program, or a build that fails |
 | 3 | every case that ran passes, and `--without-exceptions` left at least one out |
@@ -29,7 +31,7 @@ The runner makes one git project, onboards it one time, commits it, and runs all
 
 After each case the runner compares the project with its first state: branch, unsaved files, worktrees, branches, tags, stash, git operations, the project config, the git config, the global config, claims, reservations, live sessions, the phase, workers, handoffs, and if the last test record is red or green. When something is left, the case is an `error` that names it, and the run stops there. New commits on main and new rows in the stores are allowed.
 
-The whole set takes about 35 seconds on a disk, without the build, and leaves about 2,100 files and folders (159 MB). With `--without-exceptions` it leaves about 1,600 (82 MB). K1 to K4 alone take 9 seconds in memory and 18 on a disk, and leave about 850. No worktree stays. No case of K1 to K4 needs an exception.
+On 2026-12-25, before `K5-code-nav` came, the whole set took about 35 seconds on a disk, without the build, and left about 2,100 files and folders (159 MB). With `--without-exceptions` it left about 1,600 (82 MB). `K5-code-nav` adds about 18 seconds and 240 files and folders. The whole set was not measured again with it. K1 to K4 alone take 9 seconds in memory and 18 on a disk, and leave about 850. No worktree stays. No case of K1 to K4 needs an exception.
 
 The run folder holds a `.git` file that points to nothing. It stops git there, so a git command in a folder that is not a repository gives an error. Without it, git finds the repository around `--out`. The installer then fetched one tag with `--depth 1` into this repository and hid its older history (2026-12-25).
 
@@ -47,6 +49,16 @@ The run folder holds a `.git` file that points to nothing. It stops git there, s
 - Prove the case: seed a fault in a scratch clone and see the case fail for that reason.
 
 A scenario that cannot run in the shared project goes to `exceptions/<id>-<name>.py`, with a line `REASON = "..."`. With `--without-exceptions` the runner prints it as `not run` with that reason, writes the outcome `not-run`, and never counts it as a pass.
+
+## The extended part
+
+`extended/K5-code-nav-full.py` holds the 55 scenarios of the setup of `bee nav`. The owner decided on 2026-12-26 that a default run has one small case for this, `K5-code-nav`, so the full case runs only on request:
+
+    bash .bee/verify/core/run-core --build --extended K5-code-nav-full --out <dir>
+
+Each run without it prints `not run  K5-code-nav-full` with what stays without proof, and writes a row with the outcome `not-run` in `results.jsonl`. It is never counted as a pass. `cargo test` shows these lines only when the test fails; the row is always in the results. Run the full case after a change of `scripts/code-nav/` or of the `code_nav` functions in `scripts/install.sh`: no default run and no `bee verify affected` does it for you.
+
+A file in `extended/` has a line `REASON = "..."` that names what only it proves.
 
 ## What each case proves
 

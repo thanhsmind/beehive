@@ -94,6 +94,24 @@ check_names() {
   done
 }
 
+plan_cases() {
+  local here="$1" only="$2" extended="$3" all
+  cases="" exceptions="" asked=""
+  if [ -n "$only" ] || [ -z "$extended" ]; then
+    cases="$(select_cases "$here/cases" "$only")" || return 1
+    exceptions="$(select_cases "$here/exceptions" "$only")" || return 1
+    (check_names "$only" "$cases" "$exceptions") || return 1
+  fi
+  if [ -n "$extended" ]; then
+    asked="$(select_cases "$here/extended" "$extended")" || return 1
+    (check_names "$extended" "$asked" "") || return 1
+  fi
+  all="$(select_cases "$here/extended" "")" || return 1
+  not_asked="$(printf '%s\n' "$all" | while IFS= read -r file; do
+    case $'\n'"$asked"$'\n' in *$'\n'"$file"$'\n'*) ;; *) printf '%s\n' "$file" ;; esac
+  done)"
+}
+
 exception_reason() {
   local reason
   reason="$(sed -n 's/^REASON = "\(.*\)"$/\1/p' "$1" | head -n 1)"
@@ -263,16 +281,17 @@ import pathlib
 import sys
 
 run = pathlib.Path(sys.argv[1])
-plan = [line.split("\t") for line in (run / "plan.txt").read_text(encoding="utf-8").splitlines()]
+plan = [(line.split("\t") + [""])[:4] for line in (run / "plan.txt").read_text(encoding="utf-8").splitlines()]
 keys = ("case", "outcome", "expected", "actual", "evidence", "reproduce")
-passed = asked = waiting = 0
+passed = asked = waiting = apart = 0
 
 
-def row(name, outcome, expected, actual, evidence=""):
-    return {
-        "case": name, "outcome": outcome, "expected": expected, "actual": actual, "evidence": str(evidence),
-        "reproduce": f"bash .bee/verify/core/run-core --build --only {name} --out <dir>",
-    }
+def command(name, flag):
+    return f"bash .bee/verify/core/run-core --build {flag} {name} --out <dir>"
+
+
+def row(name, outcome, expected, actual, evidence="", flag="--only"):
+    return {"case": name, "outcome": outcome, "expected": expected, "actual": actual, "evidence": str(evidence), "reproduce": command(name, flag)}
 
 
 def read(name):
@@ -306,25 +325,31 @@ def read(name):
 
 
 with (run / "results.jsonl").open("w", encoding="utf-8") as merged:
-    for kind, name, reason in plan:
+    for kind, name, reason, group in plan:
+        flag = "--extended" if "extended" in (kind, group) else "--only"
         if kind == "case":
             asked += 1
             lines, seconds = read(name)
             bad = [line for line in lines if line["outcome"] != "pass"]
             passed += not bad
+            lines = [{**line, "reproduce": command(name, flag)} for line in lines]
             word = bad[0]["outcome"].upper() if bad else "ok"
             print(f"  {word:<6}{name}  ({seconds}s)")
             for line in bad:
                 print(f"         expected {line['expected']}\n         actual   {line['actual']}\n         evidence {line['evidence']}")
+        elif kind == "extended":
+            apart += 1
+            print(f"  not run  {name}  {reason}\n         on request: {command(name, flag)}")
+            lines = [row(name, "not-run", "the case runs on request only", reason, flag=flag)]
         else:
             waiting += kind == "exception"
             asked += kind == "stopped"
             print(f"  not run  {name}  {reason}")
-            lines = [row(name, "not-run", "the case runs", reason)]
+            lines = [row(name, "not-run", "the case runs", reason, flag=flag)]
         for line in lines:
             merged.write(json.dumps(line, ensure_ascii=False) + "\n")
-apart = f"; {waiting} not run" if waiting else ""
-print(f"run-core: {passed} of {asked} cases pass{apart}; results in {run / 'results.jsonl'}")
+more = (f"; {waiting} not run" if waiting else "") + (f"; {apart} extended not run" if apart else "")
+print(f"run-core: {passed} of {asked} cases pass{more}; results in {run / 'results.jsonl'}")
 sys.exit(1 if passed != asked else 3 if waiting else 0)
 PY
 }
