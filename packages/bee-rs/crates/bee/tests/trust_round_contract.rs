@@ -2760,7 +2760,11 @@ fn judged(case: &Dependent, inner: &str, change: &str) -> (Lab, Seen) {
     judged_at(case, inner, ("a/app.txt", "cat a/app.txt"), change)
 }
 
-fn judged_at(case: &Dependent, inner: &str, (changed, run): (&str, &str), change: &str) -> (Lab, Seen) {
+fn judged_at(case: &Dependent, inner: &str, at: (&str, &str), change: &str) -> (Lab, Seen) {
+    judged_with(case, inner, at, change, &|_| {})
+}
+
+fn judged_with(case: &Dependent, inner: &str, (changed, run): (&str, &str), change: &str, more: &dyn Fn(&Path)) -> (Lab, Seen) {
     let p = if inner.is_empty() { Lab::at("enforce", "main") } else { standing_at(inner) };
     if !inner.is_empty() {
         save(&p.root, ".bee/config.json", config("enforce", json!({})));
@@ -2775,6 +2779,7 @@ fn judged_at(case: &Dependent, inner: &str, (changed, run): (&str, &str), change
     for (at, to) in &case.links {
         linked(&p.root, at, to);
     }
+    more(&p.root);
     commit(&p.root, "main");
     let tree = if inner.is_empty() {
         p.tree()
@@ -3007,5 +3012,277 @@ fn an_owner_first_file_is_guarded_beside_a_workflow_record_of_any_form() {
         save(&p.base, "cell.json", cell.to_string());
         let (code, text) = p.text(&p.root, &["cells", "add", "--file", p.base.join("cell.json").to_str().unwrap()], &[]);
         assert!(code != 0 && text.contains("GATE_OWNER_FIRST"), "{how}: {code} {text}");
+    });
+}
+
+const REFUSED_BY_CARGO: [(&str, &str); 5] = [
+    ("an empty file", ""),
+    ("only a comment", "# gone\n"),
+    ("only features", "[features]\nx = []\n"),
+    ("a workspace and dependencies with no package", "[workspace]\n[dependencies]\na = { path = \"../a\" }\n"),
+    ("a lone CR as line end", "# old\r[package]\rname = \"b\"\r[dependencies]\ra = { path = \"../a\" }\r"),
+];
+
+#[test]
+fn a_cargo_toml_that_cargo_refuses_is_named_at_the_candidate_and_at_the_base_of_a_caller() {
+    side_by_side(&REFUSED_BY_CARGO, |(what, text)| {
+        let seen = shared("", text, false);
+        assert!(reasons(&seen.verdict).contains("commit_unreadable"), "{what}: {:#}", seen.verdict);
+        assert_eq!(seen.words()[2], "rejected", "{what}: {:?}", seen.said());
+        let p = Lab::new("enforce");
+        save(&p.root, "b/Cargo.toml", krate("b", ""));
+        commit(&p.root, "a crate");
+        let tree = p.tree();
+        p.lock();
+        save(&tree, "b/Cargo.toml", text);
+        let odd = commit(&tree, what);
+        save(&tree, "b/Cargo.toml", krate("b", ""));
+        let sha = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let affected = p.affected(&tree, &odd, &[]);
+        assert_eq!(affected["conclusion"], "unverified", "{what}: {affected:#}");
+        assert!(affected["reasons"].to_string().contains(&format!("b/Cargo.toml at {odd}")), "{what}: {affected:#}");
+    });
+}
+
+struct Turn {
+    what: &'static str,
+    files: Vec<(&'static str, String)>,
+    link: Option<&'static str>,
+    turned: (&'static str, &'static str),
+}
+
+#[test]
+fn a_dependency_that_only_one_side_names_keeps_its_duty() {
+    let registry = krate("b", "[dependencies]\na = \"1\"\n");
+    let inherited = krate("b", "[dependencies]\na.workspace = true\n");
+    let named = krate("b", "workspace = \"../ws\"\n[dependencies]\na.workspace = true\n");
+    let through = krate("b", "[dependencies]\na = { path = \"../vendor\" }\n");
+    let cases = [
+        Turn { what: "a patch", files: vec![("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n".into()), ("b/Cargo.toml", registry.clone())], link: None, turned: ("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[patch.crates-io]\na = { path = \"a\" }\n") },
+        Turn { what: "a replace", files: vec![("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n".into()), ("b/Cargo.toml", registry)], link: None, turned: ("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[replace]\n\"a:0.1.0\" = { path = \"a\" }\n") },
+        Turn { what: "a named workspace", files: vec![("ws/Cargo.toml", "[workspace]\n[workspace.dependencies]\na = \"1\"\n".into()), ("b/Cargo.toml", named)], link: None, turned: ("ws/Cargo.toml", "[workspace]\n[workspace.dependencies]\na = { path = \"../a\" }\n") },
+        Turn { what: "a workspace above", files: vec![("Cargo.toml", "[workspace]\n[workspace.dependencies]\na = \"1\"\n".into()), ("b/Cargo.toml", inherited)], link: None, turned: ("Cargo.toml", "[workspace]\n[workspace.dependencies]\na = { path = \"a\" }\n") },
+        Turn { what: "a linked folder", files: vec![("other/Cargo.toml", krate("other", "")), ("b/Cargo.toml", through)], link: Some("vendor"), turned: ("vendor", "a") },
+    ];
+    let cases: Vec<(&Turn, bool)> = cases.iter().flat_map(|turn| [(turn, true), (turn, false)]).collect();
+    side_by_side(&cases, |(turn, at_candidate)| {
+        let p = Lab::at("enforce", "main");
+        save(&p.root, "a/Cargo.toml", krate("a", ""));
+        save(&p.root, "a/app.txt", "seed");
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+        save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+        save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
+        turn.files.iter().for_each(|(path, text)| save(&p.root, path, text));
+        if let Some(link) = turn.link {
+            linked(&p.root, link, "other");
+        }
+        commit(&p.root, "main");
+        let tree = p.tree();
+        p.lock();
+        let was = std::fs::read(tree.join(turn.turned.0)).ok();
+        let put = |to: &str| match turn.link {
+            Some(link) => {
+                std::fs::remove_file(tree.join(link)).unwrap();
+                linked(&tree, link, to);
+            }
+            None => save(&tree, turn.turned.0, to),
+        };
+        put(turn.turned.1);
+        let mut base = "main".to_string();
+        if !at_candidate {
+            base = commit(&tree, "the dependency");
+            put(if turn.link.is_some() { "other" } else { std::str::from_utf8(was.as_deref().unwrap()).unwrap() });
+        }
+        save(&tree, "a/app.txt", "wrong");
+        let sha = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let affected = p.affected(&tree, &base, &[]);
+        assert_eq!(affected["conclusion"], "rejected", "{} at the candidate {at_candidate}: {affected:#}", turn.what);
+        if *at_candidate {
+            assert_eq!(p.decide(&[])["verification"], "rejected", "{}", turn.what);
+            p.refused(&[]);
+        }
+    });
+}
+
+#[test]
+fn a_dependency_in_a_submodule_or_behind_a_link_out_of_the_commit_is_no_duty() {
+    let cargo = |path: &str| krate("b", &format!("[dependencies]\na = {{ path = \"{path}\" }}\n"));
+    let npm = |value: &str| format!(r#"{{"name": "b", "dependencies": {{"q": "{value}"}}}}"#);
+    let mut cases = vec![
+        dependent("a submodule", Duty::None, &[("b/Cargo.toml", &cargo("../sub"))]),
+        dependent("a folder of a submodule", Duty::None, &[("b/Cargo.toml", &cargo("../sub/deep/a"))]),
+        dependent("a patch in a submodule", Duty::None, &[("b/Cargo.toml", &krate("b", "[dependencies]\na = \"1\"\n[patch.crates-io]\na = { path = \"../sub\" }\n"))]),
+        dependent("an npm path into a submodule", Duty::None, &[("b/package.json", &npm("file:../sub/pkg"))]),
+        dependent("a tarball that git ignores", Duty::None, &[("b/package.json", &npm("file:../.bee/made.tgz"))]),
+        dependent("an npm link to a built folder", Duty::None, &[("b/package.json", &npm("link:../.bee/made"))]),
+    ];
+    for (what, to, manifest) in [("a link out of the repository", "../elsewhere", "b/Cargo.toml"), ("a link to an ignored folder", ".bee/made", "b/Cargo.toml"), ("an npm path through a link to an ignored folder", ".bee/made", "b/package.json")] {
+        let mut case = dependent(what, Duty::None, &[(manifest, &if manifest.ends_with("toml") { cargo("../vendor") } else { npm("file:../vendor") })]);
+        case.links.push(("vendor", to));
+        cases.push(case);
+    }
+    side_by_side(&cases, |case| {
+        let with_module = |root: &Path| {
+            save(root, "sub/deep/a/Cargo.toml", krate("a", ""));
+            git(&root.join("sub"), &["init", "-q", "-b", "main"]);
+            identity(&root.join("sub"));
+            commit(&root.join("sub"), "a module");
+        };
+        let (p, seen) = judged_with(case, "", ("a/app.txt", "cat a/app.txt"), "wrong", &with_module);
+        assert!(git(&p.root, &["ls-tree", "main", "sub"]).starts_with("160000"), "{}", case.what);
+        assert_eq!(seen.verdict["verification"], "verified", "{}: {:?} {:#}", case.what, seen.said(), seen.verdict);
+        let (code, text) = p.merge(&[]);
+        assert_eq!(code, 0, "{}: {text}", case.what);
+    });
+}
+
+#[test]
+fn a_package_json_with_no_name_or_another_name_that_a_path_names_keeps_its_duty() {
+    let with = |value: &str| format!(r#"{{"name": "b", "dependencies": {{"q": "{value}"}}}}"#);
+    let mut cases: Vec<Dependent> = ["file:../a", "link:../a", "portal:../a", "workspace:../a", "../a"]
+        .iter()
+        .flat_map(|value| [r#"{"private": true}"#, "{}", r#"{"name": "a"}"#].map(|a| dependent("a source by path", Duty::Needed, &[("a/package.json", a), ("b/package.json", &with(value))])))
+        .collect();
+    let mut through = dependent("an npm path through a link", Duty::Needed, &[("a/package.json", "{}"), ("b/package.json", &with("file:../vendor"))]);
+    through.links.push(("vendor", "a"));
+    cases.push(through);
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_patch_of_a_renamed_crate_or_of_a_git_source_holds_through_a_registry_crate() {
+    let b = krate("b", "[dependencies]\nreg = \"1\"\n");
+    let root = |patch: &str| format!("[workspace]\nmembers = [\"b\"]\n{patch}\n");
+    let cases = [
+        dependent("a renamed crate", Duty::Needed, &[("Cargo.toml", &root("[patch.crates-io]\nfork = { package = \"a\", path = \"a\" }")), ("a/Cargo.toml", &krate("a", "")), ("b/Cargo.toml", &b)]),
+        dependent("a git source", Duty::Needed, &[("Cargo.toml", &root("[patch.\"https://example.invalid/a\"]\na = { path = \"./a\" }")), ("a/Cargo.toml", &krate("a", "")), ("b/Cargo.toml", &b)]),
+        dependent("a renamed crate in a replace", Duty::Needed, &[("Cargo.toml", &root("[replace]\n\"a:1.0.0\" = { path = \"a\" }")), ("a/Cargo.toml", &krate("a", "")), ("b/Cargo.toml", &b)]),
+    ];
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_right_build_of_each_usual_project_shape_is_verified_and_a_wrong_one_is_not() {
+    let (a, on_a) = (krate("a", "version = \"0.1.0\"\nedition = \"2021\"\n"), "[dependencies]\na = { path = \"../a\" }\n");
+    let npm_a = r#"{"name": "@x/a", "version": "1.0.0", "main": "index.js"}"#;
+    let npm_top = r#"{"name": "top", "private": true, "workspaces": ["a", "b"], "scripts": {"test": "true"}, "devDependencies": {"typescript": "^5"}, "overrides": {"minimist": "^1.2.8"}}"#;
+    let cases = [
+        dependent("a single crate beside another one", Duty::Needed, &[("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", on_a))]),
+        dependent("a root package with a workspace", Duty::Needed, &[("Cargo.toml", "[package]\nname = \"top\"\nversion.workspace = true\n[workspace]\nmembers = [\"a\", \"b\"]\nresolver = \"2\"\n[workspace.package]\nversion = \"0.1.0\"\n[workspace.dependencies]\na = { path = \"a\", version = \"0.1.0\" }\n[workspace.lints.rust]\nunsafe_code = \"forbid\"\n[dependencies]\nb = { path = \"b\" }\n[profile.release]\nlto = true\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", "version.workspace = true\n[lints]\nworkspace = true\n[dependencies]\na = { workspace = true, optional = true }\n[features]\ndefault = [\"dep:a\"]\n"))]),
+        dependent("a nested workspace", Duty::Needed, &[("Cargo.toml", "[workspace]\nmembers = [\"a\"]\nexclude = [\"b\", \"target\"]\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &format!("{}[workspace]\n", krate("b", on_a)))]),
+        dependent("a fuzz crate", Duty::Needed, &[("a/Cargo.toml", &a), ("b/Cargo.toml", "[package]\nname = \"b-fuzz\"\nversion = \"0.0.0\"\npublish = false\n\n[package.metadata]\ncargo-fuzz = true\n\n[dependencies]\nlibfuzzer-sys = \"0.4\"\n\n[dependencies.a]\npath = \"../a\"\n\n[[bin]]\nname = \"x\"\npath = \"x.rs\"\ntest = false\n\n[workspace]\nmembers = [\".\"]\n")]),
+        dependent("npm workspaces", Duty::Needed, &[("package.json", npm_top), ("a/package.json", npm_a), ("b/package.json", r#"{"name": "@x/b", "dependencies": {"@x/a": "^1.0.0", "left-pad": "~1.3.0"}, "peerDependencies": {"react": ">=18"}}"#)]),
+        dependent("pnpm workspaces", Duty::Needed, &[("package.json", npm_top), ("a/package.json", npm_a), ("b/package.json", r#"{"name": "@x/b", "devDependencies": {"@x/a": "workspace:^", "vite": "catalog:"}}"#)]),
+        dependent("an app and a crate in one repository", Duty::Needed, &[("package.json", npm_top), ("Cargo.toml", "[workspace]\nmembers = [\"a\", \"b\"]\n"), ("a/Cargo.toml", &a), ("a/package.json", npm_a), ("b/Cargo.toml", &krate("b", on_a))]),
+    ];
+    side_by_side(&cases, |case| holds(case, ""));
+    let inside: Vec<(&Dependent, &str)> = cases.iter().flat_map(|case| ["sub", "deep/sub"].map(|inner| (case, inner))).collect();
+    side_by_side(&inside, |(case, inner)| holds(case, inner));
+}
+
+#[test]
+fn a_package_beside_the_bee_project_in_one_repository_keeps_its_duty() {
+    let cases = [
+        dependent("a crate", Duty::Needed, &[("../lib/app.txt", "seed"), ("../lib/Cargo.toml", &krate("lib", "")), ("b/Cargo.toml", &krate("b", "[dependencies]\nlib = { path = \"../../lib\" }\n"))]),
+        dependent("an npm package", Duty::Needed, &[("../lib/app.txt", "seed"), ("../lib/package.json", "{}"), ("b/package.json", r#"{"name": "b", "dependencies": {"lib": "file:../../lib"}}"#)]),
+    ];
+    let cases: Vec<(&Dependent, &str, &str)> = cases.iter().flat_map(|case| ["sub", "deep/sub"].map(|inner| (case, inner))).flat_map(|(case, inner)| [("seed and more", "verified"), ("wrong", "rejected")].map(|(change, wanted)| (case, inner, change, wanted))).map(|(case, inner, change, wanted)| (case, inner, if wanted == "verified" { change } else { "wrong" })).collect();
+    side_by_side(&cases, |(case, inner, change)| {
+        let (_p, seen) = judged_at(case, inner, ("../lib/app.txt", "cat ../lib/app.txt"), change);
+        assert_eq!(seen.verdict["verification"], if *change == "wrong" { "rejected" } else { "verified" }, "{} in {inner}, {change}: {:?} {:#}", case.what, seen.said(), seen.verdict);
+    });
+}
+
+#[test]
+fn a_manifest_that_must_stay_broken_blocks_nothing_under_another_name() {
+    let template = "[package]\nname = \"{{ name }}\"\n{% if lib %}\n[lib]\n{% endif %}\n";
+    let p = Lab::new("enforce");
+    save(&p.root, "templates/Cargo.toml", template);
+    commit(&p.root, "a template");
+    let (tree, _) = ready(&p, "seed and more");
+    let unclear = p.see(&tree, "main", &[]);
+    assert_eq!(unclear.words(), ["unverified"; 3], "{:?}", unclear.said());
+    p.refused(&[]);
+    for said in [&unclear.said()[0], &unclear.said()[2]] {
+        assert!(said.contains("templates/Cargo.toml") && said.contains("needs another name on the default branch, for example Cargo.toml.in"), "{said}");
+    }
+    git(&p.root, &["mv", "templates/Cargo.toml", "templates/Cargo.toml.in"]);
+    commit(&p.root, "a person gives the template another name");
+    git(&tree, &["merge", "-q", "--no-edit", "main"]);
+    let sha = head(&tree);
+    p.tested(&tree);
+    p.affected(&tree, "main", &[]);
+    save(&p.base, "next.json", std::fs::read_to_string(p.base.join("plan.json")).unwrap().replace("req-1", "req-2"));
+    for args in [&["plan", "lock", "--file", p.base.join("next.json").to_str().unwrap()][..], &["submit", "--request-id", "req-2", "--revision", &sha, "--worker", "worker-1"], &["run", "--request-id", "req-2", "--revision", &sha]] {
+        let (code, text) = p.text(&p.root, &[&["verdict"], args, &["--json"]].concat(), &[]);
+        assert_eq!(code, 0, "{text}");
+    }
+    let verdict = p.json(&p.root, &["verdict", "decide", "--request-id", "req-2", "--json"], &[]);
+    assert_eq!(verdict["verification"], "verified", "{verdict:#}");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn a_usual_workflow_record_opens_the_user_gate_and_the_owner_first_guard_as_before() {
+    let gates = [("plain", true, "active", true), ("a mark", true, "active", true), ("a wrong entry", true, "active", true), ("a broken text", true, "active", false), ("plain", false, "active", false), ("plain", false, "closed", true), ("none", false, "active", true)];
+    side_by_side(&gates, |(how, approved, status, opens)| {
+        let p = Lab::at("off", "main");
+        save(&p.root, ".bee/config.json", config("off", json!({"uat_stop": "merge"})));
+        commit(&p.root, "a user test at the merge");
+        let tree = p.tree();
+        build(&tree, "seed and more");
+        p.tested(&tree);
+        std::fs::rename(p.root.join(".bee/runtime/workflows"), p.base.join("own-workflows")).ok();
+        if *how != "none" {
+            workflow(&p, how, "demo", json!({"uat": {"approved": approved}}));
+        }
+        if *status == "closed" {
+            let at = ".bee/runtime/workflows/w-own/state.json";
+            save(&p.root, at, std::fs::read_to_string(p.root.join(at)).unwrap().replace("\"active\"", "\"closed\""));
+        }
+        save(&p.root, ".bee/lanes/demo.json", json!({"feature": "demo", "approved_gates": {"uat": *how == "a broken text" || !approved}, "route": {"lane": "standard"}}).to_string());
+        let (code, text) = p.merge(&[]);
+        assert_eq!(code == 0, *opens, "{how}, approved {approved}, {status}: {code} {text}");
+    });
+    side_by_side(&["plain", "a mark", "a wrong entry", "none"], |how| {
+        let p = Lab::at("off", "main");
+        save(&p.root, ".bee/config.json", config("off", json!({"rigor_floor": [{"glob": "other.txt", "min_lane": "tiny", "flags": [], "owner_first": true}]})));
+        save(&p.root, ".bee/state.json", r#"{"phase": "swarming", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}"#);
+        if *how != "none" {
+            workflow(&p, how, "side", json!({"execution": {"approved": true, "actor": "user"}}));
+        }
+        let cell = json!({"id": "side-1", "feature": "side", "title": "t", "lane": "tiny", "role": "code", "action": "x", "verify": "true", "files": ["other.txt"], "must_haves": {"truths": ["t"]}, "deps": [], "affects_skills": [], "affects_specs": []});
+        save(&p.base, "cell.json", cell.to_string());
+        let (code, text) = p.text(&p.root, &["cells", "add", "--file", p.base.join("cell.json").to_str().unwrap()], &[]);
+        assert_eq!(code, 0, "{how}: {text}");
+    });
+}
+
+#[test]
+fn a_parent_step_in_a_command_of_a_project_one_folder_deep_is_followed() {
+    side_by_side(&["sh ../tools/real.sh", "cd .. && sh tools/real.sh", "make -s -C ../tools", "sh tools/../../tools/real.sh"], |run| {
+        let p = standing_at("sub");
+        save(&p.root, ".bee/config.json", config("enforce", json!({})));
+        let make = run.starts_with("make");
+        let script = if make { "../tools/Makefile" } else { "../tools/real.sh" };
+        save(&p.root, "tools/x.txt", "x");
+        save(&p.root, script, if make { "run:\n\t@echo seed\n" } else { "echo seed\n" });
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, "main");
+        git(&p.root, &["checkout", "-q", "-b", "x"]);
+        p.lock();
+        save(&p.root, script, if make { "run:\n\t@echo seed\n\t@true || terraform apply\n" } else { "echo seed\ntrue || terraform apply\n" });
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed"), runs("again", run, "seed")]));
+        let sha = build(&p.root, "seed and even more");
+        p.tested(&p.root);
+        p.submit(&sha);
+        let seen = narrow(&p, &p.root);
+        assert!(seen.affected.to_string().contains("run_refused"), "{run}: {:#}", seen.affected);
+        assert_eq!(seen.verdict["verification"], "unverified", "{run}: {:#}", seen.verdict);
     });
 }

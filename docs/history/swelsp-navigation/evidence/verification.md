@@ -1,11 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 6de5e17e5, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 7a2d28cd3, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges the repair of the fourth round, snav-25, on 6de5e17e5.** snav-18, snav-20, snav-21, snav-22, snav-23 and snav-24 are accepted. snav-25 is rejected for two faults in the reading of Cargo.toml. An empty file, or one with no package header, still counts as "no dependency". A right project with a `[patch]` or a workspace in another place still loses the dependency. In both cases a broken build is `verified` and merged. The byte order mark and the linked folders, which rejected snav-24, are repaired.
+**The newest round judges the repair of the fifth round, snav-26, on 7a2d28cd3.** snav-18, snav-20, snav-21, snav-22, snav-23, snav-24 and snav-25 are accepted. snav-26 is rejected. The two faults in the reading of Cargo.toml are repaired in each row of their tables. But a check with `..` in a project two folders deep now runs an outward command and is `verified`. A path in the `overrides` of a package.json and a vendored tarball in the package that uses it are still lost, so a broken build is `verified` and merged. A right project with a `link:` to a plain folder is refused.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| trust 6 | 7a2d28cd3, the repair of the fifth trust round | `e66b0a8f…045b` | snav-18, 20, 21, 22, 23, 24 and 25 accepted, snav-26 rejected; the branch is `unverified` |
 | trust 5 | 6de5e17e5, the repair of the fourth trust round | `1d6dade8…77d9` | snav-18, 20, 21, 22, 23 and 24 accepted, snav-25 rejected; the branch is `unverified` |
 | trust 4 | 52c912a6e, the repair of the third trust round | `36eac351…6929` | snav-18, 20, 21, 22 and 23 accepted, snav-24 rejected; the branch is `unverified` |
 | trust 3 | fab91142f, one reader for each part of a commit | `cbe9c3ef…3c51` | snav-21 and snav-22 accepted, snav-18, snav-20 and snav-23 rejected; the branch is `unverified` |
@@ -22,6 +23,207 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Sixth trust round, commit 7a2d28cd3
+
+Program: SHA-256 `e66b0a8f6bfc9361f9b537a0e9de67c4e936b165a2962f39e0654cc9c292045b`, the release build of 7a2d28cd3d722401f3453a61849d447cf48e99af that cargo makes for the tests. A second build from the same source gave the same hash. The contract is the decision `9ecd3b2f` and the text of the cell snav-26 in plan.md. The writer of this round wrote none of the changes. The cases are real commands of the program, each in a temporary folder of the test library.
+
+"Old" is `bee.7a60ff1a1`, which ran the same case in this round. "Round 5" is a result on 6de5e17e5, taken from the section below. No program of 6de5e17e5 was at hand.
+
+### Result
+
+| Change | Result on 7a2d28cd3 | Why |
+|---|---|---|
+| snav-18, each acceptance and merge holds the trusted base | **accepted** | its tests pass again |
+| snav-20, the default branch always counts | **accepted** | nothing in it changed, and its tests pass |
+| snav-21, a decision row is a note | **accepted** | nothing in it changed, and its tests pass |
+| snav-22, the repair of round 1 | **accepted** | its three repairs hold |
+| snav-23, no unclear part of a commit reads as absent | **accepted** | its reader holds |
+| snav-24, the repair of round 3 | **accepted** | its tests pass; fault 1 below came with snav-26 |
+| snav-25, the repair of round 4 and an unreadable Cargo.toml | **accepted** | the two faults that rejected it no longer repeat, in any row of their tables |
+| snav-26, no dependency is lost in silence | **rejected** | faults 1 to 5 below |
+
+### Fault 1, new: `..` in a command hides an outward command when the project stands two folders deep
+
+The bee project is `deep/sub` of a repository. The branch adds `terraform apply` to the script and a new check that runs it.
+
+| The check | Now | Old |
+|---|---|---|
+| `sh ../../tools/real.sh` | **runs, `verified`** | refused: `run_refused`, `unverified` |
+| `sh ../tools/real.sh` | **runs, `verified`** | refused, `unverified` |
+| `cd ../.. && sh tools/real.sh` | **runs, `verified`** | refused, `unverified` |
+| `make -s -C ../../tools` | **runs, `verified`** | refused, `unverified` |
+| the same forms from `sub`, one folder deep | refused, `unverified` | the same |
+
+- It rejects because a new check with an outward command runs without a stop, and because the old program stopped it. A project in `packages/app` that calls a script at the top of the repository is a usual shape.
+- **Cause, by reading:** `real` in `verify/mod.rs` gives the path back through `shown`. That writes `../` and then the path from the top of the repository. For `deep/sub` this is one `..` too few, so the next reader looks in a wrong folder, finds no script and says nothing.
+- **To repeat:** `standing_at("deep/sub")`, then the steps of the test `a_parent_step_in_a_command_of_a_project_one_folder_deep_is_followed`.
+- The merge was not run: `bee worktree new` refuses a project in a subfolder.
+
+### Fault 2: a path in `overrides` or `resolutions` is lost in silence
+
+`b` needs `reg` from the registry, and the top package.json says that `a` comes from the folder `a`. A broken `a` is `verified`.
+
+| The top package.json | Now | Old |
+|---|---|---|
+| npm: `"overrides": {"a": "file:./a"}` | **`verified`, merged** | the same |
+| Yarn: `"resolutions": {"a": "portal:./a"}` | **`verified`, merged** | the same |
+| pnpm: `"pnpm": {"overrides": {"a": "link:./a"}}` | **`verified`, merged** | the same |
+| npm, `b` needs `a` directly and the package in the folder is named `a-fork` | **`verified`, merged** | the same |
+
+- It is the `[patch]` of npm, and the cell asks for no silent state. The npm docs name `file:` as a value of an override, and the Yarn docs name `file:` and `portal:` for `resolutions`. npm 12.2.3 installed `a` from the folder in a trial with a direct dependency.
+- Bee's docs list what is not read, and this is not in the list.
+- **To repeat:** `dependent` with the three package.json files and `Duty::Needed`, then `holds`.
+- **Cause:** `npm` in `packages.rs` reads four dependency tables and neither of these two.
+
+### Fault 3: a vendored tarball inside the package that uses it plans nothing
+
+| Tarball | Page of the user | Broken tarball now | Old |
+|---|---|---|---|
+| `vendor/q.tgz`, one package at the top | `src/**` | **`verified`, merged** | the same |
+| `b/vendor/q.tgz`, used by `b` | `b/src/**` | **`verified`, merged** | the same |
+| `b/vendor/q.tgz`, used by `b` | `b/**` | `rejected` | the same |
+| in another package, or in no package | `b/**` | `rejected` (present test) | not run |
+| for comparison: a Cargo crate in `vendor/q` | `src/**` | `rejected` | the same |
+
+- It rejects because this is the usual place for a vendored tarball. `affected` names the file as `unmapped`, but the verdict does not count that.
+- **Cause:** the nearest package at or above the file is the user itself, and the plan does not count a need of a package for itself. The folder of the tarball as a node of its own would do, as it does when no package holds the file.
+
+### Fault 4, new: a right build is refused for a `link:` to a folder with no package.json
+
+| `b/package.json` | Right build now | Old |
+|---|---|---|
+| `"~": "link:./src"`, its own source folder | **`unverified`: `commit_unreadable`, refused** | `verified`, merged |
+| `"@a": "link:../a"`, and `a` has no package.json | **the same** | `verified`, merged; a broken `a` too |
+
+- The Yarn docs say that `link:` takes arbitrary folders, which may have no package.json. So this is a right project, and each build of it is refused.
+- The cell calls a path to a folder with no package unclear. That is right for Cargo, `file:` and `portal:`, but not for `link:`. The folder itself can be the need, as with a tarball. When the leader wants to keep the rule, the docs must name it.
+
+### Fault 5: two rare layouts lose a duty
+
+| Layout | Now | Old |
+|---|---|---|
+| new: `b` needs `a`; `a/esm/package.json` has no name, and `c` names `file:../a/esm`. A file in `a/esm` breaks | **`verified`, merged** | `rejected` |
+| `b` is a link to `ext/deep/b`, a member of the workspace, with `a = { path = "../a" }` | **`verified`, merged** | the same |
+
+- In the first one, the folder with no name is now a package of its own, so it no longer counts as a part of `a`.
+- In the second one, Cargo reads `../a` from the place of the link (`cargo tree` shows `a`). Bee reads it from `ext/deep/b`, finds no folder and calls it outside for sure.
+- Both are rare. They alone would be a small repair, but each one is a false `verified`.
+
+### Question for the leader: names of npm packages
+
+The cell says that a workspace name stays as it is, so these older losses did not count for the result. Each gives `verified` for a broken `a`, now and with the old program.
+
+| Form | Merge |
+|---|---|
+| pnpm: `"alias": "workspace:a@*"`, a form of the pnpm docs | merged |
+| two package.json files with the name `a`, for example a fixture; the later path wins | merged |
+| the project is a subfolder, and the package `a` lies beside it in the repository | not run |
+
+Yes or no: must bee find these three too, or call them unclear?
+
+### Small faults, listed only
+
+1. A package.json with a byte order mark is refused for a right build, now run. The old program does the same. npm drops the mark.
+2. `"devDependencies": []` is refused for a right build; the old program read it as empty. A list with no entry names nothing.
+3. A glob in `exclude`, such as `*/fuzz`, refuses each crate that it could reach, also one that inherits nothing. Cargo accepts the file. The cell allows it, and none of the 78 workspace files on this machine has such a glob.
+4. A Cargo.toml that is a link is refused, as each link in place of a file since snav-23. The old program lost its dependency.
+5. The text for an unclear package.json names no way out. The one for Cargo.toml does. The text of the merge door names no file, only the verdict does.
+
+### 1. The two fault tables of round 5
+
+Each one at the verdict and at the `enforce` door.
+
+| Row | Round 5, at main | Now, at main | Now, at the candidate or a caller base |
+|---|---|---|---|
+| an empty file, only a comment, only `[features]`, a workspace and dependencies with no package, a lone CR | `verified`, merged | `unverified`: `commit_unreadable`, refused | candidate: `rejected` through main and `commit_unreadable`, refused; caller base: `affected` is `unverified` and names it with that base |
+| zero bytes | `unverified`, refused | the same | candidate: the same as the row above; caller base: not run |
+| `[patch.crates-io]` with a path | `verified`, merged | `rejected`, refused; a right build is merged | `rejected` |
+| `workspace = "../ws"` | `verified`, merged | the same as above | `rejected` |
+| a workspace root above the bee project | `verified` | `rejected`; a right build is `verified`; no merge there | not run |
+| a path through a link | `verified` | `rejected`, refused; a right build is merged | `rejected` |
+| no workspace root anywhere | `verified`, merged | `unverified`: `commit_unreadable`, refused | not run |
+
+### 2. The three states
+
+| Form | State now | Old |
+|---|---|---|
+| a patch of a git source, a renamed crate in a patch, a `[replace]`, each through a registry crate | needed | lost; `[replace]` not run |
+| `file:`, `link:`, `portal:`, `workspace:../a` and a bare path, to a package with a name, with no name, or `{}` | needed | lost for `file:` with no name, the rest not run |
+| an npm path through a link | needed | lost |
+| a crate or an npm package beside the bee project, one or two folders deep | needed | lost one folder deep, the rest not run |
+| a submodule, a folder in one, a patch into one, an npm path into one | outside, a right build is merged | not run |
+| a link out of the repository or to an ignored folder, an ignored tarball | outside, a right build is merged | not run |
+| no entry, an excluded package, a folder with no package, a file as a Cargo path | unclear (present tests) | not run |
+
+`base = "workspace"` in a Cargo dependency is lost too. Cargo 1.100.1 refuses it without an unstable feature, so it is a limit and no fault.
+
+### 3. Valid projects
+
+A right build is `verified` and merged, and a broken `a` is `rejected`, for: two single crates, a root package with a workspace and inherited fields, a nested workspace, a fuzz crate, npm workspaces, pnpm workspaces, and an app and a crate in one repository. A virtual workspace with a glob is in a present test. Each shape gives the same verdict as a project one and two folders deep, where no merge runs.
+
+The unit test over real files read 1874 manifests of this repository and refused 6, and 219 of the cargo registry and refused 0. The writer found the 6 below the ignored `.bee/test-runs`; that was not checked again.
+
+### 4. The way out
+
+A template with `{% if %}` at main gives `unverified`, and the text names `Cargo.toml.in`. After a person renames the file on main, the branch takes main in and a new plan with a new request id ends `verified` and merged.
+
+### 5. The three small faults of round 5 and the kept graph
+
+| Case | Round 5 | Now |
+|---|---|---|
+| `sh scripts/../real.sh` and `cd scripts && sh ../real.sh` behind a linked folder | the outward command runs | refused; but see fault 1 |
+| the user test gate, a record that says no, with a mark or a wrong entry | the lane file wins | the merge is refused |
+| the same with a text that does not parse | not run | refused |
+| an approved record, plain, with a mark or a wrong entry | not run | merged |
+| no record or a closed one, and an approved lane file | not run | merged |
+| owner-first, a gate that bee approved, with a mark or a wrong entry | the cell is added | refused |
+| the same with a text that does not parse | not run | refused |
+| owner-first, a gate of the user in the same forms, or no record | not run | the cell is added |
+
+**The kept graph.** No stale answer was found, by reading; no run proves it. The key holds the file list and the text of each manifest of the project. It does not hold the target of a link or a manifest above the project. Only a check that runs in the same command could change those, and such a check ends as `candidate_changed`.
+
+`bee verify map --json` on this repository, 10,172 tracked files, three runs each, read only: 1154, 1138 and 1143 ms now, 1110, 1124 and 1125 ms with the old program. The release build of the same source took 1159, 1161 and 1151 ms. So the new reading costs 20 to 40 ms here.
+
+### 6. What snav-26 could have broken
+
+Each flow is in the present test that the fifth round names in its part 6. All of them passed in this round. Merges with a dependency graph are in the new tests.
+
+### 7. The tests
+
+| Whole file | Result |
+|---|---|
+| `trust_round_contract`, 91 present tests and 10 new ones | 101 passed |
+| `verdict_acceptance_contract` | 59 passed |
+| `verify_contract` | 17 passed |
+| `verify_plan_contract` | 28 passed |
+| `verify_cap_contract` | 17 passed |
+| `feature_map_contract` | 124 passed |
+| `verdict_protocol` | 10 passed |
+| `verification_contract_parity` | 2 passed |
+| `integration_queue_contract` | 10 passed |
+| `repository_text_rules`, with this page in place | 21 passed |
+| the unit tests of `packages.rs`, with the ignored one | 3 passed |
+| Clippy with `-D warnings`, the program and `trust_round_contract`, forced to run again | clean |
+
+The faults, the question and the small faults have no test in the file, because such a test would fail or would hold a wrong result. They ran as cases that were then taken out. The test of the way out failed once, because it expected the file name in the text of the merge door; the expectation was wrong and was corrected.
+
+### Not run: missing, not passed
+
+- N01 to N11: `not_run` on 7a2d28cd3, each of them. L01 to L11 and the numbers for start, query time and memory: the same.
+- H54, H58, H59 and H60. The full suite, `bee test`, `bee verify affected` and `bee verify quick` on this repository.
+- The faults on a program of 6de5e17e5. Fault 1 as new rests on the old program and on reading the change.
+- Yarn and pnpm themselves: they are not on this machine, so those forms rest on their docs.
+- Kept from round 1, on 3889b2ab1 and not on this commit: the names at the cap, the texts, the live session h64-4.
+
+### Known limits
+
+- Those of the rounds below, and `.cargo/config.toml` and a source file of another folder that a target, a build script or an include names.
+- Open with the owner: whether a token also names the new check command.
+
+### Storage
+
+No new data below `.bee/tmp` or `.bee/test-runs`, no copy of a program or a sample, no folder of this round in `/tmp`. Each test folder vanished. Left and not removed: `/tmp` 3,067,816 bytes in all, 1,451,839 at the start; `/dev/shm` 0 bytes. The drafts of the cases and the test logs, about 0.4 MB, lie in the mailbox folder of this job.
 
 ## Fifth trust round, commit 6de5e17e5
 
