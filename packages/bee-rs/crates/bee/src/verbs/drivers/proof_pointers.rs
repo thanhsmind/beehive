@@ -2,7 +2,6 @@ use std::path::Path;
 
 use serde_json::{json, Value};
 
-use crate::verbs::cells::{evidence_bases, named_faults, NamedFault};
 
 pub(crate) fn candidate_paths(proof: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -55,7 +54,6 @@ pub(crate) fn dead_proof_pointers(root: &Path, feature: &str) -> Vec<Value> {
         return Vec::new();
     };
     let mut out = Vec::new();
-    let bases = evidence_bases(root, Some(feature));
     for cell in cells {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         let proof = cell
@@ -64,13 +62,7 @@ pub(crate) fn dead_proof_pointers(root: &Path, feature: &str) -> Vec<Value> {
             .and_then(|r| r.get("tests"))
             .and_then(Value::as_str);
         let Some(proof) = proof else { continue };
-        let mut paths = missing_paths(root, proof);
-        let gone = named_faults(&bases, &cell).into_iter().filter(NamedFault::gone).map(|named| named.path);
-        for path in gone {
-            if !paths.contains(&path) {
-                paths.push(path);
-            }
-        }
+        let paths = missing_paths(root, proof);
         for path in paths {
             out.push(json!({"cell": id, "path": path}));
         }

@@ -71,6 +71,8 @@ pub(crate) fn under_allowed_prefix_intake(rel: &str) -> bool {
     under_prefix_list(rel, &GATE_ALLOWED_PREFIXES_INTAKE)
 }
 
+pub(crate) const OLD_VERDICT_DATA: &str = "old data of a removed feature";
+
 /// provenance: guards.mjs DIRECT_EDIT_DENY. E2 (guard-hardening) extends the
 /// set to the cells/lanes stores and the onboarding marker.
 pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
@@ -83,16 +85,11 @@ pub(crate) fn direct_edit_verb(normalized: &str) -> Option<&'static str> {
     if prefix_json(".bee/lanes/") {
         return Some("bee state start-feature --as-lane / bee state set --lane");
     }
-    if normalized.starts_with(".bee/verdict-runs/") {
-        return Some("bee verdict run");
-    }
-    if normalized.starts_with(".bee/verdict-plans/") {
-        return Some("bee verdict plan lock");
+    if normalized.starts_with(".bee/verdict-runs/") || normalized.starts_with(".bee/verdict-plans/") {
+        return Some(OLD_VERDICT_DATA);
     }
     match normalized {
-        ".bee/verdict-events.jsonl" => Some("bee verdict plan lock / bee verdict submit / bee verdict run / bee verdict revoke"),
-        ".bee/verdicts.jsonl" => Some("bee verdict check / bee verdict decide"),
-        ".bee/verdict-criteria.jsonl" => Some("bee verdict criteria lock"),
+        ".bee/verdict-events.jsonl" | ".bee/verdicts.jsonl" | ".bee/verdict-criteria.jsonl" => Some(OLD_VERDICT_DATA),
         ".bee/state.json" => Some("bee state set --owner <selected pre-mutation phase>, or the dedicated state gate/worker/scribing-run verb"),
         ".bee/backlog.jsonl" => Some("bee backlog add"),
         "docs/backlog.md" => Some("bee backlog pbi add / bee backlog pbi status / bee backlog pbi amend to change data, or bee backlog render --write to regenerate the view"),

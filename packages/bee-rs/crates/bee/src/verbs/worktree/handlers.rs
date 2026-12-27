@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 use super::*;
+use crate::config_layers::Layer;
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_roots_core, Resolution};
 use crate::verbs::reservations::{js_numberify, js_trim, now_iso, parse_flags, FlagV, Flags};
@@ -18,6 +19,18 @@ use std::time::Instant;
 use crate::session_identity::{locate_caller, read_caller_session_cwd, CallerSession};
 
 // ─── worktree new / merge ─────────────────────────────────────────────────
+
+fn config_is_clear(main_root: &Path) -> Result<(), String> {
+    let global = crate::config_layers::global_config_dir();
+    for layer in [Layer::Global, Layer::Tracked, Layer::Local] {
+        let Some(file) = layer.path(main_root, global.as_deref()) else { continue };
+        if let Err(why) = crate::fsutil::strict_object(&file) {
+            let shown = crate::path_identity::strip_root_lexical(&file, main_root).map_or_else(|| file.display().to_string(), |inside| format!("{} of the main checkout", inside.display()));
+            return Err(format!("[WORKTREE_MERGE_CONFIG_UNREADABLE] bee cannot read {shown}, so it does not know which doors guard the merge: it {why}. FIX: repair the file, then merge again"));
+        }
+    }
+    Ok(())
+}
 
 pub(crate) fn bool_flag_ok(flags: &Flags, name: &str) -> bool {
     match flags.get(name) {
@@ -1355,11 +1368,10 @@ pub(crate) fn run_merge_with_caller(
     // refuses (rather than guesses) on an invalid config value.
     let cleanup = resolve_cleanup_on_merge(&main_root, cleanup_flag, no_cleanup_flag)?;
 
-    let old_doors = || {
-        full_suite::check(&main_root, &id, full_suite_waiver.as_deref())?;
-        ci_door::check(&main_root, &id)
-    };
-    if let Err(message) = acceptance_door::check(&main_root, &id, old_doors) {
+    let doors = config_is_clear(&main_root)
+        .and_then(|()| full_suite::check(&main_root, &id, full_suite_waiver.as_deref()))
+        .and_then(|()| ci_door::check(&main_root, &id));
+    if let Err(message) = doors {
         return Some(ctx.fail(&message));
     }
 

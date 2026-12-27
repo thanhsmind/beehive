@@ -8,7 +8,7 @@
 
 use super::plan::verify_source_root;
 use super::templates::{
-    COMMAND_KEYS, DESIGN_PACKS_OFFER, FEATURE_MAP_NOTICE, GITIGNORE_BLOCK_PATTERNS,
+    COMMAND_KEYS, DESIGN_PACKS_OFFER, GITIGNORE_BLOCK_PATTERNS,
     RETIRED_VERIFY_KEY_NO_TEST_WARNING, RETIRED_VERIFY_KEY_WARNING, STALE_ADVISOR_KEY_WARNING,
     STATIC_CHECK_FIRST_OFFER, STATIC_CHECK_HOW_TO_OFFER, STATIC_CHECK_MISSING_OFFER,
     VERIFICATION_UPKEEP_POINTER, VERIFY_APP_SCAFFOLD_MARK, VERIFY_APP_SKILL_NAME,
@@ -453,7 +453,6 @@ pub fn knowledge_notices(repo_root: &Path) -> Vec<String> {
     Vec::new()
 }
 
-const FEATURE_MAP_OFF_NOTICE: &str = "bee writes nothing into this project's feature map, because feature_map.write is \"off\" in .bee/config.json. Set feature_map.write to \"auto\" to have bee fill the map from the approved work.";
 
 /// staleAdvisorNotices (l. 2645): warn, never error.
 ///
@@ -486,10 +485,6 @@ pub fn stale_advisor_notices(repo_root: &Path) -> Vec<String> {
         });
     } else if has_own_verify_app(repo_root) {
         notices.push(VERIFICATION_UPKEEP_POINTER.to_string());
-    } else if matches!(crate::verbs::verify::write_mode(repo_root), Ok(crate::verbs::verify::WriteMode::Off)) {
-        notices.push(FEATURE_MAP_OFF_NOTICE.to_string());
-    } else {
-        notices.push(FEATURE_MAP_NOTICE.to_string());
     }
     if design_offer_due(repo_root) {
         notices.push(DESIGN_PACKS_OFFER.to_string());

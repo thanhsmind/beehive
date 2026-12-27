@@ -501,29 +501,6 @@ pub(crate) fn scribing_debt(root: &Path, feature: &str) -> D<DebtSummary> {
     Ok(DebtSummary { count: ids.len(), ids })
 }
 
-const MAP_ROW: &str = "Feature map work is open";
-
-fn close_feature_map(root: &Path, feature: &str) -> (Value, Vec<String>) {
-    let cells = list_cells_including_archive(root, feature, Some("capped")).unwrap_or_default();
-    let found = crate::verbs::verify::closing(root, feature, &cells);
-    let value = json!({
-        "states": found.states.iter().map(|(feature, behavior, state)| json!({"feature": feature, "behavior": behavior, "state": state})).collect::<Vec<_>>(),
-        "open": found.open,
-    });
-    if found.states.is_empty() && found.open.is_empty() {
-        return (value, Vec::new());
-    }
-    let states: Vec<String> = found.states.iter().map(|(feature, behavior, state)| format!("{feature}/{behavior} {state}")).collect();
-    let mut lines = vec![format!("feature map: {}", if states.is_empty() { "no behavior of this feature".to_string() } else { states.join(", ") })];
-    if !found.open.is_empty() && !crate::verbs::deferred_queue::has_open(root, "scribe", feature, MAP_ROW) {
-        let reason = format!("{MAP_ROW} for \"{feature}\": {}. Run bee verify map.", found.open.join("; "));
-        if let Err(e) = crate::verbs::deferred_queue::enqueue(root, "scribe", feature, &[], &[], &[], &reason) {
-            lines.push(format!("Warning: the open feature map work could not be queued: {e}"));
-        }
-    }
-    (value, lines)
-}
-
 fn close_lane_workflow_records(root: &Path, feature: &str, lines: &mut Vec<String>) {
     let live: Vec<String> = match crate::verbs::workflow_store::list_workflows(root) {
         Ok(records) => {
@@ -2162,9 +2139,6 @@ pub(crate) fn render_close_door_lines(doors: &[Door]) -> Vec<String> {
 /// refusal, and the GREEN headline can never describe the same verdict
 /// differently.
 fn proof_door_detail(proof: &crate::verbs::cells::ProofCheck) -> String {
-    if proof.blocking && !proof.lacks_proof_line() {
-        return proof.debt_summary();
-    }
     if proof.blocking {
         return format!(
             "{} — re-cap with a real proof line: \"<command> — <result> — <scope reason>\", and cap a separate test-role cell that depends on each stamped cell.",
@@ -2181,10 +2155,6 @@ fn proof_door_detail(proof: &crate::verbs::cells::ProofCheck) -> String {
         );
     }
     format!("{} capped cell(s) all carry a proof line", proof.proven_count)
-}
-
-fn tests_door_command(proof: &crate::verbs::cells::ProofCheck) -> &'static str {
-    if proof.lacks_proof_line() { "bee cells finish" } else { "bee cells reopen" }
 }
 
 /// merge-ready-fact D2: record WHY this close is still standing, onto the
@@ -2733,7 +2703,7 @@ fn close_handler_core(
             door: "tests",
             blocking: proof.blocking,
             detail: proof_door_detail(&proof),
-            command: proof.blocking.then(|| tests_door_command(&proof)),
+            command: proof.blocking.then_some("bee cells finish"),
         }];
         doors.extend(build_close_report_doors(root, feature)?);
         doors.push(build_pattern_check_door(root, feature, pattern_verdicts)?);
@@ -2742,9 +2712,7 @@ fn close_handler_core(
         doors.push(build_routing_door(root, feature)?);
         doors.push(build_doc_deferral_door(root, feature, true)?);
         record_merge_ready_blocked_by(root, feature, &doors);
-        let next_line = if proof.blocking && !proof.lacks_proof_line() {
-            format!("next: reopen, prove and cap the cell(s) above, then re-run bee close --feature {feature}")
-        } else if proof.blocking {
+        let next_line = if proof.blocking {
             format!(
                 "next: re-cap the cell(s) above with a real proof line (\"<command> — <result> — <scope reason>\"), then re-run bee close --feature {feature}"
             )
@@ -2783,7 +2751,7 @@ fn close_handler_core(
             door: "tests",
             blocking: true,
             detail: proof_door_detail(&proof),
-            command: Some(tests_door_command(&proof)),
+            command: Some("bee cells finish"),
         }];
         doors.extend(report_doors);
         doors.push(pattern_door);
@@ -2808,12 +2776,8 @@ fn close_handler_core(
                 "{CLOSE_PROOF_DEBT_PREFIX} \"{feature}\" — close stops at the tests door: {}.",
                 proof.debt_summary()
             ),
-            if proof.lacks_proof_line() {
-                "remedy: re-cap each cell above with a real proof line: \"<command> — <result> — <scope reason>\" (bee cells finish --id <id> --report '{...}')."
-            } else {
-                "remedy: reopen each cell above, prove it, then cap it (bee cells reopen --id <id> --reason <why>)."
-            }
-            .to_string(),
+            "remedy: re-cap each cell above with a real proof line: \"<command> — <result> — <scope reason>\" (bee cells finish --id <id> --report '{...}')."
+                .to_string(),
             format!("next: settle the proof debt above, then re-run bee close --feature {feature}")];
         return Ok(Out::Emit(Value::Object(result), lines.join("\n"), 1));
     }
@@ -3231,8 +3195,6 @@ fn close_handler_core(
     // cell is reported, not archived), and the repo has not opted out.
     // Reversible either way: `bee cells archive --feature <f>` has an
     // `unarchive` twin and the files stay in git.
-    let (map_state, map_lines) = close_feature_map(root, feature);
-    result.insert("feature_map".into(), map_state);
     let retired = auto_archive_on_close(root, feature);
 
     let mut lines = vec![headline];
@@ -3313,7 +3275,6 @@ fn close_handler_core(
         crate::verbs::cells::resolve_session_flag_env(None).as_deref(),
     );
     result.insert("usage".into(), usage.value());
-    lines.extend(map_lines);
     let usage_line = close_usage_line(&usage);
     if let Some(line) = &usage_line {
         lines.push(line.clone());

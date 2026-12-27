@@ -405,133 +405,6 @@ Notes:
 - CI should run `commands.test` verbatim (bee's own `ci.yml` does exactly that with `cargo test --release`; its `ci-result` workflow files a deduped `verify-red` issue for a red tag, nightly or manual run).
 - Where the "which tests relate to this file" answer needs a lookup, use the language's native graph (Go: `go list -deps` reversed; Rust: the crate graph; Python: testmon's coverage map). bee's own repo used to ship a derived impact registry for this; it was retired at the R6 Node cutover, because its subject was the `.mjs` suite graph and the Rust suite that replaced it runs whole in ~20s.
 
-## `verify` — budgets and project checks of `bee verify`
-
-`bee verify` reads this key from the merged config layers. All of it is optional.
-The checks of one feature live in the `json bee-map` block of its page under
-`.bee/verify/verify-app/features/`; this key holds what applies to the whole
-project.
-
-```json
-{
-  "verify": {
-    "budget": { "quick_secs": 30, "affected_secs": 180 },
-    "required": [
-      {
-        "id": "lint",
-        "stage": "quick",
-        "run": "npm run lint",
-        "expect": [{ "exit": 0 }],
-        "cost": { "secs": 5, "starts": [] },
-        "timeout_secs": 60,
-        "when": ["src/**"]
-      }
-    ]
-  }
-}
-```
-
-| Key | Meaning | Default |
-|---|---|---|
-| `budget.quick_secs` | the seconds that `bee verify quick` may spend. It takes direct hits first, then the lowest declared cost. A check that does not fit is deferred as `over_budget`; a check that declares more than the whole budget is deferred as `cost_high`. A running quick check is stopped when the budget is used up | `30` |
-| `budget.affected_secs` | `bee verify affected` never drops a duty for its cost. When the planned seconds are above this value, it runs and prints `over_affected_budget` with both numbers | `180` |
-| `required` | a list of project checks that join the plan | `[]` |
-| `required[].id` | a name that is not empty and appears once | required |
-| `required[].stage` | `quick`: runs in `quick` also when its cost would defer it, and is a duty of `affected`. `affected`: a duty of `affected`; `quick` runs it only when its cost allows. `full`: runs only in `full` | required |
-| `required[].run` | the command | required |
-| `required[].expect` | the same items as in a map check: `exit`, `json` with `equals`, `contains`, `absent`, `same_as`. Here `{"exit":0}` alone is enough, because the project says so. Without `expect` the result is `unjudged`, never a pass | none |
-| `required[].cost` | `secs` and `starts`. Without both, the cost is unknown | unknown |
-| `required[].timeout_secs` | the time limit of one run. An item of the stage `quick` keeps this limit also when the quick budget is used up | `900` |
-| `required[].when` | globs of changed files. Without it the item applies to each change with a code file. `full` runs each item | each code change |
-
-The words of `cost.starts` are `install`, `clone`, `build`, `stack`, `worker`,
-`e2e`, `full_suite` and `network`.
-
-An unknown key, stage or word, a repeated `id` or a bad glob is
-`invalid_config`: the verb exits `2`, and `bee config validate` reports it.
-
-An edit that removes or changes a `required` item does not lower the duty of the
-same change: `bee verify` keeps the item of the base and reports
-`map_weakened`, until the change is in the base. No flag drops the kept duty.
-`bee verify affected` and `full` also keep each duty of the trusted base: the
-merge base of the build and HEAD of the main checkout, which is the branch a
-merge goes to, joined with the merge base of the build and the default branch
-(`origin/HEAD`, else main, else master), whatever branch the main checkout
-stands on. `--base` only adds to it. Without a base of the default branch the
-conclusion is `unverified` with `target_unreadable`; `full` on a commit that
-the default branch already holds is the exception, because it accepts nothing.
-With no `origin/HEAD` and both main and master, the one that `origin` tracks
-alone is the default; else bee holds both and needs a base of each, so a name
-that gives none leaves the conclusion `unverified` with `target_unreadable`.
-For an unused branch a person records the default with `git remote set-head
-origin --auto`, which also records a default branch with another name, or
-removes or renames that branch; a rename needs the remote-tracking name gone
-too. `bee verify full` and each
-other run without `--base` compare with the same default branch. When a part of
-a commit is there and unclear (git cannot read it, it is no UTF-8, it does not
-parse, it is a link or a folder where a file belongs, or a page has a file name
-that is no text, or a `Cargo.toml` or `package.json` whose name or dependencies
-bee cannot read reliably), or git cannot say where the project stands, the conclusion is
-`unverified` with `commit_unreadable`, the commit, the path and why. A script
-that the cost scan opens is followed through a link inside the commit and read
-also when it is no UTF-8; a name that is not there, or a link that leaves the
-commit, is not scanned and refuses nothing. An unclear part of the default branch blocks each
-branch until a person repairs it on the default branch; a plan locked before the
-repair stays `unverified`, so then make a new plan with a new request id. Each dependency
-that a manifest names is a package folder of the commit, or surely outside the
-commit (a registry or git source, a path that leaves the repository, a folder
-with no tracked file, a submodule), or unclear. A Cargo `path` to a folder with
-no tracked file is outside only when git ignores it or it is a submodule. A
-dependency on an npm name needs each folder with that name; a `workspace:` name
-that bee finds in no `package.json` is unclear. A `Cargo.toml` with no
-`[package]` and no `[workspace]`, one with dependency tables and no package, a
-workspace dependency with no workspace root or entry, and a path to a folder
-with no package that bee reads are unclear, except a `link:` to a folder with no
-`package.json`. A `[patch]` or `[replace]` path makes each package of that
-workspace need the folder, and a local path in `overrides`, `resolutions` or
-`pnpm.overrides` of a `package.json` does the same for each npm package at or
-below it. A source of a `package.json` that is a tracked file, such as a
-vendored tarball, needs the folder of the file. That folder, a `link:` folder
-with no `package.json` and a folder with an unnamed one are needed also by the
-nearest package above them, and need what it needs. A file that must stay
-broken, such as a template or a fixture, needs another name on the default
-branch, for example `Cargo.toml.in`. Bee does not read `.cargo/config.toml`, or
-a source file of another folder that a target, a build script or an include
-names. The `enforce` door and
-the other modes refuse a merge while the global config, `.bee/config.json` or
-`.bee/config.local.json` of the main checkout is there and is no JSON object.
-A verdict is `unverified` with `store_unreadable` while a store file that it
-rests on is there and cannot be read or parsed; the map gaps name the file. A
-byte order mark is not a fault. `bee verify affected` and `full` do not judge
-the store.
-`--accept-map-change` of `bee verify affected`, with the `--approved-by` name
-that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
-name from a caller proves no person. So also a right change of a check command
-stays `unverified` until the change is in the base or a real approval exists;
-bee has no real approval yet. A pure rename can be `rejected`, when the old check
-cannot run on the new name; this alone is no fault of the code.
-
-A stored record that an older bee wrote with such a name reads as `unverified`
-at `bee verify map`, at the cap and in upkeep. The file does not change, a failed
-check in it still counts, and one new `bee verify affected --base <ref>` replaces
-it.
-
-## `feature_map` — the automatic feature map
-
-Bee writes the pages under `.bee/verify/verify-app/` from the approved work: at
-onboarding, at the cap, at the merge and with `bee verify map --apply`.
-
-```json
-{ "feature_map": { "write": "auto" } }
-```
-
-| Key | Meaning | Default |
-|---|---|---|
-| `write` | `auto`: bee writes the map. `off`: bee computes and shows the same actions and writes nothing, also at onboarding. The key does not depend on `acceptance.mode`, and no write is not a proof | `auto` |
-
-Another value, or a `feature_map` that is no object, is `invalid_config`: `bee
-verify map` exits `2`, and `bee config validate` reports it.
-
 ## `test_impact` — which tests a change needs
 
 `bee test --affected --base <ref>` reads this key to pick commands for the changed files. Without the key it runs the full `commands.test`.
@@ -559,58 +432,6 @@ verify map` exits `2`, and `bee config validate` reports it.
 - When no code path changed and no rule matches, nothing runs and no record is written.
 - `--dry-run` prints the files, the commands and the reason, and runs and writes nothing.
 
-## `code_nav` — code navigation with `bee nav`
-
-`bee nav` gives an agent the outline of a file, one definition and the uses of a
-symbol, in TypeScript, JavaScript, Python, Rust and Go. The owner page is
-[handbook/code-navigation.md](handbook/code-navigation.md), with the limits of
-each language.
-
-```json
-{ "code_nav": { "mode": "off", "idle_secs": 300 } }
-```
-
-All keys are optional.
-
-| Key | Meaning | Default |
-|---|---|---|
-| `code_nav.mode` | `off`: each query is `unsupported` with `mode_off`, starts nothing and writes nothing in the project. `auto`: queries run. `shadow`: queries run and go to the log, and the caller gets `unsupported` with `shadow`. The environment variable `BEE_NAV=off` turns it off for one session. No variable turns it on | `off` |
-| `code_nav.start_secs` | time limit for the start of the backend, 1 to 120 | `8` |
-| `code_nav.query_secs` | time limit for one query, 1 to 60 | `10` |
-| `code_nav.max_groups` | groups in one page, 1 to 500 | `30` |
-| `code_nav.page_bytes` | bytes in one page, 512 to 65536 | `8192` |
-| `code_nav.idle_secs` | idle time before the backend ends, 1 to 3600 | `300` |
-| `code_nav.max_open` | files that Bee opens for one reference query, 1 to 500 | `40` |
-| `code_nav.load_secs` | time limit for the load of a project by the language server, 1 to 3600 | `180` |
-| `code_nav.backend.kind` | the backend. Only `swelsp`. **Global config only** | none |
-| `code_nav.backend.python` | absolute path of the Python of the SWELSP environment. **Global config only** | none |
-| `code_nav.backend.node` | absolute path of `node`, for the groups `script` and `python`. **Global config only** | none |
-| `code_nav.backend.typescript_language_server` | group `script`: absolute path of `lib/cli.mjs` of `typescript-language-server` 5.1.3. **Global config only** | none |
-| `code_nav.backend.tsserver` | group `script`: absolute path of `lib/tsserver.js` of `typescript` 5.9.3. **Global config only** | none |
-| `code_nav.backend.pyright` | group `python`: absolute path of `pyright/dist/langserver.index.js` of Pyright 1.1.403. **Global config only** | none |
-| `code_nav.backend.rust_analyzer` | group `rust`: absolute path of `rust-analyzer` `0.3.3162-standalone`. **Global config only** | none |
-| `code_nav.backend.cargo` | group `rust`: absolute path of `cargo`. **Global config only** | none |
-| `code_nav.backend.rustc` | group `rust`: absolute path of `rustc`. **Global config only** | none |
-| `code_nav.backend.gopls` | group `go`: absolute path of `gopls` `v0.25.0`. **Global config only** | none |
-| `code_nav.backend.go` | group `go`: absolute path of `go`. **Global config only** | none |
-
-There are four language groups: `script` (TypeScript and JavaScript), `python`,
-`rust` and `go`. Each group has its own backend in each worktree. A group works
-when `kind`, `python` and its own keys pass. An absent key makes a question on a
-file of that group `unsupported` with `backend_not_configured`; a refused path or
-a wrong version gives its own reason. Where `kind` is set, a note names the key.
-The other groups still answer, and `bee nav capabilities` lists the missing keys
-of each language.
-`rust_analyzer`, `cargo` and `rustc` are the real programs: a rustup proxy is
-refused with `backend_untrusted`.
-
-A `code_nav.backend` in `.bee/config.json`, `.bee/team.json` or
-`.bee/config.local.json` is ignored, and `bee config validate` reports it: a file
-of a project must not choose a program that runs. Each path is absolute and
-outside the project, and after links are resolved it is a regular file outside
-the project. A number outside its range is reported by `bee config validate`, and
-`bee nav` uses the default with a line in `notes`.
-
 ## Removed keys
 
 **`commands.verify`** was retired in **2.1.0**. `commands.test` is now the one declared test command and every door runs it. If your `.bee/config.json` still has a `verify`, onboarding warns and it is ignored — delete it. Two migrations matter:
@@ -637,7 +458,6 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `worktree_cleanup_on_merge` | `bee worktree merge` removes the worktree directory, deletes its branch, and drops its grant by default on a merge that merged something (per-merge opt-out: `--no-cleanup`). Set `false` to opt the whole repo out; a non-boolean value is refused rather than read as either outcome | `true` |
 | `uat_stop` | where the `uat` acceptance stop sits — `"merge"` blocks `bee worktree merge` until the gate is approved; `"close"` (the default, i.e. absent) lets the merge land so the product is testable on main, then blocks `bee close` instead. Under `"close"`, exactly what changes: the merge lands the code so the product can be reloaded and tested, the worktree is HELD while `uat` is pending (`--cleanup` and `worktree_cleanup_on_merge: true` are both ignored — the merge result reports `WORKTREE_MERGE_CLEANUP_SUPPRESSED_UAT_PENDING` instead of tearing it down, because a failed uat is fixed in that same worktree and merged again), and `bee close` blocks until the user approves `uat`. `"off"` removes the stop everywhere. Any other value refuses rather than guessing. The legacy `uat_before_merge` boolean is read only as this key's back-compat alias (`true`→`"merge"`, `false`→`"off"`) when `uat_stop` itself is absent — but with BOTH keys absent, the default is `"close"`, not this alias's own true/false shape | absent means `"close"` |
 | `staging_before_merge` | whether the repo uses the staging mixing ground; explicit `true` turns it on repo-wide so `bee staging add`/`bee staging rebuild` work. Leaving the key absent or setting it `false` makes both refuse `STAGING_DISABLED` — staging is opt-in — so the repo runs feature worktree -> `uat` gate -> main with no staging step. A non-boolean value refuses `STAGING_CONFIG_INVALID`. This key does not touch the `uat` gate itself — the `uat` gate stays exactly as `uat_stop` configures it | absent means OFF |
-| `acceptance.mode` | behavior acceptance — `"off"`, `"observe"` or `"enforce"`. With `off`, `bee verdict plan lock`, `bee verdict submit` and `bee verdict run` exit 2 with kind `acceptance_off` and write nothing. `observe` and `enforce` turn those verbs on. `bee worktree merge` reads it too: `observe` writes one `acceptance observe:` audit row and prints `would pass` or `would block` without stopping the merge; `enforce` refuses with `WORKTREE_MERGE_ACCEPTANCE` unless the current verdict is verified on the worktree head. Set it with `bee config set --key acceptance.mode --value observe`; the value is read from the main checkout, also from a feature worktree. Any other value is refused with the three words | `"off"` |
 | `dogfood_repos` | foreign repos whose feedback digest `bee feedback collect`/`rank` (and the [handbook/evolving.md](handbook/evolving.md) loop) fold in — see below | `null` (local digest only) |
 | `product_root` | where the project's PRODUCT docs live (`docs/backlog.md`, `docs/specs/`, the product README) when they are NOT beside `.bee/` — a path relative to the bee root, or absolute. For the "workshop + nested product repo" (repo-divorce) topology where `.bee/` sits one level above the product's own git repo. Unset ⇒ the bee root (every ordinary single-root repo is unaffected). A set-but-missing path warns loudly to stderr rather than silently reading nothing. `.bee/*` runtime state and `docs/history/` (bee's own workshop trail) are never affected — only the product's own docs. | unset ⇒ bee root |
 | `skillstation.principles` | where the Claude Code runtime gets the `bee-principle-*` skills: `"local"` keeps them in `.claude/skills`; `"hub"` serves them from the Skillstation hub through the MCP tool `skill_get`. Claude Code only: Codex and the plugin trees keep their local copies. One `scripts/install.sh --skillstation` (or `bee onboard --skillstation --apply`) switches a project: it sets this key to `"hub"` in `.bee/config.json`, publishes the principles and removes the local copies in the same run; a failed publish keeps them and reports one skipped entry. Without the flag install leaves the mode as it is. `bee orient` names principles in every project from an index built into bee (skillstation-principles D1-D3, D8-D10) | `"local"` (also when absent) |
@@ -673,7 +493,6 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `deep_verify.risk_paths` | array of globs for the risky code: data loss, security, migration, writes into other projects, install, upgrade and release code. `bee deep-verify range` lists the changed matches as `risk_first` and `bee deep-verify check` reports them. The globs of the commit at the mark, the commit at HEAD and the config on disk add up, so a commit cannot drop a path from the check by removing its glob. A value that is not a list of strings never passes silently: `check` warns, or exits 2 under `before_release`, and `range` and `bee upkeep due --kind deep` warn | none ⇒ no path is risky |
 | `deep_verify.release_gate` | `after_release` or `before_release` (deep-verify-stage D6). `after_release`: `bee deep-verify check` warns and exits 0. `before_release`: it exits 1 for risky paths with no deep run, and 2 when the range or the store cannot be read. Any other value reads as `after_release` with a warning | `after_release` |
 | `dispatch.thin_peer_boot` | boolean (thin-worker-boot D6). On unless it is exactly `false` (owner choice 2026-11-07, thin-boot-default). `bee herding run` and the hook read it from the main checkout's merged layered config view (global, `.bee/config.json`, `.bee/team.json`, `.bee/config.local.json`), so an explicit `false` in that merged view turns both layers off, also for a worker in a linked worktree. When on AND the session env carries `BEE_HERDING_WORKER=1`, only `bee hook session-init` runs among the boot hooks (every other hook except `activity`, `worker-guard` and `write-guard` still exits 0 silently for a herded worker; the guard hooks stay on) and prints ONLY the embedded `packages/bee/prompts/peer-boot.md` — no handoff, phase, gates, counts, principles or project map, and no handoff adoption or reminder-cache write. No session is registered and `bee hook prompt-context` stays silent, so there is no heartbeat. Only an explicit `false` keeps the full boot: session-init behaves as before, and herded Claude panes and sub-sessions launch without the trimming env. | absent ⇒ on |
-| `code_nav` | code navigation with `bee nav`: `mode`, the limits and, in the global config only, `backend` — full section [above](#code_nav--code-navigation-with-bee-nav) | `mode` is `off` |
 
 ### `guards.worker_outward` — the three commands a worktree never runs
 

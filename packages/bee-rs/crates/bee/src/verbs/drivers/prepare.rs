@@ -1688,7 +1688,6 @@ pub(crate) fn prompt_body_for(
         .map(|rule| format!("  - {rule}"))
         .collect::<Vec<_>>()
         .join("\n");
-    let verify_plan = super::verify_brief::verify_block(bundle_root, cell, test_cell);
     Ok(render(
         &template,
         &[
@@ -1711,7 +1710,6 @@ pub(crate) fn prompt_body_for(
             ("knowledge_rules", &knowledge_rules),
             ("role_build", role_build),
             ("role_test", role_test),
-            ("verify_plan", &verify_plan),
         ],
     ))
 }
@@ -3760,15 +3758,6 @@ pub(crate) fn prepare_dispatch_wire_out(
     }
 
     let mut envelope = Map::new();
-    if let Some(cell) = cell.as_ref().filter(|_| kind == "cell") {
-        let tree: &Path = match &worktree_location {
-            Some((worktree_root, _)) if !worktree_root.is_empty() => Path::new(worktree_root),
-            _ => root,
-        };
-        if let Some(action) = super::verify_brief::map_action_of(tree, cell) {
-            envelope.insert("map_action".into(), action);
-        }
-    }
     envelope.insert("tool".into(), Value::String(tool));
     envelope.insert("payload".into(), Value::Object(payload));
     envelope.insert("dispatch_id".into(), Value::String(dispatch_id));

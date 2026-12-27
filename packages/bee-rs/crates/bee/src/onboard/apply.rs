@@ -37,7 +37,7 @@ use super::util::{
     exists, join_rel, lstat_if_exists, read_json_if_exists, read_text_if_exists, sha256_bytes, write_file_atomic,
 };
 use crate::jsjson;
-use crate::verbs::verify::{complete_writes, swap_present, swap_put, Put, Saved};
+use super::swap::{complete_writes, present as swap_present, put as swap_put, Put};
 use super::unmarked::{kept_link_row, record_link, set_links, sidecar_describes, Links};
 use crate::verbs::skillstation_group::{carries_alias_marker, hub_runner, RELATED_SKILLS};
 use serde_json::{json, Map, Value};
@@ -410,7 +410,6 @@ struct Copied {
 
 #[derive(Default)]
 pub(super) struct CopyWrites {
-    pub(super) wrote: Vec<(Saved, Vec<u8>)>,
     pub(super) limits: Vec<String>,
 }
 
@@ -547,7 +546,7 @@ fn apply_copy_verify_skill(
     for Due { rel, bytes, before, .. } in due {
         let path = format!("{copy}/{rel}");
         match swap_put(repo_root, &path, &bytes, before.as_deref(), &mut copies.limits) {
-            Put::Written => copies.wrote.push((Saved { path, before }, bytes)),
+            Put::Written => {}
             Put::Moved => keep_edit(repo_root, copy, rel, &mut out),
             Put::Failed(why) => {
                 writes.check::<()>(&join_rel(repo_root, &path), Err(std::io::Error::other(why)));
@@ -1550,7 +1549,6 @@ pub fn apply_computed_plan(
                 }
                 retired::Removal::Nothing => continue,
             },
-            "seed_feature_map" => continue,
             "blocked_symlink" | "blocked_alias" | "blocked_verify_skill" => {
                 skipped_skills.push(json!({
                     "skill": item["skill"], "target": item["target"], "reason": item["reason"]
@@ -1670,29 +1668,6 @@ pub fn apply_computed_plan(
     } else {
         applied.retain(|i| i["action"] != "write_onboarding");
     }
-    let mut render_failed = Vec::new();
-    if writes.failed.is_empty()
-        && let Some(item) = plan.iter().find(|i| i["action"] == "seed_feature_map")
-    {
-        writes.begin("seed_feature_map", &Value::Null, &Value::Null);
-        match crate::verbs::verify::seed_for(repo_root, true) {
-            Err(why) => {
-                let at = join_rel(repo_root, item["path"].as_str().unwrap_or(""));
-                writes.check::<()>(&at, Err(std::io::Error::other(why)));
-            }
-            Ok(_) => {
-                let rendered = super::render_verify(repo_root, None, &|_, _| true);
-                for row in rendered.skipped {
-                    if !skipped_skills.contains(&row) {
-                        skipped_skills.push(row);
-                    }
-                }
-                render_failed = rendered.failed;
-                onboarding_payload = read_json_if_exists(&onboarding_path).unwrap_or(onboarding_payload);
-                applied.push(item.clone());
-            }
-        }
-    }
     skipped_skills.extend(limit_rows(&copy_writes.limits));
     skipped_skills.extend(writes.home_skips(repo_root));
     skipped_skills.retain(|row| row["target"] != retired::TARGET);
@@ -1701,7 +1676,7 @@ pub fn apply_computed_plan(
 
     ApplyOutcome::Ok(Box::new(ApplyOk {
         applied,
-        failed: writes.failed_rows(repo_root).into_iter().chain(render_failed).collect(),
+        failed: writes.failed_rows(repo_root),
         onboarding: onboarding_payload,
         bee_version,
         forced_downgrade,

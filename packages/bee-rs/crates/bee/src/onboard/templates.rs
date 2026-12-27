@@ -449,8 +449,6 @@ pub const RETIRED_VERIFY_KEY_NO_TEST_WARNING: &str = "commands.verify was retire
 /// next `--apply`.
 pub const VERIFY_APP_SKILL_NAME: &str = "verify-app";
 
-pub const FEATURE_MAP_NOTICE: &str = "bee fills this project's feature map from the approved work, so nobody has to start anything by hand.";
-
 pub const VERIFY_APP_SCAFFOLD_MARK: &str = "This project has no driver.";
 
 pub const STATIC_CHECK_FIRST_OFFER: &str = "Static checks found in this project's own files: {checks}. Offer them as the first members of the `commands.test` list, before the tests.";
@@ -461,7 +459,7 @@ pub const STATIC_CHECK_HOW_TO_OFFER: &str = "Run each proposed check once first 
 
 pub const DESIGN_PACKS_OFFER: &str = "This project has files that draw a user interface. bee can install design skills that guide how that interface looks and feels, in packs for the kind of project it is: web - web pages and web apps; charts - dashboards and data displays; motion - animation and transitions; apple - native apps for iPhone, iPad and Mac; figma - work that starts from Figma designs. A core design skill comes with any pack. Offer it - say what each pack is for, then ask which ones fit, or none. Then run bee onboard --apply --design-packs with the chosen names (for example --design-packs web,charts), or --design-packs none to stop this offer. Tell the user first that bee replaces every edit made inside its design folders on each install, so their own design notes belong in a folder of their own. The choice is the user's: never pick for them, and install nothing before they answer.";
 
-pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. To keep it true, run `bee verify upkeep` and follow its `next`. The deep audit is the skill that the owner types, /bee-verify-upkeep.";
+pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. To keep it true, the owner types /bee-verify-upkeep.";
 
 /// onboard_bee.mjs HEADER_POINTER_CANDIDATES (l. 2194–2198).
 pub const HEADER_POINTER_CANDIDATES: &[&str] =

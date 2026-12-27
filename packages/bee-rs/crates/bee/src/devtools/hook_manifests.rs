@@ -172,7 +172,6 @@ const CATALOG: &[Event] = &[
             // never deny or block.
             group!(BOTH, None, [("bee-tools-logger.mjs", "bee: tools logger")]),
             group!(BOTH, Some("Bash"), [("bee-supply-chain.mjs", "bee: supply-chain audit")]),
-            group!(BOTH, Some("Bash|Grep"), [("bee-nav-annotate.mjs", "bee: search hit symbols")]),
             ACTIVITY_SHARED,
         ],
     },

@@ -241,13 +241,6 @@ and continues through all selected features even after a failure.
 - Never starts a paid model: `codex-runtime`, `pi-harness-dispatch` and
   `pi-hat-wave` drive their CLI surface only and say so on their `ok` line.
 
-## Map checks
-
-A feature page can carry one `json bee-map` block, which `bee verify` reads to
-select checks for a change. The sandbox checks of those blocks are
-`bash .bee/verify/verify-app/map-check <feature>`: it builds the program,
-onboards a new sandbox under `TMPDIR`, prints the payloads and removes nothing.
-
 ## Gotchas
 
 - **bee's own write guard fights inline shell.** This repo's `PreToolUse` hook
@@ -292,8 +285,8 @@ Subcommands: `build`, `bin`, `paths`, `launch`, `doctor`, `cli`, `sh`, `put`,
 
 ## Keeping this honest
 
-Bee writes the feature map from the approved work: at the cap, at the merge and
-with `bee verify map --apply`. Nobody has to start a skill for that. Load the
-`bee-verify-upkeep` skill only when `bee upkeep due --kind verify` names open
-work, or when the owner asks for an audit: it reads each feature from source,
-drives every feature live, and ships one PR of proven corrections.
+The pages are prose. Read the page of a feature and drive the product when you
+need to see its behavior, one throwaway repo for each drive. Load the
+`bee-verify-upkeep` skill when the owner asks for an audit: it reads each
+feature from source, drives every feature live, and ships one PR of proven
+corrections.

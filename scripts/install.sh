@@ -76,8 +76,7 @@ Options:
                           bee-deploying. Each local copy is replaced by a /<id>
                           alias (/bee-how, /bee-why, ...) that keeps the
                           skill's disable-model-invocation setting, so you can
-                          still start it by name. The feature map needs no start
-                          of bee-verifying: bee writes it from the approved work.
+                          still start it by name.
                           Off by default; the other /<id> alias skills are
                           written locally either way.
       --no-claude-md      Skip writing/extending CLAUDE.md with the bare
@@ -99,10 +98,6 @@ Options:
                           charts, motion, apple, figma, or none. Passed through
                           to onboarding. Without it, a project with UI files is
                           offered the packs at the end of the install.
-      --no-code-nav       Skip the setup of the backend of `bee nav`.
-      --code-nav-dir <dir>
-                          Folder for that backend. Default:
-                          ${XDG_DATA_HOME:-~/.local/share}/bee-nav.
       --no-git-init       Greenfield: do not run `git init` in a non-git target.
   -y, --yes               Non-interactive; accept defaults, skip prompts.
       --dry-run           Show the runtime copies and the exact onboarding plan
@@ -130,11 +125,6 @@ Safety (brownfield):
   - CLAUDE.md: written by default with the @AGENTS.md import; existing content
     is preserved and the import block is appended once, never duplicated.
     Pass --no-claude-md to skip it.
-  - Code navigation: after a good install, Linux and macOS also get the backend
-    of `bee nav` for your account (about 500 MB, more while gopls is built).
-    Only `code_nav.backend` in your global config is written; `code_nav.mode`
-    is never changed. An agent session installs nothing. A failure of this step
-    leaves bee installed. Pass --no-code-nav to skip it.
   - Run with --dry-run first to see the exact plan for YOUR repo.
 
 Examples:
@@ -181,8 +171,6 @@ DESIGN_PACKS=""
 GIT_INIT=1
 ASSUME_YES=0
 DRY_RUN=0
-CODE_NAV=1
-CODE_NAV_DIR=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -203,10 +191,6 @@ while [ $# -gt 0 ]; do
     --no-claude-settings) NO_CLAUDE_SETTINGS=1; shift ;;
     --design-packs) DESIGN_PACKS="$2"; shift 2 ;;
     --no-git-init)  GIT_INIT=0; shift ;;
-    --no-code-nav)  CODE_NAV=0; shift ;;
-    --code-nav-dir)
-      [ $# -ge 2 ] && [ -n "$2" ] || fail "--code-nav-dir needs a folder (see --help)"
-      CODE_NAV_DIR="$2"; shift 2 ;;
     -y|--yes)       ASSUME_YES=1; shift ;;
     --dry-run)      DRY_RUN=1; shift ;;
     -h|--help)      usage; exit 0 ;;
@@ -798,163 +782,6 @@ if [ -z "$DESIGN_PACKS" ] && [ "$(plan_field "$PREVIEW_JSON" design_offer)" = "t
   fi
 fi
 
-case "$CODE_NAV_DIR" in
-  ""|/*) ;;
-  *) CODE_NAV_DIR="$PWD/$CODE_NAV_DIR" ;;
-esac
-
-code_nav_dir_of() {
-  ( cd "$1" 2>/dev/null && pwd -P && printf x ) || true
-}
-
-code_nav_outside_target() {
-  case "$1" in
-    "$TARGET_DIR"|"$TARGET_DIR"/*) return 1 ;;
-  esac
-  if [ -n "$CODE_NAV_REAL_TARGET" ]; then
-    case "$1" in "$CODE_NAV_REAL_TARGET"|"$CODE_NAV_REAL_TARGET"/*) return 1 ;; esac
-  fi
-  return 0
-}
-
-code_nav_readlink() {
-  if [ -x /usr/bin/readlink ]; then /usr/bin/readlink "$1"
-  elif [ -x /bin/readlink ]; then /bin/readlink "$1"
-  else readlink "$1"
-  fi
-}
-
-code_nav_trusted() {
-  local rest current="" part link count=0
-  case "$1" in /*) rest="${1#/}" ;; *) return 1 ;; esac
-  while [ -n "$rest" ]; do
-    part="${rest%%/*}"
-    case "$rest" in */*) rest="${rest#*/}" ;; *) rest="" ;; esac
-    case "$part" in
-      ""|.) continue ;;
-      ..) current="${current%/*}"; continue ;;
-    esac
-    current="$current/$part"
-    code_nav_outside_target "$current" || return 1
-    [ -L "$current" ] || continue
-    count=$((count + 1))
-    [ "$count" -le 40 ] || return 1
-    link="$(code_nav_readlink "$current" 2>/dev/null && printf x)" || return 1
-    link="${link%x}"
-    link=${link%$'\n'}
-    case "$link" in
-      /*) current="" ;;
-      *) current="${current%/*}" ;;
-    esac
-    rest="$link${rest:+/$rest}"
-  done
-  return 0
-}
-
-code_nav_python_ok() {
-  local answer
-  code_nav_trusted "$1" || return 1
-  answer="$(cd / && "$1" -I -c 'import sys, venv, ensurepip
-if (3, 12) <= sys.version_info[:2] < (3, 15) and sys.prefix == sys.base_prefix:
-    print(sys.executable)' </dev/null 2>/dev/null && printf x)" || return 1
-  answer="${answer%x}"
-  answer=${answer%$'\n'}
-  [ -n "$answer" ] && code_nav_trusted "$answer" || return 1
-  CODE_NAV_PYTHON="$answer"
-}
-
-code_nav_clean_path() {
-  local folder entry kept=""
-  local folders=()
-  IFS=':' read -r -a folders <<<"$PATH" || true
-  for folder in ${folders[@]+"${folders[@]}"}; do
-    [ -d "$folder" ] && code_nav_trusted "$folder" || continue
-    for entry in "$folder"/python*; do
-      [ -L "$entry" ] || continue
-      code_nav_trusted "$entry" || continue 2
-    done
-    kept="${kept:+$kept:}$folder"
-  done
-  printf '%s' "$kept"
-}
-
-code_nav_find_python() {
-  local name folder found clean
-  local folders=()
-  CODE_NAV_PYTHON=""
-  IFS=':' read -r -a folders <<<"$PATH" || true
-  for name in python3.13 python3.12 python3.14 python3; do
-    for folder in ${folders[@]+"${folders[@]}"}; do
-      case "$folder" in /*) ;; *) continue ;; esac
-      found="$folder/$name"
-      [ -f "$found" ] && [ -x "$found" ] || continue
-      code_nav_python_ok "$found" && return 0
-    done
-  done
-  found="$(command -v uv 2>/dev/null || true)"
-  case "$found" in /*) ;; *) return 1 ;; esac
-  code_nav_trusted "$found" || return 1
-  clean="$(code_nav_clean_path && printf x)"
-  clean="${clean%x}"
-  found="$(cd / && PATH="$clean" /usr/bin/env -u UV_PYTHON -u UV_PROJECT "$found" python find --no-project --no-config --no-python-downloads '>=3.12,<3.15' </dev/null 2>/dev/null && printf x)" || return 1
-  found="${found%x}"
-  found=${found%$'\n'}
-  [ -n "$found" ] && code_nav_python_ok "$found"
-}
-
-code_nav_agent_session() {
-  local name value
-  for name in CLAUDECODE CLAUDE_CODE_SESSION_ID BEE_SESSION_ID PI_SESSION_ID ANTIGRAVITY_CONVERSATION_ID CODEX_THREAD_ID BEE_HERDING_WORKER PASEO_AGENT_ID BEE_DISPATCH_ID; do
-    value="${!name:-}"
-    [ -z "${value//[[:space:]]/}" ] || return 0
-  done
-  return 1
-}
-
-code_nav_not_set_up() {
-  log "code-nav not set up: $2"
-  [ "$1" = "--plan" ] || log "code-nav bee itself is installed. Run the same install command again to try again."
-}
-
-code_nav_step() {
-  local program="$BEE_SRC/scripts/code-nav/setup.py" work
-  CODE_NAV_REAL_TARGET="$(code_nav_dir_of "$TARGET_DIR")"
-  CODE_NAV_REAL_TARGET="${CODE_NAV_REAL_TARGET%x}"
-  CODE_NAV_REAL_TARGET=${CODE_NAV_REAL_TARGET%$'\n'}
-  log ""
-  if [ "$CODE_NAV" -eq 0 ]; then
-    log "code-nav skipped (--no-code-nav). To set it up, run the same install command without it."
-    return 0
-  fi
-  if code_nav_agent_session; then
-    log "code-nav skipped: this is an agent session. An agent never installs a backend. Run the install command in your own shell."
-    return 0
-  fi
-  case "$(uname -s 2>/dev/null || echo unknown)" in
-    MINGW*|MSYS*|CYGWIN*)
-      log "code-nav skipped: \`bee nav\` has no support on Windows. In WSL, scripts/install.sh sets it up."
-      return 0 ;;
-  esac
-  if [ ! -f "$program" ]; then
-    log "code-nav skipped: this release has no setup step for \`bee nav\`."
-    return 0
-  fi
-  if ! code_nav_find_python; then
-    code_nav_not_set_up "${1:-}" "no usable Python. Install Python 3.12, 3.13 or 3.14 with the venv and ensurepip modules."
-    return 0
-  fi
-  if ! work="$(mktemp -d "$CLEANUP_DIR/code-nav.XXXXXX")"; then
-    code_nav_not_set_up "${1:-}" "no scratch folder."
-    return 0
-  fi
-  "$CODE_NAV_PYTHON" -I "$program" --bee "$BEE_BIN" --project "$TARGET_DIR" --work "$work" \
-    --dir "$CODE_NAV_DIR" ${1+"$1"} </dev/null \
-    || code_nav_not_set_up "${1:-}" "the step ended early."
-  return 0
-}
-
-code_nav_step --plan || true
-
 if [ "$DRY_RUN" -eq 1 ]; then
   log "dry-run  nothing written, no plugin changes. Re-run without --dry-run to apply."
   exit 0
@@ -1086,8 +913,6 @@ fi
 
 log ""
 log "bee installed."
-code_nav_step || true
-log ""
 log "  next: open an agent session in $TARGET_DIR"
 log "  - Claude Code: the session preamble appears via hooks; or say \"Route this through bee: <task>\""
 log "  - Codex: the AGENTS.md BEE block bootstraps; first step is bee status"

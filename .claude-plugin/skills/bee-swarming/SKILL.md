@@ -108,11 +108,9 @@ From two cells up, state the one-line concurrency plan before dispatching.
    proof line — same check `bee worktree merge` runs when the feature has
    a worktree. Doors check proof, they never run tests themselves; a cell
    with no valid proof is the remaining door. Doors are never waived. Before
-   the merge the tester, or you, runs `bee verify affected --base <ref>` on
+   the merge the tester, or you, runs `bee test --affected --base <ref>` on
    the candidate; workers run only quick checks before it
-   (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). At cap
-   and at close, read the verdict and the pending map work apart: a cap stays
-   good with `trace.map.pending`, and a green proof does not close that work.
+   (`.bee/expertise/behavior-acceptance.md`, "Three times to verify").
 
 **`[BLOCKED]` rescue ladder:** (1) re-dispatch the same cell with the
 missing context; (2) `bee cells escalate --id <id>` and re-dispatch — the

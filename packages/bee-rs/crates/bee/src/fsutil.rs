@@ -267,3 +267,25 @@ pub(crate) fn retry_executable_busy<T>(mut spawn: impl FnMut() -> std::io::Resul
         }
     }
 }
+
+pub(crate) fn absent(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+}
+
+pub(crate) fn strict_value(bytes: &[u8]) -> serde_json::Result<serde_json::Value> {
+    serde_json::from_slice(bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes))
+}
+
+pub(crate) fn strict_object(path: &std::path::Path) -> Result<Option<serde_json::Map<String, serde_json::Value>>, String> {
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(e) if absent(&e) => return Ok(None),
+        Err(e) => return Err(format!("cannot be read: {e}")),
+    };
+    let text = std::str::from_utf8(&bytes).map_err(|e| format!("is no text: {e}"))?;
+    match strict_value(text.as_bytes()) {
+        Ok(serde_json::Value::Object(map)) => Ok(Some(map)),
+        Ok(_) => Err("is no JSON object".to_string()),
+        Err(e) => Err(format!("is not JSON: {e}")),
+    }
+}

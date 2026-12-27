@@ -72,13 +72,7 @@ Start from CONTEXT.md's `## Read set`: a cell's `read_first` cites paths from
 it first, and the plan's `## Discovery` extends it with what planning read.
 When `.bee/verify/verify-app/features/` maps the ask, read the ONE matching
 feature file: its "How to get to it" seeds the cell file lists, its
-"Gotchas" seed the risk map, and its `json bee-map` block names the behaviors,
-checks and costs. `bee orient` names the stale behaviors; judge a stale page
-against the code. Use the feature map action that bee returns: `bee cells add`
-prints it for each cell. In a code cell, put `map` with the page, the behaviors,
-their entry lines and the cheapest check, when you know them. With no matching
-page, bee drafts one from the cell. Ask the user only for a real decision. A
-change that removes or weakens an expectation goes in `map.decided` of the cell.
+"Gotchas" seed the risk map. Judge a stale page against the code.
 
 **One reality touch per novel surface, every lane, before the gate.** A
 surface the plan leans on and nobody here has opened yet gets touched once,
@@ -168,8 +162,7 @@ and `docs/history/<feature>/delivery.md`, and whose verify is
 `.bee/bin/bee knowledge check` (`references/plan-artifact.md` ("Consolidation cell shape (role: writer)")).
 
 For each acceptance criterion, name the outcome that the user sees, the
-feature and entry points, the behavior id, what quick shows, what waits for
-affected and the forbidden side effect. A cell `verify` is a cheap check, never
+feature and entry points and the forbidden side effect. A cell `verify` is a cheap check, never
 an end-to-end run or a full suite by default
 (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). Start
 from the matching feature page and include the affected consumers of shared
@@ -187,7 +180,7 @@ module to a source file it already touches (`docs/knowledge/areas/workflow-state
 Each feature with code gets one light tester cell: a `role: test` cell that
 depends on each code cell, dispatched after the implementers cap, to a worker
 that shares no context with them (the Tester contract in `bee-swarming`). It
-runs the affected duties on the committed candidate, tests the affected code only and never
+runs the affected tests on the committed candidate, tests the affected code only and never
 runs the full suite. The implementer owns only the existing test edits its
 change forces. The tester proves the result: it names the existing checks
 first, what each proves and what stays open, and adds only for a material
@@ -199,9 +192,6 @@ run on their role model. Small design, such as polish and tiny UI fixes, stays
 on the design role. A hard test cell or a substantial design cell is marked with
 `bee cells escalate` at plan time. Then
 `bee state set --owner planning --phase swarming --next-action "Invoke bee-swarming."`
-
-With `acceptance.mode` `observe` or `enforce`, a Verifier locks the acceptance
-plan before the code, and the tester works from it (`.bee/expertise/behavior-acceptance.md`).
 
 ## Scope integrity
 

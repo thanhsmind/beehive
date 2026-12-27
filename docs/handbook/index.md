@@ -49,11 +49,6 @@ spikes, and grilling resolve the tickets; the exit is `bee-shaping`'s Lock
 consuming the map's D-IDs. Discovery has no stage page — it ends where
 exploring begins.
 
-## Guides for the owner
-
-- [code-navigation.md](code-navigation.md) — `bee nav`: install the pinned
-  parts, turn it on and off, shadow, status, stop, report and the way back.
-
 ## Maintainer guides (developing bee itself, not shipped product)
 
 - [writing-skills.md](writing-skills.md) — how bee skills are written and

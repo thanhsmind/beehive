@@ -8,7 +8,7 @@ bee:
   id: pattern-20260902-a-two-sided-parity-fence-is-blind-to-a-change-made-on-both-sides
   lifecycle: active
   areas: [doctrine-layer, verify-pipeline]
-  sources: ["verification-in-the-flow vif-2 and verification-contract-parity vcp-2, 2026-09-02", "packages/bee-rs/crates/bee/tests/agents_block_render_parity.rs", "packages/bee-rs/crates/bee/tests/verification_contract_parity.rs"]
+  sources: ["verification-in-the-flow vif-2 and verification-contract-parity vcp-2, 2026-09-02", "packages/bee-rs/crates/bee/tests/agents_block_render_parity.rs"]
   polarity: pitfall
   critical: false
   evidence: exercised

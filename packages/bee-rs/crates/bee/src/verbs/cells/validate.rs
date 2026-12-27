@@ -499,10 +499,6 @@ pub(crate) fn validate_new_cell_problems(root: &Path, cell: &Value) -> MR<Vec<St
             ));
         }
     }
-    if let Some(proposal) = map.get("map").filter(|v| !v.is_null())
-        && let Err(why) = crate::verbs::verify::parse_proposal(proposal) {
-            problems.push(format!("addCell: invalid_proposal in \"map\": {why}."));
-        }
     if let Some(class) = map.get("change_class") {
         let ok = matches!(class, Value::Null)
             || matches!(class, Value::String(s) if CHANGE_CLASSES.contains(&s.as_str()));

@@ -17,7 +17,6 @@ pub mod cli_shape;
 pub mod codex_subagent_audit;
 pub mod compaction;
 pub mod model_guard;
-pub mod nav_annotate;
 pub mod prompt_context;
 pub mod session_close;
 pub mod session_init;
@@ -78,7 +77,7 @@ fn emit_undecidable(name: &str) -> ExitCode {
 /// The hook names `bee hook <name>` dispatches to. Kept as one list so the
 /// usage line and the dispatch match arm can never drift apart silently —
 /// add a hook to both, or the usage line lies.
-const HOOK_NAMES: [&str; 15] = [
+const HOOK_NAMES: [&str; 14] = [
     "tools-logger",
     "activity",
     "agy-belt",
@@ -93,7 +92,6 @@ const HOOK_NAMES: [&str; 15] = [
     "stage-tools",
     "worker-guard",
     "supply-chain",
-    "nav-annotate",
 ];
 
 /// The herded-worker marker (herding/run.rs D2): set and non-empty means
@@ -134,7 +132,6 @@ fn marker_short_circuits(name: &str) -> bool {
         && name != "write-guard"
         && name != "agy-belt"
         && name != "supply-chain"
-        && name != "nav-annotate"
 }
 
 fn print_hook_usage() {
@@ -195,6 +192,9 @@ pub(crate) fn try_native_with(
             return Some(ExitCode::SUCCESS);
         }
     }
+    if name == "nav-annotate" {
+        return Some(ExitCode::SUCCESS);
+    }
     // An unknown hook name is decided by argv alone, so it is refused
     // BEFORE the blocking stdin read below — `read_stdin_once` waits for
     // EOF, and a caller holding stdin open but silent (an in-process test
@@ -227,7 +227,6 @@ pub(crate) fn try_native_with(
         "stage-tools" => stage_tools::run(&rest, &stdin_str),
         "worker-guard" => worker_guard::run(&rest, &stdin_str),
         "supply-chain" => supply_chain::run(&rest, &stdin_str),
-        "nav-annotate" => nav_annotate::run(&rest, &stdin_str),
         // Every name that reaches here passed the HOOK_NAMES membership
         // check above, and the arms cover exactly that list.
         _ => unreachable!("unknown hook names are refused before the stdin read"),

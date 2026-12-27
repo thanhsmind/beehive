@@ -80,12 +80,13 @@ mod render;
 mod retired_opencode;
 mod skills;
 mod source;
+mod swap;
 pub(crate) mod unmarked;
 pub(crate) mod templates;
 mod util;
 
 use crate::jsjson;
-use crate::verbs::verify::{complete_writes, Saved};
+use self::swap::complete_writes;
 use apply::{ApplyOutcome, ApplyOk};
 use plan::{compute_plan, core_changes_needed, Options};
 use serde_json::{json, Map, Value};
@@ -717,41 +718,30 @@ fn write_failed_reason(failed: &[Value]) -> String {
     )
 }
 
-pub(crate) struct Rendered {
-    pub(crate) applied: Vec<Value>,
-    pub(crate) skipped: Vec<Value>,
-    pub(crate) failed: Vec<Value>,
-    pub(crate) wrote: Vec<(Saved, Vec<u8>)>,
-    pub(crate) limits: Vec<String>,
+struct Rendered {
+    applied: Vec<Value>,
+    skipped: Vec<Value>,
+    failed: Vec<Value>,
+    limits: Vec<String>,
 }
 
-pub(crate) fn copy_leads_out(repo_root: &Path, rel: &str) -> bool {
+fn copy_leads_out(repo_root: &Path, rel: &str) -> bool {
     plan::verify_copy_refusal(repo_root, rel).is_some()
 }
 
-pub(crate) fn render_verify(repo_root: &Path, only: Option<&str>, may_write: &dyn Fn(&str, &[u8]) -> bool) -> Rendered {
+fn render_verify(repo_root: &Path) -> Rendered {
     let onboarding = repo_root.join(".bee").join("onboarding.json");
     if !util::read_json_if_exists(&onboarding).is_some_and(|v| v.is_object()) {
         let skipped = vec![json!({"reason": "the project is not onboarded"})];
-        return Rendered { applied: Vec::new(), skipped, failed: Vec::new(), wrote: Vec::new(), limits: Vec::new() };
+        return Rendered { applied: Vec::new(), skipped, failed: Vec::new(), limits: Vec::new() };
     }
     let completed = complete_writes(repo_root);
     let (items, judged) = plan::compute_verify_skill_items(repo_root);
-    let items: Vec<Value> = items.into_iter().filter(|i| only.is_none_or(|name| i["skill"] == name)).collect();
-    let (applied, skipped, mut failed, copies) = apply::apply_verify_only(repo_root, &items, &judged, may_write);
+    let (applied, skipped, mut failed, copies) = apply::apply_verify_only(repo_root, &items, &judged, &|_, _| true);
     if let Err(why) = completed {
         failed.push(json!({"action": "copy_verify_skill", "path": ".bee/tmp", "error": why}));
     }
-    Rendered { applied, skipped, failed, wrote: copies.wrote, limits: copies.limits }
-}
-
-pub(crate) fn verify_copy_dirs(repo_root: &Path) -> Vec<String> {
-    plan::verify_render_targets(repo_root).into_iter().map(|(_, _, rel)| rel).collect()
-}
-
-pub(crate) fn verify_copy_bytes(repo_root: &Path, path: &str, source: &[u8]) -> Vec<u8> {
-    let kind = plan::verify_render_targets(repo_root).into_iter().find(|(_, _, dir)| path.strip_prefix(dir.as_str()).is_some_and(|rest| rest.starts_with('/'))).map_or("", |(kind, _, _)| kind);
-    render::render_skill_bytes(source, render::runtime_for_target_kind(kind))
+    Rendered { applied, skipped, failed, limits: copies.limits }
 }
 
 fn run_verify_only(args: &Args) -> (ExitCode, Value) {
@@ -790,7 +780,7 @@ fn run_verify_only(args: &Args) -> (ExitCode, Value) {
             }),
         );
     }
-    let Rendered { applied, mut skipped, failed, limits, .. } = render_verify(&repo_root, None, &|_, _| true);
+    let Rendered { applied, mut skipped, failed, limits } = render_verify(&repo_root);
     skipped.extend(limits.iter().map(|limit| json!({"reason": limit})));
     let mut payload = json!({
         "repo_root": repo_root.to_string_lossy(),

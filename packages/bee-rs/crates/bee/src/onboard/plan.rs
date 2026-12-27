@@ -1043,28 +1043,6 @@ pub(super) fn verify_edit_reason(copy: &str, file: &str, name: &str) -> String {
     )
 }
 
-fn seed_feature_map_item(repo_root: &Path) -> Option<Value> {
-    let rel = format!(".bee/verify/{}", T::VERIFY_APP_SKILL_NAME);
-    let blocked = |reason: String| Some(verify_blocked_item(T::VERIFY_APP_SKILL_NAME, &rel, "source", "source", reason));
-    let seed = match crate::verbs::verify::seed_for(repo_root, false) {
-        Ok(seed) => seed,
-        Err(why) => return blocked(format!("the feature map was not seeded: {why}")),
-    };
-    if seed.files.is_empty() {
-        return None;
-    }
-    let in_the_way = seed
-        .files
-        .iter()
-        .flat_map(|file| Path::new(file).ancestors().skip(1))
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .find(|dir| std::fs::symlink_metadata(repo_root.join(dir)).is_ok_and(|m| !m.is_dir()));
-    if let Some(dir) = in_the_way {
-        return blocked(format!("the feature map was not seeded: {} is not a plain directory", dir.display()));
-    }
-    Some(json!({"action": "seed_feature_map", "path": rel, "files": seed.files}))
-}
-
 // ── computePlan ────────────────────────────────────────────────────────────
 
 /// host-packaging-gaps D2: the roster key (`team`, or the legacy `models`)
@@ -1917,7 +1895,6 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
         plan.extend(items);
         judged = seen;
     }
-    plan.extend(seed_feature_map_item(repo_root));
 
     let forced = opts.force_downgrade && skill_sync.blocked.as_ref().is_some_and(|b| b.forceable);
     let retired = if skill_sync.blocked.is_none() || forced {

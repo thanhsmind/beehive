@@ -8,11 +8,11 @@
     "helpers": {},
     "lib": {},
     "expertise": {
-      "INDEX.md": "8065854421e98e3f252ffeab6f1fde3a149f0a1d9ebb71d821ec43a9dbd8d6ac",
-      "README.md": "1909579c938dbcdda01d2c0dac770f5e6fddc5b240b0d9684a06ac5ddbfea6b9",
+      "INDEX.md": "80c4f4d1b7a9c01381cfc2ccc62ff5da77aa854a02317fc7332cb1e2c5a5097b",
+      "README.md": "764bdb9ea0e5b908e7b7393ed989bfd946a5e51525233cc8497e3b6cdbdb5b03",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
       "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
-      "behavior-acceptance.md": "fb02c1c6d2a01d127acae444a9aacc55bd019e73692781b50f3f9404e8d3027c",
+      "behavior-acceptance.md": "2464009d8bacd24c7b084da1975ba796c5fea1138ea4e78c34630611023108f3",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
       "decisions.md": "47542962c99424bbcf3ff214bba46a6c5d7e2a96ed9517c3f158b7832822fa61",
@@ -29,7 +29,7 @@
       "review.md": "88fcd2a024576182f2f2c9ed16020178b9283f6ef5f35882dd338b426fef3dc5",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
-      "tests.md": "da0982bdc40e390307426a68ac7a616f0535a0c9d179acdf65be6d162bd4854b",
+      "tests.md": "decb2e0a75fef84b5d7ca4412c1f00f23f5635184ac01192f87054e221d6b1ae",
       "tests/patterns/asserting-on-generated-output.md": "4f7c229210b0c8ee952d21881b3a616259f0ac3cfc6c7719efbe473521065626",
       "tests/patterns/comparing-structured-data.md": "708d72115b3c9c0e5dfad84ac27c8ef153dc36620a4d1c5ce7050e005da363e7",
       "tests/patterns/differential-testing.md": "2c089b719275b401ae62c5f6f6af4cdcdfc7e5a2528fc64ce16eff8a1d0b6add",
@@ -42,81 +42,75 @@
       "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
-      "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
-      "worker-cell.md": "dc5ecc724da8bc7ee760c7e4fc03ebb889042d843866add932c39793b66dafde"
+      "reviewer.md": "ddd72aaf9f86a085a1826ba580ce33cb08267f10668c8936df80788deff6770c",
+      "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
     },
     "leader": {
-      "LEADER.md": "4500abea6febf09de87fb8a045556d19fcfb723c781f71299ba52b9fd241b539"
+      "LEADER.md": "e3dfb0ba59aaa33f88a020e00d0c00ebcaefd45e1ac1db12b33e6de7534abf89"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "44e50f409bf572bf5d0233db295d5b6e2782984c202f921046fa4e954340043e",
+      "leader-detail.md": "8da6b77e2d1f706e459ec4154fa9bcb99ab2259a9be379792d3cc3abb90a487f",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "fc1bf1aaaaaed1c562cc05e27bd934a94de9ba1cf841aa1499c4b899c3f2ef1c"
+      "verb-shapes.md": "a549e9458c388e0ce3e687af10aafd57ee47bc729fa91ffcd0aeb51aae11a3a1"
     },
     "repo_hooks": {
-      ".codex/hooks.json": "38d4bbfbd5fc8b080d5a97c56323d32572e462c1b5c60358052b937df02465e7"
+      ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
     },
     "statusline": {
       "statusline-command.sh": "ce1cd65f06a1eae7d785e474ff47b6f5eba65bc1b0973d355fda90d53be0bb7c"
     },
     "verify_skills": {
       ".claude/skills/verify-app": {
-        "SKILL.md": "ae87fbab2696d6bbfb529898d99c68e0cd5556433e307a0d9ee891ce592969cd",
+        "SKILL.md": "a3ea4e448cf932a6994c8e15f338e3d11e0173ffa9f626db0c199c229a7fc86e",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "02d9985c68bf9bae4d1a8750d526f9187af8a2fe821d25dc34f9116451477445",
-        "features/cells-and-proof.md": "e27369458679e54d62b5a34fac9a68bc1e056eb70010f71b180248e0d5a33712",
-        "features/code-navigation.md": "dfd6ccd544c2bf3e2787fa407dd1d173685da5301c1912af22827eb5ec20d393",
+        "features/README.md": "447898cea03be7c443dac7aab5168d152b117ff9dfec28a9b3b1c9e16945e517",
+        "features/cells-and-proof.md": "5c9020eb0bcea7b45839899c46385bc68e1b8908adb102aeb9a32a0b2cc12b86",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "5028542869c17dd73a0e02944727bd7c0697f6bf6a80ad256a56390d846fc8c8",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "54c3e7e1daa196f8e03ad25b9147f741c2ae753ea733c1cc14b06020c3d9d650",
-        "features/onboard.md": "7a0690d96776fdc4cb84008eac228728f5273877fb8b76111b293f82ad7aa8db",
-        "features/orient-and-status.md": "1fb4c00703463a9af2fe7320cafbf5e2d9e1a26d695ef66c8f538b8189f61088",
+        "features/feature-gates.md": "ecf5de0f3b5a6c927cba64034b20cb2ef41a26a156a373e448e209cef73a2b2d",
+        "features/onboard.md": "9649c6e51b51b9095728180845febb51602a26da76c70f259ee824ac05913605",
+        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
         "features/pi-runtime.md": "85082c6a469144f7b686d9489f34366ffcd453190408537faa7ebb01ca2c155f",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
-        "features/verify.md": "cd9e635a69ea0a8b72a3769a467aafc5f161090ae93bcf6ac2c7b4b539e8cdae",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "240bdfa5be5728e57137ef697feb807c4c55595fb2101d58d760fa5bc225fed4",
+        "features/worktree-and-close.md": "17c465515d0795f759115c57b8eefce99ec04674d0707b5c571e8369a3ff06ba",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
-        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
       },
       ".agents/skills/verify-app": {
-        "SKILL.md": "ae87fbab2696d6bbfb529898d99c68e0cd5556433e307a0d9ee891ce592969cd",
+        "SKILL.md": "a3ea4e448cf932a6994c8e15f338e3d11e0173ffa9f626db0c199c229a7fc86e",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "02d9985c68bf9bae4d1a8750d526f9187af8a2fe821d25dc34f9116451477445",
-        "features/cells-and-proof.md": "e27369458679e54d62b5a34fac9a68bc1e056eb70010f71b180248e0d5a33712",
-        "features/code-navigation.md": "dfd6ccd544c2bf3e2787fa407dd1d173685da5301c1912af22827eb5ec20d393",
+        "features/README.md": "447898cea03be7c443dac7aab5168d152b117ff9dfec28a9b3b1c9e16945e517",
+        "features/cells-and-proof.md": "5c9020eb0bcea7b45839899c46385bc68e1b8908adb102aeb9a32a0b2cc12b86",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "5028542869c17dd73a0e02944727bd7c0697f6bf6a80ad256a56390d846fc8c8",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "54c3e7e1daa196f8e03ad25b9147f741c2ae753ea733c1cc14b06020c3d9d650",
-        "features/onboard.md": "7a0690d96776fdc4cb84008eac228728f5273877fb8b76111b293f82ad7aa8db",
-        "features/orient-and-status.md": "1fb4c00703463a9af2fe7320cafbf5e2d9e1a26d695ef66c8f538b8189f61088",
+        "features/feature-gates.md": "ecf5de0f3b5a6c927cba64034b20cb2ef41a26a156a373e448e209cef73a2b2d",
+        "features/onboard.md": "9649c6e51b51b9095728180845febb51602a26da76c70f259ee824ac05913605",
+        "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
         "features/pi-runtime.md": "85082c6a469144f7b686d9489f34366ffcd453190408537faa7ebb01ca2c155f",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
-        "features/verify.md": "cd9e635a69ea0a8b72a3769a467aafc5f161090ae93bcf6ac2c7b4b539e8cdae",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "240bdfa5be5728e57137ef697feb807c4c55595fb2101d58d760fa5bc225fed4",
+        "features/worktree-and-close.md": "17c465515d0795f759115c57b8eefce99ec04674d0707b5c571e8369a3ff06ba",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
         "fixtures/demo-note-plan.md": "35cdea38b76fc2363ea53bb40c0bd11f65becb3abd2498e5392bfb476256132a",
-        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf",
-        "map-check": "f790f396107ce51dc164399cfa9875d2b4e0ed848262841b168de1b1d10e346c"
+        "fixtures/role-plan-v2.md": "604a270b4b593ceb323a51bf3a85af8672c3074613f8b239682827049edc06cf"
       },
       ".claude/skills/formal-cell-lifecycle": {
         "CellLifecycle.cfg": "3209f713e8aa4863b20ed49df13cfd2deabbce0ce16b0ba682c99c4db14f299b",
@@ -249,5 +243,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-27T14:20:31.066Z"
+  "updated_at": "2026-12-27T16:17:45.708Z"
 }

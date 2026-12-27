@@ -299,10 +299,7 @@ can say through it — see the next section.
 
 **The proof command of a cell brief is the `verify` of the cell, and nothing
 when the cell has none** (feature-map-dev D14). Rejected: the project's
-`commands.test`, which sent a DEV worker to the full suite for each cell. A
-writing cell worker may also run `bee verify impact` and `bee verify quick`,
-and a tester `bee verify affected`, because the worker prompt names them; a
-read-only job may not, and its shell guard stays as it was.
+`commands.test`, which sent a DEV worker to the full suite for each cell.
 
 ## A worker's dissent rides the same result file, as data
 

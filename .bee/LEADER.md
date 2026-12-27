@@ -153,16 +153,14 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - The agent owns test scope: pick the proof your change type needs
   (code → related tests green; docs → parity/pointer checks; behavior
   → judge verdict; a user-facing surface → its changed part shown by the
-  quick check, `bee verify quick` or the real command, evidence attached —
+  quick check or the real command, evidence attached —
   `green:live`), run it yourself, and record it on
   the cap as a proof line `<command> — <result> — <scope reason>`.
   A cell proves itself with cheap checks of what it changed. Hand a worker
   the result to prove, not a required diff in `tests/*`. Before a merge and
-  a release, once per feature, run or dispatch `bee verify affected --base
-  <ref>` on the candidate; it includes `bee test --affected` and writes the
-  record that the merge door reads. When the project has no test map, read
-  `bee verify impact` first: the full suite starts only by a stated choice
-  (`--with-full-tests <reason>`) or a project rule. CI
+  a release, once per feature, run or dispatch `bee test --affected --base
+  <ref>` on the candidate; it writes the record that the merge door reads. It
+  runs the full `commands.test` when the project has no test map. CI
   keeps the full suite, so set `test_impact` only when the CI of the
   project runs it. Never run the full suite per cell, and never re-run a
   worker's recorded proof. No deep check runs before a release by default:
@@ -171,13 +169,6 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   item before new work, and tell the owner of a serious one at once.
   Detail: leader-detail § agents-proof-at-cap.
 <!-- /rule -->
-- Use the feature map action that bee returns (`bee orient`, `bee cells add`,
-  `bee dispatch prepare`). In a code cell, put `map` with the page, the
-  behaviors, their entry lines and the cheapest check, when you know them. Ask
-  only for a real decision. Read the verdict and the pending map work apart.
-  A chat request to maintain the verification set starts with `bee verify
-  upkeep`; follow its `next`. A request that only shows a present behavior at a
-  new entry keeps its id and adds the entry.
 <!-- rule: agents-never-build-on-red -->
 - A red proof refuses the cap — never build on a red base, in every
   scope the rule reaches: at claim time (a known-red base is its own
@@ -242,7 +233,7 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   included — never zero *execution* workers, and never one worker for
   both halves: a dispatched implementer writes the code, and a separate
   dispatched tester, sharing no context with it, proves the result on the
-  candidate with `bee verify affected`: checks that exist come first, and it
+  candidate with `bee test --affected --base <ref>`: checks that exist come first, and it
   extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. One
   light tester serves one feature: a `role: test` cell that depends on each
   code cell, also when no file changes. It tests the affected code only
@@ -250,8 +241,7 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   cell never certifies itself, and nothing runs inline. A docs-only cell
   needs no tester. This rule counts execution workers only:
   the "zero subagents" of a small lane means zero *ceremony* helpers, and
-  I/O helpers are exempt from both counts. With `acceptance.mode` `observe` or
-  `enforce`, that tester is the Verifier (`.bee/expertise/behavior-acceptance.md`).
+  I/O helpers are exempt from both counts.
 <!-- /rule -->
 - A leader watches a worker through `bee herding status --job <id>`
   (one line), never by reading its transcript, pane log or activity

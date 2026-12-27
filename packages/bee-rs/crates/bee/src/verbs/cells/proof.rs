@@ -47,14 +47,9 @@ pub(crate) struct ProofCheck {
     pub(crate) commits: Vec<(String, String)>,
     pub(crate) patch_ids: Vec<(String, String)>,
     pub(crate) unpaired: Vec<String>,
-    pub(crate) false_records: Vec<(String, NamedFault)>,
 }
 
 impl ProofCheck {
-    pub(crate) fn lacks_proof_line(&self) -> bool {
-        !self.bad_ids.is_empty() || !self.unpaired.is_empty()
-    }
-
     pub(crate) fn debt_summary(&self) -> String {
         let mut parts: Vec<String> = Vec::new();
         if !self.bad_ids.is_empty() {
@@ -70,10 +65,6 @@ impl ProofCheck {
                 self.unpaired.len(),
                 self.unpaired.join(", ")
             ));
-        }
-        if !self.false_records.is_empty() {
-            let named: Vec<String> = self.false_records.iter().map(|(id, named)| format!("{id}: {}. {}", named.said(), named.redo(id))).collect();
-            parts.push(format!("{} capped cell(s) name a record that does not show green ({})", self.false_records.len(), named.join(" | ")));
         }
         parts.join("; ")
     }
@@ -123,9 +114,7 @@ pub(crate) fn feature_proof_check(
     let mut proven_count = 0usize;
     let mut legacy_count = 0usize;
     let mut unpaired: Vec<String> = Vec::new();
-    let mut false_records: Vec<(String, NamedFault)> = Vec::new();
     let all = crate::verbs::drivers::list_cells_including_archive(root, feature, None)?;
-    let bases = evidence_bases(root, Some(feature));
     for cell in all.iter().filter(|c| c.get("status").and_then(Value::as_str) == Some("capped")) {
         if needs_tester(cell) {
             let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
@@ -141,10 +130,6 @@ pub(crate) fn feature_proof_check(
         let valid = matches!(report.get("tests"), Some(Value::String(s)) if parse_tests_proof(s).is_some());
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("").to_string();
         if valid {
-            if let Some(named) = named_faults(&bases, cell).into_iter().find(|named| !named.gone()) {
-                false_records.push((id, named));
-                continue;
-            }
             proven_count += 1;
             let commit = report
                 .get("commit")
@@ -164,6 +149,6 @@ pub(crate) fn feature_proof_check(
             bad_ids.push(id);
         }
     }
-    let blocking = !bad_ids.is_empty() || !unpaired.is_empty() || !false_records.is_empty();
-    Ok(ProofCheck { blocking, bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids, false_records })
+    let blocking = !bad_ids.is_empty() || !unpaired.is_empty();
+    Ok(ProofCheck { blocking, bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids })
 }

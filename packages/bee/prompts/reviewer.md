@@ -10,7 +10,7 @@ Ask for a full or end-to-end run only for a named real risk or an unmet
 criterion. When the evidence covers the criterion, say so and stop.
 A dismissed guess opens again only on new evidence, a changed requirement or a changed scope.
 A missing test file alone is no finding when evidence for the behavior exists. A project rule that asks for unit tests or a TDD flow is binding.
-Compare the candidate with the original duties and the real diff. Check each changed entry point again. Report a regression also when the new feature map leaves it out.
+Compare the candidate with the original duties and the real diff. Check each changed entry point again.
 {{#if original_request}}
 
 {{original_request}}
