@@ -1677,8 +1677,18 @@ fn try_stale_takeover(lock_path: &Path, now_ms: i64) -> bool {
 }
 
 fn append_contention_telemetry(root: &Path, record: &Value) {
-    let log = root.join(".bee").join("logs").join("contention.jsonl");
-    let _ = crate::fsutil::append_line(&log, &jsjson::stringify(record));
+    let logs = root.join(".bee").join("logs");
+    if std::fs::create_dir_all(&logs).is_err() {
+        return;
+    }
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs.join("contention.jsonl"))
+    {
+        let _ = f.write_all(format!("{}\n", jsjson::stringify(record)).as_bytes());
+    }
 }
 
 fn contention_record(

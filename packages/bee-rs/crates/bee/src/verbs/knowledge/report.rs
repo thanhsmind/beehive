@@ -846,7 +846,7 @@ fn pull_line(label: &str, row: &Value) -> String {
 }
 
 pub(crate) fn build_pull_rate(root: &Path) -> (Value, Vec<String>) {
-    let text = crate::fsutil::read_log_text(&root.join(".bee").join("logs").join("timings.jsonl")).unwrap_or_default();
+    let text = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap_or_default();
     let mut groups: std::collections::BTreeMap<String, [usize; 5]> = std::collections::BTreeMap::new();
     let mut unbound = [0usize; 5];
     let mut total = [0usize; 5];

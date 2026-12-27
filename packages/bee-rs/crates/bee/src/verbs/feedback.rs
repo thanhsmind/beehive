@@ -226,7 +226,7 @@ pub(crate) struct JsonlRead {
 /// rather than failing the whole read"). No new stderr bytes, no delegation.
 pub(crate) fn read_jsonl(file: &Path) -> JsonlRead {
     let mut out = JsonlRead { rows: Vec::new(), bad_lines: 0 };
-    let bytes = match crate::fsutil::read_log(file) {
+    let bytes = match std::fs::read(file) {
         Ok(b) => b,
         Err(_) => return out,
     };

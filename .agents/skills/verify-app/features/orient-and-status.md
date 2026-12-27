@@ -54,7 +54,7 @@ Preconditions:
 
 ```json bee-map
 {
- "paths": ["packages/bee-rs/crates/bee/src/verbs/status_full/**", "packages/bee-rs/crates/bee/src/verbs/status_brief.rs", "packages/bee-rs/crates/bee/src/verbs/config.rs"],
+ "paths": ["packages/bee-rs/crates/bee/src/verbs/status_full/**", "packages/bee-rs/crates/bee/src/verbs/status_brief.rs", "packages/bee-rs/crates/bee/src/verbs/config.rs", "packages/bee-rs/crates/bee/src/verbs/feedback.rs", "packages/bee-rs/crates/bee/src/hooks/tools_logger.rs"],
  "behaviors": [
   {
    "id": "orient-idle",
