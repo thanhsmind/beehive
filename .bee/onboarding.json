@@ -26,7 +26,7 @@
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
       "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
       "review-author.md": "beb672166d30e844fdf50591c22c5a31de70e9fa32ac5fb1b936e36c65485f1d",
-      "review.md": "45449219b5300347bffb73f58f8f3a57be5266869155d2526ea3d43f08787e61",
+      "review.md": "88fcd2a024576182f2f2c9ed16020178b9283f6ef5f35882dd338b426fef3dc5",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
       "tests.md": "da0982bdc40e390307426a68ac7a616f0535a0c9d179acdf65be6d162bd4854b",
@@ -43,7 +43,7 @@
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "198eaec1453832506230b05ff3cf39d4420141a98dfbcdae119a36619b56295b",
-      "worker-cell.md": "55d83cbae5f0ddbc6d37121c4ea27f78bb04bd71b5d5a527521958e7d4b1730f"
+      "worker-cell.md": "4633d2d85c8ed02b25fd6c458d06d11d540e3615a9aee2c98d370c3d591fc4cd"
     },
     "leader": {
       "LEADER.md": "150cb6b448eadbd56ad24faed2fe21f59315a1ca896a5d2164725a369c53f1be"
@@ -237,5 +237,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-27T01:31:19.834Z"
+  "updated_at": "2026-12-27T03:48:38.424Z"
 }
