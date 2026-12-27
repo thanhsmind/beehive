@@ -479,14 +479,22 @@ unchanged stays `unchanged`.
   base of the plan or of `--base` only adds to it. The upstream of a feature
   branch is never read.
 - When the main checkout or the default branch already holds the build, bee
-  takes the trusted base stored at its submit or decision. A stored base counts
-  for the default branch only when it was recorded with that branch as
-  `target_branch`.
+  takes the trusted base stored at its submit or decision. A row stores which
+  bases came from the default branch, and such a base still counts after the
+  merge. A row without that list counts for the default branch only when it was
+  recorded with that branch as `target_branch`.
 - With no base of the default branch the answer is `unverified` with
   `target_unreadable`. A project that works directly on main with no remote gets
-  this answer. The way out: commit on a branch that is not the default one. A
-  project whose default branch has another name than main or master needs
+  this answer, except from `bee verify full`, which accepts nothing. The way
+  out: commit a new change on a branch that is not the default one and submit
+  that commit; a second submit of the same build stores nothing. With no
+  `origin/HEAD` and both main and master, bee holds both. A project whose
+  default branch has another name than main or master needs
   `git remote set-head origin --auto`.
+- When git cannot read a file list, a page, the config, an expected file, a
+  manifest or the changed files of a commit, the answer is `unverified` with
+  `commit_unreadable`, the commit and the path. In a partial clone, bring the
+  remote in reach and run again.
 - A merge is judged by the same rule: the branch it goes to, HEAD of the main
   checkout, and the default branch. What that branch has ahead of the default
   one counts as a change of the build there.

@@ -7,6 +7,7 @@ use super::record::{self, Passed, Past};
 use super::snapshot::{self, Snapshotter};
 use super::{Conclusion, Refusal, Report, Request, TestState};
 use crate::verbs::test_runner::{self, Ran};
+use crate::verbs::worktree::drop_repository_vars;
 use crate::verbs::verdict::{self, copy_redacted, digest, evidence_of, execute, log_bytes, outcome_word, redact_bytes, result_rows, Meter, Row, Scratch, LOG_TAIL, RUN_DIR};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -143,13 +144,10 @@ impl Runner<'_> {
             .env("BEE_ACCEPTANCE_EVIDENCE", &evidence)
             .env("BEE_ACCEPTANCE_REVISION", &self.commit)
             .env("BEE_ACCEPTANCE_RUN_ID", &self.run_id)
-            .env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
-            .env_remove("GIT_INDEX_FILE")
-            .env_remove("GIT_COMMON_DIR")
             .stdin(Stdio::null())
             .stdout(File::create(&out)?)
             .stderr(File::create(&err)?);
+        drop_repository_vars(&mut command);
         let mut pids: BTreeMap<Start, BTreeSet<u32>> = BTreeMap::new();
         let mut exceeded = false;
         let mut next = Instant::now();
@@ -425,6 +423,10 @@ fn settle(report: &mut Report, proven: &Proven) {
         report.missing.push(tests_item(&tests.commands, tests.reason.clone(), State::Missing(*why)));
     }
     report.reasons = proven.reasons.iter().cloned().chain(judged.reasons).collect();
+    if !report.unread.is_empty() {
+        report.conclusion = report.conclusion.map(|ours| ours.lower("unverified"));
+        report.reasons.extend(report.unread.iter().map(|why| format!("commit_unreadable: {why}")));
+    }
     if let Some(why) = &proven.untrusted {
         report.conclusion = report.conclusion.map(|ours| ours.lower("unverified"));
         report.reasons.push(format!("target_unreadable: {why}"));

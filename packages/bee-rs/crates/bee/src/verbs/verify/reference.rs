@@ -39,7 +39,7 @@ pub(super) fn add(root: &Path, report: &mut Report) {
     if used.is_empty() {
         return;
     }
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let at = At { tree: commit.map_or(Tree::Worktree, Tree::Commit), base: report.base.as_deref(), drafted: None };
     let wider = assemble(&checkout, &at, report.kind, &used, &config);
     let held: BTreeSet<(String, String)> = {

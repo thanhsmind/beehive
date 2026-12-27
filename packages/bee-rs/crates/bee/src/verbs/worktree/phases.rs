@@ -307,9 +307,8 @@ fn refuse_merge_output(main_root: &Path, why: String) -> MErr {
 }
 
 fn merge_into_files(main_root: &Path, branch: &str, message: &str, [(out_path, out), (err_path, err)]: [MergeLog; 2]) -> GitOut {
-    let status = std::process::Command::new("git")
+    let status = crate::verbs::worktree::git_in(main_root)
         .args(["merge", "--no-ff", "--no-commit", "-m", message, "--", branch])
-        .current_dir(main_root)
         .stdin(crate::integration_queue::child_stdin())
         .stdout(out)
         .stderr(err)
@@ -327,7 +326,7 @@ fn stays_in(aborted: &map_merge::Aborted) -> String {
 }
 
 fn commit_staged_merge(main_root: &Path, message: &str) -> GitOut {
-    let done = std::process::Command::new("git").args(["commit", "--no-gpg-sign", "-m", message]).current_dir(main_root).stdin(crate::integration_queue::child_stdin()).output();
+    let done = crate::verbs::worktree::git_in(main_root).args(["commit", "--no-gpg-sign", "-m", message]).stdin(crate::integration_queue::child_stdin()).output();
     let text = |bytes: &[u8]| Some(String::from_utf8_lossy(bytes).into_owned());
     done.map_or(GitOut { status: None, stdout: None, stderr: None }, |out| GitOut { status: out.status.code(), stdout: text(&out.stdout), stderr: text(&out.stderr) })
 }

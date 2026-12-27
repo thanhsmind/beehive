@@ -166,7 +166,7 @@ fn title_of(text: &str) -> Option<String> {
 }
 
 pub(crate) fn read(root: &Path) -> Tree {
-    let checkout = super::super::Checkout { root };
+    let checkout = super::super::Checkout::new(root);
     let files = checkout.files(&super::super::Tree::Worktree);
     let mut texts = BTreeMap::new();
     let mut pages = Pages::new();
@@ -279,14 +279,6 @@ fn commit_of(root: &Path, args: &[&str]) -> Option<String> {
     git(root, History::AsShown, args).map(|out| String::from_utf8_lossy(&out).trim().to_string()).filter(|sha| !sha.is_empty())
 }
 
-pub(crate) fn committed(root: &Path, rev: &str, file: &str) -> Text {
-    match git(root, History::AsShown, &["cat-file", "blob", &format!("{rev}:./{file}")]) {
-        None => Text::Gone,
-        Some(bytes) if bytes.len() as u64 > symbols::SOURCE_LIMIT => Text::Unread("the file is above 1 MiB"),
-        Some(bytes) => String::from_utf8(bytes).map_or(Text::Unread("the file cannot be read as text"), Text::Read),
-    }
-}
-
 struct Since {
     changed: BTreeSet<String>,
     renames: BTreeMap<String, String>,
@@ -328,7 +320,7 @@ fn follow_one(root: &Path, commits: Option<&(String, String)>, entry: &Entry, se
     let mut lost = Follow::Holds;
     for rev in [Some(first), Some(head), touched].into_iter().flatten() {
         let found = seen.entry(rev.clone()).or_insert_with(|| since(root, &rev));
-        let before = |file: &str| committed(root, &rev, file);
+        let before = |file: &str| super::super::Checkout::new(root).committed(&rev, file);
         let sides = Sides { before: &before, now: &now, renames: &found.renames, changed: &found.changed };
         match symbols::follow(&entry.file, entry.symbol.as_deref(), &sides) {
             Follow::Holds => {}

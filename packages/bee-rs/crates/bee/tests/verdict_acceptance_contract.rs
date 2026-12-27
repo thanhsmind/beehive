@@ -1572,6 +1572,19 @@ fn a_base_recorded_beside_another_branch_never_stands_for_the_default_branch() {
     expect(&verdict, "verified", &[]);
     git(&p.root, &["merge", "-q", "--ff-only", "wt/demo"]);
     git(&p.root, &["branch", "-f", "main", &right]);
+    expect(&p.decide(), "verified", &[]);
+    for file in ["verdict-events.jsonl", "verdicts.jsonl"] {
+        let rows: String = p
+            .stored(file)
+            .lines()
+            .map(|line| {
+                let mut row: Value = serde_json::from_str(line).unwrap();
+                row.as_object_mut().unwrap().remove("default_bases");
+                format!("{row}\n")
+            })
+            .collect();
+        std::fs::write(p.root.join(".bee").join(file), rows).unwrap();
+    }
     expect(&p.decide(), "unverified", &["target_unreadable"]);
     git(&p.root, &["checkout", "-q", "main"]);
     expect(&p.decide(), "unverified", &["target_unreadable"]);
@@ -1646,4 +1659,266 @@ fn a_check_of_the_commit_that_fails_in_a_full_run_rejects() {
     let verdict = p.decide();
     assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
     assert_eq!(duties(&verdict), ["there passed", "whole failed"], "{verdict:#}");
+}
+
+fn full(p: &Project, dir: &Path) -> Value {
+    p.json(p.command(dir, &["verify", "full", "--json", "--fresh"]).output().unwrap(), "verify full").1
+}
+
+fn partial_clone(weaker_page: bool) -> (Project, String) {
+    let (source, _) = mapped_project("enforce");
+    let held = |dir: &Path, word: &str| {
+        std::fs::write(dir.join("expected.txt"), format!("{word}\n")).unwrap();
+        std::fs::write(dir.join("package.json"), json!({"name": word}).to_string()).unwrap();
+        let config = json!({"commands": {"test": "test -f app.txt"}, "uat_stop": "off", "acceptance": {"mode": "enforce"}, "note": word});
+        std::fs::write(dir.join(".bee/config.json"), config.to_string()).unwrap();
+        let held = if weaker_page { word } else { "seed" };
+        let value = json!({"id": "value", "method": "command", "run": "cat app.txt", "expect": [{"contains": held}], "cost": {"secs": 2, "starts": []}});
+        let same = json!({"id": "same", "method": "command", "run": "cat expected.txt", "expect": [{"same_as": "expected.txt"}], "cost": {"secs": 2, "starts": []}});
+        let block = json!({"paths": ["app.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": [value, same]}]});
+        std::fs::write(dir.join(".bee/verify/verify-app/features/api.md"), format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")).unwrap();
+        git(dir, &["add", "-A"]);
+        git(dir, &["commit", "-q", "-m", word]);
+    };
+    git(&source.root, &["checkout", "-q", "main"]);
+    held(&source.root, "seed");
+    let main = git(&source.root, &["rev-parse", "HEAD"]);
+    git(&source.root, &["checkout", "-q", "-b", "x"]);
+    held(&source.root, "bro");
+    git(&source.root, &["checkout", "-q", "main"]);
+    git(&source.root, &["config", "uploadpack.allowFilter", "true"]);
+
+    let p = Project::new("enforce");
+    let root = p.base.join("part");
+    let url = format!("file://{}", source.root.display());
+    git(&p.base, &["clone", "-q", "--filter=blob:none", "-b", "x", &url, root.to_str().unwrap()]);
+    git(&root, &["config", "user.email", "verifier@example.invalid"]);
+    git(&root, &["config", "user.name", "verifier"]);
+    git(&root, &["branch", "--no-track", "main", "origin/main"]);
+    std::fs::write(root.join(".bee/onboarding.json"), r#"{"version":1,"completed":true}"#).unwrap();
+    git(&root, &["remote", "set-url", "origin", p.base.join("gone").to_str().unwrap()]);
+    let p = Project { root, ..p };
+    (p, main)
+}
+
+#[test]
+fn a_file_of_a_commit_that_git_cannot_read_is_unverified_with_its_name_and_merges_nothing() {
+    for (weaker_page, paths) in [(true, &[".bee/verify/verify-app/features/api.md", ".bee/config.json", "package.json"][..]), (false, &["expected.txt", ".bee/config.json", "package.json"][..])] {
+        an_unreadable_file_is_unverified(weaker_page, paths);
+    }
+}
+
+fn an_unreadable_file_is_unverified(weaker_page: bool, paths: &[&str]) {
+    let (p, main) = partial_clone(weaker_page);
+    let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "demo"]);
+    assert_eq!(code, 0, "{text}");
+    let tree = p.base.join("part--wt--demo");
+    p.lock(&map_plan());
+    let broken = build(&tree, if weaker_page { "broken" } else { "broken seed" });
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    let (code, text) = p.text(&tree, &["test"]);
+    assert_eq!(code, 0, "{text}");
+
+    let report = affected(&p, &tree, "x");
+    let full = full(&p, &tree);
+    let verdict = p.decide();
+    for (what, said, word) in [("affected", report["reasons"].to_string(), report["conclusion"].as_str()), ("full", full["reasons"].to_string(), full["conclusion"].as_str()), ("verdict", verdict["map_gaps"].to_string(), verdict["verification"].as_str())] {
+        assert_eq!(word, Some("unverified"), "{what}: {said}");
+        for path in paths {
+            assert!(said.contains(&format!("git cannot read {path} at {main}")), "{what} does not name {path}: {said}");
+        }
+    }
+    assert!(reasons(&verdict).contains(&"commit_unreadable"), "{verdict:#}");
+    let before = git(&p.root, &["rev-parse", "x"]);
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "part--wt--demo", "--detached", "--no-cleanup"]);
+    assert!(code != 0 && text.contains("WORKTREE_MERGE_ACCEPTANCE") && text.contains("commit_unreadable"), "{text}");
+    assert_eq!(git(&p.root, &["rev-parse", "x"]), before, "{text}");
+
+    git(&p.root, &["remote", "set-url", "origin", &format!("file://{}", p.base.join("never").display())]);
+    assert_eq!(p.show()["verification"], "unverified");
+}
+
+#[test]
+fn the_git_variables_of_the_caller_and_a_bare_setting_take_no_duty_away() {
+    let (p, work) = mapped_project("observe");
+    p.lock(&map_plan());
+    let broken = build(&work, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    let plain = p.decide();
+    assert_eq!(duties(&plain), ["value missing"], "{plain:#}");
+    let bare = p.base.join("bare.git");
+    git(&p.base, &["clone", "-q", "--bare", p.root.to_str().unwrap(), bare.to_str().unwrap()]);
+    let empty = p.base.join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    let index = empty.join("index");
+    let caller = [("GIT_DIR", &bare), ("GIT_WORK_TREE", &empty), ("GIT_COMMON_DIR", &bare), ("GIT_OBJECT_DIRECTORY", &empty), ("GIT_INDEX_FILE", &index), ("GIT_NAMESPACE", &empty)];
+    for (name, value) in caller {
+        let args = ["verdict", "decide", "--request-id", "req-1", "--json"];
+        let (_, verdict) = p.json(p.command(&p.root, &args).env(name, value).output().unwrap(), name);
+        assert_eq!(duties(&verdict), ["value missing"], "{name}: {verdict:#}");
+        assert_eq!(verdict["verification"], "unverified", "{name}: {verdict:#}");
+    }
+    for (name, value) in caller {
+        let args = ["verify", "affected", "--json", "--fresh", "--base", "main", "--with-full-tests", "no test map"];
+        let (_, report) = p.json(p.command(&work, &args).env(name, value).output().unwrap(), name);
+        assert_eq!(report["conclusion"], "rejected", "{name}: {report}");
+    }
+
+    let (p, work) = mapped_project("observe");
+    p.lock(&map_plan());
+    let broken = build(&work, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    git(&p.root, &["config", "core.bare", "true"]);
+    let verdict = p.decide();
+    assert_ne!(verdict["verification"], "verified", "{verdict:#}");
+    assert_eq!(verdict["release"]["state"], "blocked", "{verdict:#}");
+    assert!(reasons(&verdict).contains(&"commit_unreadable"), "{verdict:#}");
+}
+
+fn baseline(p: &Project) -> (Value, String) {
+    let (_, map) = p.json(p.command(&p.root, &["verify", "map", "--json"]).output().unwrap(), "verify map");
+    let (_, due) = p.text(&p.root, &["upkeep", "due"]);
+    (map["baseline"].clone(), due)
+}
+
+#[test]
+fn a_full_run_on_a_commit_of_the_default_branch_is_verified_gives_the_baseline_and_proves_no_verdict() {
+    for remote in [false, true] {
+        let (p, _) = mapped_project("observe");
+        git(&p.root, &["checkout", "-q", "main"]);
+        if remote {
+            git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        }
+        let head = git(&p.root, &["rev-parse", "HEAD"]);
+        let report = full(&p, &p.root);
+        assert_eq!(report["conclusion"], "verified", "remote {remote}: {report}");
+        assert!(!report["reasons"].to_string().contains("target_unreadable"), "{report}");
+        let (base, due) = baseline(&p);
+        assert_eq!((base["source"].as_str(), base["commit"].as_str()), (Some("record"), Some(head.as_str())), "{base}");
+        assert!(!due.contains("never_run"), "{due}");
+        p.lock(&map_plan());
+        p.submit(&head);
+        p.run(&head, PASS_BOTH);
+        let verdict = p.decide();
+        expect(&verdict, "unverified", &["target_unreadable"]);
+        assert_eq!(affected(&p, &p.root, "HEAD~1")["conclusion"], "unverified");
+
+        git(&p.root, &["checkout", "-q", "-b", "next"]);
+        let ahead = build(&p.root, "seed ahead");
+        p.submit(&ahead);
+        p.run(&ahead, PASS_BOTH);
+        let report = full(&p, &p.root);
+        assert_eq!(report["conclusion"], "verified", "remote {remote}: {report}");
+        assert!(!report["trusted_base"].as_array().unwrap().is_empty(), "{report}");
+        let verdict = p.decide();
+        expect(&verdict, "unverified", &["duty_missing"]);
+    }
+    let (p, _) = mapped_project("observe");
+    git(&p.root, &["branch", "-m", "main", "trunk"]);
+    let report = full(&p, &p.root);
+    assert_eq!(report["conclusion"], "unverified", "{report}");
+    assert!(report["reasons"].to_string().contains("target_unreadable"), "{report}");
+}
+
+fn merged_into_main(p: &Project) {
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["merge", "-q", "--ff-only", "work"]);
+}
+
+#[test]
+fn a_right_verdict_stays_after_its_merge_when_one_checkout_stood_on_a_branch() {
+    for remote in [false, true] {
+        let p = Project::observed();
+        if remote {
+            git(&p.root, &["update-ref", "refs/remotes/origin/main", "main"]);
+        }
+        let a = build(&p.root, "a");
+        expect(&judged(&p, &a), "verified", &[]);
+        let stored = p.stored("verdict-events.jsonl");
+        assert!(stored.contains("\"default_bases\":{\"main\":["), "{stored}");
+        merged_into_main(&p);
+        if remote {
+            git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        }
+        expect(&p.show(), "verified", &[]);
+        expect(&p.decide(), "verified", &[]);
+        git(&p.root, &["checkout", "-q", "work"]);
+        expect(&p.decide(), "verified", &[]);
+    }
+}
+
+#[test]
+fn a_right_verdict_stays_after_bee_merges_it_when_the_submit_stood_on_a_branch() {
+    let (p, tree) = right_x();
+    let right = build(&tree, "seed and more");
+    let (_, verdict) = proven(&p, &tree, &right);
+    expect(&verdict, "verified", &[]);
+    git(&p.root, &["checkout", "-q", "main"]);
+    let (code, text) = p.text(&p.root, &["worktree", "merge", "--id", "repo--wt--demo", "--detached", "--no-cleanup"]);
+    assert_eq!(code, 0, "{text}");
+    git(&p.root, &["merge-base", "--is-ancestor", &right, "main"]);
+    expect(&p.show(), "verified", &[]);
+    expect(&p.decide(), "verified", &[]);
+}
+
+#[test]
+fn a_broken_build_gains_nothing_from_the_stored_base_after_its_merge() {
+    let (p, work) = mapped_project("observe");
+    p.lock(&map_plan());
+    let broken = build(&work, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    assert_eq!(affected(&p, &work, "main")["conclusion"], "rejected");
+    assert_eq!(p.decide()["verification"], "rejected");
+    merged_into_main(&p);
+    let verdict = p.decide();
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+}
+
+#[test]
+fn with_both_main_and_master_and_no_remote_head_the_bases_of_both_hold() {
+    let (p, _) = mapped_project("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
+    git(&p.root, &["branch", "-m", "main", "master"]);
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    mapped(&p.root, "bro");
+    git(&p.root, &["branch", "main"]);
+    p.lock(&map_plan());
+    let broken = build(&p.root, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    let report = affected(&p, &p.root, "HEAD~1");
+    assert_eq!(report["conclusion"], "rejected", "{report}");
+    assert_eq!(p.decide()["verification"], "rejected");
+}
+
+#[test]
+fn the_way_out_that_the_text_names_for_work_on_the_default_branch_works() {
+    let p = Project::new("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
+    p.lock(&plan());
+    let a = build(&p.root, "a");
+    expect(&judged(&p, &a), "unverified", &["target_unreadable"]);
+    let said = affected(&p, &p.root, "HEAD~1")["reasons"].to_string();
+    let report = p.ok(&["report", "--request-id", "req-1"])["report"].as_str().unwrap().to_string();
+    for text in [&said, &report] {
+        assert!(text.contains("a second submit of the same build stores nothing") && text.contains("new commit"), "{text}");
+    }
+    git(&p.root, &["checkout", "-q", "-b", "next"]);
+    let b = build(&p.root, "b");
+    expect(&judged(&p, &b), "verified", &[]);
+}
+
+#[test]
+fn a_plan_base_that_holds_the_build_is_no_file_that_git_cannot_read() {
+    let (p, work) = mapped_project("observe");
+    let built = build(&work, "seed and more");
+    git(&p.root, &["merge", "-q", "--ff-only", "work"]);
+    p.lock(&map_plan());
+    let verdict = judged(&p, &built);
+    expect(&verdict, "unverified", &["scope_unreadable"]);
+    assert!(!reasons(&verdict).contains(&"commit_unreadable"), "{verdict:#}");
 }

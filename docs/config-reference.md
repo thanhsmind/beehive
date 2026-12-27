@@ -458,8 +458,13 @@ merge base of the build and HEAD of the main checkout, which is the branch a
 merge goes to, joined with the merge base of the build and the default branch
 (`origin/HEAD`, else main, else master), whatever branch the main checkout
 stands on. `--base` only adds to it. Without a base of the default branch the
-conclusion is `unverified` with `target_unreadable`. A repository whose default
-branch has another name records it with `git remote set-head origin --auto`.
+conclusion is `unverified` with `target_unreadable`; `full` on a commit that
+the default branch already holds is the exception, because it accepts nothing.
+With no `origin/HEAD` and both main and master, bee holds both. A repository
+whose default branch has another name records it with
+`git remote set-head origin --auto`. When git cannot read a part of a commit,
+the conclusion is `unverified` with `commit_unreadable`, the commit and the
+path.
 `--accept-map-change` of `bee verify affected`, with the `--approved-by` name
 that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command

@@ -3,7 +3,7 @@ use super::scope::{git, History};
 use super::store;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use serde_json::{json, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub(crate) struct Trusted {
@@ -12,6 +12,8 @@ pub(crate) struct Trusted {
     pub(crate) bases: Vec<String>,
     pub(crate) missing: Option<String>,
     record: Vec<String>,
+    defaults: Named,
+    pub(crate) held_by_default: bool,
 }
 
 impl Trusted {
@@ -19,6 +21,7 @@ impl Trusted {
         row[f::TARGET_BRANCH] = json!(self.branch);
         row[f::TARGET_COMMIT] = json!(self.commit);
         row[f::TRUSTED_BASE] = json!(self.record);
+        row[f::DEFAULT_BASES] = json!(self.defaults);
     }
 }
 
@@ -41,32 +44,72 @@ fn outside(main: &Path, target: &str, candidate: &str) -> Option<Vec<String>> {
     forks(main, target, candidate).filter(|forks| !forks.iter().any(|fork| fork == candidate))
 }
 
-fn recorded(main: &Path, candidate: &str, default: Option<&str>) -> (BTreeSet<String>, BTreeSet<String>) {
+type Named = BTreeMap<String, BTreeSet<String>>;
+
+fn words(value: &Value) -> impl Iterator<Item = String> + '_ {
+    value.as_array().into_iter().flatten().filter_map(|base| base.as_str().map(str::to_string))
+}
+
+fn recorded(main: &Path, candidate: &str, defaults: &[String]) -> (Named, BTreeSet<String>) {
     let submits = store::read_rows(main, store::EVENT_FILE).into_iter().filter(|row| row[f::KIND] == "submit" && row[f::REVISION] == candidate);
     let verdicts = store::read_rows(main, f::VERDICT_FILE).into_iter().filter(|row| row[f::VERDICT][f::EXPECTED_REVISION] == candidate);
-    let (mut named, mut other) = (BTreeSet::new(), BTreeSet::new());
+    let (mut named, mut other) = (Named::new(), BTreeSet::new());
     for row in submits.chain(verdicts) {
-        let names_default = default.is_some_and(|name| row[f::TARGET_BRANCH].as_str() == Some(name));
-        let into = if names_default { &mut named } else { &mut other };
-        into.extend(row[f::TRUSTED_BASE].as_array().into_iter().flatten().filter_map(|base| base.as_str().map(str::to_string)));
+        for name in defaults {
+            let found: Vec<String> = words(&row[f::DEFAULT_BASES][name]).collect();
+            if !found.is_empty() {
+                named.entry(name.clone()).or_default().extend(found);
+            }
+        }
+        match defaults.iter().find(|name| row[f::TARGET_BRANCH].as_str() == Some(name.as_str())) {
+            Some(name) => {
+                let found: Vec<String> = words(&row[f::TRUSTED_BASE]).collect();
+                if !found.is_empty() {
+                    named.entry(name.clone()).or_default().extend(found);
+                }
+            }
+            None => other.extend(words(&row[f::TRUSTED_BASE])),
+        }
     }
     (named, other)
 }
 
-fn kept(main: &Path, candidate: &str, default: Option<&str>) -> (BTreeSet<String>, bool) {
-    let (named, other) = recorded(main, candidate, default);
-    let join = !other.is_empty() || named.is_empty();
-    let fresh = default.filter(|_| join).and_then(|name| from_default(main, candidate, name));
-    let known = !named.is_empty() || fresh.is_some();
-    (named.into_iter().chain(other).chain(fresh.into_iter().flatten()).collect(), known)
+struct Held {
+    bases: BTreeSet<String>,
+    defaults: Named,
+    known: bool,
 }
 
-fn default_branch(main: &Path) -> Option<String> {
+fn kept(main: &Path, candidate: &str, defaults: &[String]) -> Held {
+    let (mut named, other) = recorded(main, candidate, defaults);
+    for name in defaults {
+        if (!other.is_empty() || !named.contains_key(name))
+            && let Some(fresh) = from_default(main, candidate, name)
+        {
+            named.entry(name.clone()).or_default().extend(fresh);
+        }
+    }
+    let known = !defaults.is_empty() && defaults.iter().all(|name| named.contains_key(name));
+    let bases = named.values().flatten().cloned().chain(other).collect();
+    Held { bases, defaults: named, known }
+}
+
+fn newly(main: &Path, candidate: &str, defaults: &[String]) -> Option<Held> {
+    let found: Option<Named> = defaults.iter().map(|name| Some((name.clone(), from_default(main, candidate, name)?.into_iter().collect()))).collect();
+    let found = found.filter(|found| !found.is_empty())?;
+    Some(Held { bases: found.values().flatten().cloned().collect(), defaults: found, known: true })
+}
+
+fn there(main: &Path, name: &str) -> bool {
+    local_then_origin(name).iter().any(|full| commit_of(main, full).is_some())
+}
+
+fn default_branches(main: &Path) -> Vec<String> {
     let named = line(main, &["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]).and_then(|name| name.strip_prefix("refs/remotes/origin/").map(str::to_string));
-    named.or_else(|| {
-        let there = |name: &&str| [format!("refs/remotes/origin/{name}"), format!("refs/heads/{name}")].iter().any(|full| commit_of(main, full).is_some());
-        ["main", "master"].into_iter().find(there).map(str::to_string)
-    })
+    match named {
+        Some(name) => vec![name],
+        None => ["main", "master"].into_iter().filter(|name| there(main, name)).map(str::to_string).collect(),
+    }
 }
 
 fn local_then_origin(name: &str) -> [String; 2] {
@@ -77,16 +120,21 @@ fn from_default(main: &Path, candidate: &str, name: &str) -> Option<Vec<String>>
     local_then_origin(name).iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
 }
 
-pub(crate) fn default_tip(root: &Path) -> Option<String> {
-    local_then_origin(&default_branch(root)?).iter().find_map(|full| commit_of(root, full))
+fn holds(main: &Path, candidate: &str, name: &str) -> bool {
+    local_then_origin(name).iter().filter_map(|full| commit_of(main, full)).any(|tip| forks(main, &tip, candidate).is_some_and(|forks| forks.iter().any(|fork| fork == candidate)))
 }
 
-fn lacking(holder: Option<&str>, default: Option<&str>) -> String {
+pub(crate) fn default_tip(root: &Path) -> Option<String> {
+    default_branches(root).iter().flat_map(|name| local_then_origin(name)).find_map(|full| commit_of(root, &full))
+}
+
+fn lacking(holder: Option<&str>, defaults: &[String]) -> String {
     let held = holder.map(|target| format!("the build is already in {target} and ")).unwrap_or_default();
-    match default {
-        None => format!("{held}the base of the default branch is missing: bee finds no refs/remotes/origin/HEAD and no branch main or master; a person can record the default branch of a remote with git remote set-head origin --auto; without one the build stays unverified"),
-        Some(name) => format!("{held}the base of the default branch is missing: {name}, local or remote-tracking, has no commit that lacks the build and shares history with it, and no submit or decide recorded a base with {name} as the target; a person can commit on a branch that is not {name}, or build in a worktree while the main checkout does not hold the build, then submit again"),
+    if defaults.is_empty() {
+        return format!("{held}the base of the default branch is missing: bee finds no refs/remotes/origin/HEAD and no branch main or master; a person can record the default branch of a remote with git remote set-head origin --auto; without one the build stays unverified");
     }
+    let name = defaults.join(" and ");
+    format!("{held}the base of the default branch is missing: {name}, local or remote-tracking, has no commit that lacks the build and shares history with it, and no submit or decide recorded a base of {name}; a person can make a new change on a branch that is not {name}, or in a worktree, commit it, and submit that new commit; a second submit of the same build stores nothing")
 }
 
 pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
@@ -97,25 +145,25 @@ pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
     let branch = line(&main, &["symbolic-ref", "--quiet", "--short", "HEAD"]);
     let commit = commit_of(&main, "HEAD");
     let target = branch.clone().unwrap_or_else(|| "the detached HEAD of the main checkout".to_string());
-    let unread = |why: String| Trusted { branch: branch.clone(), commit: commit.clone(), bases: Vec::new(), missing: Some(why), record: Vec::new() };
+    let unread = |why: String| Trusted { branch: branch.clone(), commit: commit.clone(), bases: Vec::new(), missing: Some(why), record: Vec::new(), defaults: Named::new(), held_by_default: false };
     let Some(head) = commit.as_deref() else { return unread("the HEAD of the main checkout cannot be read".to_string()) };
     let Some(candidate) = commit_of(&main, candidate) else { return unread(format!("the commit {candidate} cannot be read")) };
     let of_target = forks(&main, head, &candidate);
     let held = of_target.as_ref().is_some_and(|found| found.contains(&candidate));
-    let default = default_branch(&main);
-    let default = default.as_deref();
-    let fresh = default.filter(|_| !held).and_then(|name| from_default(&main, &candidate, name));
-    let (mut bases, known) = match fresh {
-        Some(found) => (found.into_iter().collect(), true),
-        None => kept(&main, &candidate, default),
-    };
+    let defaults = default_branches(&main);
+    let held_by_default = defaults.iter().any(|name| holds(&main, &candidate, name));
+    let fresh = if held { None } else { newly(&main, &candidate, &defaults) };
+    let found = fresh.unwrap_or_else(|| kept(&main, &candidate, &defaults));
     let missing = if of_target.is_none() {
         Some(format!("git finds no common commit of the build and {target}; in a shallow clone run git fetch --unshallow"))
     } else {
-        (!known).then(|| lacking(held.then_some(target.as_str()), default))
+        (!found.known).then(|| lacking(held.then_some(target.as_str()), &defaults))
     };
+    let mut bases = found.bases;
     bases.extend(of_target.into_iter().flatten().filter(|_| !held));
     let bases: Vec<String> = bases.into_iter().collect();
-    let record = if held && missing.is_some() { Vec::new() } else { bases.clone() };
-    Trusted { branch, commit, bases, missing, record }
+    let unrecorded = held && missing.is_some();
+    let record = if unrecorded { Vec::new() } else { bases.clone() };
+    let defaults = if unrecorded { Named::new() } else { found.defaults };
+    Trusted { branch, commit, bases, missing, record, defaults, held_by_default }
 }

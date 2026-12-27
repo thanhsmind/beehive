@@ -3,7 +3,7 @@ use regex::Regex;
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub(crate) const PAGE_DIR: &str = ".bee/verify/verify-app/features";
 const PAGE_HEADING: &str = "how to get to it";
@@ -335,12 +335,16 @@ impl History {
 }
 
 pub(crate) fn git(dir: &Path, history: History, args: &[&str]) -> Option<Vec<u8>> {
-    let out = Command::new("git").current_dir(dir).args(args).envs(history.env().iter().copied()).stdin(Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(dir).args(args).envs(history.env().iter().copied()).stdin(Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 
 pub(super) fn exists_at(project: &Path, base: &str, path: &str) -> bool {
-    git(project, History::AsShown, &["cat-file", "-e", &format!("{base}:./{path}")]).is_some()
+    !crate::verbs::verify::absent_at(project, base, path)
+}
+
+pub(super) fn contained(project: &Path, base: &str, candidate: &str) -> bool {
+    git(project, History::AsCommitted, &["merge-base", "--is-ancestor", candidate, base]).is_some()
 }
 
 pub(crate) fn changed_files(project: &Path, base: &str, candidate: &str) -> Option<Vec<String>> {

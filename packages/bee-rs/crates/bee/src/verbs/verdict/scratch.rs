@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::fs::File;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 const OWNER_SCHEMA: &str = "bee-acceptance-owner/1";
@@ -26,7 +26,7 @@ fn seen(pid: u32) -> Option<(char, String)> {
 
 #[cfg(all(unix, not(target_os = "linux")))]
 fn seen(pid: u32) -> Option<(char, String)> {
-    let out = Command::new("ps").args(["-o", "stat=", "-o", "lstart=", "-p", &pid.to_string()]).env("LC_ALL", "C").env("TZ", "UTC").stdin(Stdio::null()).output().ok()?;
+    let out = std::process::Command::new("ps").args(["-o", "stat=", "-o", "lstart=", "-p", &pid.to_string()]).env("LC_ALL", "C").env("TZ", "UTC").stdin(Stdio::null()).output().ok()?;
     let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
     let (state, started) = text.split_once(char::is_whitespace)?;
     Some((state.chars().next()?, started.trim().to_string()))
@@ -94,7 +94,7 @@ pub(super) fn remove_any(path: &Path) -> std::io::Result<()> {
 }
 
 fn git(repo: &Path, args: &[&std::ffi::OsStr]) -> Option<String> {
-    let out = Command::new("git").current_dir(repo).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(repo).args(args).stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
 }
 

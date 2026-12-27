@@ -5,7 +5,7 @@ use crate::verbs::ci_group::{self, Run, Verdict as CiVerdict};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 pub struct Ctx<'a> {
     pub root: &'a Path,
@@ -255,8 +255,7 @@ impl TempWorktree {
 }
 
 pub(super) fn checkout(repo: &Path, dir: &Path, sha: &str) -> bool {
-    Command::new("git")
-        .current_dir(repo)
+    crate::verbs::worktree::git_in(repo)
         .args(["worktree", "add", "--detach", "--quiet"])
         .arg(dir)
         .arg(sha)

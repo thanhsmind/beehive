@@ -70,6 +70,9 @@ pub(crate) fn decide(mode: Mode, id: &str, sight: &Sight, old: &Result<(), Strin
         return Decision::Passed(format!("acceptance enforce: {summary}"));
     }
     let fix = match sight {
+        Sight::Planned { standing, .. } if standing.reasons.iter().any(|reason| reason == crate::verbs::verdict::fields::R_TARGET_UNREADABLE) => {
+            format!("see bee verdict report --request-id {}; a second submit of the same build stores nothing", standing.request_id)
+        }
         Sight::Planned { standing, .. } => {
             let request = &standing.request_id;
             format!("run bee verdict submit --request-id {request} --revision {head} --worker <name>, then bee verdict run --request-id {request} and bee verdict decide --request-id {request} (bee verdict report --request-id {request} says what is left)")

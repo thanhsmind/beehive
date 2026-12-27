@@ -88,10 +88,9 @@ fn dead_index_lock(git_dir: &Path, since: SystemTime) -> Option<bool> {
         return None;
     }
     let whole = meta.len() > 0
-        && std::process::Command::new("git")
+        && crate::verbs::worktree::git_in(git_dir.parent()?)
             .args(["ls-files", "-s"])
             .env("GIT_INDEX_FILE", &lock)
-            .current_dir(git_dir.parent()?)
             .stdin(std::process::Stdio::null())
             .output()
             .is_ok_and(|out| out.status.success());
@@ -99,7 +98,7 @@ fn dead_index_lock(git_dir: &Path, since: SystemTime) -> Option<bool> {
 }
 
 fn nul_rows(root: &Path, args: &[&str]) -> Option<Vec<String>> {
-    let out = std::process::Command::new("git").args(args).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(root).args(args).stdin(std::process::Stdio::null()).output().ok()?;
     out.status.success().then(|| out.stdout.split(|b| *b == 0).filter(|row| !row.is_empty()).map(|row| String::from_utf8_lossy(row).into_owned()).collect())
 }
 
@@ -109,7 +108,7 @@ struct Merged {
 }
 
 fn merged(root: &Path, branch: &str) -> Option<Merged> {
-    let out = std::process::Command::new("git").args(["merge-tree", "--write-tree", "-z", "HEAD", branch]).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(root).args(["merge-tree", "--write-tree", "-z", "HEAD", branch]).stdin(std::process::Stdio::null()).output().ok()?;
     if !matches!(out.status.code(), Some(0 | 1)) {
         return None;
     }
@@ -252,7 +251,7 @@ fn without_empty(mut value: Value) -> Value {
 }
 
 fn git_blob(root: &Path, sha: &str) -> Option<Vec<u8>> {
-    let out = std::process::Command::new("git").args(["cat-file", "blob", sha]).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(root).args(["cat-file", "blob", sha]).stdin(std::process::Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 

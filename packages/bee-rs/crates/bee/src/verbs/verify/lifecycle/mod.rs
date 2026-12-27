@@ -8,7 +8,7 @@ mod swap;
 pub(crate) mod symbols;
 
 pub(crate) use super::cost::outward;
-pub(crate) use apply::{committed, complete_writes, restore, undo, Saved};
+pub(crate) use apply::{complete_writes, restore, undo, Saved};
 pub(crate) use swap::{present as swap_present, put as swap_put, take as swap_take, unopened as swap_unopened, Put};
 #[allow(unused_imports)]
 pub(crate) use draft::{Draft, Rule};
@@ -80,11 +80,11 @@ fn main_of(tree: &Path) -> PathBuf {
 }
 
 fn graph_of(root: &Path, tree: &Tree) -> super::packages::Graph {
-    super::Checkout { root }.graph(&super::Tree::Worktree, &tree.files).0
+    super::Checkout::new(root).graph(&super::Tree::Worktree, &tree.files).0
 }
 
 fn outward_in(root: &Path, tree: &Tree, command: &str) -> Option<String> {
-    let checkout = super::Checkout { root };
+    let checkout = super::Checkout::new(root);
     let graph = graph_of(root, tree);
     let read = |path: &str| checkout.read(&super::Tree::Worktree, path);
     let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
@@ -396,13 +396,16 @@ fn mapped_keys(cell: &Value) -> Vec<String> {
     }
 }
 
-fn once_held(root: &Path, history: History, from: &[&str], key: &str) -> Option<(String, map::Behavior)> {
+fn once_held(checkout: &super::Checkout, history: History, from: &[&str], key: &str) -> Option<(String, map::Behavior)> {
+    let root = checkout.root;
     let needle = format!("-S{key}:");
     let mut args = vec!["log", "-n", "20", "--format=%H", needle.as_str()];
     args.extend(from);
     args.extend(["--", PAGE_DIR]);
-    let log = git(root, history, &args)?;
-    let checkout = super::Checkout { root };
+    let Some(log) = git(root, history, &args) else {
+        checkout.cannot_read(format!("git cannot search the history of {PAGE_DIR} for {key}"));
+        return None;
+    };
     String::from_utf8_lossy(&log).lines().find_map(|commit| {
         let tree = super::Tree::Commit(commit.to_string());
         let pages = checkout.pages(&tree, &checkout.files(&tree));
@@ -419,13 +422,14 @@ fn default_states(root: &Path, committed: Option<&str>) -> Vec<String> {
     trusted.bases
 }
 
-fn dropped_at(root: &Path, state: &str, key: &str) -> bool {
-    let checkout = super::Checkout { root };
+fn dropped_at(checkout: &super::Checkout, state: &str, key: &str) -> bool {
+    let unread = checkout.unread_count();
     let tree = super::Tree::Commit(state.to_string());
     let pages = checkout.pages(&tree, &checkout.files(&tree));
     let unreadable = pages.values().any(|page| matches!(page.body, Body::Invalid(_)));
     let holds = blocks_of(&pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
-    !unreadable && !holds && once_held(root, History::AsCommitted, &["--first-parent", state], key).is_some()
+    let was_held = !holds && once_held(checkout, History::AsCommitted, &["--first-parent", state], key).is_some();
+    !unreadable && was_held && checkout.unread_count() == unread
 }
 
 fn whole_history(root: &Path) -> bool {
@@ -449,7 +453,7 @@ fn open_in(root: &Path, pages: &Pages, cells: &[Value]) -> Vec<(String, String)>
     if unwritten(pages, cells).is_empty() {
         return Vec::new();
     }
-    unproven_requests(root, cells, pages, &super::main_pages(root), None).into_iter().map(|u| (u.cell, u.detail)).collect()
+    unproven_requests(&super::Checkout::new(root), cells, pages, &super::main_pages(root), None).into_iter().map(|u| (u.cell, u.detail)).collect()
 }
 
 pub(crate) fn open_requests(root: &Path, cells: &[Value]) -> Vec<(String, String)> {
@@ -466,15 +470,16 @@ pub(crate) struct Unproven {
     pub(crate) detail: String,
 }
 
-pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, base: &Pages, committed: Option<&str>) -> Vec<Unproven> {
+pub(super) fn unproven_requests(checkout: &super::Checkout, cells: &[Value], candidate: &Pages, base: &Pages, committed: Option<&str>) -> Vec<Unproven> {
+    let root = checkout.root;
     let mut out = Vec::new();
     let open = unwritten(candidate, cells);
     let states = if open.is_empty() || !whole_history(root) { Vec::new() } else { default_states(root, committed) };
     for (cell, key) in open {
-        if !states.is_empty() && states.iter().all(|state| dropped_at(root, state, &key)) {
+        if !states.is_empty() && states.iter().all(|state| dropped_at(checkout, state, &key)) {
             continue;
         }
-        let Some((page, was)) = once_held(root, History::AsShown, &[], &key) else {
+        let Some((page, was)) = once_held(checkout, History::AsShown, &[], &key) else {
             out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of the capped cell {cell}; run `{}`", repair_command(&cell)), cell });
             continue;
         };

@@ -660,6 +660,7 @@ struct Held {
     items: Vec<verify::Item>,
     from: BTreeMap<String, BTreeSet<String>>,
     gaps: Vec<Gap>,
+    unread: BTreeSet<String>,
 }
 
 impl Held {
@@ -671,6 +672,7 @@ impl Held {
             }
         }
         verify::add_items(&mut self.items, found.items);
+        self.unread.extend(found.unread);
         for gap in found.gaps {
             if !self.gaps.contains(&gap) {
                 self.gaps.push(gap);
@@ -746,6 +748,9 @@ fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold>
     }
     for base in &bases {
         let Some(changed) = scope::changed_files(ledger.root, base, commit) else {
+            if !scope::contained(ledger.root, base, commit) {
+                held.unread.insert(format!("git cannot read the files that changed between {base} and {commit}"));
+            }
             reasons.insert(f::R_SCOPE_UNREADABLE);
             continue;
         };
@@ -767,8 +772,12 @@ fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold>
     let scoped = |gap: &Gap| gap.kind == GapKind::Unmapped && gap.file.as_deref().is_some_and(|file| scope::planned(&locked.plan.scope, file));
     let mut gaps: Vec<Value> = held.gaps.iter().filter(|gap| gap.open && !scoped(gap)).map(gap_row).collect();
     gaps.extend(broken);
+    if !held.unread.is_empty() {
+        reasons.insert(f::R_COMMIT_UNREADABLE);
+        gaps.extend(held.unread.iter().map(|why| json!({(f::KIND): f::R_COMMIT_UNREADABLE, (f::DETAIL): why})));
+    }
     reasons.extend(duties.iter().filter_map(|d| d.state.reason()));
-    if !gaps.is_empty() {
+    if gaps.iter().any(|gap| gap[f::KIND] != f::R_COMMIT_UNREADABLE) {
         reasons.insert(f::R_MAP_GAP);
     }
     Some(MapHold { reasons, duties, gaps })

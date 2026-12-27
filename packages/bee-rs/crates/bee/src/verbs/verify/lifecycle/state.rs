@@ -11,7 +11,7 @@ use std::cell::{LazyCell, OnceCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::Write;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 const WINDOW: usize = 5000;
 
@@ -116,7 +116,7 @@ fn checks_passed(record: &Value, feature: &str, behavior: &Behavior) -> bool {
 }
 
 fn said_of(root: &Path, commits: &History, args: &[&str]) -> Option<String> {
-    let mut child = Command::new("git").current_dir(root).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut child = crate::verbs::worktree::git_in(root).args(args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     let list: String = commits.parents.keys().map(|commit| format!("{commit}\n")).collect();
     let sent = child.stdin.take().is_some_and(|mut stdin| stdin.write_all(list.as_bytes()).is_ok());
     let out = child.wait_with_output().ok()?;

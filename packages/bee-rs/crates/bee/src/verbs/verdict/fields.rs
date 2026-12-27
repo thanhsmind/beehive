@@ -146,6 +146,7 @@ reason_codes! {
     R_DUTY_FAILED => DutyFailed "duty_failed",
     R_MAP_GAP => MapGap "map_gap",
     R_TARGET_UNREADABLE => TargetUnreadable "target_unreadable",
+    R_COMMIT_UNREADABLE => CommitUnreadable "commit_unreadable",
 }
 
 pub const REF_RUN: &str = "acceptance-run:";
@@ -183,6 +184,7 @@ pub const MAP_APPROVAL: &str = "map_approval";
 pub const TARGET_BRANCH: &str = "target_branch";
 pub const TARGET_COMMIT: &str = "target_commit";
 pub const TRUSTED_BASE: &str = "trusted_base";
+pub const DEFAULT_BASES: &str = "default_bases";
 pub const FEATURE: &str = "feature";
 pub const BEHAVIOR: &str = "behavior";
 pub const CHECK: &str = "check";

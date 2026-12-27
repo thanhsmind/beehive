@@ -108,7 +108,7 @@ pub(crate) fn only_map_dirt<'a>(root: &Path, paths: impl IntoIterator<Item = &'a
 }
 
 fn git_bytes(root: &Path, args: &[&str]) -> Option<Vec<u8>> {
-    let out = std::process::Command::new("git").args(args).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(root).args(args).stdin(std::process::Stdio::null()).output().ok()?;
     out.status.success().then_some(out.stdout)
 }
 
@@ -147,7 +147,7 @@ fn entries(root: &Path, args: &[&str], roots: &[String]) -> Result<BTreeMap<Stri
 }
 
 fn merge_tree(root: &Path, branch: &str) -> Option<String> {
-    let out = std::process::Command::new("git").args(["merge-tree", "--write-tree", "HEAD", branch]).current_dir(root).stdin(std::process::Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(root).args(["merge-tree", "--write-tree", "HEAD", branch]).stdin(std::process::Stdio::null()).output().ok()?;
     matches!(out.status.code(), Some(0 | 1)).then(|| String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or_default().to_string())
 }
 
@@ -555,7 +555,7 @@ pub(crate) fn abort(root: &Path, branch: &str) -> Aborted {
     let released = if merging { release(root, branch) } else { Ok(Aborted::default()) };
     match released {
         Ok(released) => {
-            let _ = std::process::Command::new("git").args(["merge", "--abort"]).current_dir(root).stdin(crate::integration_queue::child_stdin()).output();
+            let _ = crate::verbs::worktree::git_in(root).args(["merge", "--abort"]).stdin(crate::integration_queue::child_stdin()).output();
             released
         }
         Err(why) => {

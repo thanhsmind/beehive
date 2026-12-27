@@ -33,7 +33,7 @@ impl Commit {
 }
 
 pub(super) fn rev_parse(work: &Path, name: &str) -> Option<String> {
-    let out = Command::new("git").current_dir(work).args(["rev-parse", "--verify", "--quiet", "--end-of-options", name]).stdin(Stdio::null()).output().ok()?;
+    let out = crate::verbs::worktree::git_in(work).args(["rev-parse", "--verify", "--quiet", "--end-of-options", name]).stdin(Stdio::null()).output().ok()?;
     let sha = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (out.status.success() && !sha.is_empty()).then_some(sha)
 }
@@ -522,13 +522,10 @@ pub(super) fn run(root: &Path, work: &Path, request_id: &str, revision: Option<&
             .env("BEE_ACCEPTANCE_EVIDENCE", &evidence)
             .env("BEE_ACCEPTANCE_REVISION", revision.as_str())
             .env("BEE_ACCEPTANCE_RUN_ID", &run_id)
-            .env_remove("GIT_DIR")
-            .env_remove("GIT_WORK_TREE")
-            .env_remove("GIT_INDEX_FILE")
-            .env_remove("GIT_COMMON_DIR")
             .stdin(Stdio::null())
             .stdout(File::create(&out).map_err(|e| failed("cannot make the stdout log", e))?)
             .stderr(File::create(&err).map_err(|e| failed("cannot make the stderr log", e))?);
+        crate::verbs::worktree::drop_repository_vars(&mut command);
         let ended = execute(command, Duration::from_secs(journey.timeout_secs.get()), &mut scratch, &mut meter, &mut |_| false).map_err(|e| failed(&format!("cannot run journey {id}"), e))?;
         run_ms += ended.duration_ms;
         let over = meter.sample(scratch.dir());

@@ -40,7 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Stdio};
+use std::process::{ExitCode, Stdio};
 use std::time::Instant;
 
 pub(crate) const SCHEMA: &str = "bee-verify/1";
@@ -189,6 +189,8 @@ pub(crate) struct Report {
     pub(crate) next: Vec<String>,
     #[serde(skip)]
     pub(crate) few_checks: Vec<String>,
+    #[serde(skip)]
+    pub(crate) unread: Vec<String>,
     pub(crate) resources: Option<Value>,
     pub(crate) limits: &'static [&'static str],
     pub(crate) policy: Budget,
@@ -203,9 +205,81 @@ enum Tree {
 
 struct Checkout<'a> {
     root: &'a Path,
+    unread: RefCell<BTreeSet<String>>,
+    listed: RefCell<BTreeMap<String, Option<BTreeSet<String>>>>,
 }
 
-impl Checkout<'_> {
+pub(crate) fn absent_at(root: &Path, rev: &str, path: &str) -> bool {
+    Checkout::new(root).absent(rev, path)
+}
+
+impl<'a> Checkout<'a> {
+    fn new(root: &'a Path) -> Checkout<'a> {
+        Checkout { root, unread: RefCell::default(), listed: RefCell::default() }
+    }
+
+    fn unread(&self) -> Vec<String> {
+        self.unread.borrow().iter().cloned().collect()
+    }
+
+    fn unread_count(&self) -> usize {
+        self.unread.borrow().len()
+    }
+
+    fn cannot_read(&self, what: String) {
+        self.unread.borrow_mut().insert(what);
+    }
+
+    fn in_tree(&self, path: &str) -> Option<String> {
+        let prefix = self.prefix();
+        let mut parts: Vec<&str> = Vec::new();
+        if path.starts_with('/') {
+            return None;
+        }
+        for part in prefix.split('/').chain(path.split('/')) {
+            match part {
+                "" | "." => {}
+                ".." => {
+                    parts.pop()?;
+                }
+                name => parts.push(name),
+            }
+        }
+        Some(parts.join("/"))
+    }
+
+    fn blobs_of(&self, rev: &str) -> Option<BTreeSet<String>> {
+        let out = git(self.root, History::AsCommitted, &["ls-tree", "-r", "-z", "--full-tree", rev])?;
+        let entries = out.split(|b| *b == 0).filter_map(|row| {
+            let row = String::from_utf8_lossy(row);
+            let (about, path) = row.split_once('\t')?;
+            (about.split(' ').nth(1) == Some("blob")).then(|| path.to_string())
+        });
+        Some(entries.collect())
+    }
+
+    fn absent(&self, rev: &str, path: &str) -> bool {
+        let Some(full) = self.in_tree(path) else { return true };
+        let mut listed = self.listed.borrow_mut();
+        let blobs = listed.entry(rev.to_string()).or_insert_with(|| self.blobs_of(rev));
+        blobs.as_ref().is_some_and(|blobs| !blobs.contains(&full))
+    }
+
+    fn missed(&self, rev: &str, path: &str) {
+        if !self.absent(rev, path) {
+            self.cannot_read(format!("git cannot read {path} at {rev}"));
+        }
+    }
+
+    fn committed(&self, rev: &str, path: &str) -> symbols::Text {
+        match self.bytes(&Tree::Commit(rev.to_string()), path) {
+            Some(bytes) if bytes.len() as u64 > symbols::SOURCE_LIMIT => symbols::Text::Unread("the file is above 1 MiB"),
+            Some(bytes) => String::from_utf8(bytes).map_or(symbols::Text::Unread("the file cannot be read as text"), symbols::Text::Read),
+            None if self.absent(rev, path) => symbols::Text::Gone,
+            None => symbols::Text::Unread("git cannot read the file"),
+        }
+    }
+
     fn git_text(&self, args: &[&str]) -> Option<String> {
         git(self.root, History::AsShown, args).map(|out| String::from_utf8_lossy(&out).trim().to_string())
     }
@@ -223,7 +297,13 @@ impl Checkout<'_> {
             Tree::Worktree => History::AsShown,
             Tree::Commit(_) => History::AsCommitted,
         };
-        let out = git(self.root, history, &args).unwrap_or_default();
+        let out = git(self.root, history, &args).unwrap_or_else(|| {
+            self.cannot_read(match tree {
+                Tree::Worktree => "git cannot list the files of the work tree".to_string(),
+                Tree::Commit(rev) => format!("git cannot list the files at {rev}"),
+            });
+            Vec::new()
+        });
         out.split(|b| *b == 0)
             .filter(|p| !p.is_empty())
             .map(|p| String::from_utf8_lossy(p).into_owned())
@@ -245,7 +325,13 @@ impl Checkout<'_> {
                 }
                 std::fs::read(full).ok()
             }
-            Tree::Commit(rev) => git(self.root, History::AsCommitted, &["cat-file", "blob", &format!("{rev}:./{path}")]),
+            Tree::Commit(rev) => {
+                let found = git(self.root, History::AsCommitted, &["cat-file", "blob", &format!("{rev}:./{path}")]);
+                if found.is_none() {
+                    self.missed(rev, path);
+                }
+                found
+            }
         }
     }
 
@@ -267,7 +353,7 @@ impl Checkout<'_> {
             return Vec::new();
         }
         let asked: String = paths.iter().map(|path| format!("{rev}:./{path}\n")).collect();
-        let out = Command::new("git").current_dir(self.root).args(["--no-replace-objects", "cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
+        let out = crate::verbs::worktree::git_in(self.root).args(["--no-replace-objects", "cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
             let mut stdin = child.stdin.take()?;
             let writer = std::thread::spawn(move || stdin.write_all(asked.as_bytes()));
             let out = child.wait_with_output().ok()?;
@@ -276,7 +362,16 @@ impl Checkout<'_> {
         });
         let out = out.unwrap_or_default();
         let mut rest = out.as_slice();
-        paths.into_iter().map(|path| (path, next_blob(&mut rest))).collect()
+        paths
+            .into_iter()
+            .map(|path| {
+                let found = next_blob(&mut rest);
+                if found.is_none() {
+                    self.missed(rev, &path);
+                }
+                (path, found)
+            })
+            .collect()
     }
 
     fn renames(&self, base: &str, tree: &Tree) -> BTreeMap<String, String> {
@@ -285,7 +380,13 @@ impl Checkout<'_> {
             args.push(rev);
         }
         args.push("--");
-        let out = git(self.root, History::AsShown, &args).unwrap_or_default();
+        let out = git(self.root, History::AsShown, &args).unwrap_or_else(|| {
+            self.cannot_read(match tree {
+                Tree::Worktree => format!("git cannot read the renamed files since {base}"),
+                Tree::Commit(rev) => format!("git cannot read the renamed files between {base} and {rev}"),
+            });
+            Vec::new()
+        });
         let fields: Vec<String> = out.split(|b| *b == 0).map(|p| String::from_utf8_lossy(p).into_owned()).collect();
         let prefix = self.prefix();
         fields.as_chunks::<3>().0.iter().map(|pair| (in_project(&prefix, &pair[1]), in_project(&prefix, &pair[2]))).collect()
@@ -350,6 +451,11 @@ impl Checkout<'_> {
             Some(base) => Some(self.changed(base, committed).map_err(Refusal::usage)?),
             None => DEFAULT_BASES.iter().find_map(|base| self.changed(base, committed).ok()),
         };
+        if found.is_none() && request.base.is_none() {
+            for base in DEFAULT_BASES.iter().filter(|base| self.commit(base).is_some()) {
+                self.cannot_read(format!("git cannot read the files that changed since {base}"));
+            }
+        }
         match (&request.files, found) {
             (Some(files), found) => {
                 let files = files.iter().map(|f| f.trim().trim_start_matches("./").to_string()).filter(|f| !f.is_empty()).collect();
@@ -452,7 +558,7 @@ pub(crate) fn plan_over(root: &Path, request: &Request, drafted: &Pages) -> Resu
 }
 
 fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let read = |path: &str| checkout.read(&Tree::Worktree, path);
     let matching = |glob: &str| matching(&checkout.files(&Tree::Worktree), glob);
     cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching }).into_iter().map(|sign| sign.start).collect()
@@ -508,7 +614,7 @@ fn driver(candidate: &Pages, files: &BTreeSet<String>, ended: &BTreeSet<(String,
 }
 
 fn main_pages(root: &Path) -> Pages {
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let Some(rev) = crate::verbs::verdict::default_tip(root) else { return Pages::new() };
     let tree = Tree::Commit(rev);
     checkout.pages(&tree, &checkout.files(&tree))
@@ -565,20 +671,20 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     };
     let cells = match (stage, at.base) {
         (Stage::Quick, _) | (_, None) => Vec::new(),
-        (_, Some(base)) => feature_cells(checkout.root, base, &at.tree),
+        (_, Some(base)) => feature_cells(checkout, base, &at.tree),
     };
     let committed = match &at.tree {
         Tree::Commit(rev) => Some(rev.as_str()),
         Tree::Worktree => None,
     };
-    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &base_pages, committed);
+    let requested = lifecycle::unproven_requests(checkout, &cells, &candidate, &base_pages, committed);
     let few_checks = lifecycle::few_checks(&candidate, &cells.iter().filter_map(|cell| cell["feature"].as_str()).collect());
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let within = |file: &str| symbols::within(checkout.root, file);
     let now = |file: &str| match &at.tree {
         Tree::Worktree => symbols::read_within(checkout.root, file),
-        Tree::Commit(rev) if within(file) => lifecycle::committed(checkout.root, rev, file),
+        Tree::Commit(rev) if within(file) => checkout.committed(rev, file),
         Tree::Commit(_) => symbols::Text::Outside,
     };
     let edited: BTreeSet<String> = changed.iter().cloned().collect();
@@ -586,7 +692,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let follow = |entry: &map::Entry| {
         let touched = edited.contains(&entry.file) || renames.contains_key(&entry.file);
         let Some(rev) = at.base.filter(|_| touched) else { return symbols::Follow::Holds };
-        let before = |file: &str| lifecycle::committed(checkout.root, rev, file);
+        let before = |file: &str| checkout.committed(rev, file);
         let sides = symbols::Sides { before: &before, now: &now, renames: &renames, changed: &edited };
         followed.borrow_mut().entry(entry.label()).or_insert_with(|| symbols::follow(&entry.file, entry.symbol.as_deref(), &sides)).clone()
     };
@@ -621,7 +727,8 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     Assembled { planned, few_checks, candidate, candidate_files }
 }
 
-fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
+fn feature_cells(checkout: &Checkout, base: &str, tree: &Tree) -> Vec<Value> {
+    let root = checkout.root;
     let main = match crate::roots::resolve_store_root_worktree(root) {
         crate::roots::RootsWt::Go(roots) => roots.main_root(),
         _ => root.to_path_buf(),
@@ -631,7 +738,10 @@ fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
         Tree::Worktree => "HEAD",
     };
     let range = format!("{base}..{head}");
-    let log = git(root, History::AsCommitted, &["log", "--format=%B", &range]).map(|out| String::from_utf8_lossy(&out).into_owned()).unwrap_or_default();
+    let log = git(root, History::AsCommitted, &["log", "--format=%B", &range]).map(|out| String::from_utf8_lossy(&out).into_owned()).unwrap_or_else(|| {
+        checkout.cannot_read(format!("git cannot read the commit messages between {base} and {head}"));
+        String::new()
+    });
     let named = log.lines().filter_map(|line| line.strip_prefix("cell: ").or_else(|| line.strip_prefix("bee-map: ")));
     let mut features: BTreeSet<String> = named.filter_map(|id| crate::verbs::cells::read_cell(&main, id.trim()).ok().flatten()).filter_map(|cell| cell["feature"].as_str().map(str::to_string)).collect();
     features.extend(crate::state::read_state_brief(&main).feature.as_str().map(str::to_string));
@@ -640,7 +750,7 @@ fn feature_cells(root: &Path, base: &str, tree: &Tree) -> Vec<Value> {
 
 #[allow(dead_code)]
 pub(crate) fn entry_points(root: &Path, feature: &str, behavior: &str) -> Vec<Entry> {
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let pages = checkout.pages(&Tree::Worktree, &checkout.files(&Tree::Worktree));
     match pages.get(feature).map(|page| &page.body) {
         Some(Body::Block(block)) => block.behaviors.iter().find(|b| b.id == behavior).map(|b| map::entry_points(b).to_vec()).unwrap_or_default(),
@@ -649,11 +759,11 @@ pub(crate) fn entry_points(root: &Path, feature: &str, behavior: &str) -> Vec<En
 }
 
 pub(crate) fn has_map(root: &Path, base: Option<&str>, commit: &str) -> bool {
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     [Some(commit), base].into_iter().flatten().any(|rev| {
         let tree = Tree::Commit(rev.to_string());
         let pages = checkout.pages(&tree, &checkout.files(&tree));
-        pages.values().any(|page| !matches!(page.body, Body::NoData))
+        pages.values().any(|page| !matches!(page.body, Body::NoData)) || checkout.unread_count() > 0
     })
 }
 
@@ -685,10 +795,11 @@ pub(crate) struct Duties {
     pub(crate) items: Vec<Item>,
     pub(crate) gaps: Vec<Gap>,
     pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
+    pub(crate) unread: Vec<String>,
 }
 
 pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let mut settings = crate::state::read_config_value(root);
     let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
     if let Some(committed) = committed.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
@@ -697,7 +808,7 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
     let at = At { tree: Tree::Commit(commit.to_string()), base, drafted: None };
     let planned = assemble(&checkout, &at, Stage::Affected, changed, &config).planned;
-    Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base })
+    Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base, unread: checkout.unread() })
 }
 
 fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Report, Refusal> {
@@ -706,7 +817,7 @@ fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Re
 
 fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted: Option<&Pages>) -> Result<Report, Refusal> {
     let config = config_of(root)?;
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let (base, changed) = checkout.base_and_changes(request)?;
     let commit = checkout.commit("HEAD");
     let tree = candidate.unwrap_or_else(|| match (&request.stage, &commit) {
@@ -752,6 +863,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
         map_approval: (),
         next: Vec::new(),
         few_checks,
+        unread: checkout.unread(),
         resources: None,
         limits: &LIMITS,
         policy: config.budget,
@@ -761,7 +873,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
 
 fn upkeep_for(root: &Path, store: &Path, base: Option<String>) -> Result<Report, Refusal> {
     let mut report = plan_in(root, &Request { stage: Stage::Full, base, files: None }, Some(Tree::Worktree))?;
-    let checkout = Checkout { root };
+    let checkout = Checkout::new(root);
     let files = checkout.files(&Tree::Worktree);
     for gap in upkeep::quality(&checkout.pages(&Tree::Worktree, &files)) {
         if !report.map.gaps.contains(&gap) {
