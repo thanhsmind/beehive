@@ -2341,8 +2341,8 @@ fn a_script_link_that_leaves_the_commit_is_like_the_same_path_without_a_link() {
                 "sh tool.sh"
             }
             "a program of the system" => {
-                linked(&p.root, "bin/show", "/bin/cat");
-                "bin/show app.txt"
+                linked(&p.root, "bin/show", "/bin/grep");
+                "bin/show seed app.txt"
             }
             _ => {
                 save(&p.root, ".gitignore", ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\ngen/\n");

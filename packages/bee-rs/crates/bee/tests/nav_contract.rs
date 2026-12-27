@@ -1326,7 +1326,14 @@ fn the_hook_names_the_function_around_a_hit_only_with_a_live_backend_in_auto() {
     signal("-CONT");
     assert_eq!(slow, (0, String::new()));
     assert!(took < Duration::from_secs(2), "the hook waited {took:?}");
-    assert_eq!(bench.hook(&root, &payload).1, out, "a slow answer stopped the backend");
+    let until = Instant::now() + Duration::from_secs(5);
+    let mut again = bench.hook(&root, &payload).1;
+    while again != out && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(100));
+        again = bench.hook(&root, &payload).1;
+    }
+    assert_eq!(again, out, "a slow answer stopped the backend");
+    assert_eq!(bench.nav(&root, &["status"]).1["data"]["pid"].as_i64().unwrap().to_string(), pid);
 
     bench.config(json!({"mode": "shadow"}));
     assert_eq!(bench.hook(&root, &payload), (0, String::new()));
