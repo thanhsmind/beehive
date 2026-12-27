@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"undo-storage-budget\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"undo-storage-budget\" (lane).",
+  "next_action": "Merged into main at 0982990; reload the product and test \"undo-storage-budget\", then either approve uat (\"bee gate --name uat --approved true --lane undo-storage-budget\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-27T13:57:29.101Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: undo-storage-budget",
+    "asked_at": "2026-12-27T14:33:12.518Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "refactor",
     "lane": "high-risk",
@@ -748,12 +753,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-27T14:31:58.356Z",
-    "branch": "wt/undo-storage-budget",
-    "worktree_id": "undo-storage-budget",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
