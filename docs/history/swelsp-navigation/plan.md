@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-26 closes the two faults of the fifth one: a dependency that a manifest loses in silence. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-26 closes the two faults of the fifth one: a dependency that a manifest loses in silence. snav-27 covers the 49 changed files that no page of the feature map names. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25, snav-26 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25, snav-26, snav-27 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -241,6 +241,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-24 | Close the five faults of the third trust round | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-23 | No default branch is left out unless origin says which one is the default | contract cases and matrix run |
 | snav-25 | Close the rests of the fourth trust round and an unreadable Cargo.toml | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-24 | What bee calls a clear store file is what its readers see | contract cases and matrix run |
 | snav-26 | Lose no dependency of a Cargo.toml in silence | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-25 | Each dependency that a manifest names is resolved, outside the commit for sure, or unclear | contract cases and matrix run |
+| snav-27 | Cover the changed files of the feature map with checks that reach them, and name the rest | .bee/verify/verify-app/features/*, .bee/verify/verify-app/SKILL.md | — | Each of the 49 files is covered by a behavior whose check reaches its change, or stays an open gap with a reason | contract cases and matrix run |
 
 ```json
 [
@@ -684,7 +685,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-23",
    "snav-24",
    "snav-25",
-   "snav-26"
+   "snav-26",
+   "snav-27"
   ],
   "decisions": [
    "D12"
@@ -2383,6 +2385,67 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "behavior_change": true
   },
   "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "feature": "swelsp-navigation",
+  "lane": "high-risk",
+  "decisions": [
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "id": "snav-27",
+  "title": "Cover the changed files of the feature map with checks that reach them, and name the rest",
+  "role": "docs",
+  "status": "open",
+  "deps": [],
+  "files": [
+   ".bee/verify/verify-app/features/*",
+   ".bee/verify/verify-app/SKILL.md"
+  ],
+  "read_first": [
+   "docs/history/auto-feature-map/PRD.md",
+   ".bee/verify/verify-app/features/verify.md",
+   ".bee/verify/verify-app/features/worktree-and-close.md",
+   ".bee/verify/verify-app/features/storage.md",
+   ".bee/verify/verify-app/features/onboard.md",
+   ".bee/verify/verify-app/features/code-navigation.md",
+   ".bee/tmp/nav-plan/unmapped49.txt"
+  ],
+  "action": "The run of `bee verify affected` on de0e7934853825c0ad0bb2d3e160695f34b7dfa5 left 49 open gaps `unmapped <file>`: a changed code file that no behavior of the feature map covers. The list is .bee/tmp/nav-plan/unmapped49.txt. The owner ordered (run-08751ec8e0fa08e7) to close them before the release, truthfully. The freeze is lifted for the map pages only.\nRULE. Put a file into the `paths` of a behavior (and of the page) only when a check of that behavior really exercises the CHANGE of that file: the check runs the changed lines, or reads the changed data, and would turn red when the change is broken. For each file look at `git diff main...HEAD -- <file>` and find the test function or the journey step that proves it: name the test and the line of the file that it reaches. Search in packages/bee-rs/crates/bee/tests/, in the unit tests inside src, in .bee/verify/core and in .bee/config.json (test_impact). `lint` (clippy) alone proves nothing: it is no such check. A check that only compares hashes proves the bytes, not the behavior: say that in `observe` and use it only for a file whose whole meaning is its bytes (a rendered copy, a pinned list).\nYou may: add a path to a behavior and page that fit; add to a behavior a check or an `expect` text that runs an EXISTING test; add a bee-map behavior to a page when a real user-visible behavior has existing tests and no home. Each new `contains` text must be the exact line that the test program prints now.\nYou may not: write or change a test, product code, .bee/config.json, a baseline, a guard, scripts/release-blocks.txt or q-52; remove or weaken a path, a check, an expect, a risk, a criterion or a behavior; use a wide glob to catch files (name each file); map a file to a check that does not reach it only to close the gap. A file with no such check STAYS A NAMED GAP: put it in the table with what is missing. A gap that is named is a good result; a false mapping is a failure of this cell.\nSTEPS.\n1. Worktree /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/swelsp-navigation, HEAD de0e79348, clean tree (an untracked, ignored .bee/config.local.json of the owner may be there; leave it). Read docs of the map format in docs/ (search bee-map) and two present pages as the pattern.\n2. Fill the table file .bee/tmp/nav-plan/map49.md (not in Git): file | the change in one line | behavior and check | test name and file:line | what turns red when the change breaks | or GAP and what is missing. All 49 rows.\n3. Edit only pages in .bee/verify/verify-app/features/ . Keep the prose of a page true: name a new sub-behavior in the text when you add one.\n4. Check: `bee verify impact --base main --json` with the program /mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b56ea48e/bee ; it plans and runs nothing. The open gaps are only your named gaps, there is no `map_weakened`, no `stale_path`, no `page_invalid`. Compare with the list of before.\n5. Run each check that you added or whose `expect` you changed one time, in the foreground, and see each text in its output. Then the verify command of this cell, one time.\n6. One commit, path-scoped, on wt/swelsp-navigation, trailer `cell: snav-27` and the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. If a generated index must change with a page, take it in. No push, no merge.\nNot allowed too: `bee test`, `bee verify affected` or full, the full suite, N, L, H or P cases, any agent (`claude`, `codex`) directly or through a script.\nTHE PROGRAM above has the SHA-256 181bfdc2fe1f982e1c2fae7ccfeaa8b8b5daa526876d30fa36d688af531739a7. Give it before and after; never set CARGO_TARGET_DIR. If it changes, stop and say so first.\nSTORAGE: about 980,000,000 of 1,000,000,000 bytes are used, /tmp included, and the line is 990,000,000. Make no scratch project, no copy and no log folder; run tests one program after another; do not start a run-core journey (it writes up to 130 MB): for a check that needs one, say that it is not run. Report the bytes in /tmp before and after. Remove nothing.\nDo not end your turn before the report is written. Report short: the commit, `git show --stat`, the number of files that are mapped and the named gaps with the reason, checks added with their result, both hashes, /tmp.",
+  "verify": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test test_impact_map --test repository_text_rules",
+  "must_haves": {
+   "why": "A changed file that no check covers can break after the release and nobody sees it; a false mapping hides that.",
+   "out_of_scope": [
+    "new tests",
+    "product code",
+    "the config and the baselines"
+   ],
+   "truths": [
+    "Each of the 49 files is covered by a behavior whose check reaches its change, or stays an open gap with a reason",
+    "bee verify impact --base main shows no map_weakened and no gap that the table does not name"
+   ],
+   "artifacts": [
+    {
+     "path": ".bee/verify/verify-app/features/verify.md",
+     "substantive": "the verdict files stand in the paths of the behavior whose tests reach them"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "No path, check, expect or behavior is removed or made weaker",
+    "No file is mapped to a check that does not reach it"
+   ]
+  },
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": false
+  }
  }
 ]
 ```
