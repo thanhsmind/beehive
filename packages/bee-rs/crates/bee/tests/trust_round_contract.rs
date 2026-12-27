@@ -3355,8 +3355,28 @@ fn a_workspace_dependency_that_no_package_json_names_is_unclear() {
     let with = |value: &str| format!(r#"{{"name": "b", "dependencies": {{"q": "{value}"}}}}"#);
     holds(&dependent("an alias of a package", Duty::Needed, &[("a/package.json", r#"{"name": "a"}"#), ("b/package.json", &with("workspace:a@*"))]), "");
     side_by_side(&["workspace:a@*", "workspace:*"], |value| holds(&dependent("no package of that name", Duty::Unclear, &[("b/package.json", &with(value))]), ""));
-    let beside = dependent("a package beside the project", Duty::Unclear, &[("../lib/package.json", r#"{"name": "q"}"#), ("b/package.json", &with("workspace:*"))]);
-    holds(&beside, "sub");
+}
+
+#[test]
+fn a_name_of_a_package_beside_the_bee_project_is_a_need_of_its_folder() {
+    let beside = |range: &str| dependent("a package beside the project", Duty::Needed, &[("../package.json", r#"{"workspaces": ["lib", "sub/*"]}"#), ("../lib/app.txt", "seed"), ("../lib/package.json", r#"{"name": "a"}"#), ("b/package.json", &format!(r#"{{"name": "b", "dependencies": {{"a": "{range}"}}}}"#))]);
+    let cases = [beside("*"), beside("workspace:*")];
+    let cases: Vec<(&Dependent, &str, &str)> = cases.iter().flat_map(|case| [("wrong", "rejected"), ("seed and more", "verified")].map(|(change, wanted)| (case, change, wanted))).collect();
+    side_by_side(&cases, |(case, change, wanted)| {
+        let (_p, seen) = judged_at(case, "sub", ("../lib/app.txt", "cat ../lib/app.txt"), change);
+        assert_eq!(seen.verdict["verification"], *wanted, "{}, {change}: {:?} {:#}", case.files[3].1, seen.said(), seen.verdict);
+    });
+}
+
+#[test]
+fn a_package_json_beside_the_bee_project_that_bee_cannot_read_counts_only_when_a_dependency_leads_to_it() {
+    let broken = ("../other/package.json", r#"{"name": "o", "dependencies": 1}"#);
+    let with = |name: &str| format!(r#"{{"name": "b", "dependencies": {{"{name}": "*"}}}}"#);
+    side_by_side(&[("react", "verified"), ("o", "unverified")], |(name, wanted)| {
+        let case = dependent("an unreadable package beside the project", Duty::None, &[broken, ("b/package.json", &with(name))]);
+        let (_p, seen) = judged_at(&case, "sub", ("a/app.txt", "cat a/app.txt"), "seed and more");
+        assert_eq!(seen.verdict["verification"], *wanted, "{name}: {:?} {:#}", seen.said(), seen.verdict);
+    });
 }
 
 #[test]

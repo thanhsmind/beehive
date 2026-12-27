@@ -823,6 +823,25 @@ impl packages::Source for View<'_, '_> {
         bytes.and_then(|bytes| self.checkout.text_of(self.tree, &at, bytes)).map_or(packages::Manifest::Unclear, packages::Manifest::Text)
     }
 
+    fn outside(&self) -> Vec<(String, String)> {
+        let prefix = self.checkout.prefix();
+        let Some(listing) = self.listing().filter(|_| !prefix.is_empty()) else { return Vec::new() };
+        let found = listing.paths().filter(|path| !path.starts_with(&prefix) && path.ends_with("package.json") && packages::is_manifest(path));
+        match self.tree {
+            Tree::Commit(rev) => {
+                let asked = found
+                    .filter_map(|path| match listing.locate(path) {
+                        Located::Files(oids) => Some(oids.into_iter().map(|oid| (path.clone(), oid.to_string()))),
+                        _ => None,
+                    })
+                    .flatten()
+                    .collect();
+                self.checkout.blobs(rev, asked).into_iter().map(|(path, bytes)| (path, String::from_utf8_lossy(&bytes).into_owned())).collect()
+            }
+            Tree::Worktree => found.filter_map(|path| Some((path.clone(), std::fs::read_to_string(self.checkout.top().join(path)).ok()?))).collect(),
+        }
+    }
+
     fn left_out(&self, path: &str) -> bool {
         if self.listing().is_some_and(|listing| matches!(listing.locate(path), Located::Module)) {
             return true;

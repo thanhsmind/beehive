@@ -66,6 +66,7 @@ pub(crate) trait Source {
     fn manifest(&self, path: &str) -> Manifest;
     fn tops(&self) -> Vec<PathBuf>;
     fn left_out(&self, path: &str) -> bool;
+    fn outside(&self) -> Vec<(String, String)>;
 }
 
 #[derive(Debug, Clone)]
@@ -268,6 +269,17 @@ fn npm_spec(name: &str, value: &str) -> Spec {
         Some(_) => Spec::Named(bare.rfind('@').filter(|at| *at > 0).map_or(name, |at| &bare[..at]).to_string(), true),
         None => Spec::Named(name.to_string(), false),
     }
+}
+
+fn outside_names(source: &dyn Source) -> BTreeMap<String, BTreeSet<String>> {
+    let mut names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (path, text) in source.outside() {
+        let Ok(json) = serde_json::from_str::<Value>(&text) else { continue };
+        if let Some(name) = json.get("name").and_then(Value::as_str) {
+            names.entry(name.to_string()).or_default().insert(parent(&path).to_string());
+        }
+    }
+    names
 }
 
 fn under(dir: &str, base: &str) -> bool {
@@ -620,6 +632,8 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
     let mut members: BTreeSet<String> = BTreeSet::new();
     let mut overridden: BTreeSet<String> = BTreeSet::new();
     let mut overrides: Vec<(String, String)> = Vec::new();
+    let mut beside: Option<BTreeMap<String, BTreeSet<String>>> = None;
+    let mut looked = 0;
     loop {
         while let Some((eco, dir)) = loader.queue.pop_front() {
             let (name, deps) = match eco {
@@ -707,6 +721,12 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
                 }
             }
         }
+        for (_, name, _) in &by_name[looked..] {
+            for dir in beside.get_or_insert_with(|| outside_names(source)).get(name).into_iter().flatten() {
+                loader.enqueue(Eco::Npm, dir);
+            }
+        }
+        looked = by_name.len();
         if loader.queue.is_empty() {
             break;
         }
@@ -909,6 +929,10 @@ mod tests {
 
         fn tops(&self) -> Vec<PathBuf> {
             vec![self.0.clone()]
+        }
+
+        fn outside(&self) -> Vec<(String, String)> {
+            Vec::new()
         }
 
         fn left_out(&self, _: &str) -> bool {
