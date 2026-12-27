@@ -1,13 +1,14 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to f93a0c8cb, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 05b1fcbb8, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges the repair of the sixth round, snav-26, on f93a0c8cb.** It is a narrow check of six effects. Five hold. In the sixth, two of three name forms hold, and one still gives a false `verified`: a plain npm name of a package that lies beside a bee project in a subfolder. So snav-26 is rejected for this one form. snav-18, snav-20, snav-21, snav-22, snav-23, snav-24 and snav-25 stay accepted from round 6.
+**The newest round judges the repair of the seventh round, snav-26, on 05b1fcbb8.** It checks one effect: a dependency by name on a package that lies beside a bee project in a subfolder. The effect holds, so snav-26 is accepted. The other effects of snav-26 keep their result from round 7, and snav-18, snav-20, snav-21, snav-22, snav-23, snav-24 and snav-25 keep theirs from round 6.
 
 **The runner of v3.4 is handed over, and nothing of it ran for this page.** Its repair and evidence lie in the v3.4 worktree, `.bee/tmp/afm/share-program.md` and `share-program-2.patch`, from run-22b4b9f2c9595a6f. Compare its four hashes before a use of `run-matrix`, and use it only when the storage limit allows it. H61 has its own copy; a wrong hash or a stop in the middle is `not_run`. Its 13 of 13 is a simulation only. `live.py` and `live4.py` still make one copy for each session.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| trust 8 | 05b1fcbb8, the repair of the seventh trust round | `e53a8485…bdd1` | snav-26 accepted; snav-18, 20, 21, 22, 23, 24 and 25 stay accepted from round 6; the branch is `unverified` |
 | trust 7 | f93a0c8cb, the repair of the sixth trust round | `4eeb6231…9ee3` | snav-26 rejected for one name form; snav-18, 20, 21, 22, 23, 24 and 25 stay accepted from round 6; the branch is `unverified` |
 | trust 6 | 7a2d28cd3, the repair of the fifth trust round | `e66b0a8f…045b` | snav-18, 20, 21, 22, 23, 24 and 25 accepted, snav-26 rejected; the branch is `unverified` |
 | trust 5 | 6de5e17e5, the repair of the fourth trust round | `1d6dade8…77d9` | snav-18, 20, 21, 22, 23 and 24 accepted, snav-25 rejected; the branch is `unverified` |
@@ -26,6 +27,46 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Eighth trust round, commit 05b1fcbb8
+
+Program: SHA-256 `e53a8485175f6a5787a5ca1bf62e0e7525e9de6e54540ffa222ca8ad1d3bbdd1`, the release build of 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28 that cargo makes for the tests. The repair is 8ce6e3702; 05b1fcbb8 changes only this page after it. The writer of this round wrote none of the product code.
+
+**snav-26 is accepted on 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28.** The round checks only "The fault" of the seventh round.
+
+"Before" is the result of round 7 on f93a0c8cb, not run again. "Now" ran in this round. All tests are in `trust_round_contract.rs` and were in the tree; this round read their asserts and added no case.
+
+| The bee project is `sub`, the package `a` is `../lib` | Before | Now | Test |
+|---|---|---|---|
+| `"a": "*"`, `../lib` broken | **`verified`** | `rejected` | `a_name_of_a_package_beside_the_bee_project_is_a_need_of_its_folder` |
+| `"a": "*"`, right build | not reported | `verified` | the same |
+| `"a": "workspace:*"`, `../lib` broken | not run | `rejected` | the same |
+| `"a": "workspace:*"`, right build | `unverified`: `commit_unreadable` | `verified` | the same |
+| A plain name that is found nowhere | not refused | not refused, `verified` | `a_package_json_beside_the_bee_project_that_bee_cannot_read_counts_only_when_a_dependency_leads_to_it` (in `sub`), `a_dependency_outside_the_commit_is_no_duty` (at the top) |
+| A `workspace:` name that is found nowhere | `unverified`: `commit_unreadable` | the same | `a_workspace_dependency_that_no_package_json_names_is_unclear`, at the top; by reading, `sub` takes the same branch |
+
+**The diff f93a0c8cb..8ce6e3702, read one time:** no loss of a safety rule or a duty found. It only adds needs. An outside package.json whose object git cannot give is still reported as unclear, because the new reader uses the same `blobs`. The limit that the writer names stays, by reading: an outside package.json that is a link or no JSON gives no name.
+
+### The runs
+
+| Run | On | Result |
+|---|---|---|
+| `trust_round_contract`, `verdict_acceptance_contract`, `verify_cap_contract`, `feature_map_contract` | 05b1fcbb8 | 108, 59, 17 and 124 passed |
+| `repository_text_rules`, with this page in place | 05b1fcbb8 | 21 passed |
+| Clippy with `-D warnings`, the command of CI with the release profile of this worktree | 05b1fcbb8 | clean; cargo answered from its cache, because the code is that of 8ce6e3702 |
+| `verify_contract`, `verify_plan_contract`, the unit tests of `packages.rs` with the ignored one | 8ce6e3702, run by the writer | 17, 28 and 3 passed |
+| `verdict_protocol`, `verification_contract_parity`, `integration_queue_contract` | 7a2d28cd3, round 6 | 10, 2 and 10 passed |
+
+### Not run: missing, not passed
+
+- N01 to N11, L01 to L11 and the numbers for start, query time and memory: `not_run` on 05b1fcbb8.
+- The full suite, `bee test`, `bee verify affected` and `bee verify quick` on this repository.
+- npm, Yarn and pnpm themselves. The merge for a project in a subfolder, because `bee worktree new` refuses such a project.
+- The other effects of snav-26 and the other accepted cells were not judged again. The test files above showed no break.
+
+### Storage
+
+No new test data, no scratch project, no copy, no log. Left and not removed: `/tmp` 1,546,841 bytes after the runs, 1,449,837 at the start; `/dev/shm` 0 bytes.
 
 ## Seventh trust round, commit f93a0c8cb
 
