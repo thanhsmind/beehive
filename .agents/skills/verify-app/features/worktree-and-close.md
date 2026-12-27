@@ -21,7 +21,7 @@ which of them still block.
 - `close-doors` names each blocking door and what settles it.
 - `close-green` reports no blocking doors once every door is settled.
 - `worktree-merge-queue` runs merges of one project one at a time, also when one of them is killed.
-- `worktree-merge-recovery` undoes a killed merge and lands the branch with the same command.
+- `worktree-merge-in-progress` refuses while main holds a merge that was not finished, and names `git merge --abort`.
 - `worktree-merge-door` keeps the merge shut for an unreadable config and for a user test that the
   workflow record does not give, also under git variables of the caller.
 
