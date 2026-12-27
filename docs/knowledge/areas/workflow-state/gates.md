@@ -917,7 +917,7 @@ Preview also refuses a packet where any cell whose `role` is not `"test"` has no
   this repo, decision `3358743e`), with `catalog.rs`'s `PINNED_FLAG_COUNT` (removed on 2026-12-25) then at
   180 for the one new flag name `--verdict`. Proof: the six
   `plan-conflicts` rows in the removed `state_group` unit tests, plus
-  the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`; core `K6-gates` runs `plan-conflicts derive` once and reads no row of it, so no automatic check covers the conflict rows now. Hygiene note:
+  the removed `registry_contracts.rs` and the removed `registry_dispatch.rs`; no automatic check covers the conflict rows now. Hygiene note:
   `plan_conflicts.rs` carries a file-wide `allow(unused_imports)` taken from the
   module it was split out of — it hides a real unused import from the compiler
   and is worth narrowing whenever the file is next touched (koh-8).

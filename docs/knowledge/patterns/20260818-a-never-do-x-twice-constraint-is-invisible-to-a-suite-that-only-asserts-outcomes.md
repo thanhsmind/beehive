@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: the two unit tests that counted the transcript reads of one stop event were removed on 2026-12-25; no check counts them now
   signature_kind: unguarded
-  unguarded_reason: "the test that counted transcript reads of one stop event was removed, and no core case can count file reads"
+  unguarded_reason: "the test that counted transcript reads of one stop event was removed, and no automatic check counts file reads"
 ---
 
 # A "never do X twice" constraint is invisible to a suite that only asserts outcomes

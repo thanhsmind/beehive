@@ -10,7 +10,7 @@ For each document, read in this order before writing:
 
 1. The command's registry entry in `packages/bee-rs/crates/bee/src/generated/registry_payload.json` (name, parameters, examples, availability), then its verb module under `packages/bee-rs/crates/bee/src/verbs/`.
 2. The hooks where the feature is guarded or narrated: `packages/bee-rs/crates/bee/src/hooks/` (write_guard/checks.rs and guards.rs, model_guard.rs, session_preamble/, session_close, state_sync, prompt_context).
-3. The core journeys in `.bee/verify/core/cases/` and the contract tests in `packages/bee-rs/crates/bee/tests/`. The older suites were removed on 2026-12-25, so many edge cases have no test to read.
+3. The contract tests in `packages/bee-rs/crates/bee/tests/`. The older suites were removed on 2026-12-25, so many edge cases have no test to read.
 4. Recorded intent: the matching area under `docs/knowledge/areas/` (sixteen areas; `workflow-state`, `hook-runtime`, `worktree-parallelism`, `rust-runtime` carry the most).
 5. Defaults and thresholds: `packages/bee-rs/crates/bee/src/state.rs`, `src/onboard/templates.rs`, and the constants the "Things already established" list below anchors.
 

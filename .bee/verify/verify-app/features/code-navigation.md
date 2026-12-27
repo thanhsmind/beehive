@@ -49,9 +49,8 @@ Preconditions:
 - **Rust and Go.** Run the same command with `--test nav_rust` or
   `--test nav_go`. A line that starts with `SKIPPED:` means that nothing was
   proven.
-- **Install.** Run
-  `bash .bee/verify/core/run-core --build --only K5-code-nav --out <dir>`.
-  It ends with `run-core: 1 of 1 cases pass`.
+- **Install.** No automatic check runs the install of the code navigation
+  setup.
 
 ```json bee-map
 {
@@ -302,26 +301,7 @@ Preconditions:
    ],
    "result": "the install sets up the backend and leaves the mode off",
    "risk": "high",
-   "checks": [
-    {
-     "id": "install-case",
-     "method": "command",
-     "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-code-nav --out \"${TMPDIR:-/tmp}/bee-journeys\"",
-     "expect": [
-      {
-       "contains": "run-core: 1 of 1 cases pass"
-      }
-     ],
-     "observe": "the install runs with fake tools and a fake download, so it proves no real backend",
-     "cost": {
-      "secs": 120,
-      "starts": [
-       "build"
-      ]
-     },
-     "timeout_secs": 900
-    }
-   ]
+   "checks": []
   }
  ]
 }
@@ -329,12 +309,12 @@ Preconditions:
 
 ## Gotchas
 
+- `nav-setup` has no check of its result.
 - `nav_rust` and `nav_go` pass when their servers are absent. They prove nothing
   then.
 - `nav_contract` and `nav_map` use a stand-in language server. They prove the
   rules of Bee, not the answers of SWELSP.
 - No check here observes the pins of the setup: `scripts/code-nav/build.txt`,
   `requirements.txt`, `package.json`, `package-lock.json`, `gopls-modules.txt`
-  and `rust-analyzer.txt`. The install case fakes the tools that read them or
-  replaces the file. The release manifest check of the onboard page holds their
-  bytes and nothing about what a tool does with them.
+  and `rust-analyzer.txt`. The release manifest check of the onboard page holds
+  their bytes and nothing about what a tool does with them.

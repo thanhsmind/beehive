@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: "before writing a record meaning NOTHING HAPPENED, ask who reads that stream in bulk — if anything mines it for patterns, the non-event needs its own field, not a row alongside real events"
   signature_kind: unguarded
-  unguarded_reason: "the test of the mined stream was removed, and no core case runs the miner over a short line"
+  unguarded_reason: "the test of the mined stream was removed, and no automatic check runs the miner over a short line"
 ---
 
 # A non-event written into a mined stream teaches a lesson out of silence

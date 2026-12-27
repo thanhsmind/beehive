@@ -129,10 +129,8 @@ that stays. A page without a block is a `no_data` gap.
   records the advisor synthesis.
 
 Runtime parity across supported runtimes (Claude, Codex, Pi, and agy) is
-exercised through CLI driving recipes and the core journeys. `K1-pi-and-agy`
-checks the refusals of the Pi extension and the agy adapter
-(`bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`).
-No automatic check drives the Pi lifecycle, the Pi gate preview, Pi proof lines
+exercised through CLI driving recipes. No automatic check covers the refusals
+of the Pi extension and the agy adapter, or drives the Pi lifecycle, the Pi gate preview, Pi proof lines
 or concurrent herding allocations.
 
 ## Fixtures

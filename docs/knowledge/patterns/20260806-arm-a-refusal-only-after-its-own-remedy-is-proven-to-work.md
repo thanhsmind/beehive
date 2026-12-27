@@ -15,7 +15,7 @@ bee:
   evidence: wired
   evidence_ref: packages/bee-rs/crates/bee/src/hooks/cli_shape.rs (the --help exemption sits ahead of validation); the unit test that ran the FIX command through the lane guard was removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the lane guard test with its unbind escape was removed, and no core case drives a bound lane through that guard"
+  unguarded_reason: "the lane guard test with its unbind escape was removed, and no automatic check drives a bound lane through that guard"
 ---
 
 # Arm a refusal only after its own remedy is proven to work

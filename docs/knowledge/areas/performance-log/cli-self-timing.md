@@ -51,5 +51,5 @@ authority:
   `.bee/logs/**` as a directory-scoped convention, and the compact-check
   exemption had a negative control that proved that a genuine state
   mutation turned the check red. Both old guards are gone.
-  Core `K5-onboard` checks now that a second onboard changes no file, and it
-  leaves out `.bee/logs`. No automatic check covers the compact-check control.
+  No automatic check covers that a second onboard changes no file, or the
+  compact-check control.

@@ -810,8 +810,8 @@ the silent cells.
   `testCellCount += 1` increment; the debt doors table is `DEBT_DOORS` in the
   same module. Evidence: traces cell wc-1 (trace purged from .bee/cells/), cell wc-2 (trace purged from .bee/cells/),
   cell wc-2c (trace purged from .bee/cells/), cell wc-4 (trace purged from .bee/cells/); reports
-  `docs/history/worker-conformance/reports/`. Those tests are removed; core `K4-claims-and-caps` covers only the
-  refusal of a bad proof at cap.
+  `docs/history/worker-conformance/reports/`. Those tests are removed; no automatic check covers
+  them now.
 - Tests for all of the above: the removed `cells` unit tests (formerly packages/bee/tests/test_cells.mjs) (marker
   table rows) and packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02) (end-to-end door rows
   driving real add/claim/verify/cap without hand-writing the marker, plus the

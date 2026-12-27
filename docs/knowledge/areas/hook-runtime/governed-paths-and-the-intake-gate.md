@@ -620,8 +620,8 @@ permitted write is the commoner one.
   `pre_gate_main_write_denied_for_code_features_on_main_during_exploring_and_planning`
   in the removed `write_guard` unit tests and
   `pre_gate_main_write_pi_extension_blocks_early_source_writes` in
-  the removed `pi_plugin_contracts.rs`. Core `K6-gates` now refuses a code write
-  of a feature with a closed gate; no automatic check drives each active phase.
+  the removed `pi_plugin_contracts.rs`. No automatic check covers the refusal of a code write
+  of a feature with a closed gate, or drives each active phase.
 
 ## Skill projection staging and shell write heads
 

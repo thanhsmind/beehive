@@ -404,7 +404,7 @@ has been seen to go RED for the right reason.
 
 Since 2026-12-25 the `bee` binary holds one unit test, the comment baseline. So
 `--bin bee -- <filter>` runs zero tests and looks green for each other filter.
-Name a test file (`--test <name>`) or a core case (`run-core --only <id>`).
+Name a test file (`--test <name>`).
 
 ## Open Gaps
 

@@ -11,8 +11,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT32", "original feature: fresh-session-handoff", docs/history/learnings/20260714-fresh-session-handoff.md]
   polarity: pitfall
   critical: true
-  regression_test: "core:K1-write-guard"
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the check that drove a refusal through a fail-open host was removed, and no automatic check covers this throw path now"
 ---
 
 # A fail-open host swallows fail-closed throws into an allow

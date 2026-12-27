@@ -448,7 +448,7 @@ A Paseo workspace is a Paseo `wks_…` record that groups agents under one direc
 
 ### When bee is inside Paseo
 
-bee is inside Paseo when `PASEO_AGENT_ID` or `PASEO_CLI` is set and not empty (D1). Outside Paseo, `bee worktree new`, `bee worktree register` and `bee herding run` create no workspace; a run makes one list call only to check a recorded id (see the run workspace rule). A core journey or a contract test sets these variables itself.
+bee is inside Paseo when `PASEO_AGENT_ID` or `PASEO_CLI` is set and not empty (D1). Outside Paseo, `bee worktree new`, `bee worktree register` and `bee herding run` create no workspace; a run makes one list call only to check a recorded id (see the run workspace rule). A contract test sets these variables itself.
 
 A human `bee worktree new` in a Paseo terminal also counts as inside Paseo, because the terminal sets `PASEO_CLI`. That command also registers a workspace.
 

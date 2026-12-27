@@ -15,7 +15,7 @@ bee:
   evidence: present
   evidence_ref: packages/bee-rs/crates/bee/src/herding/run.rs (extract_agent_wait_status parses the reply); the unit test that pinned it to a captured live reply was removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the test that parsed a captured live reply was removed, and every core case uses a fake for the agent service"
+  unguarded_reason: "the test that parsed a captured live reply was removed, and no automatic check reads a live reply of the agent service"
 ---
 
 # A faked seam hides the parse

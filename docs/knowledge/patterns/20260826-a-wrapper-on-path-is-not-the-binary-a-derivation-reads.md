@@ -14,7 +14,7 @@ bee:
   evidence: wired
   evidence_ref: packages/bee-rs/crates/bee/src/doctor.rs (is_appimage_wrapper_script); the doctor test of the wrapper script was removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the test of a wrapper script in front of the agent program was removed, and no core case runs the readiness check of the doctor"
+  unguarded_reason: "the test of a wrapper script in front of the agent program was removed, and no automatic check runs the readiness check of the doctor"
 ---
 
 # A wrapper on PATH is not the binary a derivation reads

@@ -674,7 +674,7 @@ its own open item.
   `packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs`, called from
   `run_merge_with_caller` ahead of the queue; `head` is stamped by
   `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`; tests in
-  the removed `merge_full_suite.rs`. Core `K2-merge` and `K7-test-records` cover its main refusals now.
+  the removed `merge_full_suite.rs`. No automatic check covers its main refusals now.
 - Lane-closing on merge (merge-closes-the-lane D1): implemented inside
   `merge_finish` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`, best-effort and
@@ -764,7 +764,7 @@ its own open item.
   `packages/bee-rs/crates/bee/src/verbs/drivers/close.rs`. Tests: pathspec
   filtering, mixed-dirt refusal naming the offending paths, commit-failure
   warning, and the shared opt-out, in
-  the removed `worktree` unit tests; core `K2-merge` covers the dirty refusals only. Evidence: trace
+  the removed `worktree` unit tests; no automatic check covers them now. Evidence: trace
   `.bee/cells/archive/traceable-runs/trun-4.json`, commit `9e01807d`; backlog row that named the
   deadlock: close-lands-bookkeeping-20260810 P2 row 708.
 

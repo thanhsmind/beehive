@@ -11,7 +11,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: "the replay test that counted started processes was removed, and no core case or contract test counts them"
+  unguarded_reason: "the replay test that counted started processes was removed, and no automatic check counts them"
 ---
 
 # An exit code several paths produce cannot prove a side effect did not happen

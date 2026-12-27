@@ -11,8 +11,8 @@ bee:
   sources: ["multisession-native cell multisession-native-1 (trace .bee/cells/multisession-native-1.json, commit c794eda, 2026-07-24)", "advisor consult finding C1, docs/history/multisession-native/CONTEXT.md D10a"]
   polarity: pitfall
   critical: true
-  regression_test: "core:K4-claims-and-caps"
-  signature_kind: behavioral
+  signature_kind: unguarded
+  unguarded_reason: "the check that raced two writers of claims and reservations was removed, and no automatic check runs that race now"
 ---
 
 # A lost-update race between two writers of one record closes only when BOTH lock — locking one side moves the race, it does not close it

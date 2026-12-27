@@ -65,3 +65,5 @@ Method: for each of the 60 I extracted the quoted strings of the body and search
 | 20260818-a-never-do-x-twice-constraint-is-invisible-to-a-suite-that-only-asserts-outcomes | unguarded | - | the test that counted transcript reads of one stop event was removed, and no core case can count file reads |
 | 20260818-a-rule-checked-at-two-points-needs-one-shared | unguarded | - | the test of the acceptance door reading the route lane was removed, and no core case makes lane and mode disagree |
 | 20260818-a-write-placed-before-a-self-check-makes-the | unguarded | - | the merge test of a tracked lane file was removed, and no core merge case carries such a file |
+| 20260714-a-fail-open-host-swallows-fail-closed-throws | unguarded | - | the check that drove a refusal through a fail-open host was removed, and no automatic check covers this throw path now |
+| 20260724-a-lost-update-race-closes-only-when-both-writers-lock | unguarded | - | the check that raced two writers of claims and reservations was removed, and no automatic check runs that race now |

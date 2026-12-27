@@ -77,10 +77,10 @@ Outside the crate:
 - **Generated artifacts carry a `--check`.** The knowledge index, the release
   manifest, and the embedded registry payload each regenerate deterministically
   and fail loudly when stale — no hand-maintained mirror lists.
-- **Proof is journeys and contracts.** The unit tests and the ordinary
-  integration tests were removed on 2026-12-25 (remove-old-tests D1, D2). Core
-  journeys live in `.bee/verify/core`; contract tests and static repository
-  rules live in `tests/`.
+- **Proof is contracts.** The unit tests and the ordinary
+  integration tests were removed on 2026-12-25 (remove-old-tests D1, D2). Contract
+  tests and static repository rules live in `tests/`; no automatic end-to-end
+  run exists.
 
 ## Build and test
 
@@ -99,7 +99,6 @@ Integration suites under `packages/bee-rs/crates/bee/tests/`:
 | Suite | Covers |
 |---|---|
 | `instruction_laws.rs` | The instruction layer says what the code does |
-| `core_journeys.rs` | Runs the core cases of `.bee/verify/core`, among them claims and locks (`K4-claims-and-caps`) and hook refusals (`K1-write-guard`) |
 | `skill_command_refs.rs` | Each `bee` command and skill name quoted under `skills/` resolves |
 
 No automatic check compares the embedded registry payload with the live command

@@ -15,7 +15,7 @@ bee:
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/doctor.rs (bee doctor row binary_freshness, source-checkout only; doctor-binary-freshness dbf-1, 2026-08-11)"
   signature_kind: unguarded
-  unguarded_reason: "the test of a newer source than the installed program was removed, and no core case changes the source"
+  unguarded_reason: "the test of a newer source than the installed program was removed, and no automatic check changes the source"
 ---
 
 # Source that ships without reinstalling the binary the hooks call is inert

@@ -67,7 +67,6 @@ dist/
 .agents/skills/acceptance-web/
 .claude/skills/core/
 .agents/skills/core/
-.bee/verify/core/cases/__pycache__/
 
 # acceptance run records are machine-local; verdict-events.jsonl stays tracked
 .bee/verdict-runs/
