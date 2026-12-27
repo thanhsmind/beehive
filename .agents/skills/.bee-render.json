@@ -283,6 +283,10 @@
       "sha256": "63935d491ca82f4b9d14791ec18bcb700500007635f3211dc21d0bd3d4e6a6bd"
     },
     {
+      "name": "bee-swarming",
+      "sha256": "e02b45e5d3a9c30682e7c42155f41840924a10a614e8e5d70b41034740a2eead"
+    },
+    {
       "name": "bee-tdd",
       "sha256": "00e59e7863f4cbd2f2d1fbc1bdaf7924213ccdc024e278d60c062b77d70de385"
     },
