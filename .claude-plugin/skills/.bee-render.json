@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deep-verify",
-      "sha256": "7ec663a91312be335b16c1e4193a5047eacd0ee15abcc6b1999f29cfc9d1e747"
+      "sha256": "bd01c36ef92108c4de53257f538e6b4bb9617ca12705683634a58e2c97c4ecdf"
     },
     {
       "name": "bee-deploying",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "13e26c3241d5b82f2d8319891c8a6ddec8d9f5097afee58067246e5c1408ffd2"
+      "sha256": "6c60761281fbe3aaa9396038377df5e32551e7827053113f3a1fdd3eae7c92d4"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -260,7 +260,7 @@
     },
     {
       "name": "bee-reviewing",
-      "sha256": "f0df5d36ca3c9ac9106cced8e79943926b267e03c3fb251b4d7ba109fe605a67"
+      "sha256": "ca60ea9202bb7f5654a615fe69563605d27cc52be97d12cdff21a919b76a551c"
     },
     {
       "name": "bee-shaping",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "e5d575768a1345e1fce2aaf053ce913405aa1f86a28fc6c9ba4436f1b11f10e9"
+      "sha256": "2e03598286232076b9aae87e484bbcf03a495f29c0660bb9adb80c3925244bbc"
     },
     {
       "name": "bee-tdd",

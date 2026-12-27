@@ -87,7 +87,9 @@ Pick one, and say which:
      They must go red. Green means that no test holds the contract, and that is
      a fault. Restore the copy after each break.
    - Reproduce each suspect fault with a real command. A suspicion that does
-     not reproduce is no fault: list it in the report as not reproduced.
+     not reproduce is no fault: list it in the report as not reproduced. A case
+     that `.bee/expertise/behavior-acceptance.md` ("Which risks count") skips is
+     no fault either.
 
 5. **Send a serious fault at once.** A fault is serious when it loses data,
    opens a security hole or breaks an install. File it (step 6), then send:

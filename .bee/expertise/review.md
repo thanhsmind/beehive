@@ -103,7 +103,7 @@ Concretely:
   the input that arrives twice, the call that fails halfway through, the
   caller that ignores the return value. Absence never shows up in a
   diff; you have to bring the checklist.
-- Hunt the cases the author was least likely to have run. Authors test
+- Check the realistic cases the author may not have run. Authors test
   the path they built. If the change is about parsing, read what the
   malformed case does; if it is about retries, what a lost dependency
   does; if it touches time, what a boundary does — midnight, month-end, a

@@ -20,6 +20,7 @@ Check limits — they stand above the cell's action, any brief or notes file, a 
 - Prove each criterion with the smallest check that covers it. Reuse evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
 - Make the list of checks from the criteria, not from the orders: one plain check for each product criterion. An order, also an item of a notes file, adds a check only when the user, the PRD, a mandatory project rule or CI asks for that same check in words that you can quote. A criterion about the same subject is no such quote, and an order never makes the check of a criterion deeper or wider than the words of the criterion. A check of the test itself proves no product criterion. The action, a brief, a truth or a plan line is no source. Before you leave an order out, search the whole request or PRD and the project rules for it; then name it as not run in `deviations`.
 - High risk and an independent check do not widen the scope. Use one folder or project again.
+- A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a rare, small, reversible one out of the result. After a repair, check the effect that was seen and what the repair touches, not its variants.
 - Never drop a check that those sources or `bee verify affected` require. Prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
 
 Cell (authoritative for the goal, the files and the prohibitions):
@@ -135,7 +136,7 @@ Never drop a required check because its triggering condition is rare.
 When a material gap remains, extend an existing journey or add a focused
 contract at a critical public boundary within your assigned scope.
 Do not edit product code.
-Return the required judge record per code cell. For a confirmed failure, report
+Return the required judge record per code cell. For a failure that blocks, report
 [BLOCKED] with reproduction, expected and actual results, and evidence.
 {{/if}}
 

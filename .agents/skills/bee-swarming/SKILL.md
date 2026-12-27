@@ -123,7 +123,10 @@ session model is this session, so that rung hands the blocker to you;
 A `[PARKED]` cell is never re-dispatched or escalated; it waits for the answer.
 A tester's `unverified` is a result, not a blocker to clear: report what is
 missing, and re-dispatch only for a required check that can now run.
-A reopen names the failed or missing part and adds no other check; checks that a
+A reopen or a new repair cell names the broken criterion, the credible path with
+its effect, or the safety boundary in danger; a finding with none of them opens
+nothing (`.bee/expertise/behavior-acceptance.md`, "Which risks count"). It
+repairs that effect, not its variants, and adds no other check; checks that a
 worker added by itself are no model for the next cell
 (`bee-planning/references/cells.md`, "Orders for checks").
 

@@ -141,8 +141,9 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
   effect by another route.
 - A red result is a finding, not a fix: the tester returns `[BLOCKED]`
   with the reproduction, the expected and actual results, and the evidence.
-- The leader answers a red tester by reopening the implementer cell and
-  dispatching a fresh implementer. That prompt carries the tester's
+- The leader answers a red tester whose finding blocks
+  (`.bee/expertise/behavior-acceptance.md`, "In review") by reopening the
+  implementer cell and dispatching a fresh implementer. That prompt carries the tester's
   `[BLOCKED]` block as a prior round. After the new implementer caps, the
   tester runs only the failed check and the checks that the new diff
   affects; the other evidence stays good.
