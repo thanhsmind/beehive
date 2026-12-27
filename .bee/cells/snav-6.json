@@ -1,0 +1,214 @@
+{
+  "id": "snav-6",
+  "feature": "swelsp-navigation",
+  "title": "Verify the final merged bee nav against the matrix and the language cases",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "open",
+  "deps": [
+    "snav-1",
+    "snav-2",
+    "snav-3",
+    "snav-4",
+    "snav-5",
+    "snav-8",
+    "snav-9",
+    "snav-10",
+    "snav-11",
+    "snav-12",
+    "snav-13",
+    "snav-14",
+    "snav-15",
+    "snav-16",
+    "snav-17",
+    "snav-18",
+    "snav-19",
+    "snav-20",
+    "snav-21",
+    "snav-22",
+    "snav-23",
+    "snav-24",
+    "snav-25",
+    "snav-26",
+    "snav-27",
+    "snav-28"
+  ],
+  "decisions": [
+    "D12",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    ".bee/tmp/nav/matrix/*",
+    ".bee/tmp/nav/live/*",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Eighth independent check, for one effect, on the exact commit 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28. You did not write the code. The seventh round (newest section of docs/history/swelsp-navigation/evidence/verification.md, on f93a0c8cb) accepted every effect of snav-26 but one: a plain npm name of a package that lies beside a bee project in a subfolder. 8ce6e3702 repairs it; the report of its writer is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798345289105-870350-1/report-1.md. The contract is the decision 9ecd3b2f-acdb-42a2-b23a-46555bcc5054 and the rule of the cell snav-26 in docs/history/swelsp-navigation/plan.md.\nCheck limits (order of the owner, PRD v3.2 6.1): check only the effects below, one plain check each, use the evidence that holds again, then stop. A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for variants or rare cases; leave a rare, small, reversible one out of the result. A proposal is not a gate.\nThe effect: \"The fault\" of the seventh round, repeated as its page says: a broken package beside the project is not verified, a right build is; the same with `workspace:*`; a name that is found nowhere behaves as in the seventh round (plain: not refused, `workspace:`: unverified). Read the diff f93a0c8cb..8ce6e3702 one time for a safety or duty loss in what it touches.\nA test in the tree that asserts an effect counts: read the assert and name it, write no twin. Write a case only for an effect that has none, in packages/bee-rs/crates/bee/tests/trust_round_contract.rs, with a temporary folder of the test library.\nRun one time: trust_round_contract, verdict_acceptance_contract, verify_cap_contract, feature_map_contract (the last three did not run on this code), repository_text_rules with the page in place, and clippy -D warnings as CI runs it. The rest of the evidence is used again: say on the page on which commit it ran.\nSTORAGE: no new test data: no scratch project, no copy of a program, a sample or an environment, no run-matrix, no log or folder of your own in /tmp, /dev/shm, .bee/tmp, .bee/test-runs or the mailbox. Report the bytes left in /tmp. Remove nothing.\nNot allowed: full suite, `bee test`, `bee verify affected` on this repository, N and L cases. Do not touch q-52, scripts/release-blocks.txt, config, gates, hooks, product code. Write no approval, gate or decision for the owner.\nPut this round first on the page, short: accepted or rejected for snav-26 on 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28, one small table with before and after, what did not run, and correct the state line and the table of rounds. The accepted cells of round 6 and the accepted effects of round 7 keep their result unless you saw one break. The merged branch stays `unverified`. Commit the page and the test file, path-scoped, in one commit with the trailer `cell: snav-6`. No code comment. When a guard refuses, follow its remedy or stop that part and report.",
+  "must_haves": {
+    "why": "A claim of the writer is not a proof.",
+    "out_of_scope": [
+      "product code"
+    ],
+    "truths": [
+      "Each case N01 to N11 has pass, fail or not_run with evidence on the built program",
+      "The numbers for start, query time and memory come from a run"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/nav/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No product code",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash .bee/tmp/nav/matrix/run-matrix --help",
+  "trace": {
+    "worker": null,
+    "outcome": "snav-26 accepted on 05b1fcbb8: a package beside a bee project in a subfolder keeps its duty by plain and workspace name; branch stays unverified, matrix not run; bd31e91a56663bc23af89c6406d564140ac796f7",
+    "files_changed": [
+      "docs/history/swelsp-navigation/evidence/verification.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-27T04:31:07.254Z",
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "claimed_at": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the asserts in the tree cover the effect, so no twin case was written"
+      }
+    ],
+    "changed_lines": 45,
+    "report": {
+      "outcome": "snav-26 accepted on 05b1fcbb8: a package beside a bee project in a subfolder keeps its duty by plain and workspace name; branch stays unverified, matrix not run; bd31e91a56663bc23af89c6406d564140ac796f7",
+      "commit": "bd31e91a56663bc23af89c6406d564140ac796f7",
+      "files": [
+        "docs/history/swelsp-navigation/evidence/verification.md"
+      ],
+      "tests": "bash .bee/tmp/nav/matrix/run-matrix --help — green:unit — exit 0, prints help only and proves no matrix case; the round rests on trust_round_contract 108, verdict_acceptance_contract 59, verify_cap_contract 17, feature_map_contract 124 and repository_text_rules 21, all passed on 05b1fcbb8",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-test-behavior-not-structure — the asserts in the tree cover the effect, so no twin case was written"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "N01 to N11, L01 to L11, the numbers, full suite, bee test, bee verify affected and quick — not allowed in this round",
+        "merge for a project in a subfolder — bee worktree new refuses such a project",
+        "npm, Yarn and pnpm themselves — outside the check limits"
+      ],
+      "unknowns": [
+        "a workspace: name found nowhere is tested for a project at the top; for a subfolder it is by reading",
+        "clippy was answered from the cargo cache for the same code"
+      ],
+      "patch_id": "88b54c3142b66fa9a4319cd39a056424fc431412"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-27T04:31:32.026Z",
+    "reopened_reason": "The trust rounds are accepted on 05b1fcbb8, but N01 to N11, L01 to L11 and the numbers did not run on it: they are missing, so this cell is not done",
+    "no_principles_used": true,
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T01:07:38.200Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T02:00:26.000Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T02:34:26.267Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T03:09:15.183Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T03:56:08.448Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-27T04:21:22.314Z"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 4692948,
+    "cached": 62968215,
+    "total": 67661163,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 4692948,
+        "cached": 62968215,
+        "total": 67661163
+      }
+    },
+    "jobs": [
+      "job-1798268669720-99711-1",
+      "job-1798271594181-209737-1",
+      "job-1798277071153-248559-1",
+      "job-1798313752118-583732-1",
+      "job-1798314871391-591479-1",
+      "job-1798316668324-596251-1",
+      "job-1798318210047-601104-1",
+      "job-1798320744381-603711-1",
+      "job-1798323077413-608811-1",
+      "job-1798330119771-627324-1",
+      "job-1798332199171-631473-1",
+      "job-1798334604037-637715-1",
+      "job-1798337927541-641798-1",
+      "job-1798340124396-848214-1",
+      "job-1798342642437-852875-1",
+      "job-1798344844418-869628-1",
+      "job-1798345643018-873444-1"
+    ]
+  }
+}

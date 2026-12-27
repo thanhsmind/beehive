@@ -1,0 +1,216 @@
+{
+  "id": "snav-3",
+  "feature": "swelsp-navigation",
+  "title": "Name the symbol around each search hit for the agent without a change of the shell output",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-2"
+  ],
+  "decisions": [
+    "D4",
+    "D9",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+    "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+    "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+    "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+    "packages/bee-rs/crates/bee/src/onboard/*",
+    "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+    ".claude/settings.json",
+    ".claude-plugin/*",
+    ".codex/*",
+    ".codex-plugin/*",
+    ".agents/*",
+    ".pi/*",
+    "hooks/*",
+    "packages/bee/*",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json",
+    "packages/bee-rs/crates/bee/src/generated/*",
+    "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+    "packages/bee-rs/crates/bee/tests/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+    "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Add the hook nav-annotate of the contract code-nav-v35 with the pattern of the supply-chain hook, wire it in the manifest source for each host that has PostToolUse with context, and render with `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen`. That command also renders hub skills into .claude/skills; put back those files with git restore before the commit. An install and an upgrade must wire the hook, and with the mode off it costs one short process and prints nothing. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. The hook names the symbol with the grouping rule of references: a one-line property, variable or constant gives way to the function around it, because `child.env` tells an agent little. The operation annotate keeps the innermost symbol. Check the result with the cases N07 and N11 of the matrix on the built program: `python3 -I .bee/tmp/nav-plan/realmatrix.py <built bee> snav3-<n> --jobs 4`; do not change the matrix, say where it is wrong. The worktree auto-feature-map holds docs/knowledge, docs/handbook, README.md and docs/config-reference.md: do not change them.",
+  "must_haves": {
+    "why": "A search hit shows a line and not the function that holds it, so an agent reads the file again.",
+    "out_of_scope": [
+      "a start of a backend from the hook",
+      "a change of the result of a tool"
+    ],
+    "truths": [
+      "With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context",
+      "The tool output, its exit code, a pipe and JSON stay byte-equal",
+      "With off, shadow, no live backend, a bad payload or a slow backend the hook prints nothing and exits 0 within its limit",
+      "A new install and an upgrade both have the hook"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "The hook never runs the command of the agent again",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract --test core_journeys",
+  "trace": {
+    "worker": "snav-code-4",
+    "outcome": "nav-annotate hook built and wired for Claude and Codex; contract tests 31/31, matrix N07 pass, N11 pass except the v3.4 map part; 7e6d84936",
+    "files_changed": [
+      ".bee/onboarding.json",
+      ".claude/settings.json",
+      ".codex/hooks.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+      "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+      "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+      "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+      "packages/bee/hooks/claude-hooks.json",
+      "packages/bee/hooks/hooks.json"
+    ],
+    "deviations": [
+      "sync-ack: bee nav has no owned skill yet; its text comes with snav-5"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T06:49:41.813Z",
+    "behavior_change": true,
+    "verification_evidence": "leader rerun: the hook contract case passes also in a worker session; matrix with the real SWELSP has N07 6 of 6 and no failed part, evidence docs/history/swelsp-navigation/evidence/matrix-round-3.md",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract --test core_journeys",
+    "claimed_at": "2026-12-26T06:38:13.985Z",
+    "knowledge_delta": [],
+    "sync_ack": "bee nav has no owned skill yet; its text comes with snav-5",
+    "mistakes": [
+      {
+        "wrong": "the hook was silent in a herded worker session, although the PRD gives navigation to the worker",
+        "better": "read the list of roles in the PRD and test the hook with the worker marker",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the hook parses the payload into typed hits at the edge and nav decides"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "a Reach enum says whether a client may start a backend"
+      },
+      {
+        "slug": "bee-principle-redesign-from-first-principles",
+        "changed": "the grouping rule became one method shared by references and the hook"
+      }
+    ],
+    "changed_lines": 27,
+    "report": {
+      "outcome": "nav-annotate hook built and wired for Claude and Codex; contract tests 31/31, matrix N07 pass, N11 pass except the v3.4 map part; 7e6d84936",
+      "commit": "3d2932a12c51ae8eca12a907d9d6b2b8add3737f",
+      "files": [
+        ".bee/onboarding.json",
+        ".claude/settings.json",
+        ".codex/hooks.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+        "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+        "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+        "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+        "packages/bee/hooks/claude-hooks.json",
+        "packages/bee/hooks/hooks.json"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract --test core_journeys — green:unit — leader rerun: the hook contract case passes also in a worker session; matrix with the real SWELSP has N07 6 of 6 and no failed part, evidence docs/history/swelsp-navigation/evidence/matrix-round-3.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — the hook parses the payload into typed hits at the edge and nav decides",
+        "bee-principle-make-illegal-states-unrepresentable — a Reach enum says whether a client may start a backend",
+        "bee-principle-redesign-from-first-principles — the grouping rule became one method shared by references and the hook"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "matrix cases other than N07 and N11 — not asked",
+        "a live Claude or Codex session — not run"
+      ],
+      "unknowns": [
+        "Codex tool_response shape is assumed",
+        "Grep on a single file is not covered by a test"
+      ],
+      "found": [
+        "dev regen does not render the hook manifests",
+        "clippy --all-targets fails with type_complexity in verify_plan_contract.rs and verdict_acceptance_contract.rs"
+      ],
+      "patch_id": "48463c1c3a0eda13a89db1241fc2f245134c8251"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "matrix cases other than N07 and N11 — not asked",
+      "a live Claude or Codex session — not run"
+    ],
+    "unknowns": [
+      "Codex tool_response shape is assumed",
+      "Grep on a single file is not covered by a test"
+    ],
+    "found": [
+      "dev regen does not render the hook manifests",
+      "clippy --all-targets fails with type_complexity in verify_plan_contract.rs and verdict_acceptance_contract.rs"
+    ],
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 182303,
+    "cached": 3167088,
+    "total": 3349391,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 182303,
+        "cached": 3167088,
+        "total": 3349391
+      }
+    },
+    "jobs": [
+      "job-1798267095343-49753-1"
+    ]
+  }
+}

@@ -1205,6 +1205,17 @@
     "contract:skill-flag-orders",
     "contract:content-boundary",
     "contract:release-wait-ci",
-    "contract:release-2-140-0-published"
+    "contract:release-2-140-0-published",
+    "feature-map",
+    "contract:verify-v34",
+    "code-navigation",
+    "trust-boundary",
+    "contract:code-nav-v35",
+    "contract:code-nav-installer",
+    "storage",
+    "contract:storage-budget",
+    "contract:map-approval",
+    "contract:trusted-target",
+    "overtest"
   ]
 }

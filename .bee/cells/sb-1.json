@@ -1,0 +1,314 @@
+{
+  "id": "sb-1",
+  "feature": "storage-budget",
+  "title": "Give each test run a managed folder with limits, reclaim, status and audit",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D9",
+    "D11",
+    "D13"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/storage/*",
+    "packages/bee-rs/crates/bee/src/main.rs",
+    "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/registry.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    "docs/handbook/storage-budget.md"
+  ],
+  "read_first": [
+    "docs/history/storage-budget/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Build the module src/storage (limits, charge, run, reclaim, audit) and the verbs `bee storage status|clean|audit|run` from D1 to D6, D9 and D11. For a simulated 24 hours, a test clock works only when the owner record of the run was made with it; status and each audit row then say test_clock. Expose a small Rust interface for sb-4: start a run, execute a command in it, end it. Record the interface in docs/handbook/storage-budget.md. Reserve the subcommand name `cache` for sb-2. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration.",
+  "must_haves": {
+    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+    "out_of_scope": [
+      "a release",
+      "an upgrade of other repositories",
+      "the removal of existing test data"
+    ],
+    "truths": [
+      "The defaults apply with no config; a config makes a limit lower and never higher",
+      "Two runs of one feature in two worktrees count together, and the run that passes the limit is stopped with its own exit code and the result storage_limit",
+      "A pass removes data/ and keeps kept/; a failure, a stop and a crash keep data/ until 24 hours after the end",
+      "A run whose lock is held is never reclaimed, also when its process id is not visible",
+      "A link, a mount, a path outside the root, a changed owner record and a foreign entry are refused and named; a bad --feature or --keep is refused",
+      "bee tmp sweep --all cannot reach a managed run",
+      "With D13 false an agent session removes nothing, marks waits_for_owner and gives the command for the owner",
+      "Many small files reach the limit through the charge of 4,096 bytes for each entry"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/storage/*",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1, D2, D3, D4, D5, D6, D9, D11, D13"
+    ],
+    "prohibitions": [
+      "No removal outside data/ of a run that has the owner record of this store",
+      "No test is skipped or made weaker to stay in a limit"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract",
+  "tester_rule": true,
+  "trace": {
+    "worker": "sb-code-1",
+    "outcome": "Managed test runs with limit, reclaim, status and audit built; removal tests not run on this machine; d3cc62441",
+    "files_changed": [
+      "docs/handbook/storage-budget.md",
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/main.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/storage/audit.rs",
+      "packages/bee-rs/crates/bee/src/storage/charge.rs",
+      "packages/bee-rs/crates/bee/src/storage/limits.rs",
+      "packages/bee-rs/crates/bee/src/storage/mod.rs",
+      "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+      "packages/bee-rs/crates/bee/src/storage/record.rs",
+      "packages/bee-rs/crates/bee/src/storage/run.rs",
+      "packages/bee-rs/crates/bee/src/storage/shared.rs",
+      "packages/bee-rs/crates/bee/src/storage/status.rs",
+      "packages/bee-rs/crates/bee/src/storage/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+      "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: The registry and router changes only add the storage group; the named concepts describe other commands and stay true"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T12:18:59.458Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract — green:unit — 11 + 30 passed; 2 of the 11 are removal tests that print NOT RUN",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "aa08501b-1753-4059-bccc-73d18400f292",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-26T12:03:15.562Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "removal_a_pass_frees_data_and_keeps_kept — removes files, BEE_STORAGE_REMOVAL_TESTS not set",
+      "removal_a_failed_run_is_freed_after_24_hours_or_by_its_name — removes files, BEE_STORAGE_REMOVAL_TESTS not set",
+      "advisor consult — session rule forbids starting agents",
+      "release manifest — held by another worktree, regenerate at integration"
+    ],
+    "unknowns": [
+      "no successful removal was executed on this machine",
+      "mount, device and foreign-account refusals have no test",
+      "Windows and macOS not built or run"
+    ],
+    "found": [
+      "data/ lies inside the repository, so tests that expect a temp folder outside any git repository will see this one (sb-4, sb-5)",
+      "long TMPDIR can break unix socket paths",
+      "CI does not set BEE_STORAGE_REMOVAL_TESTS yet"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md"
+    ],
+    "sync_ack": "The registry and router changes only add the storage group; the named concepts describe other commands and stay true",
+    "mistakes": [
+      {
+        "wrong": "The removal walked by path and a process outside the group was not seen",
+        "better": "use folder handles and the inherited lock from the start",
+        "fix_at": "architecture"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "feature name, kept path and owner record are parsed once into types at the edge"
+      },
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "a crash writes its end one time, keep moves and clean re-run to the same state"
+      }
+    ],
+    "changed_lines": 2360,
+    "report": {
+      "outcome": "Managed test runs with limit, reclaim, status and audit built; removal tests not run on this machine; d3cc62441",
+      "commit": "d3cc62441836d3a3d5a733a232178cc55df92881",
+      "files": [
+        "docs/handbook/storage-budget.md",
+        "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/main.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/storage/audit.rs",
+        "packages/bee-rs/crates/bee/src/storage/charge.rs",
+        "packages/bee-rs/crates/bee/src/storage/limits.rs",
+        "packages/bee-rs/crates/bee/src/storage/mod.rs",
+        "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+        "packages/bee-rs/crates/bee/src/storage/record.rs",
+        "packages/bee-rs/crates/bee/src/storage/run.rs",
+        "packages/bee-rs/crates/bee/src/storage/shared.rs",
+        "packages/bee-rs/crates/bee/src/storage/status.rs",
+        "packages/bee-rs/crates/bee/src/storage/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+        "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test verdict_acceptance_contract — green:unit — 11 + 30 passed; 2 of the 11 are removal tests that print NOT RUN",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — feature name, kept path and owner record are parsed once into types at the edge",
+        "bee-principle-make-operations-idempotent — a crash writes its end one time, keep moves and clean re-run to the same state"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "removal_a_pass_frees_data_and_keeps_kept — removes files, BEE_STORAGE_REMOVAL_TESTS not set",
+        "removal_a_failed_run_is_freed_after_24_hours_or_by_its_name — removes files, BEE_STORAGE_REMOVAL_TESTS not set",
+        "advisor consult — session rule forbids starting agents",
+        "release manifest — held by another worktree, regenerate at integration"
+      ],
+      "unknowns": [
+        "no successful removal was executed on this machine",
+        "mount, device and foreign-account refusals have no test",
+        "Windows and macOS not built or run"
+      ],
+      "found": [
+        "data/ lies inside the repository, so tests that expect a temp folder outside any git repository will see this one (sb-4, sb-5)",
+        "long TMPDIR can break unix socket paths",
+        "CI does not set BEE_STORAGE_REMOVAL_TESTS yet"
+      ],
+      "patch_id": "2829e0b4d23aaa884e6f29bd8dbd629e6476f6c3"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "orient-and-status",
+          "behavior": "version-rootless",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "version-rootless",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 274957,
+    "cached": 3458195,
+    "total": 3733152,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 274957,
+        "cached": 3458195,
+        "total": 3733152
+      }
+    },
+    "jobs": [
+      "job-1798286597806-4299-1"
+    ]
+  }
+}

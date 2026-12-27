@@ -1,0 +1,290 @@
+{
+  "id": "snav-18",
+  "feature": "swelsp-navigation",
+  "title": "Compare each acceptance and each merge with the trusted base of the target branch",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-17"
+  ],
+  "decisions": [
+    "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof_records.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+    "docs/config-reference.md",
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "docs/knowledge/areas/verify-pipeline/*",
+    "docs/knowledge/areas/workflow-state/*",
+    "expertise/*",
+    ".bee/expertise/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "ROUND 3, on top of commit eb648c4a5, which stays. The hole is closed. Two steps in verdict/trusted.rs now make a true result fall when origin/main is older than the local main, which is normal in a repository with commits that are not pushed yet. (1) `from_default` takes the remote-tracking ref first. For one checkout on a feature branch this gives an old base, so the unpushed work of others on main counts as a change of the build. Take the local default branch first when it does not hold the candidate, and the remote-tracking ref only when the local one is absent or holds it. A feature worktree is judged against the local main already, so this is the same trust. (2) `of` joins the recorded base with the base of the default branch always. After a merge into the local main, with an older origin/main, a verified verdict then falls for the work of others. Join only when the recorded row does not name the default branch as its target_branch; a base that was recorded against the default branch itself serves alone. A row from round 1 or with a null branch joins. Two tests, red on eb648c4a5: one checkout on x with a local main that is two commits ahead of origin/main, where those commits touch another behavior, is `verified` with no foreign file; a verdict of a feature worktree stays `verified` after its merge while origin/main is older. The test of the pushed weak branch and the recorded weak base stay green. Correct the sentences of the docs that name the order; guide copy byte-equal. Then one run each: verdict_acceptance_contract, verify_contract, repository_text_rules, clippy with -D warnings, release build. One commit with the trailer `cell: snav-18`. For the limits and the rest, the first brief stands:\n\nThe owner decided point 1 of contract:trusted-target. Proven fault (rights round, part 4; rests round, part 4): a branch makes the map weaker in one commit and breaks the code in the next; a plan that is locked with the first commit as the base, by --base or because HEAD stood there, gives `verified` and the merge door in the mode enforce merges it; and a base check that passed for another base counts as the base check of the plan. Repair. (1) One function finds the trusted base of a candidate. The target is the branch that a merge of bee goes to: HEAD of the main checkout. The trusted base is each merge base of the target and the candidate, as in scope::changed_files, read with replace objects and grafts off. So main that went on after the branch started is valid: what main added later is no loss of the branch. When the candidate is already in the target, the merge base is the candidate itself and proves nothing: use the trusted base that bee recorded for this candidate at its submit or decision before the merge; else the remote-tracking branch of the target when git has it and it does not hold the candidate; else there is no trusted base. No caller, flag, config key or environment variable of bee chooses the target or the base. (2) `bee verdict submit` and `decide` store the target branch, its commit and the trusted base in their event, as new fields; an older event without them loads. (3) The verdict (decide, show, report, and the standing that the merge door reads) holds the duties, the map gaps and the changed files against the trusted base as well as against the base of the plan; it takes the union, with equal items one time. The base of the plan is only able to add. No trusted base gives `unverified` with a new reason, for example `target_unreadable`, whose text says why and what to do. It never gives `rejected` by itself. (4) `bee verify affected`: the base of the caller stays for the plan and the selection of tests, and the duties and gaps of the trusted base are added; the record stores the trusted base. Without a trusted base the conclusion is `unverified` with the reason. Quick, impact and full keep their meaning. Do the same only where a conclusion `verified` can come out. (5) A passed base check counts for a duty of a base only when it is the check of that base: its identity (run, expect, ready, reset, timeout, and the rest that identity() holds) is equal, or the record names the same base commit. A failed one still rejects as today. An old record that cannot show this counts as missing, not as failed. (6) The merge door in enforce reads that standing with the target as it is at the merge, so a verdict from before is judged again; off and observe keep their effect and only their text shows the new reason. (7) No duty or gap gets a new way to close; D6, D7, tokens and gates stay. Do not touch: whether a token names the check command, and whether a decision that an agent writes may close a gap (both are open with the owner), hooks, guards, UAT, config, rights, scripts/release-blocks.txt, q-52. Look at what works now and must still work: a plan locked on main before the branch, a feature worktree, main ahead of the branch, criss-cross merges, a project with no feature map, a shallow clone, a detached main checkout. For each say in the report what comes out. A project that works directly on main with no remote gets `unverified`: that is the choice of the owner, so say it in the docs with the way out (work in a branch). When existing tests used a repository with one branch, give them a branch or a worktree as a real user has; never make the rule softer for a test, and list each changed test with the reason. Tests, red before the repair and narrow: a base that was made weaker, by --base and by a late lock; both again through the enforce door; main ahead of the branch gives no new gap; an old duty of main stays; a passed check of another base is missing; a verdict stays valid after its own merge; no trusted base is `unverified` with its reason. Correct the contract texts of harness-v32 (base) and the pages that say how the base is found; the guide copy is byte-equal. When the registry text changes, render it as the project does. Scratch only in a new folder of /tmp, small; one trial folder. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the whole test files that you changed, at the same time where they do not disturb each other, repository_text_rules, clippy with -D warnings, release build. What did not run is missing, not passed. No code comment. When a point needs a new right or infrastructure, stop that point and write one question. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "A branch could choose the state that it is compared with, so a verdict said verified for a build that breaks a duty of main.",
+    "out_of_scope": [
+      "tokens and D6",
+      "a channel for a real approval",
+      "a change of a mode, config or right",
+      "hooks, UAT and gates"
+    ],
+    "truths": [
+      "A verdict, an affected run and the enforce door hold each duty of the trusted base of main, whatever base a caller or a late lock gives",
+      "Without a trusted base the result is unverified and names the reason",
+      "A main that went on after the branch started gives no false loss, and a check that passed for another base counts for no duty"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "The base of a caller takes no duty away",
+      "No config, mode or right changes",
+      "No failure becomes a pass",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+    "worker": "snav-code-21",
+    "outcome": "Each verdict, affected run and enforce merge also holds the duties of the trusted base of the target branch, whatever base a caller or a late lock gives; with none the result is unverified target_unreadable",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/config-reference.md",
+      "docs/history/auto-feature-map/CONTEXT.md",
+      "docs/history/harness-v32/CONTEXT.md",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+      "packages/bee-rs/crates/bee/tests/feature_map_contract/merge_upkeep.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+    ],
+    "deviations": [
+      "three commits: cb9d5ed78, eb648c4a5, 53c712d15",
+      "verify_plan_contract 26 and feature_map_contract 120 passed on eb648c4a5, not on the last commit",
+      "limits: criss-cross merges can show a false loss, work on main with no remote is unverified, whoever moves local git refs chooses the base",
+      "full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract texts and its two concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T23:10:41.051Z",
+    "behavior_change": true,
+    "verification_evidence": "44 of 44, verify_contract 17 of 17, repository_text_rules 20 of 20 on this commit, clippy clean, by the worker; the holes were red before the repair",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-26T23:06:26.121Z",
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-26T22:56:51.170Z"
+      },
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-26T23:06:24.452Z"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its two concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 86,
+    "report": {
+      "outcome": "Each verdict, affected run and enforce merge also holds the duties of the trusted base of the target branch, whatever base a caller or a late lock gives; with none the result is unverified target_unreadable",
+      "commit": "53c712d15d7c9fe831e42ebba40f0bdf72faa3cc",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/config-reference.md",
+        "docs/history/auto-feature-map/CONTEXT.md",
+        "docs/history/harness-v32/CONTEXT.md",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/merge_upkeep.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract — green:unit — 44 of 44, verify_contract 17 of 17, repository_text_rules 20 of 20 on this commit, clippy clean, by the worker; the holes were red before the repair",
+      "deviations": [
+        "three commits: cb9d5ed78, eb648c4a5, 53c712d15",
+        "verify_plan_contract 26 and feature_map_contract 120 passed on eb648c4a5, not on the last commit",
+        "limits: criss-cross merges can show a false loss, work on main with no remote is unverified, whoever moves local git refs chooses the base",
+        "full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "436e4db620060099aba778e00652f30f3bea5089"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 522715,
+    "cached": 8906949,
+    "total": 9429664,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 522715,
+        "cached": 8906949,
+        "total": 9429664
+      }
+    },
+    "jobs": [
+      "job-1798324582652-612267-1",
+      "job-1798325813804-613216-1",
+      "job-1798326387175-613957-1"
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "id": "snav-16",
+  "feature": "swelsp-navigation",
+  "title": "Trust no stored conclusion that rests on a self-given name, and say that the name is a claim",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-15"
+  ],
+  "decisions": [
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "docs/config-reference.md",
+    "docs/knowledge/areas/verify-pipeline/*",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "expertise/behavior-acceptance.md",
+    ".bee/expertise/behavior-acceptance.md",
+    ".bee/verify/verify-app/features/verify.md",
+    ".bee/config.json",
+    "docs/knowledge/areas/workflow-state/index.md"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "LAST PART, one finished difference. The commits of this cell stay. The full run on 99619e6e2 had four red checks, because one map page, the config and three documents do not match the code. The owner ordered the repair (2026-12-27, run-1442c3d54ff83e3b). The freeze is lifted for this difference only.\n1. Work in the worktree /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/swelsp-navigation, HEAD 99619e6e21a9e4862757feeafec89a479545553f, clean tree. Check that .bee/tmp/nav-plan/four-repairs.diff has the SHA-256 02bfa367614374b2fbf9eb175f36759c2cbe71d8d9667d11da56b28dffb0d17c. If not, stop.\n2. Apply it exactly: `git apply .bee/tmp/nav-plan/four-repairs.diff`. If a guard refuses the write to .bee/config.json by the shell, apply the other four files with `git apply --exclude=.bee/config.json` and put the one config line in with the Edit tool. Any other refusal: stop and report. Then compare the five files with the prepared copies below .bee/tmp/nav-plan/four-tree/ with `cmp`: all five are equal, and `git status` shows only these five.\n3. Run one time each, whole programs: `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test test_impact_map --test trust_round_contract --test repository_text_rules`. Then the planned check plan-contract of .bee/verify/verify-app/features/verify.md: run its command from the page as it is written there, one time, and check that the exit code is 0 and that each `contains` text of its `expect` is in the output; give the count of the texts.\n4. When all is green: one commit of these five files, path-scoped, on wt/swelsp-navigation, with the trailer `cell: snav-16` and the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. No push, no merge. If something is red, do not commit, repair nothing and report the log.\nNot allowed: any other change, a raised baseline, a changed test, product code, a guard, CI, scripts/release-blocks.txt or q-52; `bee test`, `bee verify affected` or full, the full suite, N, L, H or P cases; a further run after a green one.\nTHE PROGRAM /mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b56ea48e/bee must keep the SHA-256 181bfdc2fe1f982e1c2fae7ccfeaa8b8b5daa526876d30fa36d688af531739a7, because the cleanup command of the owner checks it. Your cargo uses another folder by itself; never set CARGO_TARGET_DIR. Give this hash before and after your work. If it changes, stop and say so first.\nSTORAGE: 877,891,584 of 1,000,000,000 bytes are used for the feature, /tmp included. No scratch project, no copy, no log folder; only the folders of the tests that vanish. Report the bytes in /tmp before and after. Remove nothing.\nReport short: the commit, `git show --stat`, the result of cmp, the numbers of each program, the plan-contract texts, both hashes, /tmp.",
+  "must_haves": {
+    "why": "An old approval by name could still call a behavior verified, and an agent could read a name in a report as an approval.",
+    "out_of_scope": [
+      "the choice of the base",
+      "tokens and D6",
+      "gates, UAT and guards",
+      "a new way to approve"
+    ],
+    "truths": [
+      "No reader of a stored verify record takes a conclusion that rests on a self-given name as verified",
+      "Each text that names --approved-by in a refusal, and the report of a verdict, call the name a claim",
+      "A record without such a name gives the same result as before"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No right gets weaker",
+      "No stored record changes",
+      "No rule of a verdict changes by the report",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+    "worker": "snav-code-38",
+    "outcome": "The map page names the present test, test_impact runs trust_round_contract, the workflow-state index is current and no new document path is dangling",
+    "files_changed": [
+      ".bee/config.json",
+      ".bee/verify/verify-app/features/verify.md",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "deviations": [
+      "The writer did not run verdict_acceptance_contract; the independent tester ran it on the same commit in run-20261227T063837960678Z-381",
+      "The co-author line of the commit names Opus 5.6 by the order of the leader; the writer ran as Sonnet 5.6",
+      "sync-ack: the cell wrote its contract texts and its concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T06:50:04.797Z",
+    "behavior_change": true,
+    "verification_evidence": "59 passed, 0 failed on de0e79348, run by the tester snav-aff-2 inside bee verify affected (c21, without the word --release) and again in the green full release suite; the writer ran knowledge_ratchet 2, test_impact_map 7, trust_round 108, repository_text_rules 21 and plan-contract 29, all passed — touched .bee/config.json",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-27T06:22:26.887Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 13,
+    "report": {
+      "outcome": "The map page names the present test, test_impact runs trust_round_contract, the workflow-state index is current and no new document path is dangling",
+      "commit": "de0e7934853825c0ad0bb2d3e160695f34b7dfa5",
+      "files": [
+        ".bee/config.json",
+        ".bee/verify/verify-app/features/verify.md",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract — green:unit — 59 passed, 0 failed on de0e79348, run by the tester snav-aff-2 inside bee verify affected (c21, without the word --release) and again in the green full release suite; the writer ran knowledge_ratchet 2, test_impact_map 7, trust_round 108, repository_text_rules 21 and plan-contract 29, all passed — touched .bee/config.json",
+      "deviations": [
+        "The writer did not run verdict_acceptance_contract; the independent tester ran it on the same commit in run-20261227T063837960678Z-381",
+        "The co-author line of the commit names Opus 5.6 by the order of the leader; the writer ran as Sonnet 5.6"
+      ],
+      "mistakes": [],
+      "patch_id": "77ab11f083aa339eef672e6f9cb4dc77d0aafe60"
+    },
+    "warnings": [],
+    "reopened_reason": "Four red checks of the full run on 99619e6e2 lie in the map page, the config and three documents; the owner ordered their repair",
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-27T06:22:22.948Z"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 268070,
+    "cached": 4372622,
+    "total": 4640692,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 268070,
+        "cached": 4372622,
+        "total": 4640692
+      }
+    },
+    "jobs": [
+      "job-1798322641368-607962-1",
+      "job-1798352547727-891964-1"
+    ]
+  }
+}

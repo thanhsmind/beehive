@@ -1,0 +1,312 @@
+{
+  "id": "afm-6",
+  "feature": "auto-feature-map",
+  "title": "Tell each role to use the map action that bee returns",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D13",
+    "D5",
+    "D6",
+    "addbae06-f07e-4099-9457-ca6c52acec30"
+  ],
+  "files": [
+    "packages/bee/prompts/worker-cell.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+    "packages/bee/playbooks/verb-shapes.md",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+  ],
+  "read_first": [
+    "packages/bee/prompts/worker-cell.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs"
+  ],
+  "affects_skills": [
+    "skills/bee-planning/SKILL.md",
+    "skills/bee-planning/references/cells.md",
+    "skills/bee-planning/playbooks/feature/feature.md",
+    "skills/bee-shaping/SKILL.md",
+    "skills/bee-swarming/SKILL.md",
+    "skills/bee-swarming/references/execute.md",
+    "skills/bee-capturing/SKILL.md",
+    "skills/bee-verifying/SKILL.md",
+    "skills/bee-verify-upkeep/SKILL.md",
+    "skills/bee-hive/references/onboarding.md"
+  ],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Live workers on d0b829ec4 returned 8 maps and bee refused 6 of them for the shape of a check, so the first task of a project gets a page with no check. The usual fault: `expect` is an object where bee needs a list (`invalid type: map, expected a sequence`); one worker wrote `command` in the place of `run`; one leader sent `[]`. Evidence: .bee/tmp/afm/nine2-livemaps.log and the section `Finding` of /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798297282476-1411192-1/report-1.md.\n1. packages/bee/prompts/worker-cell.md: the result template shows `\"checks\": []` and the text names `expect`, but no line shows a whole check. Show one valid check with `id`, `method`, `run` and `expect` as a list, in the place where a worker copies the form. Keep it short: the prompt must not grow by more than some 60 tokens, and a cell with no map duty must not get more text than today. The example must be parsed by a test with the same code that reads a report, so that it cannot go stale; `VALID_MAP` in lifecycle/mod.rs is there already, use one source for both when you can.\n2. lifecycle/proposal.rs: in a PROPOSAL only, take one `expect` object as a list with this one item. It has one meaning only. A page keeps its strict form, an unknown key stays refused, and no other rule gets weaker.\n3. Each refusal of a proposal that reaches a worker or a leader (cap, `verify map --proposal`, the kept pending text) names the field, the expected form and the valid example. Look at the ones that name only the cause today.\nTests go into tests/verify_cap_contract.rs, because the other worker holds the folder tests/feature_map_contract: the example of the prompt parses; one object as `expect` gives the same page as the list; `command` is refused with a text that names `run`. Then give the four refused maps of the log (the JSON files are in .bee/tmp/afm/final2, or in the live folders that the log names, when they are there) to your build and report which are taken now. No live agent: the tester does that later. No more variants; the owner wants no overtest.\nAnother worker edits src/verbs/worktree/* and tests/feature_map_contract/merge_upkeep.rs at the same time: do not touch or commit these; commit with `git commit -- <your paths>`; when the build breaks in a file of the other worker, wait a minute and build again. The leader runs `bee dev regen` later; do not run it. Where docs/history/auto-feature-map/CONTEXT.md and the code cannot agree, stop and report. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree; leave scratch files in place. When you report `reaction: partial`, also give `stopped: \"<part not done> — <evidence>\"`.",
+  "must_haves": {
+    "why": "A worker that writes a check in a natural form loses it, and the first page has no check.",
+    "out_of_scope": [
+      "Files of the other cells"
+    ],
+    "truths": [
+      "The prompt shows one whole valid check and a test parses it",
+      "One expect object in a proposal is taken as a list of one",
+      "A refused proposal names the field and the valid form"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/prompts/worker-cell.md",
+        "substantive": "a whole example, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v34"
+    ],
+    "prohibitions": [
+      "No code comment",
+      "No weaker rule for a page"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_cap_contract --test repository_text_rules",
+  "trace": {
+    "worker": "afm-w6f",
+    "outcome": "Prompt shows one whole check, one expect object is taken, refusals name the valid form; the 4 refused maps were not on disk to replay — daf888fee49f93e3c844412c3c23ef5236e0e775",
+    "files_changed": [
+      "packages/bee/prompts/worker-cell.md",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+      "packages/bee/playbooks/verb-shapes.md",
+      "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+    ],
+    "deviations": [
+      "sync-ack: afm-8 of this feature owns the knowledge pages and runs after the code cells"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T15:37:58.527Z",
+    "behavior_change": false,
+    "verification_evidence": "146 passed, 0 failed on daf888fee; covers the proposal parser, the refusals and both prompt paragraphs; clippy -D warnings exit 0",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_cap_contract --test repository_text_rules",
+    "claimed_at": "2026-12-26T15:27:35.441Z",
+    "knowledge_delta": [],
+    "sync_ack": "afm-8 of this feature owns the knowledge pages and runs after the code cells",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the refusal text is built once at the parse edge, not at each caller"
+      },
+      {
+        "slug": "bee-principle-never-invent-behavior-neither-side-has",
+        "changed": "[] stays refused and is not read as no map"
+      }
+    ],
+    "changed_lines": 139,
+    "report": {
+      "outcome": "Prompt shows one whole check, one expect object is taken, refusals name the valid form; the 4 refused maps were not on disk to replay — daf888fee49f93e3c844412c3c23ef5236e0e775",
+      "commit": "daf888fee49f93e3c844412c3c23ef5236e0e775",
+      "files": [
+        "packages/bee/prompts/worker-cell.md",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "packages/bee/playbooks/verb-shapes.md",
+        "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_cap_contract --test repository_text_rules — green:unit — 146 passed, 0 failed on daf888fee; covers the proposal parser, the refusals and both prompt paragraphs; clippy -D warnings exit 0",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — the refusal text is built once at the parse edge, not at each caller",
+        "bee-principle-never-invent-behavior-neither-side-has — [] stays refused and is not read as no map"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "hand check of [], bad path, non-JSON and strict page on a scratch project — the write guard refused the command (global config guard); not retried",
+        "live agent check — the tester does it later",
+        "bee dev regen — the leader runs it",
+        "advisor consult — the session rule forbids starting agents",
+        "verify-contract and impact-here — cost_high, left for the verifier"
+      ],
+      "unknowns": [
+        "whether H30, P01 and P08 are taken now: the log does not name the field that was an object",
+        "whether a live worker now writes a valid check"
+      ],
+      "found": [
+        "read, not run: verify map --cell <docs cell> --proposal <file with no feature> seems to report kind write_failed, not invalid_proposal",
+        "guard refusal: a command that pointed HOME and BEEHIVE_CONFIG_DIR at a scratch folder was refused as a write of the global config.json"
+      ],
+      "stopped": "replay of the four refused maps (H30, P01, P05, P08) — .bee/tmp/afm/final2 holds only live-p13-5, p14m-3, p16-5 and p17-2, and the temp lab folders are gone",
+      "patch_id": "fab738a90b48a12c983b9fb6868b7f620e2d9a49"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "hand check of [], bad path, non-JSON and strict page on a scratch project — the write guard refused the command (global config guard); not retried",
+      "live agent check — the tester does it later",
+      "bee dev regen — the leader runs it",
+      "advisor consult — the session rule forbids starting agents",
+      "verify-contract and impact-here — cost_high, left for the verifier"
+    ],
+    "unknowns": [
+      "whether H30, P01 and P08 are taken now: the log does not name the field that was an object",
+      "whether a live worker now writes a valid check"
+    ],
+    "found": [
+      "read, not run: verify map --cell <docs cell> --proposal <file with no feature> seems to report kind write_failed, not invalid_proposal",
+      "guard refusal: a command that pointed HOME and BEEHIVE_CONFIG_DIR at a scratch folder was refused as a write of the global config.json"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": "replay of the four refused maps (H30, P01, P05, P08) — .bee/tmp/afm/final2 holds only live-p13-5, p14m-3, p16-5 and p17-2, and the temp lab folders are gone",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T15:25:40.362Z",
+    "reopened_reason": "The matrix on the first build found faults in this work; the action has the list",
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "afm-6-must-haves",
+            "status": "PASS",
+            "evidence": "texts unchanged; with the full prompt the worker of session 2 returned a map (docs/history/auto-feature-map/evidence/report-8.md, commit 7cb99efae)"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-26T19:14:07.816Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The prompt shows one whole valid check and a test parses it",
+            "artifact": "packages/bee/prompts/worker-cell.md"
+          },
+          {
+            "requirement": "One expect object in a proposal is taken as a list of one",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/proposal.rs"
+          },
+          {
+            "requirement": "A refused proposal names the field and the valid form",
+            "artifact": "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+          }
+        ],
+        "recorded_at": "2026-12-26T19:14:07.845Z",
+        "recorded_by": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 669172,
+    "cached": 15224681,
+    "total": 15893853,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 669172,
+        "cached": 15224681,
+        "total": 15893853
+      }
+    },
+    "jobs": [
+      "job-1798259437363-2734-1",
+      "job-1798282432988-1100482-1",
+      "job-1798298856265-1414081-1"
+    ]
+  }
+}

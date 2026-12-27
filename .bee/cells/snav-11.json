@@ -1,0 +1,214 @@
+{
+  "id": "snav-11",
+  "feature": "swelsp-navigation",
+  "title": "Write the checks L01 to L11 for the new languages from the contract before the code is seen",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D12",
+    "D13",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2",
+    "74e6dfae-7734-4071-9b0e-b13b1ebb1edc"
+  ],
+  "files": [
+    ".bee/tmp/nav/langmatrix/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "From CONTEXT.md only (the part `Scope change: Python, Rust and Go` has the criteria L01 to L11), write a runner outside the shipped tree: `run-langmatrix <bee program> <backend config dir> <out dir> [--case L01,...] [--jobs N]`, one line of JSON for each case with parts, pass, fail or not_run, the reason and the evidence files. Use the ideas and helpers of .bee/tmp/nav/matrix, but do not change it and do not read verbs/nav. Write the expected places by hand in a data file before any server answers. Use the real SWELSP Python and node named in the config of .bee/tmp/nav/matrix/backend, the Pyright inside that venv or in /opt/bee-nav/swelsp-7248816, .bee/tmp/nav/tools/gopls and rust-analyzer, and /usr/bin cargo, rustc and go. The backend config dir is the test isolation that run-matrix already uses; never touch the global config of the user. Each trap of L05 and L06 needs a positive control that shows that the trap works without bee. For L07 take a digest of the file list and bytes. For L09 and L10 choose symbols yourself: L10 on a copy of packages/bee-rs with its Cargo.lock at an own git root, on one real Python and on one real Go repository with an open licence at a pinned commit, with counts that you make with rg and by reading. For L11 call the present matrix and compare the warm times with commit ac59f4e1f (.bee/tmp/nav/live/bin/bee.ac59f4e1f). Prove the runner with a stand-in that gives wrong answers, as prove-matrix does. Give each sample its own git root. Never delete a folder tree. One full run should end in about two minutes with --jobs 4. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The person who writes the code would write checks that fit the code.",
+    "out_of_scope": [
+      "product code"
+    ],
+    "truths": [
+      "run-langmatrix prints one result line for each case L01 to L11 and a missing part is not_run, never pass",
+      "Each case has at least one check that a wrong build fails",
+      "A run against bee.ac59f4e1f, which has no Python, Rust or Go, passes no case of L01 to L10"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/nav/langmatrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No read of verbs/nav",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "test -x .bee/tmp/nav/langmatrix/run-langmatrix",
+  "trace": {
+    "worker": "snav-test-11",
+    "outcome": "run-langmatrix checks L01 to L11; 36 broken builds caught, 12 controls right, 0 wrong verdicts; bee.ac59f4e1f passes no case of L01 to L10; not yet run on a build with the new languages; commit none",
+    "files_changed": [
+      ".bee/tmp/nav/langmatrix/run-langmatrix",
+      ".bee/tmp/nav/langmatrix/langmatrix.py",
+      ".bee/tmp/nav/langmatrix/checks.py",
+      ".bee/tmp/nav/langmatrix/judge.py",
+      ".bee/tmp/nav/langmatrix/ground.py",
+      ".bee/tmp/nav/langmatrix/lsp.py",
+      ".bee/tmp/nav/langmatrix/traps.py",
+      ".bee/tmp/nav/langmatrix/probe.py",
+      ".bee/tmp/nav/langmatrix/expected.json",
+      ".bee/tmp/nav/langmatrix/baseline.json",
+      ".bee/tmp/nav/langmatrix/check-places.py",
+      ".bee/tmp/nav/langmatrix/check-servers.py",
+      ".bee/tmp/nav/langmatrix/check-definitions.py",
+      ".bee/tmp/nav/langmatrix/count-names.py",
+      ".bee/tmp/nav/langmatrix/unfold.py",
+      ".bee/tmp/nav/langmatrix/sum.py",
+      ".bee/tmp/nav/langmatrix/try-traps.py",
+      ".bee/tmp/nav/langmatrix/expected.first.sha256",
+      ".bee/tmp/nav/langmatrix/samples/",
+      ".bee/tmp/nav/langmatrix/standin/",
+      ".bee/tmp/nav/langmatrix/vendor/"
+    ],
+    "deviations": [
+      "sync-ack: the checks stay outside the shipped tree; no text changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T11:10:33.848Z",
+    "behavior_change": false,
+    "verification_evidence": "leader rerun of L01, L06 and L09 on bee.ac59f4e1f: each fails as it must, and the 13 trap controls fire; the proof run caught 36 broken builds with 0 wrong verdicts",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "test -x .bee/tmp/nav/langmatrix/run-langmatrix",
+    "claimed_at": "2026-12-26T10:20:39.405Z",
+    "knowledge_delta": [],
+    "sync_ack": "the checks stay outside the shipped tree; no text changes",
+    "mistakes": [
+      {
+        "wrong": "the criterion named a trap file that the pinned server does not obey",
+        "better": "try each trap without bee before the criterion is fixed",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each case was seen to fail on the old build and on a broken stand-in before it counted"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "each L06 and L07 trap must fire without bee, else the part is not_run"
+      },
+      {
+        "slug": "bee-principle-explain-the-number",
+        "changed": "warm_time runs the old program two times, so noise is not read as a slowdown"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "the checks read answers, files and processes, never the code of nav"
+      }
+    ],
+    "commit_pending": "the checks stay in .bee/tmp, outside the shipped tree, by decision D12",
+    "changed_lines": 6,
+    "report": {
+      "outcome": "run-langmatrix checks L01 to L11; 36 broken builds caught, 12 controls right, 0 wrong verdicts; bee.ac59f4e1f passes no case of L01 to L10; not yet run on a build with the new languages; commit none",
+      "commit": "e15d8a507f8d35271e14dce1be21aee6a9ae9dcf",
+      "files": [
+        ".bee/tmp/nav/langmatrix/run-langmatrix",
+        ".bee/tmp/nav/langmatrix/langmatrix.py",
+        ".bee/tmp/nav/langmatrix/checks.py",
+        ".bee/tmp/nav/langmatrix/judge.py",
+        ".bee/tmp/nav/langmatrix/ground.py",
+        ".bee/tmp/nav/langmatrix/lsp.py",
+        ".bee/tmp/nav/langmatrix/traps.py",
+        ".bee/tmp/nav/langmatrix/probe.py",
+        ".bee/tmp/nav/langmatrix/expected.json",
+        ".bee/tmp/nav/langmatrix/baseline.json",
+        ".bee/tmp/nav/langmatrix/check-places.py",
+        ".bee/tmp/nav/langmatrix/check-servers.py",
+        ".bee/tmp/nav/langmatrix/check-definitions.py",
+        ".bee/tmp/nav/langmatrix/count-names.py",
+        ".bee/tmp/nav/langmatrix/unfold.py",
+        ".bee/tmp/nav/langmatrix/sum.py",
+        ".bee/tmp/nav/langmatrix/try-traps.py",
+        ".bee/tmp/nav/langmatrix/expected.first.sha256",
+        ".bee/tmp/nav/langmatrix/samples/",
+        ".bee/tmp/nav/langmatrix/standin/",
+        ".bee/tmp/nav/langmatrix/vendor/"
+      ],
+      "tests": "test -x .bee/tmp/nav/langmatrix/run-langmatrix — green:unit — leader rerun of L01, L06 and L09 on bee.ac59f4e1f: each fails as it must, and the 13 trap controls fire; the proof run caught 36 broken builds with 0 wrong verdicts",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — each case was seen to fail on the old build and on a broken stand-in before it counted",
+        "bee-principle-prove-it-works — each L06 and L07 trap must fire without bee, else the part is not_run",
+        "bee-principle-explain-the-number — warm_time runs the old program two times, so noise is not read as a slowdown",
+        "bee-principle-test-behavior-not-structure — the checks read answers, files and processes, never the code of nav"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "a run on a build that has Python, Rust and Go — no such build was given",
+        "the probes in live/ other than semantics.py — they print facts and no verdict that can be compared",
+        "bee verify affected — no file that git tracks was changed and there is no candidate commit"
+      ],
+      "unknowns": [
+        "whether a real build reaches each expected answer; the raw servers agree with the places, the coverage states come from the contract only",
+        "what a real rustup does with rust-toolchain.toml; rustup is not on this machine and the trap is a stand-in for its proxy"
+      ],
+      "found": [
+        "rust-analyzer 0.3.3162 gives cargo.sysroot, cargo.extraEnv and check.overrideCommand no effect from the project rust-analyzer.toml; they work from the user file, and rustfmt.overrideCommand works from the project file",
+        "gopls starts a telemetry helper in its own session and process group, so a kill of the group does not reach it; telemetry mode off in its HOME prevents it",
+        "rust-analyzer misses a use inside json! in crates/bee/src/verbs/worktree/git.rs:448, so complete is false there",
+        "in a mixed repository the present TypeScript answers list files of other languages in unconfirmed",
+        "one gopls question does not return a use in another module that comes through replace"
+      ],
+      "stopped": "the L06 control for cargo.sysroot and cargo.extraEnv in the project rust-analyzer.toml — the server ignores these keys there, so the control uses the user file and L06 arms both files; the leader should confirm this reading",
+      "patch_id": "d084bd8ec204c1f88331c453274a11c44c1aad9f"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "a run on a build that has Python, Rust and Go — no such build was given",
+      "the probes in live/ other than semantics.py — they print facts and no verdict that can be compared",
+      "bee verify affected — no file that git tracks was changed and there is no candidate commit"
+    ],
+    "unknowns": [
+      "whether a real build reaches each expected answer; the raw servers agree with the places, the coverage states come from the contract only",
+      "what a real rustup does with rust-toolchain.toml; rustup is not on this machine and the trap is a stand-in for its proxy"
+    ],
+    "found": [
+      "rust-analyzer 0.3.3162 gives cargo.sysroot, cargo.extraEnv and check.overrideCommand no effect from the project rust-analyzer.toml; they work from the user file, and rustfmt.overrideCommand works from the project file",
+      "gopls starts a telemetry helper in its own session and process group, so a kill of the group does not reach it; telemetry mode off in its HOME prevents it",
+      "rust-analyzer misses a use inside json! in crates/bee/src/verbs/worktree/git.rs:448, so complete is false there",
+      "in a mixed repository the present TypeScript answers list files of other languages in unconfirmed",
+      "one gopls question does not return a use in another module that comes through replace"
+    ],
+    "stopped": "the L06 control for cargo.sysroot and cargo.extraEnv in the project rust-analyzer.toml — the server ignores these keys there, so the control uses the user file and L06 arms both files; the leader should confirm this reading",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 589304,
+    "cached": 12350251,
+    "total": 12939555,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 589304,
+        "cached": 12350251,
+        "total": 12939555
+      }
+    },
+    "jobs": [
+      "job-1798280440201-304759-1"
+    ]
+  }
+}

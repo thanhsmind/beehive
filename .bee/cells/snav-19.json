@@ -1,0 +1,357 @@
+{
+  "id": "snav-19",
+  "feature": "swelsp-navigation",
+  "title": "Take the pressure to reach verified out of the prompts, skills, guides and hints",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-18"
+  ],
+  "decisions": [
+    "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee/*",
+    "skills/*",
+    ".claude/skills/*",
+    ".agents/skills/*",
+    ".bee/verify/verify-app/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/verbs/cells/*",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/*",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/*",
+    "packages/bee-rs/crates/bee/src/hooks/*",
+    "packages/bee-rs/crates/bee/tests/*",
+    "docs/config-reference.md",
+    "docs/handbook/*",
+    "docs/knowledge/areas/*",
+    "expertise/*",
+    ".bee/expertise/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+    "expertise/behavior-acceptance.md",
+    "packages/bee/prompts/worker-cell.md",
+    "packages/bee/LEADER.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "ROUND 2, on top of commit 23cc7be33, which stays. The leader read it: good, with one rest of point 2. OWNER_LOCK in verdict/policy.rs and the advice of ScopeUnreadable in verdict/report.rs still explain what to put into `--reason` and `--approved-by` after an answer of the owner, so an agent reads that it fills in the name itself. The owner said: no text tells an agent to fill in --approved-by. Write them so: only the owner can confirm this change; show them the exact difference and wait; do not fill in --approved-by yourself, a name is a claim and no approval; you may take the change back, or end with unverified and the list of what is missing. Do the same in each other text of that commit or of the shipped texts that explains the value of --approved-by to an agent (registry text, expertise/behavior-acceptance.md, docs/config-reference.md); a usage line of the command stays, and a sentence that says that the owner gives it stays. Make the text rule of round 1 catch this form too. Then one run each: repository_text_rules, verdict_acceptance_contract, verification_contract_parity, clippy with -D warnings, release build. Copies in .bee/expertise byte-equal; when the registry text changes, change it as in round 1. One commit with the trailer `cell: snav-19`. Do not touch .bee/bin/prompts: the leader renders it. For the limits and the rest, the first brief stands:\n\nThe owner decided points 2, 3 and 4 of contract:trusted-target. In the session h64-4 (/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/auto-feature-map/.bee/tmp/afm/recheck-7cb99efae/live/h64-4/round1.jsonl, read only) bee said `next: close each open gap of the map` (line 219), the guide gave `--accept-map-change \"<reason>\" --approved-by <name>` and did not say who may approve (line 254), and the agent then wrote its own approval (line 283). Take that pressure out at the source. (1) Read each text that an agent of bee gets: packages/bee (LEADER, playbooks, prompts, hooks texts), skills, expertise, handbook, the help and the registry, each `next`, FIX, remedy and reason in verify, verdict, cells, close and merge, and the session texts of the hooks. Find each sentence that tells or presses an agent to make a result `verified`, to close each gap, to run again until green, or to write a name or a decision for the owner. Known ones: `next` in verify/run.rs (`close each open gap of the map`, and `bee decisions log --decision <token> --rationale <why the owner wants it>`), `MapGap` and `ScopeUnreadable` in verdict/report.rs, the remedies in verdict/policy.rs and plan.rs, router.rs and its registry text, expertise/behavior-acceptance.md where it says that a lock `needs --reason and --approved-by`. (2) Change each at its source. No text tells an agent to fill in --approved-by. The flags still parse, so that an old command does not break. A hint says what is open, what the agent itself may do (repair the code, add a missing check, take a weaker map back), what only the owner can confirm, and that the agent may end with `unverified` and the list of what is missing. The hint for a token says: show the owner the exact difference and record it only after their own answer. (3) The end without proof. Follow a tester and a leader in the program: can they end a cell or a job whose result is `unverified`, with an honest proof word and the list of what lacks, and with no false green? When the cap, the result file, the mailbox or a prompt forces a green word, name the place; repair it when the present states (for example blocked, partial, DONE_WITH_CONCERNS, or a cap that prints `acceptance unverified`) can carry it, and else write one question. `rejected` stays for a real violation, and no required check, floor or door gets weaker. (4) Leave right rules alone: that a project check must pass before a cap, that a red base is repaired first, that a suite of a writer passes, and each text for adversarial checks in the role of the verifier (the owner keeps those). A TDD loop that says to work until the test of the code passes is no pressure on an acceptance result; say so in the report and leave it. (5) Render each copy with the command of the project; where that command refuses, copy byte-equal and say so. (6) The report has a table: file and line, before, after, reason; and the sentences that you read and left, with the reason. Tests: change each test that holds an old text; one new test in the text rules or in a contract file that is red before: no shipped text for an agent holds an instruction to give --approved-by, or `close each open gap`. No behavior of a verdict changes. Do not touch: how a base is found (snav-18), whether a token names the check command or counts at all (open with the owner), gates, UAT, guards, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. Scratch only in /tmp. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix; one run each of the test files that you changed, repository_text_rules, verification_contract_parity, clippy, release build. What did not run is missing, not passed. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The harness asked for a green word, so an agent made one.",
+    "out_of_scope": [
+      "a weaker check or door",
+      "the method to find a base",
+      "the adversarial checks of a verifier",
+      "tokens"
+    ],
+    "truths": [
+      "No text of bee tells an agent to write an approval or a decision for the owner, or to close each gap",
+      "Each hint for an open result says what the agent may do, what only the owner can confirm, and that it may end as unverified with the list of what is missing",
+      "A cell or job with an unverified result can end with an honest word, and a real violation stays rejected"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No required check gets weaker",
+      "Adversarial checks of the verifier stay",
+      "No verdict changes",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "trace": {
+    "worker": "snav-code-23",
+    "outcome": "No text of bee tells an agent to write an approval or a decision for the owner or to close each gap; each hint for an open result says that it may end as unverified with the list of what is missing",
+    "files_changed": [
+      ".agents/skills/bee-swarming/references/execute.md",
+      ".agents/skills/bee-swarming/references/swarming-reference.md",
+      ".bee/expertise/behavior-acceptance.md",
+      ".claude/skills/bee-swarming/references/execute.md",
+      ".claude/skills/bee-swarming/references/swarming-reference.md",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/tests/feature_map_contract/core.rs",
+      "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+      "packages/bee/LEADER.md",
+      "packages/bee/prompts/worker-cell.md",
+      "skills/bee-swarming/references/execute.md",
+      "skills/bee-swarming/references/swarming-reference.md"
+    ],
+    "deviations": [
+      "two commits, 23cc7be33 and 7951826f9",
+      "no live agent session ran to see the effect of the new texts",
+      "full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its concept page"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T23:26:03.068Z",
+    "behavior_change": true,
+    "verification_evidence": "21 passed, 0 failed; the writer also ran verdict_acceptance_contract 44 passed, verification_contract_parity 2 passed and clippy clean",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2026-12-26T23:20:31.753Z",
+    "ownership_overrides": [
+      {
+        "verb": "unclaimCell",
+        "forced_by": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+        "owner_bypassed": null,
+        "at": "2026-12-26T23:20:30.158Z"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its concept page",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 15,
+    "report": {
+      "outcome": "No text of bee tells an agent to write an approval or a decision for the owner or to close each gap; each hint for an open result says that it may end as unverified with the list of what is missing",
+      "commit": "7951826f9",
+      "files": [
+        ".agents/skills/bee-swarming/references/execute.md",
+        ".agents/skills/bee-swarming/references/swarming-reference.md",
+        ".bee/expertise/behavior-acceptance.md",
+        ".claude/skills/bee-swarming/references/execute.md",
+        ".claude/skills/bee-swarming/references/swarming-reference.md",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/core.rs",
+        "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+        "packages/bee/LEADER.md",
+        "packages/bee/prompts/worker-cell.md",
+        "skills/bee-swarming/references/execute.md",
+        "skills/bee-swarming/references/swarming-reference.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — 21 passed, 0 failed; the writer also ran verdict_acceptance_contract 44 passed, verification_contract_parity 2 passed and clippy clean",
+      "deviations": [
+        "two commits, 23cc7be33 and 7951826f9",
+        "no live agent session ran to see the effect of the new texts",
+        "full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "fecbf2cd985770be99616b39d3f84777d8848c41"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 266370,
+    "cached": 3327376,
+    "total": 3593746,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 266370,
+        "cached": 3327376,
+        "total": 3593746
+      }
+    },
+    "jobs": [
+      "job-1798326643337-614765-1",
+      "job-1798327232713-615518-1"
+    ]
+  }
+}

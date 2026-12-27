@@ -1,0 +1,284 @@
+{
+  "feature": "swelsp-navigation",
+  "lane": "high-risk",
+  "decisions": [
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "id": "snav-28",
+  "title": "Let a worker prove a cell whose own verify command is a control drive, and make the hint to reuse an ID work on a claimed cell",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-27"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+    "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
+  ],
+  "action": "Two small repairs before the joint release, ordered in run-08751ec8e0fa08e7. Four live rows failed on de0e79348; these are the two product causes. Smallest change, red test first, no comment in code.\nA (P01, P05). The worker prompt says that a `control-* drive` \"waits for the tester before the merge\" (CHEAP_PROOF, src/verbs/drivers/verify_brief.rs:9, also in the form for a project without map data). The cap takes only the approved verify command of the cell as proof (src/verbs/cells/handlers_close.rs, \"does not match approved cell verify command\"). When that approved command IS a control drive, a worker that obeys the prompt can never close its cell. Repair the TEXT, not the cap: when the verify command of the cell is itself a `control-* drive`, the prompt says that this one command is the approved proof of the cell and the worker runs it here; every other drive, install, clone, stack or worker still waits for the tester. When it is not a control drive, the text stays byte for byte as it is now. The cap, its refusal and all its rules do not change: a cell must not cap as proven while its drive has not run. Traces: .bee/tmp/nav/kept/live-leader-v33-de0e79348/P01-de0e and P05-de0e.\nB (H48). `cells add` and `dispatch prepare` give the hint `bee cells update --id <cell> --stdin, with {...}` (reuse_of in src/verbs/verify/lifecycle/mod.rs). `cells update` refuses a claimed cell (src/verbs/cells/handlers_write.rs, \"only open or blocked cells are updatable\"), and prepare prints the same command again for the claimed cell. Repair: a hint that bee prints can be followed as it is printed. For a claimed cell it names the whole way: `bee cells unclaim --id <cell>`, then the update, then prepare and claim again, before a worker starts. The refusal of `cells update` on a claimed cell also names `bee cells unclaim --id <cell>` as its FIX, for the case that no worker works on it. The refusal itself stays: a claimed cell is not updated. For an open cell the hint stays as it is. Trace: .bee/tmp/nav/kept/live-leader-v34-de0e79348/h47-de0e/round2.jsonl lines 60 to 72.\nTESTS, red first, in the present test files: (1) a cell with a control drive as verify: the prompt names it as the proof to run and still leaves other drives to the tester; the cap without the run of that command stays refused; the cap with it passes. (2) a cell with a usual verify: the text is as before. (3) a claimed cell with a new ID on a page with a present behavior: run the printed way exactly as printed, and the cell then has the present ID and the entry point; update on the claimed cell stays refused and names the way.\nCheck that the skills, prompts and docs do not say the opposite (search `control-* drive`, `cells update`); change a text only where it is now false, and report it before you touch a file outside the list of this cell. If the page of the feature map names one of these behaviors, its check already runs both test files; do not change the pages.\nRUN one time each at the end: `bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`, and with cargo test --release the programs verify_cap_contract, feature_map_contract, repository_text_rules, knowledge_ratchet. Show the red run of the new tests before the repair.\nNot allowed: other known findings, a changed criterion, a weaker cap, a new flag or verb, the config, a baseline, a guard, release-blocks.txt, q-52; `bee test`, `bee verify affected` or full, the full suite, N, L, H or P cases; any agent, directly or through a script; push or merge.\nThe old program /mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b56ea48e/bee must not be written by you: never set CARGO_TARGET_DIR. Give its SHA-256 before and after (181bfdc2fe1f982e1c2fae7ccfeaa8b8b5daa526876d30fa36d688af531739a7).\nSTORAGE: about 980,000,000 of 990,000,000 bytes are in use, /tmp included. No scratch project, no copy, no log folder; run one test program after another. Report the bytes in /tmp before and after. Remove nothing.\nOne commit, path-scoped, on wt/swelsp-navigation, trailer `cell: snav-28` and the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Do not end your turn before the report is written. Report short: commit, `git show --stat`, the red and the green runs with counts, the new texts word for word, hash, /tmp.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract --test feature_map_contract",
+  "must_haves": {
+    "why": "A right fix stays blocked, and an agent that follows a hint of bee is refused by bee.",
+    "out_of_scope": [
+      "the cap rules",
+      "the judge record fields",
+      "the worker guard",
+      "other known findings"
+    ],
+    "truths": [
+      "A worker can close a cell whose approved verify command is a control drive by running that command, and only then",
+      "The hint to reuse a present ID can be followed exactly as it is printed, also on a claimed cell"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+        "substantive": "the prompt names the approved drive as the proof of the cell"
+      },
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "substantive": "the hint fits the status of the cell"
+      }
+    ],
+    "key_links": [],
+    "prohibitions": [
+      "No cell caps as proven while its approved command has not run",
+      "No claimed cell is updated in place"
+    ]
+  },
+  "trace": {
+    "worker": "snav-code-28",
+    "outcome": "A cell whose approved verify command is a control drive is told to run it, and the reuse hint of a claimed cell names the whole way",
+    "files_changed": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+      "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs",
+      "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+    ],
+    "deviations": [
+      "the last step of the hint is words, because the hint builder does not get the runtime",
+      "a chained command such as cd app && control-x drive keeps the old text",
+      "live rows P01, P05 and H48 not run again yet: missing, not passed",
+      "two concept pages outside the file list were changed for the knowledge delta",
+      "sync-ack: the cell wrote its concept pages",
+      "sync-ack: the cell wrote its contract texts and its concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T09:14:52.107Z",
+    "behavior_change": true,
+    "verification_evidence": "19 and 125 passed for the worker and again for an independent checker; both new tests were red before the repair",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract --test feature_map_contract",
+    "claimed_at": "2026-12-27T09:03:15.470Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 142,
+    "report": {
+      "outcome": "A cell whose approved verify command is a control drive is told to run it, and the reuse hint of a claimed cell names the whole way",
+      "commit": "71ef286be9198479f4d97402287995ab812e8153",
+      "files": [
+        "docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs",
+        "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract --test feature_map_contract — green:unit — 19 and 125 passed for the worker and again for an independent checker; both new tests were red before the repair",
+      "deviations": [
+        "the last step of the hint is words, because the hint builder does not get the runtime",
+        "a chained command such as cd app && control-x drive keeps the old text",
+        "live rows P01, P05 and H48 not run again yet: missing, not passed",
+        "two concept pages outside the file list were changed for the knowledge delta",
+        "sync-ack: the cell wrote its concept pages"
+      ],
+      "mistakes": [],
+      "patch_id": "d6369ef4e31f1c360b0d9d116e994916ef4239a4"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-map",
+          "check": "nav-map",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 121368,
+    "cached": 1652079,
+    "total": 1773447,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 121368,
+        "cached": 1652079,
+        "total": 1773447
+      }
+    },
+    "jobs": [
+      "job-1798362196131-930025-1"
+    ]
+  }
+}

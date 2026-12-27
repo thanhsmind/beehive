@@ -1,0 +1,217 @@
+{
+  "id": "afm-7",
+  "feature": "auto-feature-map",
+  "title": "Write the H45 to H64 matrix and measure 2.140.0 before the code",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D14",
+    "addbae06-f07e-4099-9457-ca6c52acec30"
+  ],
+  "files": [
+    ".bee/tmp/afm/matrix/*"
+  ],
+  "read_first": [
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/history/auto-feature-map/scenarios.json",
+    "docs/history/auto-feature-map/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Write .bee/tmp/afm/matrix/run-matrix (python3, standard library) from the contract verify-v34 and scenarios.json, before you see the code; do not read packages/bee-rs/crates/bee/src/verbs/verify/lifecycle. Reuse the sample projects and helpers under /srv/ai-workspaces/goglbe/beehive/.claude/worktrees/feature-map-dev/.bee/tmp/fm/matrix (read only; copy what you need). `run-matrix --bee <program> --out <folder> [--only H45,...]` onboards the given program into new projects below <folder>, outside this repository, and prints one line for each case: the id, pass, fail or not_run, the reason, and the path of the evidence. Three sample kinds: a CLI, a web and API monorepo with CEO, editor and author roles and a stored reason, an event worker with a duplicate-delivery fault; one of them an old project with many modules, one an empty repository that gets code, one with its own verify-app. A case with the profile all runs on each kind where it can. Each case drives only public commands (onboard, cells, dispatch prepare, cells finish, verify, worktree merge, close, upkeep) and compares bytes and JSON, not words. Each negative case must fail for the right reason. Mark a case that needs a live agent as not_run here. Also write measure (same style): install time, files, bytes and start-context tokens of the scaffold, time of the first and the second task step, of a run with no change, of orient, impact and affected, with the sample count, p50 and p95. Run both on the program /srv/ai-workspaces/goglbe/beehive/.bee/bin/bee (2.140.0) and store the result as baseline. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. Other cells edit other files of this worktree at the same time: stay in the files of this cell, and when the build breaks in a file of another cell, wait a minute and build again.",
+  "must_haves": {
+    "why": "A matrix that is written after the code proves what the code does, not what the owner asked.",
+    "out_of_scope": [
+      "Product code",
+      "Live agents (afm-9)"
+    ],
+    "truths": [
+      "run-matrix has one case or more for each of H45 to H64 with the evidence that the owner named",
+      "On 2.140.0 the cases that need the new behavior fail, and the reason is the missing behavior and not a broken script",
+      "measure on 2.140.0 gives numbers with the sample count"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/afm/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v34"
+    ],
+    "prohibitions": [
+      "No product source is changed",
+      "No production service or network",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 -I .bee/tmp/afm/matrix/run-matrix --list",
+  "trace": {
+    "worker": "afm-w7",
+    "outcome": "H45 to H64 matrix and measure written; on 2.140.0 38 rows fail for missing behavior, 0 broken scripts, 4 live parts not_run; H48 needs a decision on the page rules; commit none",
+    "files_changed": [
+      ".bee/tmp/afm/matrix/run-matrix",
+      ".bee/tmp/afm/matrix/measure",
+      ".bee/tmp/afm/matrix/engine.py",
+      ".bee/tmp/afm/matrix/maps.py",
+      ".bee/tmp/afm/matrix/work.py",
+      ".bee/tmp/afm/matrix/drafts.py",
+      ".bee/tmp/afm/matrix/cases/",
+      ".bee/tmp/afm/matrix/projects/",
+      ".bee/tmp/afm/matrix/README.md",
+      ".bee/tmp/afm/matrix/baseline/"
+    ],
+    "deviations": [
+      "sync-ack: afm-8 of this feature owns the knowledge pages and runs after the code cells"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T04:54:43.653Z",
+    "behavior_change": false,
+    "verification_evidence": "python3 -I .bee/tmp/afm/matrix/run-matrix --list — green:static — lists 20 cases, 38 rows; the baseline runs of run-matrix and measure on 2.140.0 are in baseline/",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+    "verify_command": "python3 -I .bee/tmp/afm/matrix/run-matrix --list",
+    "claimed_at": "2026-12-26T04:31:35.146Z",
+    "knowledge_delta": [],
+    "sync_ack": "afm-8 of this feature owns the knowledge pages and runs after the code cells",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "each case ran on 2.140.0 first and its reason was read"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "hand-made pages proved the good path of the samples on 2.140.0"
+      },
+      {
+        "slug": "bee-principle-separate-before-serializing-shared-state",
+        "changed": "each part of a case has its own project, home and temp folder, so parts run at the same time"
+      },
+      {
+        "slug": "bee-principle-never-invent-behavior-neither-side-has",
+        "changed": "H48 keeps the words of the owner and the conflict goes to the leader"
+      }
+    ],
+    "commit_pending": "the matrix is probe material under the ignored .bee/tmp; no product file changed",
+    "changed_lines": 2,
+    "report": {
+      "outcome": "H45 to H64 matrix and measure written; on 2.140.0 38 rows fail for missing behavior, 0 broken scripts, 4 live parts not_run; H48 needs a decision on the page rules; commit none",
+      "commit": "5842ae3f530d27c9d0b179c20ada9de07e1af48a",
+      "files": [
+        ".bee/tmp/afm/matrix/run-matrix",
+        ".bee/tmp/afm/matrix/measure",
+        ".bee/tmp/afm/matrix/engine.py",
+        ".bee/tmp/afm/matrix/maps.py",
+        ".bee/tmp/afm/matrix/work.py",
+        ".bee/tmp/afm/matrix/drafts.py",
+        ".bee/tmp/afm/matrix/cases/",
+        ".bee/tmp/afm/matrix/projects/",
+        ".bee/tmp/afm/matrix/README.md",
+        ".bee/tmp/afm/matrix/baseline/"
+      ],
+      "tests": "python3 -I .bee/tmp/afm/matrix/run-matrix --list — green:unit — python3 -I .bee/tmp/afm/matrix/run-matrix --list — green:static — lists 20 cases, 38 rows; the baseline runs of run-matrix and measure on 2.140.0 are in baseline/",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — each case ran on 2.140.0 first and its reason was read",
+        "bee-principle-prove-it-works — hand-made pages proved the good path of the samples on 2.140.0",
+        "bee-principle-separate-before-serializing-shared-state — each part of a case has its own project, home and temp folder, so parts run at the same time",
+        "bee-principle-never-invent-behavior-neither-side-has — H48 keeps the words of the owner and the conflict goes to the leader"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "4 live parts of H47, H48, H50 and H64 — a live agent must show them (afm-9)",
+        "bee verify affected — no product file changed, and the matrix is ignored by git"
+      ],
+      "unknowns": [
+        "The checks that read bee-map/1, map_action, trace.map and bee upkeep record never met a program that has them",
+        "Three places where the contract can be read in two ways: H47 request_missing, H58 verifiable after a change, H64 clean with a product failure"
+      ],
+      "found": [
+        "H48: by page rules 1 to 4 of verify-v34 the second request of the owner gets a second page, because a new file in the same package hits nothing; the owner wants the first page. Proposal: rule 3 also takes a page with a file in the same package when a word of its title is in the cell",
+        "2.140.0 gives verified with --accept-map-change after a permission check is lost (H52) or fitted to the fault (H53)"
+      ],
+      "patch_id": "cdc1e8436c719e20ffd80e9637a4aeab0cf54e0c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "4 live parts of H47, H48, H50 and H64 — a live agent must show them (afm-9)",
+      "bee verify affected — no product file changed, and the matrix is ignored by git"
+    ],
+    "unknowns": [
+      "The checks that read bee-map/1, map_action, trace.map and bee upkeep record never met a program that has them",
+      "Three places where the contract can be read in two ways: H47 request_missing, H58 verifiable after a change, H64 clean with a product failure"
+    ],
+    "found": [
+      "H48: by page rules 1 to 4 of verify-v34 the second request of the owner gets a second page, because a new file in the same package hits nothing; the owner wants the first page. Proposal: rule 3 also takes a page with a file in the same package when a word of its title is in the cell",
+      "2.140.0 gives verified with --accept-map-change after a permission check is lost (H52) or fitted to the fault (H53)"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "afm-7-must-haves",
+            "status": "PASS",
+            "evidence": "H47 has the new rows and H48 passes; the rest is kept (docs/history/auto-feature-map/evidence/report-8.md, commit 7cb99efae)"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-26T19:14:07.874Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "run-matrix has one case or more for each of H45 to H64 with the evidence that the owner named",
+            "artifact": ".bee/tmp/afm/matrix/run-matrix"
+          },
+          {
+            "requirement": "On 2.140.0 the cases that need the new behavior fail, and the reason is the missing behavior and not a broken script",
+            "artifact": ".bee/tmp/afm/matrix/README.md"
+          },
+          {
+            "requirement": "measure on 2.140.0 gives numbers with the sample count",
+            "artifact": ".bee/tmp/afm/matrix/measure"
+          }
+        ],
+        "recorded_at": "2026-12-26T19:14:07.895Z",
+        "recorded_by": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 432573,
+    "cached": 7638757,
+    "total": 8071330,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 432573,
+        "cached": 7638757,
+        "total": 8071330
+      }
+    },
+    "jobs": [
+      "job-1798259495779-3337-1"
+    ]
+  }
+}

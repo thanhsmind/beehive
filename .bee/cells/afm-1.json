@@ -1,0 +1,321 @@
+{
+  "id": "afm-1",
+  "feature": "auto-feature-map",
+  "title": "Write the feature map from a proposal or a cell with bee verify map",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D5",
+    "D8",
+    "D9",
+    "D11",
+    "addbae06-f07e-4099-9457-ca6c52acec30"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/swap.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+    "packages/bee-rs/crates/bee/Cargo.toml",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/core.rs"
+  ],
+  "read_first": [
+    "docs/history/auto-feature-map/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "action": "B2 again: a line that a person saves while bee writes a map page is still lost, and the owner does not accept it as a limit. The leader proved where: .bee/tmp/afm-lead5/matrix/nine/race_where.py looks at the link count of the file that the person writes to. In 1200 lines 9 were lost: 8 went into a file that bee had already replaced (link count 0 at the open or after the write; the person had the old file open across the rename) and 1 was saved between the compare and the rename (link count 1). So a compare before the rename cannot be enough. The rule is in the section `Write` of docs/history/auto-feature-map/CONTEXT.md. First run race_where.py on the build before your change (your own copy, with BEE pointing to it) and keep the output. Then repair `put` in verify/lifecycle/apply.rs. On Linux: write the new text beside, swap both names in one step (renameat2 with RENAME_EXCHANGE through libc), so the old file stays reachable under the scratch name; then wait until no other process has the old file open (a write lease by fcntl F_SETLEASE tells it; free it at once, and make sure that a lease break never ends bee by SIGIO), read it, and compare with the text of the plan. When it differs, swap back only if the present file is still the one bee wrote, else merge the text of the person in; look at the file that comes out of the swap in the same way, because a person can write to it too. Then the present path plans and merges again. A program that keeps the file open longer than a short bound: put the old file back and end as a failed write that names it. A crash between the two steps must leave the page whole and the text of the person findable; the next `--apply` completes it. On macOS use renamex_np with RENAME_SWAP; where the swap or the lease is not there (Windows, some file systems), keep the present way, look at the old file through a handle that you hold across the rename, and name it in `limits`. Do not write in place: a page is never half written. Use the same function for each map file, also for put back, and for the rendered copies when that is possible without a change of their rules. Prove: race_where.py with 2000 lines or more on the new build with 0 lost and 0 double lines, each saved line in the page exactly one time; the same with a writer that truncates and writes, with a writer that saves by rename as many editors do, and with a writer that holds the file open for 100 ms; kill at each write of `verify map --apply` as in write_path.py kill_at_each_write; two map writers and a person at one time. Report the time of an apply before and after. Put short tests in tests/feature_map_contract/core.rs. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. Other cells edit other files of this worktree at the same time: stay in the files of this cell, and when the build breaks in a file of another cell, wait a minute and build again.",
+  "must_haves": {
+    "why": "The text of a person is worth more than a page of bee.",
+    "out_of_scope": [
+      "Files of the other cells"
+    ],
+    "truths": [
+      "No line that a person saves is lost or doubled, whatever way the program saves",
+      "A page is never half written",
+      "Where the system cannot give this, the result says so"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+        "substantive": "the rule, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v34"
+    ],
+    "prohibitions": [
+      "No code comment",
+      "No lock or guard removed",
+      "No weaker rule",
+      "No limit written in place of a repair"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_contract",
+  "trace": {
+    "worker": "afm-w1m",
+    "outcome": "A line that a person saves while bee writes a map page is kept: swap in one step, wait for open writers, merge; a stopped write is completed by the next one",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/swap.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+      "packages/bee-rs/crates/bee/tests/feature_map_contract/core.rs"
+    ],
+    "deviations": [
+      "sync-ack: afm-8 of this feature owns the knowledge pages and runs after the code cells"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T11:12:20.456Z",
+    "behavior_change": true,
+    "verification_evidence": "98+16 passed, plus live race, kill and fail runs in the report",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_contract",
+    "claimed_at": "2026-12-26T10:25:58.080Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "partial",
+    "skipped": [
+      "macOS and Windows build and run — no target available",
+      "swap for rendered copies — written by src/onboard, not a file of this cell",
+      "advisor consult — no agents started"
+    ],
+    "unknowns": [
+      "a program that saves a stale read taken while the old file was being looked at can overwrite its own line; not seen lost in the final runs",
+      "the open-in-flight window is covered by a 2 ms wait, not proven"
+    ],
+    "found": [
+      "a render fails when an editor temp file in features/ vanishes during the copy",
+      "rendered copies can still lose a line saved during a render"
+    ],
+    "stopped": "The same protection for the rendered copies — they are written by src/onboard, not a file of this cell; cell afm-3 is reopened for it",
+    "knowledge_delta": [],
+    "sync_ack": "afm-8 of this feature owns the knowledge pages and runs after the code cells",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "each swap has a record, and the next apply completes a killed write by content compare"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "the look at a file is Closed, Blind or Held, so an unwatched read cannot pass as a quiet one"
+      }
+    ],
+    "changed_lines": 811,
+    "report": {
+      "outcome": "A line that a person saves while bee writes a map page is kept: swap in one step, wait for open writers, merge; a stopped write is completed by the next one",
+      "commit": "04a6b5818",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/swap.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "packages/bee-rs/crates/bee/tests/feature_map_contract/core.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract --test verify_contract — green:unit — 98+16 passed, plus live race, kill and fail runs in the report",
+      "deviations": [],
+      "reaction": "partial",
+      "skipped": [
+        "macOS and Windows build and run — no target available",
+        "swap for rendered copies — written by src/onboard, not a file of this cell",
+        "advisor consult — no agents started"
+      ],
+      "unknowns": [
+        "a program that saves a stale read taken while the old file was being looked at can overwrite its own line; not seen lost in the final runs",
+        "the open-in-flight window is covered by a 2 ms wait, not proven"
+      ],
+      "found": [
+        "a render fails when an editor temp file in features/ vanishes during the copy",
+        "rendered copies can still lose a line saved during a render"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-make-operations-idempotent — each swap has a record, and the next apply completes a killed write by content compare",
+        "bee-principle-make-illegal-states-unrepresentable — the look at a file is Closed, Blind or Held, so an unwatched read cannot pass as a quiet one"
+      ],
+      "stopped": "The same protection for the rendered copies — they are written by src/onboard, not a file of this cell; cell afm-3 is reopened for it",
+      "patch_id": "fe0485490377d104a37d9a686bb02f50d82cb409"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap-map",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap-map",
+          "check": "map-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-map",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-map",
+          "check": "map-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T10:25:57.184Z",
+    "reopened_reason": "The matrix on the first build found faults in this work; the action has the list",
+    "no_principles_used": true,
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "afm-1-must-haves",
+            "status": "PASS",
+            "evidence": "the map write is unchanged; live, new criteria and checks went below the old id (docs/history/auto-feature-map/evidence/report-8.md, commit 7cb99efae)"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-26T19:14:07.511Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No line that a person saves is lost or doubled, whatever way the program saves",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/swap.rs"
+          },
+          {
+            "requirement": "A page is never half written",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs"
+          },
+          {
+            "requirement": "Where the system cannot give this, the result says so",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs"
+          }
+        ],
+        "recorded_at": "2026-12-26T19:14:07.546Z",
+        "recorded_by": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 1941863,
+    "cached": 30033631,
+    "total": 31975494,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 1941863,
+        "cached": 30033631,
+        "total": 31975494
+      }
+    },
+    "jobs": [
+      "job-1798259494125-3123-1",
+      "job-1798259554533-3798-1",
+      "job-1798262778913-100885-1",
+      "job-1798264835188-272246-1",
+      "job-1798266826771-567507-1",
+      "job-1798269094034-855316-1",
+      "job-1798269630710-944975-1",
+      "job-1798272181166-1064998-1",
+      "job-1798279114786-1070598-1",
+      "job-1798280758943-1098892-1"
+    ]
+  }
+}

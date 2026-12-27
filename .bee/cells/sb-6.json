@@ -1,0 +1,164 @@
+{
+  "id": "sb-6",
+  "feature": "storage-budget",
+  "title": "Prove the storage limits on isolated projects",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "sb-1",
+    "sb-2",
+    "sb-3",
+    "sb-4",
+    "sb-5",
+    "sb-7",
+    "sb-8",
+    "sb-9"
+  ],
+  "decisions": [
+    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12",
+    "D13"
+  ],
+  "files": [
+    ".bee/verify/core/cases/K10-storage.py",
+    ".bee/verify/core/README.md",
+    ".bee/tmp/storage-budget/*"
+  ],
+  "read_first": [
+    "docs/history/storage-budget/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. Read CONTEXT.md, write the case from it before you read the implementation, then run it on the committed candidate and run `bee verify affected --base main`. Use the link shape of lib.sh make_source and compare the SHA-256 of the link targets. Report each entry point as pass, fail, missing or skipped. For the numbers before, use the ones that exist; do not build or run the base again. Take the numbers after from the runs of this cell. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The numbers before and after include files, Git repositories and checks for one run; the number of checks does not go down. Check that two cases that copy one shared sample do not change each other. A check that needs a real removal is an ignored test whose body stops without BEE_STORAGE_REMOVAL_TESTS=1; you do not run it, and the report gives passed, failed and not run (CONTEXT.md D14). Give the numbers passed, failed and not run separately for each file and for the whole. Check that a run with a check that did not run does not give the verdict pass for that claim. A claim that needs a real removal, for example the SHA-256 before and after a reclaim, the end of data/ after a pass and the removal after 24 hours, is not run on this machine; never write it as passed. Use previews, refusals and marks for the rest. Use two throwaway projects, because two projects at the same time are a condition, and use the same two for every other claim. Prove repeated runs with a tiny command and a small limit, not with the core set. SMALLEST TEST (order of the owner, 2026-12-26, before any older text here): use the fewest throwaway folders that prove the claim, use them again in place, and make no repository for each case. Run again only the step that failed or that a change touches. Do not run the whole core set or K5 for numbers. A check that needs one more isolated place gives its reason first. Keep each check that protects data from loss. Before `bee verify affected --base main`, look at its preview or selection. If it selects the whole K5 set, stop and give the leader the reason before you run it. Run the core set one time, in its one shared project: sb-5 moved the folders of all cases and only K6 has run in the new layout. This is a check that the change needs, not a run for numbers. After a failure run only that case again.",
+  "must_haves": {
+    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+    "out_of_scope": [
+      "a release",
+      "an upgrade of other repositories",
+      "the removal of existing test data"
+    ],
+    "truths": [
+      "Two isolated projects at the same time stay inside small limits",
+      "Pass, failure, simulated 24 hours, crash and a live run each give the state of D5",
+      "A preview and a refusal leave each file outside the scope with the same SHA-256; the same claim for a real removal is reported as not run",
+      "Repeated runs do not grow without an end; the numbers before and after are in the result",
+      "The verdict counts passed, failed and not run separately, and not run never makes a pass",
+      "Each core case that passed before sb-5 passes in the managed layout"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/verify/core/cases/K10-storage.py",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13"
+    ],
+    "prohibitions": [
+      "No removal outside data/ of a run that has the owner record of this store",
+      "No test is skipped or made weaker to stay in a limit",
+      "No change of the code under test"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash .bee/verify/core/run-core --build --only K10-storage --out .bee/tmp/storage-budget/core",
+  "tester_rule": true,
+  "trace": {
+    "worker": "sb-test-6",
+    "outcome": "K10-storage proves the limits on two projects; 5 claims need a real removal and are not run",
+    "files_changed": [
+      ".bee/verify/core/cases/K10-storage.py",
+      ".bee/verify/core/README.md"
+    ],
+    "deviations": [
+      "bee verify affected started the full suite with the default K5 set before the leader answered; it was green",
+      "bee verify affected is unverified: the feature map has no storage file",
+      "No fault was seeded, so K10 was never seen to fail for a product fault",
+      "sync-ack: Only the core case and its page changed; no skill describes them."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T13:37:41.293Z",
+    "behavior_change": false,
+    "verification_evidence": "19 claims passed, 0 failed, 5 not run (a real removal), evidence docs/history/storage-budget/evidence/sb-6-k10-claims.jsonl; the core set passed 16 of 16 with 1 extended case not run",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "aa08501b-1753-4059-bccc-73d18400f292",
+    "verify_command": "bash .bee/verify/core/run-core --build --only K10-storage --out .bee/tmp/storage-budget/core",
+    "claimed_at": "2026-12-26T13:19:17.397Z",
+    "knowledge_delta": [],
+    "sync_ack": "Only the core case and its page changed; no skill describes them.",
+    "mistakes": [
+      {
+        "wrong": "bee verify affected was started in the belief that the full suite does not start by itself",
+        "better": "read the requested field of the preview first",
+        "fix_at": "doctrine"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "K10 looks two times at a crash, a lost baseline and one cache key, and starts one command ten times"
+      }
+    ],
+    "changed_lines": 644,
+    "report": {
+      "outcome": "K10-storage passes: 19 claims passed, 0 failed, 5 not run (real removal); core set 16 of 16; affected is unverified for map gaps; core-journeys is at 869 MB of 1 GB; commit 0e887ce74b7f6120eaef6251ff0578e03a0692e8",
+      "commit": "0e887ce74",
+      "files": [
+        ".bee/verify/core/cases/K10-storage.py",
+        ".bee/verify/core/README.md"
+      ],
+      "tests": "bash .bee/verify/core/run-core --build --only K10-storage --out .bee/tmp/storage-budget/core — green:live — 19 claims passed, 0 failed, 5 not run (a real removal), evidence docs/history/storage-budget/evidence/sb-6-k10-claims.jsonl; the core set passed 16 of 16 with 1 extended case not run",
+      "deviations": [
+        "bee verify affected started the full suite with the default K5 set before the leader answered; it was green",
+        "bee verify affected is unverified: the feature map has no storage file",
+        "No fault was seeded, so K10 was never seen to fail for a product fault"
+      ],
+      "mistakes": [
+        "bee verify affected was started in the belief that the full suite does not start by itself — read the requested field of the preview first — doctrine"
+      ],
+      "principles_used": [
+        "bee-principle-make-operations-idempotent — K10 looks two times at a crash, a lost baseline and one cache key, and starts one command ten times"
+      ],
+      "patch_id": "1bb686dff02ddcec47b741ba52dbe3f09f07a1f0"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 184 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 278825,
+    "cached": 4184220,
+    "total": 4463045,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 278825,
+        "cached": 4184220,
+        "total": 4463045
+      }
+    },
+    "jobs": [
+      "job-1798291158278-34593-1"
+    ]
+  }
+}

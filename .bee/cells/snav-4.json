@@ -1,0 +1,178 @@
+{
+  "id": "snav-4",
+  "feature": "swelsp-navigation",
+  "title": "Write the N01 to N11 matrix from the contract before the code is seen",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D12",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    ".bee/tmp/nav/matrix/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "From PRD.md and CONTEXT.md only, write a matrix runner outside the shipped tree: `run-matrix <bee program> <backend config dir> <out dir> [--case N01,...]`, one line of JSON for each case with pass, fail or not_run, the reason and the evidence files. Do not read verbs/nav. Use the real SWELSP for each case that can use it, and a broken, absent or hanging program for N05. Make the sample projects in the output folder: TypeScript with two modules, overloads, a shared function, a rename with a move, a dynamic template, CRLF and letters outside the basic plane, two git worktrees with the same path, a link out of the root. The servers are inside this worktree, so a project whose root is this worktree must refuse them; give each sample its own git root. Also run on a snapshot of the TypeScript of this repository and on a copy of one real TypeScript project with an open licence at a pinned commit. Cases that need the map of v3.4 (N01, N03, N06 in part) and the application of N10 state their missing part as not_run. Count processes before and after for N05 and N11 through /proc. For N07 compare stdout, stderr and the exit code of the original with those after the hook. Install to use: python /mnt/data/omarchy/ai-cache/uv-venvs/swelsp-7248816/bin/python and the servers below .bee/tmp/swelsp/home/language_servers/static/TypeScriptLanguageServer/ts-lsp/node_modules. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "The person who writes the code would write checks that fit the code.",
+    "out_of_scope": [
+      "product code"
+    ],
+    "truths": [
+      "run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass",
+      "Each case has at least one check that a wrong build fails",
+      "A run against the present bee program, which has no nav, fails or is not_run in each case and never passes"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/nav/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No read of verbs/nav",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "test -x .bee/tmp/nav/matrix/run-matrix",
+  "trace": {
+    "worker": "snav-test-1",
+    "outcome": "The N01 to N11 matrix runs: the present bee fails all 11 cases, a correct stand-in fails none, 39 of 39 deliberate faults are caught; not yet run on a real bee nav; commit none",
+    "files_changed": [
+      ".bee/tmp/nav/matrix/run-matrix",
+      ".bee/tmp/nav/matrix/matrix.py",
+      ".bee/tmp/nav/matrix/core.py",
+      ".bee/tmp/nav/matrix/cases.py",
+      ".bee/tmp/nav/matrix/samples.py",
+      ".bee/tmp/nav/matrix/backend/config.json",
+      ".bee/tmp/nav/matrix/vendor/bee-ts-495ca4295.tar",
+      ".bee/tmp/nav/matrix/vendor/zustand-6fd8b392.tar",
+      ".bee/tmp/nav/matrix/standin/bee",
+      ".bee/tmp/nav/matrix/standin/bee.py",
+      ".bee/tmp/nav/matrix/standin/backend.py",
+      ".bee/tmp/nav/matrix/standin/prove-matrix"
+    ],
+    "deviations": [
+      "sync-ack: snav-4 changed no tracked file; the listed files belong to snav-1 (capped) and to snav-2 (running) on the same branch"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T06:03:41.297Z",
+    "behavior_change": false,
+    "verification_evidence": "leader rerun: present bee fails all 11 cases, prove-matrix gives 0 wrong verdicts; evidence docs/history/swelsp-navigation/evidence/matrix-baseline.md in the worktree swelsp-navigation",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "test -x .bee/tmp/nav/matrix/run-matrix",
+    "claimed_at": "2026-12-26T05:31:13.482Z",
+    "knowledge_delta": [],
+    "sync_ack": "snav-4 changed no tracked file; the listed files belong to snav-1 (capped) and to snav-2 (running) on the same branch",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the matrix was run on a correct program and on 39 wrong ones, not only on the program without nav"
+      },
+      {
+        "slug": "bee-principle-test-behavior-not-structure",
+        "changed": "each count of zero needs a control that sees a live backend first"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "a failure of N03 and of N04 was traced to the stand-in, so the checks stayed strict"
+      },
+      {
+        "slug": "bee-principle-separate-before-serializing-shared-state",
+        "changed": "each part has its own project and runtime folder, so cases run at the same time"
+      }
+    ],
+    "changed_lines": 25,
+    "report": {
+      "outcome": "The N01 to N11 matrix runs: the present bee fails all 11 cases, a correct stand-in fails none, 39 of 39 deliberate faults are caught; not yet run on a real bee nav; commit none",
+      "commit": "31b13eb6b21074195326ed4816938ed5db111e7c",
+      "files": [
+        ".bee/tmp/nav/matrix/run-matrix",
+        ".bee/tmp/nav/matrix/matrix.py",
+        ".bee/tmp/nav/matrix/core.py",
+        ".bee/tmp/nav/matrix/cases.py",
+        ".bee/tmp/nav/matrix/samples.py",
+        ".bee/tmp/nav/matrix/backend/config.json",
+        ".bee/tmp/nav/matrix/vendor/bee-ts-495ca4295.tar",
+        ".bee/tmp/nav/matrix/vendor/zustand-6fd8b392.tar",
+        ".bee/tmp/nav/matrix/standin/bee",
+        ".bee/tmp/nav/matrix/standin/bee.py",
+        ".bee/tmp/nav/matrix/standin/backend.py",
+        ".bee/tmp/nav/matrix/standin/prove-matrix"
+      ],
+      "tests": "test -x .bee/tmp/nav/matrix/run-matrix — green:live — leader rerun: present bee fails all 11 cases, prove-matrix gives 0 wrong verdicts; evidence docs/history/swelsp-navigation/evidence/matrix-baseline.md in the worktree swelsp-navigation",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — the matrix was run on a correct program and on 39 wrong ones, not only on the program without nav",
+        "bee-principle-test-behavior-not-structure — each count of zero needs a control that sees a live backend first",
+        "bee-principle-verify-before-reporting — a failure of N03 and of N04 was traced to the stand-in, so the checks stayed strict",
+        "bee-principle-separate-before-serializing-shared-state — each part has its own project and runtime folder, so cases run at the same time"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee verify affected — no committed candidate exists and no tracked file changed; it belongs to snav-6",
+        "The matrix on a real bee nav — the program is not built yet; it belongs to snav-6"
+      ],
+      "unknowns": [
+        "The real SWELSP through Serena can start slower or use more memory than the stand-in; the time bounds are wide but not tested with it"
+      ],
+      "found": [
+        "The language server answers with no uses and no definition while the project loads: 0 of 90 uses at first, 90 one second later. snav-1 and snav-2 must wait for the load before they trust an answer",
+        "The language server gives column 0, not the column of the name, for the second and later overload signatures",
+        "PRD part 6 asks for a readable v3.4 map in N11, but the cell does not list N11 among the cases that need the map; N11 states that part as not_run",
+        "Gaps of the feature map (no bee-map block): codex-runtime, comment-guard, config-layers, onboard, pi-harness-dispatch, pi-hat-wave, pi-runtime, semantic-role-routing, worker-outward-guard, worktree-and-close"
+      ],
+      "patch_id": "5f35e9da357c79e6fcd0da10de9012b5fe8d2493"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee verify affected — no committed candidate exists and no tracked file changed; it belongs to snav-6",
+      "The matrix on a real bee nav — the program is not built yet; it belongs to snav-6"
+    ],
+    "unknowns": [
+      "The real SWELSP through Serena can start slower or use more memory than the stand-in; the time bounds are wide but not tested with it"
+    ],
+    "found": [
+      "The language server answers with no uses and no definition while the project loads: 0 of 90 uses at first, 90 one second later. snav-1 and snav-2 must wait for the load before they trust an answer",
+      "The language server gives column 0, not the column of the name, for the second and later overload signatures",
+      "PRD part 6 asks for a readable v3.4 map in N11, but the cell does not list N11 among the cases that need the map; N11 states that part as not_run",
+      "Gaps of the feature map (no bee-map block): codex-runtime, comment-guard, config-layers, onboard, pi-harness-dispatch, pi-hat-wave, pi-runtime, semantic-role-routing, worker-outward-guard, worktree-and-close"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 338678,
+    "cached": 3451770,
+    "total": 3790448,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 338678,
+        "cached": 3451770,
+        "total": 3790448
+      }
+    },
+    "jobs": [
+      "job-1798263073730-5172-1"
+    ]
+  }
+}

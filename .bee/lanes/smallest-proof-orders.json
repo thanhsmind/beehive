@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "feature": "smallest-proof-orders",
+  "mode": "tiny",
+  "phase": "swarming",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"smallest-proof-orders\" started at phase \"planning\" (lane).",
+  "next_action": "bf80f1747 is committed and not merged. The owner of wt/swelsp-navigation merges it after snav-6 reports on fab91142f; the one source conflict is execute.md (see the decision of 2026-12-27). No new checks are owed before that.",
+  "created_at": "2026-12-26T13:01:29.493Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null
+}

@@ -1,0 +1,296 @@
+{
+  "id": "snav-1",
+  "feature": "swelsp-navigation",
+  "title": "Start and stop one SWELSP backend for a worktree and show the outline of a file with bee nav",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D7",
+    "D8",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/process.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+    "packages/bee-rs/crates/bee/src/verbs/nav/model.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/text.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/paths.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/log.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    ".bee/config.json",
+    "packages/bee-rs/crates/bee/src/main.rs",
+    "packages/bee-rs/crates/bee/src/lock.rs"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/config_layers.rs",
+    "packages/bee-rs/crates/bee/src/lock.rs",
+    ".bee/tmp/swelsp/probe.py"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-make-illegal-states-unrepresentable"
+  ],
+  "action": "Build the walking skeleton of the contract code-nav-v35 in CONTEXT.md from end to end: Config, Result, Paths, Backend process, Mode, Log, and the commands `capabilities`, `overview`, `status` and `stop`. New module verbs/nav/. model.rs holds the typed result: each state is a value of an enum with its exit code, so a failure cannot become `ok` or `empty` by default. text.rs is pure: line starts, conversion of positions between the unit of the server and characters, slices of the original bytes. paths.rs is the one door for a path of a question and of an answer. program.py is included with include_str! and runs as `python -I -c`; it uses `serena_agent.bridge._build_agent` of the installed SWELSP and the raw requests of the language server of the fork; it has the operations of the contract also for the next cell. The probe .bee/tmp/swelsp/probe.py shows the calls that work: the forced language, the pinned tsserver, the private Serena folder, the raw document symbols and references. A real install for your own runs: python /mnt/data/omarchy/ai-cache/uv-venvs/swelsp-7248816/bin/python, server and tsserver below .bee/tmp/swelsp/home/language_servers/static/TypeScriptLanguageServer/ts-lsp/node_modules; node is /usr/bin/node; put these in a config.json of a folder below .bee/tmp and set BEEHIVE_CONFIG_DIR inside a script file. These servers are inside this worktree, so for this root they are backend_untrusted, which is right: make the real run in a sample git project below .bee/tmp/nav that holds a copy of the files of .pi/extensions/bee-guard, where they are outside the root. The contract cases in tests/nav_contract.rs use a fake backend program that speaks the same socket protocol, so CI needs no SWELSP; run the real one also and put its output in the report. Register the group `nav` in the router and the registry like `verify`, with only the commands that work after this cell. Add the row of the new test to test_impact in .bee/config.json. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "An agent has no way to ask the installed SWELSP for the outline of a file under the path, state and process rules of Bee.",
+    "out_of_scope": [
+      "definition, references, annotate, report (snav-2)",
+      "the hook (snav-3)",
+      "the feature map (slice 2)"
+    ],
+    "truths": [
+      "bee nav overview on a copy of a real TypeScript file of this repository gives the full names, kinds and line ranges through SWELSP, and no body",
+      "With the mode off nothing starts, and a live backend of this root stops",
+      "A backend path in a project config is ignored and named; a missing server gives unsupported with a reason, and no network or install call starts",
+      "Two worktrees with the same relative path and other content give each its own answer from its own backend",
+      "After stop, after the idle time, and after a kill of the Python process, no process of the backend stays",
+      "A path outside the real root gives outside_root and its content is never read"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No result cache",
+      "No operation that writes in the project",
+      "No second lock or config reader",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract",
+  "trace": {
+    "worker": "snav-code-1",
+    "outcome": "bee nav capabilities/overview/status/stop work on the real SWELSP and the contract tests pass; knowledge note left as a draft outside the commit; 5ee77ead9",
+    "files_changed": [
+      ".bee/config.json",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/lock.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/verbs/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/log.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/model.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/paths.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/process.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+      "packages/bee-rs/crates/bee/src/verbs/nav/text.rs",
+      "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: Docs and skills of bee nav are the work of snav-5"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T05:50:14.902Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract — green:unit — 9 passed on 5ee77ead9 (stub SWELSP under the real program.py); real-SWELSP overview, kill, stop, idle, mode-off runs in the report",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract",
+    "claimed_at": "2026-12-26T05:31:09.886Z",
+    "knowledge_delta": [],
+    "sync_ack": "Docs and skills of bee nav are the work of snav-5",
+    "mistakes": [
+      {
+        "wrong": "The new knowledge note broke knowledge_ratchet only after the whole suite had run",
+        "better": "run knowledge_ratchet right after a note is added",
+        "fix_at": "doctrine"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "built and ran only through own-profile.sh and its --dir binary"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "the state and the exit code derive from the reason, so a failure cannot read as ok"
+      },
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "pure text.rs and overview.rs; parse config, paths and replies at the edge"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "Answered or Refused(reason), state and exit derived from the reason"
+      }
+    ],
+    "changed_lines": 2892,
+    "report": {
+      "outcome": "bee nav capabilities/overview/status/stop work on the real SWELSP and the contract tests pass; knowledge note left as a draft outside the commit; 5ee77ead9",
+      "commit": "5ee77ead9534cfb576c184cbaa5c320eca599b03",
+      "files": [
+        ".bee/config.json",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/lock.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/verbs/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/log.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/model.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/paths.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/process.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+        "packages/bee-rs/crates/bee/src/verbs/nav/text.rs",
+        "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_contract — green:unit — 9 passed on 5ee77ead9 (stub SWELSP under the real program.py); real-SWELSP overview, kill, stop, idle, mode-off runs in the report",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — built and ran only through own-profile.sh and its --dir binary"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — pure text.rs and overview.rs; parse config, paths and replies at the edge",
+        "bee-principle-make-illegal-states-unrepresentable — Answered or Refused(reason), state and exit derived from the reason"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "end-to-end flow checks of the plan — left for the verifier (cost_high)",
+        "macOS and Windows — no such host",
+        "whole cargo test suite after removing the knowledge note — only the five affected targets were rerun",
+        "advisor consult — peer rules forbid starting agents"
+      ],
+      "unknowns": [
+        "definition and references operations of program.py never ran",
+        "busy, client cancel, retry after interrupt, start timeout and concurrent starts are untested",
+        "the installed SWELSP and Serena commits cannot be proven from package metadata"
+      ],
+      "found": [
+        "the SWELSP scope step can write .swelsp/ into a project and set NODE_OPTIONS; the adapter replaces it",
+        "the knowledge draft at .bee/tmp/nav/knowledge-draft-swelsp-pattern.md needs `bee knowledge index` when filed",
+        "the write guard reads a heredoc naming BEEHIVE_CONFIG_DIR and config.json as a write to the global config"
+      ],
+      "patch_id": "fa922664850fc5cef513cbcba741258e41e6084d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "end-to-end flow checks of the plan — left for the verifier (cost_high)",
+      "macOS and Windows — no such host",
+      "whole cargo test suite after removing the knowledge note — only the five affected targets were rerun",
+      "advisor consult — peer rules forbid starting agents"
+    ],
+    "unknowns": [
+      "definition and references operations of program.py never ran",
+      "busy, client cancel, retry after interrupt, start timeout and concurrent starts are untested",
+      "the installed SWELSP and Serena commits cannot be proven from package metadata"
+    ],
+    "found": [
+      "the SWELSP scope step can write .swelsp/ into a project and set NODE_OPTIONS; the adapter replaces it",
+      "the knowledge draft at .bee/tmp/nav/knowledge-draft-swelsp-pattern.md needs `bee knowledge index` when filed",
+      "the write guard reads a heredoc naming BEEHIVE_CONFIG_DIR and config.json as a write to the global config"
+    ],
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "orient-and-status",
+          "behavior": "orient-idle",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "orient-idle",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "orient-active",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "orient-active",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "status-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "status-full",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "version-rootless",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "orient-and-status",
+          "behavior": "version-rootless",
+          "check": "flow",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": {
+        "run_id": "run-20261226T054659740012Z-23927",
+        "conclusion": "local_pass"
+      }
+    },
+    "tests": "boundary"
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 329768,
+    "cached": 7160492,
+    "total": 7490260,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 329768,
+        "cached": 7160492,
+        "total": 7490260
+      }
+    },
+    "jobs": [
+      "job-1798263071047-4971-1"
+    ]
+  }
+}

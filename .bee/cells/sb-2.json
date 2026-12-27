@@ -1,0 +1,218 @@
+{
+  "id": "sb-2",
+  "feature": "storage-budget",
+  "title": "Share unchanging runtimes one time for the machine inside the cache limits",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "sb-1",
+    "sb-7"
+  ],
+  "decisions": [
+    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+    "D1",
+    "D2",
+    "D8",
+    "D9",
+    "D11"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/storage/cache.rs",
+    "packages/bee-rs/crates/bee/src/storage/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+    "docs/handbook/storage-budget.md",
+    "packages/bee-rs/crates/bee/src/storage/logs.rs",
+    "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+    "packages/bee-rs/crates/bee/src/storage/status.rs",
+    "packages/bee-rs/crates/bee/tests/storage_logs.rs"
+  ],
+  "read_first": [
+    "docs/history/storage-budget/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Build `bee storage cache path|put|release|list` from D8 and D9 on the interface of sb-1. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration. An entry can also be an unchanging sample, for example a Git repository with its first commit. `bee storage cache` gives a way to copy an entry into data/ of a run as the writable part of one case (share blocks where the file system permits it, else a plain copy), so a check does not make the same repository again. The entry stays read-only and one case cannot change what another case sees. The handbook says when a check keeps its own real repository: it needs a branch, a worktree, tracked or ignored files, or a move of HEAD that the sample does not give. A check that needs a real removal is an ignored test whose body stops without BEE_STORAGE_REMOVAL_TESTS=1; you do not run it, and the report gives passed, failed and not run (CONTEXT.md D14). Also add the `--physical` flag of `bee storage status` to registry_payload.json; sb-7 built the flag and left the registry entry out. SMALLEST TEST (order of the owner, 2026-12-26, before any older text here): use the fewest throwaway folders that prove the claim, use them again in place, and make no repository for each case. Run again only the step that failed or that a change touches. Do not run the whole core set or K5 for numbers. A check that needs one more isolated place gives its reason first. Keep each check that protects data from loss. Also close one gap of sb-3 in storage/logs.rs: a turn that would drop the oldest copy (or the file itself when log_copies is 0) is a removal, so it asks the D13 answer of reclaim.rs. With no permission the log does not turn and no old copy is lost; the append still works, and `bee storage status` names that log with its bytes, waits_for_owner and the command for the owner, which `bee storage clean --apply` then does for a person. A turn that drops nothing needs no permission. Add a test for the refusal on this host: the SHA-256 of both old copies stays the same and no line is lost. The ignored test of the third turn stays ignored.",
+  "must_haves": {
+    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+    "out_of_scope": [
+      "a release",
+      "an upgrade of other repositories",
+      "the removal of existing test data"
+    ],
+    "truths": [
+      "Two projects that ask for one key at the same time get one read-only entry and one build",
+      "200 MB for a project and 2 GB for the machine count one time for each inode, not for each agent",
+      "An entry with a live user is never removed; the least recently used free entry goes first",
+      "A build that stops leaves no entry that looks complete",
+      "status says machine, account or degraded with the reason",
+      "With no permission to remove, a log at its limit drops no old copy and the status names it"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/storage/cache.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1, D2, D8, D9, D11"
+    ],
+    "prohibitions": [
+      "No removal outside data/ of a run that has the owner record of this store",
+      "No test is skipped or made weaker to stay in a limit",
+      "No change of a right or of a cache that bee did not make"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache --test storage_logs",
+  "tester_rule": true,
+  "trace": {
+    "worker": "sb-code-2",
+    "outcome": "bee storage cache and the log-drop permission built and committed; test_impact_map stays red (no rule for three storage test files) e139664d0afa9e031d49b91fa1c2f40447b1f56a",
+    "files_changed": [
+      "docs/handbook/storage-budget.md",
+      "docs/knowledge/areas/rust-runtime/shared-cache.md",
+      "docs/knowledge/areas/workflow-state/log-turning.md",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/storage/cache.rs",
+      "packages/bee-rs/crates/bee/src/storage/logs.rs",
+      "packages/bee-rs/crates/bee/src/storage/mod.rs",
+      "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+      "packages/bee-rs/crates/bee/src/storage/status.rs",
+      "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+      "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+      "packages/bee-rs/crates/bee/tests/storage_logs.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: The named pages anchor the whole source folder and do not describe the cache or the logs. shared-cache.md and log-turning.md carry the change. Eviction and the removal of a log copy are not run on this machine."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T12:51:55.834Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache --test storage_logs — green:unit — 12 passed, 0 failed, 1 not run (removal); touched storage cache, logs, status and verbs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "aa08501b-1753-4059-bccc-73d18400f292",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache --test storage_logs",
+    "claimed_at": "2026-12-26T12:37:35.138Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "removal_a_third_turn_drops_the_oldest_copy — removes data",
+      "real cache eviction and leftover sweep — this machine does not permit removal; no ignored test covers them",
+      "advisor consult — session rules forbid starting agents"
+    ],
+    "unknowns": [
+      "block sharing of the case copy on btrfs not measured",
+      "eviction after the permission check never executed"
+    ],
+    "found": [
+      "test_impact_map is red: no test_impact rule in .bee/config.json runs storage_contract, storage_logs, storage_cache",
+      "release manifest docs/history/codex-harness-hardening/release-manifest.json needs regeneration at integration",
+      "knowledge index needs `bee knowledge index` for rust-runtime/shared-cache.md",
+      "router.rs usage list lacks storage cache and --physical"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/rust-runtime/shared-cache.md",
+      "docs/knowledge/areas/workflow-state/log-turning.md"
+    ],
+    "sync_ack": "The named pages anchor the whole source folder and do not describe the cache or the logs. shared-cache.md and log-turning.md carry the change. Eviction and the removal of a log copy are not run on this machine.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/log-turning.md",
+        "changed": "the drop check sits under the turn lock, not the store lock"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "key and run are parsed at the edge, eviction order is a pure function"
+      },
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "publish by rename, repeatable release, leftovers swept by the next permitted put"
+      }
+    ],
+    "changed_lines": 1238,
+    "report": {
+      "outcome": "bee storage cache and the log-drop permission built and committed; test_impact_map stays red (no rule for three storage test files) e139664d0afa9e031d49b91fa1c2f40447b1f56a",
+      "commit": "e139664d0afa9e031d49b91fa1c2f40447b1f56a",
+      "files": [
+        "docs/handbook/storage-budget.md",
+        "docs/knowledge/areas/rust-runtime/shared-cache.md",
+        "docs/knowledge/areas/workflow-state/log-turning.md",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/storage/cache.rs",
+        "packages/bee-rs/crates/bee/src/storage/logs.rs",
+        "packages/bee-rs/crates/bee/src/storage/mod.rs",
+        "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+        "packages/bee-rs/crates/bee/src/storage/status.rs",
+        "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+        "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+        "packages/bee-rs/crates/bee/tests/storage_logs.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache --test storage_logs — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_cache --test storage_logs — green:unit — 12 passed, 0 failed, 1 not run (removal); touched storage cache, logs, status and verbs",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/log-turning.md — the drop check sits under the turn lock, not the store lock"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — key and run are parsed at the edge, eviction order is a pure function",
+        "bee-principle-make-operations-idempotent — publish by rename, repeatable release, leftovers swept by the next permitted put"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "removal_a_third_turn_drops_the_oldest_copy — removes data",
+        "real cache eviction and leftover sweep — this machine does not permit removal; no ignored test covers them",
+        "advisor consult — session rules forbid starting agents"
+      ],
+      "unknowns": [
+        "block sharing of the case copy on btrfs not measured",
+        "eviction after the permission check never executed"
+      ],
+      "found": [
+        "test_impact_map is red: no test_impact rule in .bee/config.json runs storage_contract, storage_logs, storage_cache",
+        "release manifest docs/history/codex-harness-hardening/release-manifest.json needs regeneration at integration",
+        "knowledge index needs `bee knowledge index` for rust-runtime/shared-cache.md",
+        "router.rs usage list lacks storage cache and --physical"
+      ],
+      "patch_id": "f4ff4bd39181bf6d8f54868dc6bc2029c0ca8fc5"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 215941,
+    "cached": 2923078,
+    "total": 3139019,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 215941,
+        "cached": 2923078,
+        "total": 3139019
+      }
+    },
+    "jobs": [
+      "job-1798288656183-9843-1"
+    ]
+  }
+}

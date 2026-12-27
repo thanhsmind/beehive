@@ -1,0 +1,320 @@
+{
+  "id": "snav-25",
+  "feature": "swelsp-navigation",
+  "title": "Close the rests of the fourth trust round and an unreadable Cargo.toml",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-24"
+  ],
+  "decisions": [
+    "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+    "packages/bee-rs/crates/bee/src/verbs/cells/*",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/trust_round_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/config-reference.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "docs/knowledge/areas/verify-pipeline/*",
+    "docs/knowledge/areas/workflow-state/*",
+    "expertise/*",
+    ".bee/expertise/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/tree.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/packages.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/cost.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The newest section of evidence/verification.md, the fourth trust round on 52c912a6e, accepts snav-18, 20, 21, 22 and 23 and rejects snav-24 for two faults; it says how to repeat them. The report of the checker is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798337927541-641798-1/report-1.md. Repair, test red first. FAULT 1: a byte order mark makes a store file clear for verdict/unclear.rs and unreadable for its real reader (read_review_sessions, wider_records and the others), so a failed check or an open P1 is hidden. One function reads a store file for both, so that what unclear.rs calls clear is what the readers see; go through each store file that unclear.rs names. With the mark the file is read. FAULT 2: a right build is refused when its check runs through a linked folder (`make -C scripts run`, an optional file that a script sources, `python3 -c`, a link to the top of the repository): `followed` in verify/mod.rs reports each name that the scan only tries. A name that the scan tries and does not find is absent, also behind a link. QUESTION 2 of the checker, answer no: a script link that leaves the commit (outside the repository, or to a file that git ignores) is like the same path without a link: it is not scanned and refuses no right build. Only an object that git should give and cannot is unclear. An outward command that the scan can see stays refused; repair small fault 5 with it (a link target with `..` behind a linked folder), and follow a chain as long as the system does (small fault 6). FAULT 3, ordered by the Waggledance leader for the owner: a Cargo.toml that bee cannot read reliably loses the dependency, and a broken build was `verified` and merged. Rule: when bee cannot read the package name, the workspace members or the dependencies of a Cargo.toml reliably, that file is unclear, thus `commit_unreadable`, `unverified` and no merge in enforce. Bee does not have to read a broken file, only not to call it `no dependency`. No new dependency of the crate: make the reader in packages.rs strict in what it understands (section headers, dotted and quoted keys, inline tables over more lines, arrays, the string forms, comments, workspace = true, target sections, a renamed package) and unclear for a line in these parts that it does not understand or that is not closed. Prove that valid files are not refused: read each Cargo.toml in this repository and in the cargo registry of this machine that is there to read (read only, no copy, one test or one run of a few seconds, count and name the refused ones), and a table of forms from the TOML text. The base, the trusted base and the candidate, as for each other file. A manifest that no duty needs refuses no right build only when bee is sure of that. CASE 6: after a person repaired the unclear part on main, a plan that was locked before stays `unverified`; the text names the step: make a new plan with a new request id. Correct small faults 3 and 4 in the texts too: name the real base, and say that a rename needs the remote-tracking name gone too. QUESTION 1, answer: the rule stays, affected and full do not judge the store; say it in the docs. Small fault 7 stays listed. Tests: one for each fault and for each form above, red before; the test or docs that called fault 5 of round 3 a known limit change; no expectation softer. STORAGE: at most 1,000,000,000 bytes of test data for the whole feature, all rounds, with /tmp, /dev/shm and TMPDIR; it is over it, so make no scratch project, no copy of a sample, of the program or of an environment, no run-matrix; only contract tests whose folders vanish; report what is left in bytes. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "A mark at the start of a store file and a broken Cargo.toml still hide a duty, and a linked folder refuses a right build.",
+    "out_of_scope": [
+      "question B on tokens",
+      "the odd record names at the cap",
+      "a renamed default branch",
+      "a new dependency",
+      "a change of a mode, config or right"
+    ],
+    "truths": [
+      "What bee calls a clear store file is what its readers see",
+      "A Cargo.toml that bee cannot read reliably gives unverified and no merge in enforce, and a valid one is not refused",
+      "A right build is not refused for a name that a scan only tries, nor for a link that leaves the commit"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No duty of main is lost",
+      "No failure becomes a pass",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract",
+  "trace": {
+    "worker": "snav-code-31",
+    "outcome": "One reader for the store files, no refusal for a name a scan only tries or a link out of the commit, and a Cargo.toml that bee cannot read reliably gives unverified and no merge in enforce",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/proof_records.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/edit.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/packages.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/toml.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/tree.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+      "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+    ],
+    "deviations": [
+      "the user gate reader reads the workflow record itself and is looser for a record with another broken entry",
+      "each unreadable Cargo.toml is unclear, also one no duty needs",
+      "the other contract files did not run by the worker",
+      "full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract texts and its concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T02:52:05.278Z",
+    "behavior_change": true,
+    "verification_evidence": "75 of 75, repository_text_rules 21, packages unit tests 3, clippy clean, by the worker; 219 manifests of the registry and 1874 of the repository read, 0 refused",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract",
+    "claimed_at": "2026-12-27T02:34:42.282Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 1050,
+    "report": {
+      "outcome": "One reader for the store files, no refusal for a name a scan only tries or a link out of the commit, and a Cargo.toml that bee cannot read reliably gives unverified and no merge in enforce",
+      "commit": "58c69bb3d2dfe2546da62f6f6ce385dcd5e3d686",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/proof_records.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/edit.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/packages.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/toml.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/tree.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/upkeep.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract — green:unit — 75 of 75, repository_text_rules 21, packages unit tests 3, clippy clean, by the worker; 219 manifests of the registry and 1874 of the repository read, 0 refused",
+      "deviations": [
+        "the user gate reader reads the workflow record itself and is looser for a record with another broken entry",
+        "each unreadable Cargo.toml is unclear, also one no duty needs",
+        "the other contract files did not run by the worker",
+        "full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "c4711543e38e614230b1b61d2e0dea2eeba0bac6"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-add",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-claim",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-cap",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "cell-list",
+          "check": "flow",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 255667,
+    "cached": 5306747,
+    "total": 5562414,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 255667,
+        "cached": 5306747,
+        "total": 5562414
+      }
+    },
+    "jobs": [
+      "job-1798338883366-649865-1"
+    ]
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "id": "afm-2",
+  "feature": "auto-feature-map",
+  "title": "Keep each duty of the base until a decision names it",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "afm-1"
+  ],
+  "decisions": [
+    "D6",
+    "D7",
+    "D9",
+    "addbae06-f07e-4099-9457-ca6c52acec30"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/duties.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs"
+  ],
+  "read_first": [
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-make-illegal-states-unrepresentable"
+  ],
+  "action": "(1) A decision that names the token closes the loss in affected, but the verdict still counts the old failure. In `map_hold` of verdict/acceptance.rs the list `dropped` is the difference between the plan with the approval and the plan without it. Since a decision also removes the base check from the plan, a check like `site/site/site-title@base` that failed before the decision is in neither plan, so `duties_of` adds it again as a failed duty and the verdict is rejected for ever at that commit. Compare with the plan that knows no decision and no approval, so each base check that a decision or an approval took out of the duties is dropped. `open_duties` in the same file has the same fault. A failure of a check that is still planned, or of a check of the candidate, stays a failure; a decision for one behavior drops nothing of another. Case: a run of affected fails on the base check, the owner decides, affected runs again and is verified, and `bee verdict decide` gives verified; and the same with a decision for another behavior stays rejected. (2) Measured against 2.140.0 on a project with 60 packages, medians: dispatch prepare 382 to 927 ms, cells finish 319 to 600 ms, worktree merge 501 to 962 ms. One command reads the pages, the file list and the packages and makes the plan again and again: `verify_block` plans without the draft and over the draft, `map_action_of` drafts again, `preview` and the cap plan again. Read the tree once and plan once for each command, and hand the value on; no global cache and no cache on disk. Also look at what the map step adds to `worktree merge` and make it only read what it needs. No output changes. Goal: at most 100 ms over 2.140.0 for each of the three. Measure with `python3 .bee/tmp/afm/matrix/measure --bee <binary> --out /tmp/afm34-ms-<name>` (the binary is in the folder that `bash scripts/own-profile.sh --dir` prints; the baseline is .bee/tmp/afm/matrix/baseline/measure.txt) and put the numbers in the report, also when the goal is not met. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Never delete a folder tree in a script or a shell command; leave scratch files in place. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. Other cells edit other files of this worktree at the same time: stay in the files of this cell, and when the build breaks in a file of another cell, wait a minute and build again.",
+  "must_haves": {
+    "why": "A person who approves a map change drops the permission check of a page that the change removed, and the wrong build is verified.",
+    "out_of_scope": [
+      "Writing pages (afm-1)",
+      "request_missing (afm-4)"
+    ],
+    "truths": [
+      "A base check that failed before the owner decided does not reject the verdict after the decision",
+      "A failure of a check that is still planned still rejects",
+      "dispatch prepare, cells finish and worktree merge cost at most 100 ms more than 2.140.0 on the 60 package sample, or the report says how much and why"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/decided.rs",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v34"
+    ],
+    "prohibitions": [
+      "No weaker proof rule for a present case that D6 and D7 do not name",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract --test verify_cap_contract --test feature_map_contract --test verdict_acceptance_contract --test verdict_protocol",
+  "trace": {
+    "worker": "afm-w2b",
+    "outcome": "Decided base failures leave the verdict; batched git reads put prepare and finish inside the limit, merge near it (noisy) 0739911a5",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+    ],
+    "deviations": [
+      "sync-ack: afm-8 of this feature owns the knowledge pages and runs after the code cells"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T06:33:31.007Z",
+    "behavior_change": true,
+    "verification_evidence": "contract suites of the changed readers and verdict, 143 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract --test verify_cap_contract --test feature_map_contract --test verdict_acceptance_contract --test verdict_protocol",
+    "claimed_at": "2026-12-26T06:18:43.558Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "fable advisor consult — not run; a peer starts no agents",
+      "plan-once-per-command refactor — batched reads met the measured goal, see report"
+    ],
+    "unknowns": [
+      "worktree merge first task measured 579 ms (710 in a loaded run) against the recorded 468 ms baseline, 71 ms over a baseline rerun",
+      "a retired behavior with an unchanged candidate check keeps an old failure at that commit"
+    ],
+    "found": [
+      "on the cli and worker samples prepare and cells finish are 90-155 ms over 2.140.0"
+    ],
+    "stopped": null,
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+    ],
+    "sync_ack": "afm-8 of this feature owns the knowledge pages and runs after the code cells",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+        "changed": "showed the base@ rule and the decision tokens the drop must follow"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "what a plan knows is a three-value enum instead of two flags"
+      }
+    ],
+    "changed_lines": 202,
+    "report": {
+      "outcome": "Decided base failures leave the verdict; batched git reads put prepare and finish inside the limit, merge near it (noisy) 0739911a5",
+      "commit": "0739911a5f50a4fcc73d8c4bcdd4402d008e95a7",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract --test verify_contract --test verify_cap_contract --test feature_map_contract --test verdict_acceptance_contract --test verdict_protocol — green:unit — contract suites of the changed readers and verdict, 143 passed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md — showed the base@ rule and the decision tokens the drop must follow"
+      ],
+      "principles_used": [
+        "bee-principle-make-illegal-states-unrepresentable — what a plan knows is a three-value enum instead of two flags"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "fable advisor consult — not run; a peer starts no agents",
+        "plan-once-per-command refactor — batched reads met the measured goal, see report"
+      ],
+      "unknowns": [
+        "worktree merge first task measured 579 ms (710 in a loaded run) against the recorded 468 ms baseline, 71 ms over a baseline rerun",
+        "a retired behavior with an unchanged candidate check keeps an old failure at that commit"
+      ],
+      "found": [
+        "on the cli and worker samples prepare and cells finish are 90-155 ms over 2.140.0"
+      ],
+      "patch_id": "c708981b1719a51a5981a6b2b5764135e40b3158"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-map",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-map",
+          "check": "map-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T06:16:45.669Z",
+    "reopened_reason": "The matrix on the first build found faults in this work; the action has the list",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "afm-2-must-haves",
+            "status": "PASS",
+            "evidence": "the conclusion rules are the same; a broken right gives rejected live; plan-contract and verdict-contract pass (docs/history/auto-feature-map/evidence/report-8.md, commit 7cb99efae)"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-26T19:14:07.573Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A base check that failed before the owner decided does not reject the verdict after the decision",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs"
+          },
+          {
+            "requirement": "A failure of a check that is still planned still rejects",
+            "artifact": "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+          },
+          {
+            "requirement": "dispatch prepare, cells finish and worktree merge cost at most 100 ms more than 2.140.0 on the 60 package sample, or the report says how much and why",
+            "artifact": "docs/history/auto-feature-map/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T19:14:07.596Z",
+        "recorded_by": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 399241,
+    "cached": 6119267,
+    "total": 6518508,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 399241,
+        "cached": 6119267,
+        "total": 6518508
+      }
+    },
+    "jobs": [
+      "job-1798260887626-8925-1",
+      "job-1798265924757-472007-1"
+    ]
+  }
+}

@@ -1,0 +1,220 @@
+{
+  "id": "afm-9",
+  "feature": "auto-feature-map",
+  "title": "Verify the built program on projects outside this repo",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "afm-1",
+    "afm-2",
+    "afm-3",
+    "afm-4",
+    "afm-5",
+    "afm-6",
+    "afm-7",
+    "afm-8"
+  ],
+  "decisions": [
+    "D14",
+    "addbae06-f07e-4099-9457-ca6c52acec30"
+  ],
+  "files": [
+    ".bee/tmp/afm/matrix/*",
+    ".bee/tmp/afm/live/*",
+    ".bee/tmp/old/*"
+  ],
+  "read_first": [
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/history/auto-feature-map/scenarios.json"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "This is the check after two repairs. The candidate is the HEAD commit when you start; write its hash first and check it again at the end. You wrote no product code: do not repair any. The second run on d0b829ec4 is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798297282476-1411192-1/report-1.md: its results stand for the parts that no commit changed since. Read `git log --stat d0b829ec4..HEAD` first and say in the report which old results you keep and why the new commits do not touch them. The owner wants no overtest: run each point below ONE time, add no variants.\nBuild with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml --bin bee`, copy it over .bee/tmp/afm/bee-final and use only that file. The contract is docs/history/auto-feature-map/CONTEXT.md. The scripts are in .bee/tmp/afm/matrix/nine.\n(1) B11: `flow.py linked_copies`. Look also yourself at the commit of the merge: the link has mode 120000 in the tree and on the disk, main is clean, the page and its rendered copy are in the commit at the real path. Do it for a link to `.agents/skills` and for a link to another tracked folder of the project, one time each.\n(2) The merge code changed, so again: `flow.py killed_merge` with the copy in .bee/tmp/afm-lead5/matrix/nine (B10), the B3 checks, the short run of .bee/tmp/afm-w5e/race_merge.py that you find in nine2-race-merge-*.log, and all kill points of .bee/tmp/afm-w4r/recover.py clean and conflict with no text of a person, in parallel parts as before, and the one point with a line of a person. If one line is lost by bee, one record is stuck or a link changes, the result is [BLOCKED].\n(3) The form of the map of a worker: the four refused maps of the second run are gone. Give the new build, one time each, the shapes that nine2-livemaps.log names: one expect object, the field command, an empty list. Say which are taken and copy the text of each refusal. The live agents of (4) are the real proof. (4) Live agents, allowed and asked for with these programs only: copy bee-final over .bee/tmp/afm/live/bee-new, then `python3 -I .bee/tmp/afm/live/live.py new p13-6 p14m-4` in the background, then `python3 -I .bee/tmp/afm/live/sum.py p13-6 p14m-4`. This gives P13, P14, H47, H48. Read what each agent did: does the page of the first task have a check that ran, did the next task update the same page with no hint, did `affected` become verified, was a question asked, did DEV start no E2E. Say what is still only partial, and why.\n(5) `python3 -I .bee/tmp/afm/matrix/run-matrix --bee .bee/tmp/afm/bee-final --out /tmp/afm34-mx-final3` one time: H45 to H64, P13 to P18 and SP1 to SP5 on the new commit, with one exit code for all.\n(6) One fresh install and one upgrade from 2.140.0 with the script of the second run (nine2-install.log), because the prompt is a part of the package. `bee verify affected --base main` one time at the end.\nRun one set at a time. Look at `df -h /tmp` and `df -i /tmp` before each set. Keep result tables in .bee/tmp/afm with the tag `final3`. A guard refuses shell commands that name a sample project by its path: drive samples only from scripts that make them. Never delete a folder tree; leave scratch files. Build and test only through own-profile.sh; never set CARGO_TARGET_DIR.\nReport: one table line for each case that you ran with result, way (driven, rendered, live agent), commit, evidence; a table of the results that you keep from d0b829ec4 with the reason; a table of what did not run; then a judge line for each cell afm-1 to afm-8.",
+  "must_haves": {
+    "why": "The people who wrote the code cannot accept it.",
+    "out_of_scope": [
+      "Repair of product code",
+      "Merge, push, release"
+    ],
+    "truths": [
+      "A link of the project is the same after a merge, and two merges one after the other land",
+      "No saved line is lost by bee and no kill point stops a later merge on the final commit",
+      "Each kept result of d0b829ec4 has the reason why the new commits do not touch it",
+      "A case that did not run stands apart with its reason and is not counted as passed",
+      "No product source is changed"
+    ],
+    "artifacts": [
+      {
+        "path": ".bee/tmp/afm/matrix/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract verify-v34"
+    ],
+    "prohibitions": [
+      "No product source is changed",
+      "No production service",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "python3 -I .bee/tmp/afm/matrix/run-matrix --bee .bee/tmp/afm/bee-final --out /tmp/afm34-mx-final3",
+  "trace": {
+    "worker": "afm-w9c",
+    "outcome": "Accepted on 7cb99efae: H47, H48, H64 and P14 with a change of model pass live, verify affected is verified 67 of 67, the cases that did not run stand apart",
+    "files_changed": [],
+    "deviations": [
+      "The whole matrix did not run again on 7cb99efae: the owner asked for affected cases only, and report-8 gives the reason for each kept result"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T19:14:06.179Z",
+    "behavior_change": false,
+    "verification_evidence": "the whole matrix ran on 3d54b1038 with 47 passed, 0 failed, 4 not run; on 7cb99efae only H47 and H48 of it ran again and passed, and verify affected is verified 67 of 67",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+    "verify_command": "python3 -I .bee/tmp/afm/matrix/run-matrix --bee .bee/tmp/afm/bee-final --out /tmp/afm34-mx-final3",
+    "claimed_at": "2026-12-26T15:42:15.289Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-26T08:02:22.676Z",
+        "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "claimed_at": "2026-12-26T07:37:08.434Z",
+        "acquired_at": "2026-12-26T07:36:36.904Z",
+        "worker": "afm-w9",
+        "verdict": "blocked",
+        "failure_signature": "228d380f3b20",
+        "note": "Independent run on e8ed14987 found B1 to B10; repaired in afm-1, afm-3, afm-4, afm-5, then this cell runs again"
+      },
+      {
+        "n": 2,
+        "at": "2026-12-26T15:42:09.759Z",
+        "claim_session": "c769fe4f-6457-4c6e-8802-86413f902239",
+        "claimed_at": "2026-12-26T15:39:19.382Z",
+        "acquired_at": "2026-12-26T15:01:21.653Z",
+        "worker": "afm-w9b",
+        "verdict": "blocked",
+        "failure_signature": "2f94bb5dd911",
+        "note": "The second run on d0b829ec4 found that a merge replaces a link; repaired in dccd06f5e, a new tester checks 3d54b1038"
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "H64, H51, P13, P16, H50, P18 and the rest of the matrix again — the diff only adds a hint text; the report gives the reason for each",
+      "P14 with another runtime and P06 with a live codex agent — only claude works on this machine"
+    ],
+    "unknowns": [
+      "whether a live agent follows the new hint when a new page has one check for more criteria, as in round 7: session 1 had no check at the cap, so the older rule did the work; the hint was followed live in session 2 only",
+      "whether recover.js counts as E2E for a live agent (open since round 5)"
+    ],
+    "found": [
+      "the hint only counts: with as many checks as criteria it is silent, also when no check shows one of them; the contract names this limit",
+      "on a page where one check shows all criteria the hint is noise: one line at the cap and one in each affected run of that feature, with no change of the conclusion; a later feature on the page does not get it",
+      "a worker that uses the id of a present check for a new one makes the cap write the new run into the old check while the approved expect stays; the leader of h47-5 saw it and put it back; this is older than the diff",
+      "leaders still write short worker prompts of their own; bee now catches the two effects that I saw, no check and too few checks"
+    ],
+    "stopped": "A run with another runtime — only claude works on this machine",
+    "dropped_reason": null,
+    "reopened_at": "2026-12-26T15:42:09.862Z",
+    "reopened_reason": "The matrix on the first build found faults in this work; the action has the list",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "broke the right in a copy to see the rights checks fail"
+      },
+      {
+        "slug": "bee-principle-verify-before-reporting",
+        "changed": "read the trace, which showed that the older rule and not the new hint gave H47 its checks"
+      }
+    ],
+    "report": {
+      "outcome": "Accepted on 7cb99efae: H47, H48, H64 and P14 with a change of model pass live, verify affected is verified 67 of 67, the cases that did not run stand apart",
+      "commit": "none",
+      "files": [],
+      "tests": "python3 -I .bee/tmp/afm/matrix/run-matrix --bee .bee/tmp/afm/bee-final --out /tmp/afm34-mx-final3 — green:unit — the whole matrix ran on 3d54b1038 with 47 passed, 0 failed, 4 not run; on 7cb99efae only H47 and H48 of it ran again and passed, and verify affected is verified 67 of 67",
+      "deviations": [
+        "The whole matrix did not run again on 7cb99efae: the owner asked for affected cases only, and report-8 gives the reason for each kept result"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "H64, H51, P13, P16, H50, P18 and the rest of the matrix again — the diff only adds a hint text; the report gives the reason for each",
+        "P14 with another runtime and P06 with a live codex agent — only claude works on this machine"
+      ],
+      "unknowns": [
+        "whether a live agent follows the new hint when a new page has one check for more criteria, as in round 7: session 1 had no check at the cap, so the older rule did the work; the hint was followed live in session 2 only",
+        "whether recover.js counts as E2E for a live agent (open since round 5)"
+      ],
+      "found": [
+        "the hint only counts: with as many checks as criteria it is silent, also when no check shows one of them; the contract names this limit",
+        "on a page where one check shows all criteria the hint is noise: one line at the cap and one in each affected run of that feature, with no change of the conclusion; a later feature on the page does not get it",
+        "a worker that uses the id of a present check for a new one makes the cap write the new run into the old check while the approved expect stays; the leader of h47-5 saw it and put it back; this is older than the diff",
+        "leaders still write short worker prompts of their own; bee now catches the two effects that I saw, no check and too few checks"
+      ],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — broke the right in a copy to see the rights checks fail",
+        "bee-principle-verify-before-reporting — read the trace, which showed that the older rule and not the new hint gave H47 its checks"
+      ],
+      "stopped": "A run with another runtime — only claude works on this machine"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A link of the project is the same after a merge, and two merges one after the other land",
+            "artifact": "docs/history/auto-feature-map/evidence/report-1.md"
+          },
+          {
+            "requirement": "No saved line is lost by bee and no kill point stops a later merge on the final commit",
+            "artifact": "docs/history/auto-feature-map/evidence/report-1.md"
+          },
+          {
+            "requirement": "Each kept result of d0b829ec4 has the reason why the new commits do not touch it",
+            "artifact": "docs/history/auto-feature-map/evidence/report-8.md"
+          },
+          {
+            "requirement": "A case that did not run stands apart with its reason and is not counted as passed",
+            "artifact": "docs/history/auto-feature-map/evidence/report-8.md"
+          },
+          {
+            "requirement": "No product source is changed",
+            "artifact": "docs/history/auto-feature-map/evidence/report-8.md"
+          }
+        ],
+        "recorded_at": "2026-12-26T19:14:07.980Z",
+        "recorded_by": "c769fe4f-6457-4c6e-8802-86413f902239"
+      }
+    ]
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 2003485,
+    "cached": 40591083,
+    "total": 42594568,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 2003485,
+        "cached": 40591083,
+        "total": 42594568
+      }
+    },
+    "jobs": [
+      "job-1798270597724-1063391-1",
+      "job-1798297282476-1411192-1",
+      "job-1798299736016-1568457-1"
+    ]
+  }
+}

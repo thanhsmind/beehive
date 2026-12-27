@@ -1,0 +1,240 @@
+{
+  "id": "snav-14",
+  "feature": "swelsp-navigation",
+  "title": "Give the storage guard a fresh measurement on a large repository and correct two small faults of bee nav",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-13"
+  ],
+  "decisions": [
+    "D5",
+    "D11",
+    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/storage/*",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+    "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+    "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/*",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+    "docs/history/storage-budget/CONTEXT.md",
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/handbook/storage-budget.md",
+    "docs/handbook/code-navigation.md",
+    "docs/knowledge/areas/code-navigation/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/storage-budget/CONTEXT.md",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "packages/bee-rs/crates/bee/src/storage/growth.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Three small repairs. (1) The storage guard. The whole measurement of .bee/tmp and .bee/spikes takes 19.5 s in this repository and the guard waits 1.5 s, so the guard always passes its time limit, judges an old stored value, and nothing makes a new one: a repository that is large enough to need the limit gets a stale `within` for ever. Repair it at the source in storage/growth.rs: when the guard passes its time limit, one measurement goes on in the background as a process of its own and stores its value, so that a later command is judged by it. The guard still answers inside its time; at most one such measurement runs at a time for a repository; it ends by itself, holds no pipe of the hook, and removes nothing. D7 stays as it is: the first command is still allowed and shows `unmeasured` or the age of the stored value, only a person raises the baseline, a lost baseline stays lost. The first measurement of a repository with no stored value sets the baseline as the contract says. Add one sentence to D7 for this. Change no limit and add no config key. (2) The session start of a read-only herded job names .bee/bin/bee nav, which its guard refuses. Leave the text out for such a job, in session_init.rs, with the same test of the job as worker_guard.rs. Change no right and no guard. (3) .bee/wave-ledger.jsonl holds the text of a herded task and is not ignored in a project copy, so a task that names its symbol gets `partial` with `text_only_matches`. The records that bee writes itself are not code of the project: leave them out of the text check of bee nav, as narrowly as the records need, and say it in the contract CONTEXT.md. A file of the project in another place stays in the check. Tests: one narrow test for each repair, red before it, with a limit of some KB and one small folder; run only those tests and the unit tests of growth.rs, one time. No full suite, no `bee verify affected`, no matrix: the space limit of this feature is reached. A mandatory check that does not run for this reason is missing, not passed. Then clippy and one release build; leave the program in the target folder, the leader copies it. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "A limit that judges an old number does not stop the case that it was made for.",
+    "out_of_scope": [
+      "a sum of .bee/test-runs and .bee/tmp in the harness",
+      "a change of a limit, a baseline or a right",
+      "the A/B runner"
+    ],
+    "truths": [
+      "After a guard that passed its time limit, a later command is judged by a measurement that was made after the first command",
+      "A read-only herded job gets no text of bee nav at its session start, and each other session gets the same text as before",
+      "The record of the task text gives no text_only_matches"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/storage/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No limit is raised and no baseline is set again",
+      "No guard gets wider",
+      "Nothing is removed",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract",
+  "trace": {
+    "worker": "snav-code-14",
+    "outcome": "A guard that passes its time limit leaves one background measurement that a later command is judged by, a read-only herded job hears nothing of bee nav, and the records of bee are no text use",
+    "files_changed": [
+      "docs/handbook/code-navigation.md",
+      "docs/handbook/storage-budget.md",
+      "docs/history/storage-budget/CONTEXT.md",
+      "docs/history/swelsp-navigation/CONTEXT.md",
+      "docs/knowledge/areas/code-navigation/overview.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/storage/growth.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/definition.rs",
+      "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+      "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+      "packages/bee-rs/crates/bee/tests/storage_contract.rs"
+    ],
+    "deviations": [
+      "storage_contract ran as a whole file one time, because it is the verify command of the cell",
+      "nav_contract as a whole, the full suite, bee verify affected and the matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract lines and handbook pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T20:39:15.969Z",
+    "behavior_change": true,
+    "verification_evidence": "15 passed, 0 failed, 3 removal tests ignored, by the worker; also 2 new nav_contract tests, 3 growth unit tests and clippy clean by the worker; by the leader in the real repository: guard answers in 1.51 s, a new value is stored after 31.5 s, the next guard is judged by it",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract",
+    "claimed_at": "2026-12-26T20:32:30.262Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/code-navigation/overview.md"
+    ],
+    "sync_ack": "the cell wrote its contract lines and handbook pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 191,
+    "report": {
+      "outcome": "A guard that passes its time limit leaves one background measurement that a later command is judged by, a read-only herded job hears nothing of bee nav, and the records of bee are no text use",
+      "commit": "ac7633c0ce168af5a9515688fbcb1d2247ec520d",
+      "files": [
+        "docs/handbook/code-navigation.md",
+        "docs/handbook/storage-budget.md",
+        "docs/history/storage-budget/CONTEXT.md",
+        "docs/history/swelsp-navigation/CONTEXT.md",
+        "docs/knowledge/areas/code-navigation/overview.md",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/storage/growth.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/definition.rs",
+        "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+        "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+        "packages/bee-rs/crates/bee/tests/storage_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract — green:unit — 15 passed, 0 failed, 3 removal tests ignored, by the worker; also 2 new nav_contract tests, 3 growth unit tests and clippy clean by the worker; by the leader in the real repository: guard answers in 1.51 s, a new value is stored after 31.5 s, the next guard is judged by it",
+      "deviations": [
+        "storage_contract ran as a whole file one time, because it is the verify command of the cell",
+        "nav_contract as a whole, the full suite, bee verify affected and the matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "446817bdce383cded41e8dfa33487e4b7c310d38"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-query",
+          "check": "nav-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-run",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-run",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-clean",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-clean",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-cache",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-cache",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-entry-points",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-entry-points",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 141756,
+    "cached": 1782854,
+    "total": 1924610,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 141756,
+        "cached": 1782854,
+        "total": 1924610
+      }
+    },
+    "jobs": [
+      "job-1798317151100-598110-1"
+    ]
+  }
+}

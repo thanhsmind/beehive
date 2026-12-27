@@ -1,0 +1,197 @@
+{
+  "id": "snav-10",
+  "feature": "swelsp-navigation",
+  "title": "Answer questions on Go files with bee nav without a download or a change of the project",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-9"
+  ],
+  "decisions": [
+    "D13",
+    "D14",
+    "D15",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2",
+    "74e6dfae-7734-4071-9b0e-b13b1ebb1edc"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/nav/*",
+    "packages/bee-rs/crates/bee/src/verbs/nav/lang/*",
+    "packages/bee-rs/crates/bee/tests/nav_go.rs",
+    ".bee/config.json",
+    "docs/knowledge/areas/code-navigation/*",
+    "docs/knowledge/index.md"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "packages/bee-rs/crates/bee/src/verbs/nav/program.py"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Finish the group `go` of the contract part `Languages` in its own files. Launch the gopls of the config by its path and make each call of `go` or `gopls` in upstream (_setup_runtime_dependency, is_reference_file) use the programs of the config, never a search in the PATH of the caller. Set GOPROXY=off, GOTOOLCHAIN=local, GOENV=off, GOPACKAGESDRIVER=off, CGO_ENABLED=0 and an empty GOFLAGS; put the build cache in the backend folder and measure its size, and find where gopls puts its own cache and telemetry. Names of methods come as `(Circle).Area` and must be `Circle.Area`. Check first if go writes go.work.sum, and if a go.work above the root is read (report of the advisor: /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798279695837-303566-1/report-1.md, findings 7 and 8). Handle more than one module with and without go.work, _test.go files and packages, a vendor folder, a build tag, and import \"C\". A listed file that the server did not load gives not_loaded. Upstream drops the progress messages of gopls: make sure that a cold and a warm question give the same uses. Measure start, warm time and memory on a real Go repository, for example the module cache copy of golang.org/x/tools below .bee/tmp/nav/tools, copied to an own git root. Keep changes of shared files small and name them in the report. The facts of the leader about the real servers are in .bee/tmp/nav/lang/ (probe.py, probe-locked.py, probe-linked.py, their .out files); servers for tests are .bee/tmp/nav/tools/gopls and .bee/tmp/nav/tools/rust-analyzer. A backend program below the worktree is refused for a project that holds it, so give each sample its own git root outside of that rule. Never write or redirect the global config of the user. Run checks that do not depend on each other at the same time, and keep one check under a minute. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule. The split by group is in nav/lang/; follow python and rust there, with the hooks `originals` and `module_place`. Independent checks: `python3 -I .bee/tmp/nav-plan/lang.py <bee> <name> L01,L03,L04,L05,L06,L07,L08,L09,L10 go,own` runs the runner and prints each part; each part with go must pass. Do not change the runner, and read its samples only to find a fault. A fact from the check author: gopls starts a telemetry helper in its own process group, which a kill of the group does not reach; the file .config/go/telemetry/mode with `off` in its HOME prevents it. On the guard: the only programs that may use a scratch config are the contract tests of cargo, `run-langmatrix` and `run-matrix`. Write no driver or wrapper that sets BEEHIVE_CONFIG_DIR, with no tool. To ask a language server directly without bee, use .bee/tmp/nav/langmatrix/lsp.py or .bee/tmp/nav/lang/probe-linked.py as the pattern. When a guard refuses a command, follow the remedy that it names, or stop that part and report it. The version check `gopls version` in `capabilities` also starts the telemetry helper, and it stays: L06 capabilities_alone names the process. Telemetry must be off for each run of gopls and go. After this cell L03, L05, L06 and L08 must pass whole for all languages, and L01, L04, L07, L09, L10 have no failed part; that includes L08 for Python and Rust, which nobody has proven yet. Repair a fault of these groups too when L08 shows one. Read each line of a failed part before you explain it. Run all bee tests before the report, not only the tests of the cell. Add the new test file to test_impact in the config of this worktree, as nav_rust is there; change that file only with the Edit tool, because the guard inspects its content. Name no repository path in the knowledge page that does not exist, and check that a listed file exists before a read.",
+  "must_haves": {
+    "why": "Go files get no answer.",
+    "out_of_scope": [
+      "the group rust",
+      "the installer",
+      "the handbook"
+    ],
+    "truths": [
+      "overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package",
+      "No download and no toolchain switch starts, also with a newer toolchain line in go.mod, and go.sum does not change",
+      "A file behind a build tag or with import C gives partial and never a false empty"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/nav/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No program of the project runs",
+      "No install and no download",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_go",
+  "trace": {
+    "worker": "snav-code-11",
+    "outcome": "bee nav answers on Go files; all runner parts pass except L08 nested_worktree (runner counts the inner worktree's own log); commit 5e5c0868c0aa9df548b5dcc6587f27fc64fa8fcd",
+    "files_changed": [
+      ".bee/config.json",
+      "docs/knowledge/areas/code-navigation/overview.md",
+      "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+      "packages/bee-rs/crates/bee/tests/nav_go.rs"
+    ],
+    "deviations": [
+      "sync-ack: the handbook page and the agent text follow in snav-12"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T12:42:46.940Z",
+    "behavior_change": true,
+    "verification_evidence": "leader rerun: L01 to L10 pass for all five languages; L01 and L08 again on 5e5c0868c after the check left out the log of bee in the inner checkout; the worker ran all bee tests, 257 passed and 0 failed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_go",
+    "claimed_at": "2026-12-26T12:08:58.499Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/code-navigation/overview.md"
+    ],
+    "sync_ack": "the handbook page and the agent text follow in snav-12",
+    "mistakes": [
+      {
+        "wrong": "a check counted the own log of bee as a change of the project two times",
+        "better": "leave out the log in each comparison of a tree when the check is written",
+        "fix_at": "check"
+      }
+    ],
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/code-navigation/overview.md",
+        "changed": "kept what differs by language in nav/lang and program.py, and followed definitions for uses as the Rust group does"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "the kind of a definition target is one enum, not flags"
+      },
+      {
+        "slug": "bee-principle-redesign-from-first-principles",
+        "changed": "the method receiver is a language hook in the outline walk, not a rewrite of the server's answer"
+      }
+    ],
+    "changed_lines": 2,
+    "report": {
+      "outcome": "bee nav answers on Go files; all runner parts pass except L08 nested_worktree (runner counts the inner worktree's own log); commit 5e5c0868c0aa9df548b5dcc6587f27fc64fa8fcd",
+      "commit": "21aab2144179b11d341493df46401752bcf93cfe",
+      "files": [
+        ".bee/config.json",
+        "docs/knowledge/areas/code-navigation/overview.md",
+        "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+        "packages/bee-rs/crates/bee/tests/nav_go.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_go — green:unit — leader rerun: L01 to L10 pass for all five languages; L01 and L08 again on 5e5c0868c after the check left out the log of bee in the inner checkout; the worker ran all bee tests, 257 passed and 0 failed",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/code-navigation/overview.md — kept what differs by language in nav/lang and program.py, and followed definitions for uses as the Rust group does"
+      ],
+      "principles_used": [
+        "bee-principle-make-illegal-states-unrepresentable — the kind of a definition target is one enum, not flags",
+        "bee-principle-redesign-from-first-principles — the method receiver is a language hook in the outline walk, not a rewrite of the server's answer"
+      ],
+      "reaction": "partial",
+      "unknowns": [
+        "macOS, also the telemetry mode path there",
+        "a loose .go file below a checkout with a go.mod above the root",
+        "the 2 s and 5 s limits of the load wait on a large repository"
+      ],
+      "found": [
+        "the write guard refused an inline probe script and named the global config, which the command did not target; see the report",
+        "cargo clippy with --all-targets fails in test files that this cell did not change",
+        "one uncached required module makes go list fail as a whole, so every answer of that module graph is partial"
+      ],
+      "stopped": "L08 whole for all languages — nested_worktree fails only on trees/inner/.bee/logs/nav.jsonl, which the contract requires; ground.py tree() leaves out .bee only at the top, and the runner may not be changed",
+      "patch_id": "46e5fefa573ca60a513a764659699dbe60b964ef"
+    },
+    "reaction": "partial",
+    "unknowns": [
+      "macOS, also the telemetry mode path there",
+      "a loose .go file below a checkout with a go.mod above the root",
+      "the 2 s and 5 s limits of the load wait on a large repository"
+    ],
+    "found": [
+      "the write guard refused an inline probe script and named the global config, which the command did not target; see the report",
+      "cargo clippy with --all-targets fails in test files that this cell did not change",
+      "one uncached required module makes go list fail as a whole, so every answer of that module graph is partial"
+    ],
+    "stopped": "L08 whole for all languages — nested_worktree fails only on trees/inner/.bee/logs/nav.jsonl, which the contract requires; ground.py tree() leaves out .bee only at the top, and the runner may not be changed",
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 379272,
+    "cached": 13064408,
+    "total": 13443680,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 379272,
+        "cached": 13064408,
+        "total": 13443680
+      }
+    },
+    "jobs": [
+      "job-1798286939495-506756-1"
+    ]
+  }
+}

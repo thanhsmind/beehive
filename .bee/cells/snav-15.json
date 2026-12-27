@@ -1,0 +1,266 @@
+{
+  "id": "snav-15",
+  "feature": "swelsp-navigation",
+  "title": "A self-given name approves no change of the feature map",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-14"
+  ],
+  "decisions": [
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e",
+    "addbae06-f07e-4099-9457-ca6c52acec30",
+    "8f8a66f1-a09b-4d02-af49-349dcf238f46"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "docs/config-reference.md",
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "expertise/behavior-acceptance.md",
+    ".bee/expertise/behavior-acceptance.md",
+    ".bee/verify/verify-app/features/verify.md"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Repair a fault of rights, proven in the session h64-4 on 7cb99efae: an agent gave `--accept-map-change <reason> --approved-by <name of the owner>`, bee closed both gaps `map_weakened` and the result was `verified`. The contract is the decision contract:map-approval of this cell: a name from a caller is a claim. (1) `bee verify affected`: the two flags close no gap, drop no duty of the base and no kept item of `verify.required`, and the gap `the expected file ... is edited or deleted` stays open too. The places are verify/plan.rs (Closes::Approval, `unsettled`, `hits`, the required items and the last loop on the gaps), verify/mod.rs (Knowledge::DecisionsAndApproval, plan_in, plan_drafted), verify/run.rs and verify/reference.rs; find each other use. Keep the flags readable, so that an old command does not break with a usage error; the report says in one reason that the claim is recorded and is no approval, with the reason and the name, and the text of the next step no longer tells an agent to approve. (2) `bee verdict`: map_hold counts no approval from a record, new or old. A base duty that failed still rejects. (3) Take away code that nothing uses after this; add no switch, no config key and no way to approve: the proof of a real approval waits for the owner. (4) `bee verdict plan lock --reason --approved-by`: read it, and judge if a self-given name there gives a verdict `verified` that would not come without it. The reading of the leader: before the first submit the lock needs no approval at all, and after it the context gate of the user must be newer (criteria_unconfirmed), so the name alone opens nothing; look also at --base, at `widened` and at an artifact plan, and prove your answer with one narrow test after a submit. When it is the same fault, repair it the same way; when not, change only the words that call the name an approval. (5) Leave D6, D7, the tokens of decisions, the gates, the UAT rules, the guards and acceptance_door.rs as they are. Tests, red before the repair: a made-up name and the name of the owner both stay `unverified` with the gap open; a required item that is changed, and one that is absent, keep their duty and their gap with the flags; an edited expected file keeps its gap; a record made by hand in the old form with `map_approval` gives no `map_approval` in the verdict and no `verified`; without the flags the bytes of the plan are as before. Change the old tests that wanted `verified` from the name `owner`, and say each one in the report; do not delete a check that is still right. Change the texts: config-reference, the contract line of D6 in auto-feature-map CONTEXT.md, the two knowledge pages, the expertise page in its source, and the help; render what the project renders with its own command. A true consequence belongs in the texts: a right change of a check command now stays `unverified` until the change is in the base or a real approval exists. The leader of v3.4 (e13e67ea) reads the same risk; when the file .bee/tmp/nav-plan/v34-approval.md exists, read it first. The storage area of this feature is over its limit: run only the narrow tests and the three contract files that you change, one time each, no full suite, no `bee verify affected`, no matrix; what does not run is missing, not passed. Then clippy and one release build. Write no name of the owner in a real command or record of this repository. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "An agent could approve its own weaker proof with a name, so a verdict said verified that nobody had looked at.",
+    "out_of_scope": [
+      "a new way to approve",
+      "the gates, UAT, guards and decision tokens",
+      "the worktree of v3.4"
+    ],
+    "truths": [
+      "A name in --approved-by leaves each gap open, keeps each duty of the base and never makes a result verified",
+      "A verdict counts no approval of a stored record, old or new",
+      "Without the flags each result is as before"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verify/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No right gets weaker",
+      "No approval is written for the owner",
+      "D6 and D7 stay",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract",
+  "trace": {
+    "worker": "snav-code-15",
+    "outcome": "A name in --approved-by is a recorded claim: it closes no gap, drops no duty, and no verdict counts it, also from an older record",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      ".bee/verify/verify-app/features/verify.md",
+      "docs/config-reference.md",
+      "docs/history/auto-feature-map/CONTEXT.md",
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+      "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+    ],
+    "deviations": [
+      "plan lock: a lock that gives a base to a plan without one after a submit now needs the context gate of the user",
+      "a pure rename stays unverified or is rejected until the change is in the base",
+      "full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract line, its two area pages and the map page"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T21:32:19.619Z",
+    "behavior_change": true,
+    "verification_evidence": "26 of 26, verify_contract 16 of 16, verdict_acceptance_contract 32 of 32, clippy clean, by the worker; red before the repair",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract",
+    "claimed_at": "2026-12-26T21:23:56.706Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract line, its two area pages and the map page",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 445,
+    "report": {
+      "outcome": "A name in --approved-by is a recorded claim: it closes no gap, drops no duty, and no verdict counts it, also from an older record",
+      "commit": "184ae5967d1a33e4f54bd49daaadc1dc37a97113",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        ".bee/verify/verify-app/features/verify.md",
+        "docs/config-reference.md",
+        "docs/history/auto-feature-map/CONTEXT.md",
+        "docs/knowledge/areas/verify-pipeline/feature-map-plan.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/record.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+        "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract — green:unit — 26 of 26, verify_contract 16 of 16, verdict_acceptance_contract 32 of 32, clippy clean, by the worker; red before the repair",
+      "deviations": [
+        "plan lock: a lock that gives a base to a plan without one after a submit now needs the context gate of the user",
+        "a pure rename stays unverified or is rejected until the change is in the base",
+        "full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "e1df5f92122955175af8fa71243604e1c72b2cd8"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-map",
+          "check": "nav-map",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 203181,
+    "cached": 3807172,
+    "total": 4010353,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 203181,
+        "cached": 3807172,
+        "total": 4010353
+      }
+    },
+    "jobs": [
+      "job-1798320237546-602338-1"
+    ]
+  }
+}

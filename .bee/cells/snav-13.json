@@ -1,0 +1,271 @@
+{
+  "id": "snav-13",
+  "feature": "swelsp-navigation",
+  "title": "Use the entry points of the feature map in bee nav and add uses of changed code to the verification plan",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-10"
+  ],
+  "decisions": [
+    "D10",
+    "D11",
+    "D13",
+    "d7871ef2-47c6-473b-9a33-19efef38ffc2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/nav/*",
+    "packages/bee-rs/crates/bee/src/verbs/nav/lang/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/*",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+    "packages/bee-rs/crates/bee/tests/nav_map.rs",
+    ".bee/config.json",
+    "docs/knowledge/areas/code-navigation/*",
+    "docs/knowledge/index.md",
+    "docs/handbook/code-navigation.md",
+    ".bee/verify/verify-app/features/code-navigation.md",
+    ".bee/verify/verify-app/features/README.md"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/nav/references.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Build the contract part `Slice 2: the map (after v3.4)` on the merged code of v3.4. (1) One ready command for each entry point in the worker prompt. (2) The reason `reference`, added only by the commands impact and affected after the plan of v3.4 is made, never inside the functions that prepare, quick, full, upkeep and the verdict share; gaps of the kind `reference_coverage` that are not open; one limit for starts and queries that stops no backend; at most 20 declarations and one page each. `--save` gets `backend` and `document`. (3) Write no function that replaces an entry: v3.4 owns the move. Turn on the N03 part same_id_one_write, which cases.py has as a fixed not_run, with exactly the case of the PRD and the contract paragraph `A rename or a move`: a shared function gets a new name and moves to another file with the same body, only its own name differs; one cap writes the page one time, the id, the criteria and the checks stay, the new entry replaces the old one, and no gap entry_unresolved stays. Do not add a changed line to this case. When it fails, leave it red and report it; do not weaken it. Read first how v3.4 names gaps, items and proposals, and add no second store and no second writer. Write one narrow test for each of these: with the mode off impact gives the bytes of v3.4; dispatch prepare in the mode auto starts no process; a partial answer leaves the conclusion as it was; a changed shared function adds the behavior of its caller. (4) Turn on the parts of the present matrix that wait for this slice: N01 entry_from_old_map, N03 same_id_one_write, N06 old_checks_stay, N11 map_is_readable, in .bee/tmp/nav/matrix/cases.py; write what each checks from PRD.md part 4 and this contract, not from the code. The verifier judges these parts after you. (5) Write the map page of bee nav, .bee/verify/verify-app/features/code-navigation.md, in the form of the merged v3.4, with its line in features/README.md. It names the files of verbs/nav, the hook nav_annotate, the nav tests and scripts/code-nav, with the tests that are there as checks (nav_contract, nav_rust, nav_go, nav_map, and the install case). Write no new test for the page. A file that no present narrow check observes stays out, and you name it. Say in the page that nav_rust and nav_go prove nothing when their servers are absent. Test only what this cell changes: nav_map, the feature map tests of v3.4, and the cases N01, N03, N06 and N11 one time. Do not run the whole matrix, langmatrix or any prove, kill or attack series. The only programs that may use a scratch config are the contract tests of cargo and the two runners; write no driver that sets BEEHIVE_CONFIG_DIR; when a guard refuses a command, follow its remedy or stop that part and report it. Change .bee/config.json only with the Edit tool. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "An agent that starts from a behavior reads whole files to find the right function, and a check plan does not see who uses the changed code.",
+    "out_of_scope": [
+      "a change of the schema of the map",
+      "a language server in v3.4 code paths when the mode is off"
+    ],
+    "truths": [
+      "A worker prompt for a behavior with an entry point holds one command that works as it is written",
+      "A change of a shared function adds the behavior of a caller to the plan, with the location and the coverage, and removes no duty",
+      "With the mode off or shadow the output of prepare, impact and affected is byte-equal to v3.4"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/nav/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "bee nav writes no map page",
+      "No duty is removed",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_map",
+  "trace": {
+    "worker": "snav-code-13",
+    "outcome": "The worker prompt offers one bee nav command for each entry point, and verify impact and affected add the behaviors of callers with the reason reference",
+    "files_changed": [
+      ".bee/config.json",
+      ".bee/verify/verify-app/features/README.md",
+      ".bee/verify/verify-app/features/code-navigation.md",
+      "docs/handbook/code-navigation.md",
+      "docs/knowledge/areas/code-navigation/overview.md",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/impact.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/tests/nav_map.rs"
+    ],
+    "deviations": [
+      "the first query of a group waits for the load inside the shared limit; the contract now says so",
+      "the leader changed the N03 check: old criteria stay, and an added criterion must be a truth of the cell, the rule of v3.4",
+      "a stale list entry in agent_context_surface went away in a commit of the leader",
+      "sync-ack: the cell wrote its area page and the map page"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T19:35:48.796Z",
+    "behavior_change": true,
+    "verification_evidence": "5 passed, 0 failed, by the worker on 12f46efaa and by the leader on 2820bfa76, together with nav_contract 54, repository_text_rules 20, pointer_integrity 10 and knowledge_ratchet 2",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_map",
+    "claimed_at": "2026-12-26T19:17:20.724Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/code-navigation/overview.md"
+    ],
+    "sync_ack": "the cell wrote its area page and the map page",
+    "mistakes": [
+      {
+        "wrong": "the N03 check asked that the list of criteria is the same, but a capped cell adds its truth",
+        "better": "ask that each old criterion stays",
+        "fix_at": "none"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 1293,
+    "report": {
+      "outcome": "The worker prompt offers one bee nav command for each entry point, and verify impact and affected add the behaviors of callers with the reason reference",
+      "commit": "12f46efaaa81ded27e60a620708989d0f93ee71f",
+      "files": [
+        ".bee/config.json",
+        ".bee/verify/verify-app/features/README.md",
+        ".bee/verify/verify-app/features/code-navigation.md",
+        "docs/handbook/code-navigation.md",
+        "docs/knowledge/areas/code-navigation/overview.md",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/impact.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/tests/nav_map.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test nav_map — green:unit — 5 passed, 0 failed, by the worker on 12f46efaa and by the leader on 2820bfa76, together with nav_contract 54, repository_text_rules 20, pointer_integrity 10 and knowledge_ratchet 2",
+      "deviations": [
+        "the first query of a group waits for the load inside the shared limit; the contract now says so",
+        "the leader changed the N03 check: old criteria stay, and an added criterion must be a truth of the cell, the rule of v3.4",
+        "a stale list entry in agent_context_surface went away in a commit of the leader"
+      ],
+      "mistakes": [
+        "the N03 check asked that the list of criteria is the same, but a capped cell adds its truth — ask that each old criterion stays — none"
+      ],
+      "patch_id": "091fdc6d02e7a70c7cb1fb6114ee3a8ab50d2c3f"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "cells-and-proof",
+          "behavior": "dispatch-prepare",
+          "check": "verify-cap-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-query",
+          "check": "nav-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-hint",
+          "check": "nav-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-map",
+          "check": "nav-map",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "tester_rule": true,
+  "usage": {
+    "new": 405652,
+    "cached": 8593833,
+    "total": 8999485,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 405652,
+        "cached": 8593833,
+        "total": 8999485
+      }
+    },
+    "jobs": [
+      "job-1798312641717-562248-1"
+    ]
+  }
+}

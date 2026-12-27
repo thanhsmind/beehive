@@ -1,0 +1,241 @@
+{
+  "id": "sb-4",
+  "feature": "storage-budget",
+  "title": "Use the limits in bee test, the cell and merge tests, the write guard and the session start",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "sb-1",
+    "sb-7"
+  ],
+  "decisions": [
+    "6bdc434e-8702-4b1e-9a15-2e65ce4fcf7e",
+    "D4",
+    "D7",
+    "D12"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/*",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/storage/growth.rs",
+    "packages/bee-rs/crates/bee/src/storage/mod.rs",
+    "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
+    "packages/bee/LEADER.md",
+    ".bee/LEADER.md"
+  ],
+  "read_first": [
+    "docs/history/storage-budget/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-make-operations-idempotent"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Connect the interface of sb-1 to the entry points of D12 and build the growth check of D7. Add one short rule to the leader doctrine: a test that makes data runs through `bee storage run`. Rules: no code comment except a SAFETY line. No new dependency. Work offline. Write docs in Simplified Technical English. Reuse lock, kill_group and Meter ideas of src/verbs/verdict/scratch.rs; do not make a second copy of logic that can be shared. MACHINE POLICY: you must not remove a folder tree or clean up, also after a test, and you write no script that does it. The product code of D5 removes entry by entry through one function; its tests that remove a file run only with BEE_STORAGE_REMOVAL_TESTS=1, which you never set, and your report names them as not run. On this machine D13 answers false. Test only with throwaway folders that the test makes, with small limits; never point a test or a command at .bee/tmp/nav, .bee/tmp/cni or another worktree. Do not touch verbs/nav/*, verbs/verify/mod.rs, verbs/verify/lifecycle/*, verbs/worktree/phases.rs, onboard/apply.rs, onboard/mod.rs, K5-code-nav.py, K5_host.py or scripts/code-nav/*. Commit one time on wt/storage-budget with the cell trailer. The release manifest is generated and another worktree holds it: do not write it, and name it in the report as work for the integration. A check that needs a real removal is an ignored test whose body stops without BEE_STORAGE_REMOVAL_TESTS=1; you do not run it, and the report gives passed, failed and not run (CONTEXT.md D14). Another worker (sb-8) makes Run::execute safe for captured output and changes run.rs, shared.rs, cache.rs, router.rs and .bee/config.json at the same time: use Run as it is, and a compile error there is not yours. Each hook must stay fast: the growth check has a time bound and says when it did not finish. SMALLEST TEST (order of the owner, 2026-12-26, before any older text here): use the fewest throwaway folders that prove the claim, use them again in place, and make no repository for each case. Run again only the step that failed or that a change touches. Do not run the whole core set or K5 for numbers. A check that needs one more isolated place gives its reason first. Keep each check that protects data from loss.",
+  "must_haves": {
+    "why": "Two features left 1,018,441 test files because no limit and no reclaim exists.",
+    "out_of_scope": [
+      "a release",
+      "an upgrade of other repositories",
+      "the removal of existing test data"
+    ],
+    "truths": [
+      "bee test and the declared tests of a cell and of a merge run in a managed folder; a storage limit is red with a clear text",
+      "Old data from before an upgrade does not block a project; growth above the limit refuses a shell command that names a scratch path and names the way out",
+      "bee storage commands and plain reads always pass the guard",
+      "The guard measures with a time limit and a stored result, so a normal command stays fast",
+      "A session start reclaims finished runs and never blocks on a failure"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D4, D7, D12"
+    ],
+    "prohibitions": [
+      "No removal outside data/ of a run that has the owner record of this store",
+      "No test is skipped or made weaker to stay in a limit"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points && bash .bee/verify/core/run-core --build --only K1-write-guard,K2-merge,K7-test-records --out .bee/tmp/storage-budget/core-4",
+  "tester_rule": true,
+  "trace": {
+    "worker": "sb-code-4",
+    "outcome": "The entry points use the storage limits; the status part of D7 goes to sb-9",
+    "files_changed": [
+      ".bee/LEADER.md",
+      "packages/bee/LEADER.md",
+      "docs/handbook/storage-budget.md",
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+      "packages/bee-rs/crates/bee/src/storage/mod.rs",
+      "packages/bee-rs/crates/bee/src/storage/growth.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "packages/bee-rs/crates/bee/tests/storage_entry_points.rs"
+    ],
+    "deviations": [
+      "bee storage status does not show the growth of the scratch area, baseline_lost or unmeasured: sb-9 closes it",
+      "A scratch area that takes more than 1.5 s to measure has no check: sb-9 closes it",
+      "finish_support.rs and merge.rs are unchanged, because the cap and the merge start no test command",
+      "sync-ack: The rule text is in both LEADER.md files, the handbook and R17d. The other named pages anchor the whole source folder and do not describe storage. The open part of D7 is named and goes to sb-9."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T13:07:17.238Z",
+    "behavior_change": false,
+    "verification_evidence": "1 entry test passed, 3 of 3 core cases, evidence docs/history/storage-budget/evidence/sb-4-core.jsonl; K5-code-nav-full and each removal check were not run",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "aa08501b-1753-4059-bccc-73d18400f292",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points && bash .bee/verify/core/run-core --build --only K1-write-guard,K2-merge,K7-test-records --out .bee/tmp/storage-budget/core-4",
+    "claimed_at": "2026-12-26T12:57:08.054Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md"
+    ],
+    "sync_ack": "The rule text is in both LEADER.md files, the handbook and R17d. The other named pages anchor the whole source folder and do not describe storage. The open part of D7 is named and goes to sb-9.",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the command classification is a pure function apart from the measurement"
+      },
+      {
+        "slug": "bee-principle-make-operations-idempotent",
+        "changed": "the baseline is set one time and a lost one is not replaced; the session reclaim runs in its own process so a removal is not cut off"
+      }
+    ],
+    "changed_lines": 643,
+    "report": {
+      "outcome": "bee test, the tests of bee verify, the write guard and the session start use the storage limits; the status part of D7 is open and goes to sb-9",
+      "commit": "00285ed7c",
+      "files": [
+        ".bee/LEADER.md",
+        "packages/bee/LEADER.md",
+        "docs/handbook/storage-budget.md",
+        "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+        "packages/bee-rs/crates/bee/src/storage/mod.rs",
+        "packages/bee-rs/crates/bee/src/storage/growth.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "packages/bee-rs/crates/bee/tests/storage_entry_points.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_entry_points && bash .bee/verify/core/run-core --build --only K1-write-guard,K2-merge,K7-test-records --out .bee/tmp/storage-budget/core-4 — green:live — 1 entry test passed, 3 of 3 core cases, evidence docs/history/storage-budget/evidence/sb-4-core.jsonl; K5-code-nav-full and each removal check were not run",
+      "deviations": [
+        "bee storage status does not show the growth of the scratch area, baseline_lost or unmeasured: sb-9 closes it",
+        "A scratch area that takes more than 1.5 s to measure has no check: sb-9 closes it",
+        "finish_support.rs and merge.rs are unchanged, because the cap and the merge start no test command"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — the command classification is a pure function apart from the measurement",
+        "bee-principle-make-operations-idempotent — the baseline is set one time and a lost one is not replaced; the session reclaim runs in its own process so a removal is not cut off"
+      ],
+      "patch_id": "dd8f4571c9cc9e09d5a565ec49bfa22126ee491c"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 191455,
+    "cached": 2895884,
+    "total": 3087339,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 191455,
+        "cached": 2895884,
+        "total": 3087339
+      }
+    },
+    "jobs": [
+      "job-1798289829122-28709-1"
+    ]
+  }
+}

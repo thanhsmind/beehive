@@ -1,0 +1,222 @@
+{
+  "id": "snav-20",
+  "feature": "swelsp-navigation",
+  "title": "Compare with the default branch also when the main checkout stands on another branch",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-19"
+  ],
+  "decisions": [
+    "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/config-reference.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+    "docs/knowledge/areas/workflow-state/*",
+    "expertise/*",
+    ".bee/expertise/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "Point 1 of contract:trusted-target says that bee always compares with the trusted base of main too. Gap, read in the code of 53c712d15 and not yet run: verdict/trusted.rs `of` returns only the merge bases with HEAD of the main checkout when that HEAD does not hold the candidate. Case: the main checkout stands on a branch X that is not the default branch and that made the map weaker; the candidate is a worktree that starts from X and breaks the code. (1) First run this case with the program of the present commit in a small project with acceptance.mode enforce: affected, verdict, merge door. Write the exact result in the report. When it is no fault, stop, change no code and report the evidence. (2) When it is a fault, repair it: the trusted bases are the merge bases with the present target joined, always, with the merge bases with the default branch (default_branch() and from_default() as they are: local ref first, then origin). One commit counts one time. When the target is the default branch nothing changes. When the default branch already holds the candidate, use what the present rule for a candidate in the target uses; a recorded base counts there only when its row names the default branch as the target. When bee finds no default branch, or none of these gives a base of it, the result is `unverified` with the reason target_unreadable, and the text says that the base of the default branch is missing and what a person can do; it is never `rejected` for this alone, and the base of X alone never gives `verified`. (3) The merge door judges by the same rule as the merge into X is about to happen. (4) Correct the text of verdict-protocol.md that calls the old way an intention, and each other text that says how the base is found; the guide copy is byte-equal. Must still work, one case each: main checkout on main with a worktree; main ahead of the branch; one checkout on a feature branch with a local main and no remote; X that is right and only ahead of main stays able to reach `verified`; detached main checkout. Say in the report what comes out for a project whose only branch has another name than main or master and has no origin/HEAD. Tests, red before the repair: the weak X by verdict and by the enforce door; no default branch gives unverified with the reason; a right X gives verified. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "When the main checkout stands on a weak branch, bee compares a build with that branch only.",
+    "out_of_scope": [
+      "tokens and decisions (snav-21)",
+      "a new way to choose the target",
+      "a change of a mode, config or right"
+    ],
+    "truths": [
+      "Whatever branch the main checkout stands on, the verdict, affected and the enforce door hold each duty of the default branch",
+      "Without a base of the default branch the result is unverified and names the reason"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No duty of the present target is lost",
+      "No failure becomes a pass",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+    "worker": "snav-code-24",
+    "outcome": "The verdict, affected and the enforce door hold the base of the default branch whatever branch the main checkout stands on; without that base the result is unverified target_unreadable",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/config-reference.md",
+      "docs/history/harness-v32/CONTEXT.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+    ],
+    "deviations": [
+      "a project whose only branch is not main or master and has no origin/HEAD is unverified now",
+      "verify_contract, feature_map_contract, worktree tests, full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract texts and its concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-26T23:33:12.768Z",
+    "behavior_change": true,
+    "verification_evidence": "48 of 48, repository_text_rules 21 of 21, clippy clean, by the worker; the fault was run first and gave verified and a merge of broken code",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-26T23:26:06.575Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 257,
+    "report": {
+      "outcome": "The verdict, affected and the enforce door hold the base of the default branch whatever branch the main checkout stands on; without that base the result is unverified target_unreadable",
+      "commit": "a697b21b2a0c0ec0242d63757aa125ad4df3f4b1",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/config-reference.md",
+        "docs/history/harness-v32/CONTEXT.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract — green:unit — 48 of 48, repository_text_rules 21 of 21, clippy clean, by the worker; the fault was run first and gave verified and a merge of broken code",
+      "deviations": [
+        "a project whose only branch is not main or master and has no origin/HEAD is unverified now",
+        "verify_contract, feature_map_contract, worktree tests, full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "7cdbb596174d641be5653e4269b50d086091904b"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 142716,
+    "cached": 1661523,
+    "total": 1804239,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 142716,
+        "cached": 1661523,
+        "total": 1804239
+      }
+    },
+    "jobs": [
+      "job-1798327567402-619483-1"
+    ]
+  }
+}

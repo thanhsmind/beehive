@@ -1,0 +1,350 @@
+{
+  "id": "snav-22",
+  "feature": "swelsp-navigation",
+  "title": "Repair the three faults that the trust round found in the trusted base",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "snav-20",
+    "snav-21"
+  ],
+  "decisions": [
+    "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+    "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+    "packages/bee-rs/crates/bee/src/verbs/verify/*",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+    "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+    "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+    "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+    "docs/config-reference.md",
+    "docs/history/harness-v32/CONTEXT.md",
+    "docs/history/auto-feature-map/CONTEXT.md",
+    "docs/knowledge/areas/verify-pipeline/*",
+    "docs/knowledge/areas/workflow-state/*",
+    "expertise/*",
+    ".bee/expertise/*"
+  ],
+  "read_first": [
+    "docs/history/swelsp-navigation/CONTEXT.md",
+    "docs/history/swelsp-navigation/survey.md",
+    "docs/history/swelsp-navigation/evidence/verification.md",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+    "packages/bee-rs/crates/bee/src/verbs/verify/record.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The section `Trust round, commit 3889b2ab1` of evidence/verification.md rejects snav-18 and snav-20 for three faults; the scripts of the checker that show them are in /tmp/snav6-trust.xlX8/lab (a15.py, a10, a12, a14, u2.py, a13.py), read them and copy what you need. Repair each at its cause, test red first. FAULT 1, first: a map page that is in the tree of a commit and that git cannot read counts as no page, so in a partial clone with the remote out of reach a broken build is `verified` and the merge door in enforce merges it. Rule: when any git answer that a plan, a verdict or the merge door rests on cannot be read (the list of files of a tree, a page, .bee/config.json, an expected file, a manifest, the changed files), the result is never read as empty: affected, full, the verdict and the door end as `unverified` (a failed check still rejects), with a reason that names the commit and the path; use a present reason when one says it truly. A file that is surely not in the tree stays absent. Look at every reader of a commit in verify and verdict, not only `texts`. And the git calls of verify, verdict and the merge door drop the variables of the caller that choose a repository, a work tree, an index, objects, a shallow file, a namespace, replace refs or grafts (GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY and so on), at one place, so that the folder alone chooses. `core.bare true` in the config of the project must not give `verified` with no duties. FAULT 2: `bee verify full` on a commit that the default branch already holds ends as `unverified` target_unreadable, so main has no baseline and upkeep stays due. Rule: full asks if each behavior works and is no acceptance; point 1 of the decision speaks of acceptance and merge. So for full on a commit that the default branch, local or remote-tracking, already holds, the missing trusted base is no reason, and with all checks passed it is `verified` and gives the baseline, with a remote and without one. When a trusted base exists (for example origin/main lacks the commit) or the commit is not in the default branch, full keeps the rule of today. Nothing that a full run passes may count as a pass for a verdict, as today; affected and the verdict for work on main keep `unverified`. FAULT 3: a right verdict falls to `unverified` after its own merge, because a row keeps the name of the target branch and not which of its bases came from the default branch. Rule: submit and decide also store the bases that came from the default branch and its name; after the merge such a stored base counts as the base of the default branch, whatever branch the main checkout stood on. A row without the new field keeps the rule of today. A weak base of X never counts as one of the default branch, and stored bases still add up. The three flows of a13.py must stay `verified`, and a broken build must not gain from it. ALSO, small: with no origin/HEAD and both main and master there, local or remote-tracking, one name is a guess that a new branch can take; hold the bases of both. The way out that a text names must work when a person follows it: when an equal submit answers `unchanged: true` and stores nothing, the text must not send them there. Left alone and only listed: the four odd names at the cap, a new commit that defers a check that failed before, a person who moves refs. Tests: one contract test for each fault and each edge above, red before; no other expectation softer. Correct the texts that say how it works. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+    "why": "An independent check broke the trusted base in three ways, one of which merges broken code.",
+    "out_of_scope": [
+      "question B on tokens",
+      "the odd record names at the cap",
+      "a deferred check after an empty commit",
+      "a change of a mode, config or right"
+    ],
+    "truths": [
+      "A page or file of a commit that git cannot read gives unverified with its name, never a result as if it were absent, also at the merge door",
+      "A full run on a commit of the default branch can be verified and gives the baseline, and it proves no verdict",
+      "A right verdict stays verified after its own merge in each flow of the trust round"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+        "substantive": "the behavior of the truths, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md contract code-nav-v35"
+    ],
+    "prohibitions": [
+      "No variable of the caller chooses the repository",
+      "No duty of main is lost",
+      "No failure becomes a pass",
+      "No code comment"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+  "trace": {
+    "worker": "snav-code-28",
+    "outcome": "A part of a commit that git cannot read gives unverified commit_unreadable, a full run on the default branch can be verified, and a right verdict stays verified after its own merge",
+    "files_changed": [
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/config-reference.md",
+      "docs/history/harness-v32/CONTEXT.md",
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+      "expertise/behavior-acceptance.md",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/dead_merge.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/git.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+      "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+    ],
+    "deviations": [
+      "one old expectation changed: a base of main that a submit recorded beside another branch now counts after the merge",
+      "a new reason word commit_unreadable",
+      "run_git drops the repository variables of the caller for each of its callers",
+      "a tree that git cannot list and four of the git variables have no test",
+      "full suite, bee verify affected and matrix did not run: missing, not passed",
+      "sync-ack: the cell wrote its contract texts and its concept pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T00:41:35.832Z",
+    "behavior_change": true,
+    "verification_evidence": "59 of 59, verify_contract 17, verify_plan_contract 28, feature_map_contract 124, verify_cap_contract 17, verdict_protocol 10, integration_queue_contract 10, repository_text_rules 21, clippy clean, by the worker; 8 new tests were red before the repair",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4e7ac2c3-b0b5-4978-bcdc-a3779c8112ca",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
+    "claimed_at": "2026-12-27T00:24:53.688Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/verdict-protocol.md"
+    ],
+    "sync_ack": "the cell wrote its contract texts and its concept pages",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 802,
+    "report": {
+      "outcome": "A part of a commit that git cannot read gives unverified commit_unreadable, a full run on the default branch can be verified, and a right verdict stays verified after its own merge",
+      "commit": "17b7c12f2ec8473d99ebd9c0c62fb9f0aee84639",
+      "files": [
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/config-reference.md",
+        "docs/history/harness-v32/CONTEXT.md",
+        "docs/knowledge/areas/workflow-state/verdict-protocol.md",
+        "expertise/behavior-acceptance.md",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/acceptance.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/evidence.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/apply.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/state.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/dead_merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/git.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+        "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract — green:unit — 59 of 59, verify_contract 17, verify_plan_contract 28, feature_map_contract 124, verify_cap_contract 17, verdict_protocol 10, integration_queue_contract 10, repository_text_rules 21, clippy clean, by the worker; 8 new tests were red before the repair",
+      "deviations": [
+        "one old expectation changed: a base of main that a submit recorded beside another branch now counts after the merge",
+        "a new reason word commit_unreadable",
+        "run_git drops the repository variables of the caller for each of its callers",
+        "a tree that git cannot list and four of the git variables have no test",
+        "full suite, bee verify affected and matrix did not run: missing, not passed"
+      ],
+      "mistakes": [],
+      "patch_id": "95ed1116c40fb72d63809c773641af981eaf770b"
+    },
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-map",
+          "check": "nav-map",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-run",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-run",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-clean",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-clean",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-cache",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-cache",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-entry-points",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-entry-points",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "impact-here",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-impact",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-quick",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-affected",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-full",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "verify",
+          "behavior": "verify-upkeep",
+          "check": "verify-contract",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary"
+  },
+  "regen_obligation_ack": "wave-barrier",
+  "tester_rule": true,
+  "usage": {
+    "new": 331474,
+    "cached": 6949117,
+    "total": 7280591,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 331474,
+        "cached": 6949117,
+        "total": 7280591
+      }
+    },
+    "jobs": [
+      "job-1798331094772-628097-1"
+    ]
+  }
+}
