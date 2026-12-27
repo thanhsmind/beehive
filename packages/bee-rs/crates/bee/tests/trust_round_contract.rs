@@ -2757,13 +2757,17 @@ fn dependent(what: &'static str, duty: Duty, files: &[(&'static str, &str)]) -> 
 }
 
 fn judged(case: &Dependent, inner: &str, change: &str) -> (Lab, Seen) {
+    judged_at(case, inner, ("a/app.txt", "cat a/app.txt"), change)
+}
+
+fn judged_at(case: &Dependent, inner: &str, (changed, run): (&str, &str), change: &str) -> (Lab, Seen) {
     let p = if inner.is_empty() { Lab::at("enforce", "main") } else { standing_at(inner) };
     if !inner.is_empty() {
         save(&p.root, ".bee/config.json", config("enforce", json!({})));
     }
     save(&p.root, "a/app.txt", "seed");
     save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
-    save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+    save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", run, "seed")]));
     save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
     for (path, text) in &case.files {
         save(&p.root, path, text);
@@ -2779,7 +2783,7 @@ fn judged(case: &Dependent, inner: &str, change: &str) -> (Lab, Seen) {
         p.root.clone()
     };
     p.lock();
-    save(&tree, "a/app.txt", change);
+    save(&tree, changed, change);
     let sha = build(&tree, "seed and more");
     p.tested(&tree);
     p.submit(&sha);
@@ -2884,6 +2888,29 @@ fn a_local_source_of_a_package_json_keeps_its_duty() {
     cases.push(dependent("a source with no package", Duty::Unclear, &[("docs/x.txt", "x"), ("b/package.json", &with("dependencies", "file:../docs"))]));
     cases.push(dependent("dependencies that are a list", Duty::Unclear, &[("b/package.json", r#"{"name": "b", "dependencies": ["a"]}"#)]));
     side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_vendored_tarball_of_a_package_json_keeps_its_duty_and_refuses_no_right_build() {
+    let vendored = [("vendor/a-1.0.0.tgz", None), ("a/dist/a-1.0.0.tgz", Some(("a/package.json", r#"{"name": "a"}"#)))];
+    side_by_side(&vendored, |(tarball, holder)| {
+        let consumer = format!(r#"{{"name": "b", "dependencies": {{"a": "file:../{tarball}"}}}}"#);
+        let mut files = vec![(*tarball, "seed"), ("b/package.json", consumer.as_str())];
+        files.extend(*holder);
+        let case = dependent("a vendored tarball", Duty::Needed, &files);
+        let read = format!("cat {tarball}");
+        for (changed, change, wanted) in [(*tarball, "seed and more", "verified"), (*tarball, "wrong", "rejected"), ("a/app.txt", "seed and more", "verified")] {
+            let (p, seen) = judged_at(&case, "", (changed, &read), change);
+            let what = format!("{tarball}: {changed} is {change}");
+            assert_eq!(seen.verdict["verification"], wanted, "{what}: {:?} {:#}", seen.said(), seen.verdict);
+            if wanted == "verified" {
+                let (code, text) = p.merge(&[]);
+                assert_eq!(code, 0, "{what}: {text}");
+            } else {
+                p.refused(&[]);
+            }
+        }
+    });
 }
 
 #[test]

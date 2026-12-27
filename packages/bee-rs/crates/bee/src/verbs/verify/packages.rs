@@ -452,6 +452,7 @@ impl<'a> Loader<'a> {
         };
         match self.source.kind(&dir) {
             Kind::Absent => return State::Outside,
+            Kind::File if eco == Eco::Npm => return self.holder(&dir),
             Kind::File => return State::Unclear,
             Kind::Folder => {}
         }
@@ -464,6 +465,33 @@ impl<'a> Loader<'a> {
         }
         self.enqueue(eco, &dir);
         State::Resolved(dir)
+    }
+
+    fn holder(&mut self, file: &str) -> State {
+        let own = parent(file);
+        let mut at = own;
+        loop {
+            match self.npm_at(at) {
+                Loaded::Unclear => return State::Unclear,
+                Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() => {
+                    self.enqueue(Eco::Npm, at);
+                    return State::Resolved(at.to_string());
+                }
+                _ => {}
+            }
+            match self.cargo_at(at) {
+                Loaded::Unclear => return State::Unclear,
+                Loaded::Read(found) if found.name.is_some() => {
+                    self.enqueue(Eco::Cargo, at);
+                    return State::Resolved(at.to_string());
+                }
+                _ => {}
+            }
+            if at.is_empty() {
+                return State::Resolved(own.to_string());
+            }
+            at = parent(at);
+        }
     }
 
     fn state(&mut self, eco: Eco, from: &str, spec: &Spec, names: &BTreeMap<String, String>) -> State {
@@ -577,6 +605,7 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
                 }
                 match loader.state(eco, &dir, &spec, &none) {
                     State::Resolved(needed) => {
+                        graph.packages.entry(needed.clone()).or_default();
                         graph.packages.entry(dir.clone()).or_default().needs.insert(needed);
                     }
                     State::Outside => {}

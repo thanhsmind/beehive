@@ -33,6 +33,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
 use std::time::Instant;
 
 const SCHEMA: &str = "bee-map/1";
@@ -79,8 +80,21 @@ fn main_of(tree: &Path) -> PathBuf {
     }
 }
 
-fn graph_of(root: &Path, tree: &Tree) -> super::packages::Graph {
-    super::Checkout::new(root).graph(&super::Tree::Worktree, &tree.files).0
+type GraphInputs = (BTreeSet<String>, Vec<Option<Vec<u8>>>);
+
+thread_local! {
+    static GRAPHS: RefCell<BTreeMap<PathBuf, (GraphInputs, Rc<super::packages::Graph>)>> = const { RefCell::new(BTreeMap::new()) };
+}
+
+fn graph_of(root: &Path, tree: &Tree) -> Rc<super::packages::Graph> {
+    let manifests = tree.files.iter().filter(|f| super::packages::is_manifest(f)).map(|f| std::fs::read(root.join(f)).ok()).collect();
+    let inputs: GraphInputs = (tree.files.clone(), manifests);
+    let held = GRAPHS.with_borrow(|graphs| graphs.get(root).filter(|(of, _)| *of == inputs).map(|(_, graph)| graph.clone()));
+    held.unwrap_or_else(|| {
+        let graph = Rc::new(super::Checkout::new(root).graph(&super::Tree::Worktree, &tree.files).0);
+        GRAPHS.with_borrow_mut(|graphs| graphs.insert(root.to_path_buf(), (inputs, graph.clone())));
+        graph
+    })
 }
 
 fn outward_in(root: &Path, tree: &Tree, command: &str) -> Option<String> {

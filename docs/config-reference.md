@@ -484,7 +484,10 @@ with no tracked file, a submodule), or unclear. A `Cargo.toml` with no
 `[package]` and no `[workspace]`, one with dependency tables and no package, a
 workspace dependency with no workspace root or entry, and a path to a folder
 with no package that bee reads are unclear. A `[patch]` or `[replace]` path
-makes each package of that workspace need the folder. A file that must stay
+makes each package of that workspace need the folder. A `file:` source of a
+`package.json` that is a tracked file, such as a vendored tarball, needs the
+nearest package folder at or above the file, or the folder of the file when no
+package holds it. A file that must stay
 broken, such as a template or a fixture, needs another name on the default
 branch, for example `Cargo.toml.in`. Bee does not read `.cargo/config.toml`, or
 a source file of another folder that a target, a build script or an include
