@@ -509,7 +509,7 @@ The orchestrator's loop for one herding cell:
    not green, when no trailer commit exists, or when the cap itself
    refuses. The leader completeness check is owed either way.
    Settle an uncapped cell with:
-   `bee cells finish --id <cell> --from-job <job> --proof-result <green:unit|green:static|green:live> [--proof-reason <text>]`
+   `bee cells finish --id <cell> --from-job <job> --proof-result <green:unit|green:static|green:live> [--proof-reason <text>]`, with the result of a check that ran and passed; a job with no such result leaves its cell open as `unverified`
    (herding-leader-toil D1, store `cb3dc85d`, contract store `d248942f`).
    Pass the mistakes answer (`--no-mistakes` or `--mistake <text> --fix-at <layer>`).
    This command builds the cap report from `result-N.json` and git changes in the job directory.

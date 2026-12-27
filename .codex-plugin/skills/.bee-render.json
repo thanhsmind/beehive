@@ -16,7 +16,7 @@
     },
     {
       "name": "bee-capturing",
-      "sha256": "b3e4c75f18605fa6b055f3d10fc4ec7eb64883223242c545769408f9ea67fa7b"
+      "sha256": "73c6f2659cb9c5b8f987db76e84fddddfecab36eb7b85e79832d44950e1446b7"
     },
     {
       "name": "bee-comment-review",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "a627c831001c8c1bb89e1cc78091833feaa6db27bf47e94204561442411dea1a"
+      "sha256": "fe16efd67d35e80b41b6b2ba54992791889c9314c1c9a1b5f19bf2a84f993419"
     },
     {
       "name": "bee-tdd",

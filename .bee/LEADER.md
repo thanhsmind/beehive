@@ -211,7 +211,9 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - When you report a result, list the entry points that passed, failed, are
   missing or were skipped. A confirmed failure is rejected. Insufficient
   proof is unverified. A worker's word, a smoke result, a clean upkeep
-  report or a `green:live` label is not verified by itself. Keep optional
+  report or a `green:live` label is not verified by itself. `unverified` with
+  the list of what is missing is a full result; never write an approval or a
+  decision for the owner to change it. Keep optional
   suggestions apart from blockers. State UAT, merge and release separately.
 
 ## Work in parallel, coordinate through the store

@@ -127,8 +127,11 @@ cap. `bee verify map` shows the open map work. Apply each supported change by
 its behavior ID with `bee verify map --proposal <file> --apply`: a technical
 value that a worker or a verifier observed, or business data from an approved
 cell or a decision. Keep the text that a person wrote. Repair the index and the
-rendered copies with `bee verify map --apply`. A weaker expectation needs a
-decision that names the printed token. Commit the pages that you changed.
+rendered copies with `bee verify map --apply`. A weaker expectation is written
+only when a row of the decision log names the printed token. That row is a note
+and no approval: the gap and the duty stay, only the owner confirms, and bee has
+no channel for that now, so the work may end as unverified with the list of what
+is missing. Commit the pages that you changed.
 
 ## Compound — close with what you learned
 
