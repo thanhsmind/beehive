@@ -4,6 +4,8 @@
 
 **The newest round judges the repair of the sixth round, snav-26, on f93a0c8cb.** It is a narrow check of six effects. Five hold. In the sixth, two of three name forms hold, and one still gives a false `verified`: a plain npm name of a package that lies beside a bee project in a subfolder. So snav-26 is rejected for this one form. snav-18, snav-20, snav-21, snav-22, snav-23, snav-24 and snav-25 stay accepted from round 6.
 
+**The runner of v3.4 is handed over, and nothing of it ran for this page.** Its repair and evidence lie in the v3.4 worktree, `.bee/tmp/afm/share-program.md` and `share-program-2.patch`, from run-22b4b9f2c9595a6f. Compare its four hashes before a use of `run-matrix`, and use it only when the storage limit allows it. H61 has its own copy; a wrong hash or a stop in the middle is `not_run`. Its 13 of 13 is a simulation only. `live.py` and `live4.py` still make one copy for each session.
+
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
 | trust 7 | f93a0c8cb, the repair of the sixth trust round | `4eeb6231…9ee3` | snav-26 rejected for one name form; snav-18, 20, 21, 22, 23, 24 and 25 stay accepted from round 6; the branch is `unverified` |
