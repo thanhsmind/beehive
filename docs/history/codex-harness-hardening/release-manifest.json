@@ -5109,7 +5109,7 @@
     },
     {
       "path": "scripts/install.sh",
-      "sha256": "22b0f2026e5b5274fb3890a60f419e34b1e59874dc710fda0e6944eb82ca13c0",
+      "sha256": "09b3d272607ab16d585cd8739f4fe5c341b1df108c38f1f39e6a729e39669f6b",
       "mode": "644",
       "role": "distribution_tool"
     },
