@@ -1,19 +1,14 @@
 # 04 — Skills Specification
 
-Per-skill build specs. Each entry defines frontmatter, body budget, required sections, and the pressure scenarios that must exist (and fail without the skill) before the skill is written — per the Iron Law.
+Per-skill build specs. Each entry defines frontmatter, body budget, and required sections. The pressure scenarios listed under each skill are the record of the first build; no edit owes a run of them.
 
 ## Skill-writing discipline (applies to every skill below)
 
-From superpowers via khuym, unchanged in substance:
+From superpowers via khuym; how to check an edit is in [handbook/writing-skills.md](handbook/writing-skills.md):
 
-1. **Iron Law:** no skill or skill edit without a failing pressure test first. Wrote the skill first? Delete it. No exceptions.
-2. **RED:** 3–5 pressure scenarios combining ≥3 pressures (time, sunk cost, authority, exhaustion, economic stakes); run *without* the skill; capture rationalizations **verbatim**.
-3. **GREEN:** write the minimal skill that addresses only the observed rationalizations. Hypothetical content bloats the skill and gets skipped.
-4. **REFACTOR:** each new violation is a regression — add explicit negation, extend the rationalization table and red flags, re-run all scenarios.
-5. **Description = purpose clause + trigger conditions.** One short imperative purpose sentence first (it is what users see next to the /slash command in the menu, CE-style), then "Use when…" triggering conditions; third person, ≤1024 chars. NEVER a workflow/step summary — a step summary makes agents follow the description and skip the body. Include symptoms and error keywords for discovery.
-6. **Budgets:** SKILL.md < 200 lines; overflow goes to exactly one level of `references/`. Cross-reference other skills by name (`Invoke bee-planning`), never inline their content.
-7. **Standard anti-loophole text:** "Violating the letter of the rules is violating the spirit of the rules."
-8. Ship with a CREATION-LOG.md recording scenarios, rationalizations found, and fixes.
+1. **Description = purpose clause + trigger conditions.** One short imperative purpose sentence first (it is what users see next to the /slash command in the menu, CE-style), then "Use when…" triggering conditions; third person, ≤1024 chars. NEVER a workflow/step summary — a step summary makes agents follow the description and skip the body. Include symptoms and error keywords for discovery.
+2. **Budgets:** SKILL.md < 200 lines; overflow goes to exactly one level of `references/`. Cross-reference other skills by name (`Invoke bee-planning`), never inline their content.
+3. **Standard anti-loophole text:** "Violating the letter of the rules is violating the spirit of the rules."
 
 Frontmatter conventions (khuym): bare hyphen-case `name` matching the directory; `metadata.dependencies` as a mapping keyed by dependency id with `kind`, `command`/`server_names`, truthful `missing_effect`, `reason` — or `dependencies: []`. bee skills should mostly be dependency-free (the vendored `.bee/bin/bee` binary only).
 
@@ -126,9 +121,8 @@ The standalone validating skill is deleted (validation-diet D1) — no standalon
 
 - **Description trigger:** "Use when creating a new bee skill, editing an existing bee skill, or verifying a skill works under pressure before deploying. Do NOT use for project-specific AGENTS.md conventions or one-off instructions."
 - **Dependencies:** none.
-- **Body:** khuym's writing-khuym-skills adapted: Iron Law, RED/GREEN/REFACTOR mapping, SKILL.md checklist, description trap, dependency-metadata style, persuasion-principles table (authority/commitment/scarcity/social proof/unity), meta-testing technique, rationalization table, red flags, validation commands for the bee repo.
-- **References:** `handbook/writing-skills-references/pressure-test-template.md` (the 7 pressure types + scenario template), `handbook/writing-skills-references/creation-log-template.md`.
-- **Pressure scenarios:** the classic set — "it's just a small addition", "academic questions passed", "I already know what agents will do".
+- **Body:** how to write and check an edit, SKILL.md checklist, description trap, dependency-metadata style.
+- **References:** `handbook/writing-skills-references/checklist-examples.md`.
 
 ---
 

@@ -154,7 +154,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "006466dc001d09d54070cce7ba0349fcb972c9be0547e8e540036aacd082365d",
+      "sha256": "05fd196e44367789dfcddd6e3661146abb63d9defd8ae13785e1bb8dd4c4bb05",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -350,14 +350,14 @@
     },
     {
       "path": ".claude-plugin/skills/bee-evolving/references/provenance.md",
-      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
+      "sha256": "892dd7ed57ae1ba097be205044ca2c6e6dbdb5107adbb65fccc2b94c69d6c265",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-evolving/references/provenance.md"
     },
     {
       "path": ".claude-plugin/skills/bee-evolving/SKILL.md",
-      "sha256": "9fb88b888ab81937b08d95d1e1cd99e94d5ba2c11a13a14fc467860a3b4fae74",
+      "sha256": "4942def341890dcefe7177c7a4ba31ce3679c681a88a2ad1d2eeded649c340c0",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-evolving/SKILL.md"
@@ -721,7 +721,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-planning/playbooks/docs/authoring-a-skill.md",
-      "sha256": "fb027cc322fafd9e68075b6b41913266d60551214c1fae62094fdefb59d24178",
+      "sha256": "8c11d1b50523316696e8162dfbd6bab2a347c46ca265e3909a63b37b40b945e3",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-planning/playbooks/docs/authoring-a-skill.md"
@@ -1463,7 +1463,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-reflect/SKILL.md",
-      "sha256": "ae82c10b9fc0b3cb6d7aa726fd92ff3f62b4edc4a874662e4fa285f8760af010",
+      "sha256": "139ce4c1d6d106d24e491e6a9106fe47e67b175d8a4b515507788c5e85624e3b",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-reflect/SKILL.md"
@@ -1806,31 +1806,17 @@
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml",
-      "sha256": "06c87d258d188a1670c57e8070b3d3dc23719766b860f44464de3ee665f8e12a",
+      "sha256": "32eb1f01c053edb7c53e176a8933a2f62a5ca0a8d0f5cf6699eddf9dcc89fff2",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml"
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/references/checklist-examples.md",
-      "sha256": "c4dce651e6922cf9c35c2ed88bf8b706dd209a2a5560bbb75a1c8344aaa810af",
+      "sha256": "9323b0561c277dca9936f2e4b43e566f77e4f5888f34be5e6056ff031bd8846b",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-writing-skills/references/checklist-examples.md"
-    },
-    {
-      "path": ".claude-plugin/skills/bee-writing-skills/references/creation-log-template.md",
-      "sha256": "111c9501421b61d6cc88250ae7091f05f4af92d2ae35f25acc5a565ea8c72a80",
-      "mode": "644",
-      "role": "plugin_skill_claude_render",
-      "packagePath": ".claude-plugin/skills/bee-writing-skills/references/creation-log-template.md"
-    },
-    {
-      "path": ".claude-plugin/skills/bee-writing-skills/references/pressure-test-template.md",
-      "sha256": "42b5db324eb7dc5f83c0a9d3b893122dafc919a70d52bf9780c22084cc536e59",
-      "mode": "644",
-      "role": "plugin_skill_claude_render",
-      "packagePath": ".claude-plugin/skills/bee-writing-skills/references/pressure-test-template.md"
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/references/prompt-style.md",
@@ -1841,17 +1827,10 @@
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/references/provenance.md",
-      "sha256": "bf2f282841cb96124e0d4a9ad3fa80941e4a3bcc7e39092ee112c7a0a175cdb4",
+      "sha256": "8f9bbca6edbde367ee910304851603518b575b77063f56d18ee4685f8b67bcd9",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-writing-skills/references/provenance.md"
-    },
-    {
-      "path": ".claude-plugin/skills/bee-writing-skills/references/rationalization-table.md",
-      "sha256": "fce40d632d8bf3d4a6bcf69209c130b408695c7657254348ceb32111546f062a",
-      "mode": "644",
-      "role": "plugin_skill_claude_render",
-      "packagePath": ".claude-plugin/skills/bee-writing-skills/references/rationalization-table.md"
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/scripts/render_openai_metadata.mjs",
@@ -1869,7 +1848,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-writing-skills/SKILL.md",
-      "sha256": "08d46de8a7c6c8b4fa6f12201f27c58caed71a267a15d6a6b6ea98ebbc311c81",
+      "sha256": "fbaf4043302e09cb4cffc2aef5157e6c4f191683d165b73bf753ece9edf69d84",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-writing-skills/SKILL.md"
@@ -1883,7 +1862,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "ba8c5d2e1f9c106154a82cd5d7f21b196137dd20cfab464fc3359f66269b0b38",
+      "sha256": "10c571a9ff7f0eb87902c8b0edf640adcc01b65f582a61cd9591f7d301a09a92",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2079,14 +2058,14 @@
     },
     {
       "path": ".codex-plugin/skills/bee-evolving/references/provenance.md",
-      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
+      "sha256": "892dd7ed57ae1ba097be205044ca2c6e6dbdb5107adbb65fccc2b94c69d6c265",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-evolving/references/provenance.md"
     },
     {
       "path": ".codex-plugin/skills/bee-evolving/SKILL.md",
-      "sha256": "9fb88b888ab81937b08d95d1e1cd99e94d5ba2c11a13a14fc467860a3b4fae74",
+      "sha256": "4942def341890dcefe7177c7a4ba31ce3679c681a88a2ad1d2eeded649c340c0",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-evolving/SKILL.md"
@@ -2450,7 +2429,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-planning/playbooks/docs/authoring-a-skill.md",
-      "sha256": "fb027cc322fafd9e68075b6b41913266d60551214c1fae62094fdefb59d24178",
+      "sha256": "8c11d1b50523316696e8162dfbd6bab2a347c46ca265e3909a63b37b40b945e3",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-planning/playbooks/docs/authoring-a-skill.md"
@@ -3192,7 +3171,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-reflect/SKILL.md",
-      "sha256": "ae82c10b9fc0b3cb6d7aa726fd92ff3f62b4edc4a874662e4fa285f8760af010",
+      "sha256": "139ce4c1d6d106d24e491e6a9106fe47e67b175d8a4b515507788c5e85624e3b",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-reflect/SKILL.md"
@@ -3535,31 +3514,17 @@
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml",
-      "sha256": "06c87d258d188a1670c57e8070b3d3dc23719766b860f44464de3ee665f8e12a",
+      "sha256": "32eb1f01c053edb7c53e176a8933a2f62a5ca0a8d0f5cf6699eddf9dcc89fff2",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml"
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/references/checklist-examples.md",
-      "sha256": "c4dce651e6922cf9c35c2ed88bf8b706dd209a2a5560bbb75a1c8344aaa810af",
+      "sha256": "9323b0561c277dca9936f2e4b43e566f77e4f5888f34be5e6056ff031bd8846b",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-writing-skills/references/checklist-examples.md"
-    },
-    {
-      "path": ".codex-plugin/skills/bee-writing-skills/references/creation-log-template.md",
-      "sha256": "111c9501421b61d6cc88250ae7091f05f4af92d2ae35f25acc5a565ea8c72a80",
-      "mode": "644",
-      "role": "plugin_skill_codex_render",
-      "packagePath": ".codex-plugin/skills/bee-writing-skills/references/creation-log-template.md"
-    },
-    {
-      "path": ".codex-plugin/skills/bee-writing-skills/references/pressure-test-template.md",
-      "sha256": "42b5db324eb7dc5f83c0a9d3b893122dafc919a70d52bf9780c22084cc536e59",
-      "mode": "644",
-      "role": "plugin_skill_codex_render",
-      "packagePath": ".codex-plugin/skills/bee-writing-skills/references/pressure-test-template.md"
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/references/prompt-style.md",
@@ -3570,17 +3535,10 @@
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/references/provenance.md",
-      "sha256": "bf2f282841cb96124e0d4a9ad3fa80941e4a3bcc7e39092ee112c7a0a175cdb4",
+      "sha256": "8f9bbca6edbde367ee910304851603518b575b77063f56d18ee4685f8b67bcd9",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-writing-skills/references/provenance.md"
-    },
-    {
-      "path": ".codex-plugin/skills/bee-writing-skills/references/rationalization-table.md",
-      "sha256": "fce40d632d8bf3d4a6bcf69209c130b408695c7657254348ceb32111546f062a",
-      "mode": "644",
-      "role": "plugin_skill_codex_render",
-      "packagePath": ".codex-plugin/skills/bee-writing-skills/references/rationalization-table.md"
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/scripts/render_openai_metadata.mjs",
@@ -3598,7 +3556,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-writing-skills/SKILL.md",
-      "sha256": "08d46de8a7c6c8b4fa6f12201f27c58caed71a267a15d6a6b6ea98ebbc311c81",
+      "sha256": "fbaf4043302e09cb4cffc2aef5157e6c4f191683d165b73bf753ece9edf69d84",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-writing-skills/SKILL.md"
@@ -5388,14 +5346,14 @@
     },
     {
       "path": "skills/bee-evolving/references/provenance.md",
-      "sha256": "f8816ae0ac548b38633d9a97f119539a39f1608ea9d18a6884afa57e31219343",
+      "sha256": "892dd7ed57ae1ba097be205044ca2c6e6dbdb5107adbb65fccc2b94c69d6c265",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-evolving/references/provenance.md"
     },
     {
       "path": "skills/bee-evolving/SKILL.md",
-      "sha256": "9fb88b888ab81937b08d95d1e1cd99e94d5ba2c11a13a14fc467860a3b4fae74",
+      "sha256": "4942def341890dcefe7177c7a4ba31ce3679c681a88a2ad1d2eeded649c340c0",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-evolving/SKILL.md"
@@ -5759,7 +5717,7 @@
     },
     {
       "path": "skills/bee-planning/playbooks/docs/authoring-a-skill.md",
-      "sha256": "fb027cc322fafd9e68075b6b41913266d60551214c1fae62094fdefb59d24178",
+      "sha256": "8c11d1b50523316696e8162dfbd6bab2a347c46ca265e3909a63b37b40b945e3",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-planning/playbooks/docs/authoring-a-skill.md"
@@ -6501,7 +6459,7 @@
     },
     {
       "path": "skills/bee-reflect/SKILL.md",
-      "sha256": "ae82c10b9fc0b3cb6d7aa726fd92ff3f62b4edc4a874662e4fa285f8760af010",
+      "sha256": "139ce4c1d6d106d24e491e6a9106fe47e67b175d8a4b515507788c5e85624e3b",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-reflect/SKILL.md"
@@ -6844,31 +6802,17 @@
     },
     {
       "path": "skills/bee-writing-skills/agents/openai.yaml",
-      "sha256": "06c87d258d188a1670c57e8070b3d3dc23719766b860f44464de3ee665f8e12a",
+      "sha256": "32eb1f01c053edb7c53e176a8933a2f62a5ca0a8d0f5cf6699eddf9dcc89fff2",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-writing-skills/agents/openai.yaml"
     },
     {
       "path": "skills/bee-writing-skills/references/checklist-examples.md",
-      "sha256": "c4dce651e6922cf9c35c2ed88bf8b706dd209a2a5560bbb75a1c8344aaa810af",
+      "sha256": "9323b0561c277dca9936f2e4b43e566f77e4f5888f34be5e6056ff031bd8846b",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-writing-skills/references/checklist-examples.md"
-    },
-    {
-      "path": "skills/bee-writing-skills/references/creation-log-template.md",
-      "sha256": "111c9501421b61d6cc88250ae7091f05f4af92d2ae35f25acc5a565ea8c72a80",
-      "mode": "644",
-      "role": "plugin_skill",
-      "packagePath": "skills/bee-writing-skills/references/creation-log-template.md"
-    },
-    {
-      "path": "skills/bee-writing-skills/references/pressure-test-template.md",
-      "sha256": "42b5db324eb7dc5f83c0a9d3b893122dafc919a70d52bf9780c22084cc536e59",
-      "mode": "644",
-      "role": "plugin_skill",
-      "packagePath": "skills/bee-writing-skills/references/pressure-test-template.md"
     },
     {
       "path": "skills/bee-writing-skills/references/prompt-style.md",
@@ -6879,17 +6823,10 @@
     },
     {
       "path": "skills/bee-writing-skills/references/provenance.md",
-      "sha256": "bf2f282841cb96124e0d4a9ad3fa80941e4a3bcc7e39092ee112c7a0a175cdb4",
+      "sha256": "8f9bbca6edbde367ee910304851603518b575b77063f56d18ee4685f8b67bcd9",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-writing-skills/references/provenance.md"
-    },
-    {
-      "path": "skills/bee-writing-skills/references/rationalization-table.md",
-      "sha256": "fce40d632d8bf3d4a6bcf69209c130b408695c7657254348ceb32111546f062a",
-      "mode": "644",
-      "role": "plugin_skill",
-      "packagePath": "skills/bee-writing-skills/references/rationalization-table.md"
     },
     {
       "path": "skills/bee-writing-skills/scripts/render_openai_metadata.mjs",
@@ -6907,7 +6844,7 @@
     },
     {
       "path": "skills/bee-writing-skills/SKILL.md",
-      "sha256": "08d46de8a7c6c8b4fa6f12201f27c58caed71a267a15d6a6b6ea98ebbc311c81",
+      "sha256": "fbaf4043302e09cb4cffc2aef5157e6c4f191683d165b73bf753ece9edf69d84",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-writing-skills/SKILL.md"

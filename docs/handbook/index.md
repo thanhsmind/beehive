@@ -57,7 +57,7 @@ exploring begins.
 ## Maintainer guides (developing bee itself, not shipped product)
 
 - [writing-skills.md](writing-skills.md) — how bee skills are written and
-  pressure-tested (TDD-for-skills; supporting material in
+  checked (supporting material in
   [writing-skills-references/](writing-skills-references/)).
 - [evolving.md](evolving.md) — how bee's gated self-improvement loop runs over
   its collected feedback digest (Gate A / Gate B, bee repo only).

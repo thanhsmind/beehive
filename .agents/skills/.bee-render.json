@@ -52,7 +52,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "97964b83480eae692bc032bed8323f17573d58431a1106b1ce47390940dc2654"
+      "sha256": "f275e76f396967d4c72100b27f0f616c27b8d91cb6ce606d80f9a3b0b423dd7e"
     },
     {
       "name": "bee-fanout",
@@ -104,7 +104,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "730f8d34a4a5572e880f97625cc9d88a8e9890883e789c44abd22916ddcb8556"
+      "sha256": "13e26c3241d5b82f2d8319891c8a6ddec8d9f5097afee58067246e5c1408ffd2"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -264,7 +264,7 @@
     },
     {
       "name": "bee-reflect",
-      "sha256": "2f864f532d0cc28020e7f4b952e97992f22ade1c1d4cf9f43115474233d82401"
+      "sha256": "24acc366ce16ffa9569f579a58c2b54e09a7018a057876cc9c6e23f262d4b20e"
     },
     {
       "name": "bee-researching",
@@ -316,7 +316,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "bfe5d866ddbb11a3cc1f344f7212954a277b7afe9ce31a7b6fae6b330adbd4b2"
+      "sha256": "b9226cbe0bff4510d0229e57e980b510b019a5a2160064cda7da52803a4fdcbe"
     }
   ]
 }

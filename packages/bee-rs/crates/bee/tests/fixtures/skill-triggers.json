@@ -133,9 +133,9 @@
   {"brief": "Audit our existing formal verification skill against recent commits since its sync commit.", "expect": ["bee-formal-upkeep"], "near": "bee-verify-upkeep"},
   {"brief": "Drive the real web app in a browser and capture screenshots for every route.", "expect": ["bee-verifying"], "near": "bee-formal-upkeep"},
 
-  {"brief": "Create a new skill for this workflow and pressure-test it.", "expect": ["bee-writing-skills"]},
+  {"brief": "Create a new skill for this workflow.", "expect": ["bee-writing-skills"]},
   {"brief": "Edit this skill so it triggers on the right requests.", "expect": ["bee-writing-skills"]},
-  {"brief": "Viết một kỹ năng mới rồi kiểm tra nó chịu áp lực thế nào.", "expect": ["bee-writing-skills"]},
+  {"brief": "Viết một kỹ năng mới cho quy trình này.", "expect": ["bee-writing-skills"]},
   {"brief": "Add a convention to this project's agent instructions file.", "expect": [], "near": "bee-writing-skills"},
   {"brief": "Write the handbook page for our team's coding style.", "expect": ["bee-technical-writing"], "near": "bee-writing-skills"},
 

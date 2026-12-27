@@ -173,7 +173,7 @@ skills/                     the workflow, one SKILL.md per skill (instructions o
   bee-herdr/                terminal-pane transport craft (deliver, prove,
                             recover) — cockpit roles stay in bee-herding
   bee-evolving/             gated self-improvement loop (bee repo only)
-  bee-writing-skills/       TDD-for-skills discipline for skill authors
+  bee-writing-skills/       how to write and check a bee skill
   (maintainer guides for developing bee itself live in
    docs/handbook/writing-skills.md and docs/handbook/evolving.md)
 

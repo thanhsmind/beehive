@@ -31,7 +31,7 @@ bee reassembles these into one opinionated chain, sized for a single developer r
 
 8. **The hive cleans itself.** Friction observed during work is captured in a structured backlog with *predicted* impact; grooming runs kill tech debt and measure *actual* outcomes. Hive health is a computed entropy score, not a feeling. (repository-harness, gstack)
 
-9. **Skills are code. Test them.** No bee skill ships without a failing pressure test first (the Iron Law). Descriptions state *when to use*, never summarize the workflow — a workflow summary in the description causes agents to skip the skill body. (superpowers, khuym)
+9. **A skill edit is checked in proportion.** Wording takes a consistency read; changed behavior takes the smallest check that shows it. Descriptions state *when to use*, never summarize the workflow — a workflow summary in the description causes agents to skip the skill body. (superpowers, khuym)
 
 10. **Humans decide at exactly three gates.** Approve decisions (Gate 1), approve the work shape and execution together (Gate 2), approve merge inside a review session the user asked for (Gate 3). Models recommend; the user decides. When two models disagree at a gate, surface the disagreement — never auto-resolve. (khuym, gstack)
 

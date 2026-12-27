@@ -739,7 +739,7 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   playbook is the one complete source for the supervisor role: five numbered parts, one worked example each, written for a small
   model (supervisor-small-model D1/D2). The SessionStart preamble sends a supervisor session to it
   (`packages/bee-rs/crates/bee/src/hooks/session_preamble/supervisor.rs`); `AGENTS.block.md` carries no roles bullet.
-- `.bee/verify/supervisor-haiku/run.sh` — Read when: you change the supervisor playbook and must show a small model still follows it.
+- `.bee/verify/supervisor-haiku/run.sh` — Read when: the user asks for a live check that a small model follows the supervisor playbook. A playbook edit does not owe it.
   The harness runs `claude -p --model haiku` in an empty git sandbox that holds only the playbook, with a fake `waggledance` first
   on PATH that logs each call (D10). It checks the call order and the task file, not the reply prose. It calls a paid model, so
   it is a live proof, never part of `cargo test`. Rejected: a mock of the model, because it proves nothing about what Haiku reads.

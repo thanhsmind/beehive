@@ -71,8 +71,8 @@ Backlog items file with `bee backlog add`. Those are backlog entries, not skill 
 For each approved Accepted item, follow the Routing field exactly:
 
 - Trivial existing-skill edit (a one-line bullet, a tightened sentence, a stale fact corrected): the parent does it directly.
-- Substantive existing-skill edit (a new section, a new pattern table, more than ~10 lines): hand to `bee-writing-skills` and run its draft, pressure-test and iterate loop.
-- `tune description: <skill path>` (the skill exists but didn't trigger when it should have): hand to `bee-writing-skills` and run its description loop.
+- Substantive existing-skill edit (a new section, a new pattern table, more than ~10 lines): hand to `bee-writing-skills`.
+- `tune description: <skill path>` (the skill exists but didn't trigger when it should have): hand to `bee-writing-skills`.
 - `new skill via bee-writing-skills: <kebab-name>`: hand creation to `bee-writing-skills`. Do not invent the shape ad hoc.
 
 Run `cargo test --manifest-path packages/bee-rs/Cargo.toml --test skill_triggers` after every touched skill: it fails a skill whose `description` passes 300 chars or whose trigger cases are missing. The `bee:only`/`bee:end` marker grammar is validated when the skill trees render.

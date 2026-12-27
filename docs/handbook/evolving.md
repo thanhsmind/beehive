@@ -73,12 +73,10 @@ successful outcomes.
 - Starting the fix and getting "retroactive sign-off" later is a Gate A violation: implementation
   before the human's pick is failure, every time.
 
-## 3. The fix — handed off under the Iron Law, never inline
+## 3. The fix — handed off, never inline
 
 Hand the chosen item to the **writing-skills discipline**
-([docs/handbook/writing-skills.md](writing-skills.md)) and follow it in full (no
-mechanical-edit exemption exists): failing pressure test recorded FIRST, then the minimal change,
-then re-test GREEN. The evolving loop never implements inline — it conducts the loop, not the
+([docs/handbook/writing-skills.md](writing-skills.md)). The evolving loop never implements inline — it conducts the loop, not the
 edit. A fix touching non-skill surfaces still enters the normal bee chain (cells, verification,
 capping).
 
@@ -143,7 +141,7 @@ nor any autonomy flag covers either gate.
 - reading a foreign repo's `.bee/` files directly instead of consuming `bee feedback rank`
 - rendering the cluster `key` (or any datamark-stripped text) to the human or into any prompt
 - implementing anything before the human's Gate A pick, or "getting sign-off retroactively"
-- fixing inline instead of handing off to the writing-skills discipline with its RED phase first
+- fixing inline instead of handing off to the writing-skills discipline
 - pushing — to any ref — without an explicit Gate B approval of the complete, current diff
 - treating a green suite, a standing rule, a plan approval, or an automation contract as a gate
 - this loop running from a trigger, schedule, or another agent's dispatch instead of the human
