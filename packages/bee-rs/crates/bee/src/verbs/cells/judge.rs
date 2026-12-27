@@ -100,7 +100,7 @@ pub(crate) fn frozen_judge_rule(file: &str) -> Option<&'static str> {
     }
     // /(^|\/)\.bee\/config\.json$/i
     if lower == ".bee/config.json" || lower.ends_with("/.bee/config.json") {
-        return Some("bee verify config");
+        return Some("bee test config");
     }
     None
 }

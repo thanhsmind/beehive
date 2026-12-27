@@ -196,10 +196,6 @@ No level substitutes for another. A suite of only unit tests never sees the
 seams; a suite of only end-to-end tests is slow, and its failures point at
 "something in the pipeline."
 
-When the config sets `acceptance.mode` to `observe` or `enforce`, a journey is
-the proof before the merge for a criterion that needs it:
-[behavior-acceptance.md](behavior-acceptance.md) ("Three times to verify").
-
 ## Fakes over stubs over mocks
 
 A test double replaces a dependency. The three kinds differ in what they

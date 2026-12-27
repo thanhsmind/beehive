@@ -78,7 +78,7 @@ Upstream cells (machine-assembled from the capped dependencies' reports):
 
 Proof rules:
 Prove the requested behavior using the smallest reliable check that covers it.
-Reuse the project's verified feature map, drivers and applicable contracts.
+Reuse the project's feature map, drivers and applicable contracts.
 Do not require new unit tests, routine integration tests, coverage quotas or
 a new E2E file per change. Preserve explicit user requirements and mandatory
 project checks. Never silently remove tests, weaken assertions or relax CI.
@@ -144,12 +144,12 @@ Contract:
 
 Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>", "map": {"behaviors": [{"id": "<behavior>", "line": "<entry line>", "entry_points": [{"file": "<path>", "symbol": "<if known>"}], "checks": [{"id": "c1", "method": "command", "run": "<command>", "expect": [{"contains": "<value>"}]}]}]}}
+{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>"}
 ```
 An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit; omit it when none did.
 
 Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
 {{/if}}
 {{#if herding}}
-- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used` and `map`. Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
+- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used`. Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report. When a Principles block appears above, the result file also carries `principles_used`, `[]` when none changed a decision.
 {{/if}}

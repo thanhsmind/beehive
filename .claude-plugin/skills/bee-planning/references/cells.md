@@ -138,16 +138,6 @@ history.
     `bee-principle-` must name a principle that bee holds. A skill that bee
     cannot read does not stop the dispatch: the prompt and the record name it.
     How to choose the ids: `bee-planning/SKILL.md` ("Shape").
-13. **Optional `map`.** What the cell knows about the feature map: `feature`
-    (the page), `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with
-    the keys of the map block, also `entry_points` (`file`, optional `symbol`).
-    Put it in a code cell when you know the page, the
-    behaviors, their entry lines (`line`) and the cheapest check. A field that
-    you do not know stays out. `decided[]` (`behavior`, `change` `retire` or
-    `expectation`, `why`) holds a change that removes or weakens an expectation;
-    the cap logs it as a decision when the execution gate is approved.
-    `bee cells add` prints the map action of the cell, and refuses an unknown
-    key, a bad glob or a bad id (`invalid_proposal`).
 
 ## Example cell JSON
 
@@ -265,7 +255,7 @@ the whole suite sets a non-empty `full_suite_reason` on the cell, which
 allows it and stays on the cell. A cell whose change is docs or prose
 carries a parity/pointer check as its `verify`, not a test run at all.
 
-In every acceptance mode, new behavior is proved by the smallest reliable
+New behavior is proved by the smallest reliable
 check that covers it, not by one test per function. A project rule that asks
 for unit tests or a TDD flow is binding
 (`.bee/expertise/behavior-acceptance.md`, "Which risks count").

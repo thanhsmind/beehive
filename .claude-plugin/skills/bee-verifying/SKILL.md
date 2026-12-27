@@ -129,8 +129,9 @@ README index and one file per feature. Each file answers, from the user's point
 of view: what the feature is, how to reach it, how to drive it with the harness,
 and what observable end state proves it works. The four H2s are `Sub-features`,
 `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. The
-map is the repo's maintained verification source; an acceptance covers the
-entry points that the change touches and names the others as not observed.
+map is prose: an agent reads a page and drives the product when it needs to see
+the behavior. Cover the entry points that a change touches, and name the others
+as not observed.
 
 ## 4. Prove the generated skill before handing it over
 
@@ -164,8 +165,8 @@ nightly drive script reads that exit code each evening, so a control script
 that exits 0 on a failed feature hides a broken product.
 
 **A drive scope named fast is only a selection of features.** It is not cheap
-by name and it is not the per-change proof. The per-change proof is the quick
-check with a known cost, the real command:
+by name and it is not the per-change proof. The per-change proof is the
+cheapest real operation that shows the change:
 
 ```
 node bin/app.js list --json — green:live — <feature-id>@<entry-point> — <evidence path>

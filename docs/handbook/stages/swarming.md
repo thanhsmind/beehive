@@ -89,7 +89,7 @@ unwound and nothing is left half-done),
   unconditionally, or `bee worktree merge`, which checks the same recorded
   lines as a zero-mutation precondition before anything is staged. Neither
   door spawns a test run itself. Doors are never waived. Before the merge the
-  tester or the leader runs `bee verify affected --base <ref>`.
+  tester or the leader runs `bee test --affected --base <ref>`.
 - **Completion**: more approved work remaining → back to planning for the next
   batch (the approved plan stays frozen). Final slice green → tell the user
   execution is complete, capture is recorded as *pending*, and landing is

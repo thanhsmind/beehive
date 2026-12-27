@@ -61,9 +61,6 @@ This is for new or changed behavior, built from a named data shape.
    first shape a single worker reaches is rarely the one weighed against others.
    - Build a walking skeleton end to end first, with no stub left on that path,
      because wiring breaks then show up first, while they are still cheap.
-   - Give each code cell its `map` when you know the page, the behaviors, their
-     entry lines and the cheapest check (`bee-planning/references/cells.md`),
-     and use the feature map action that `bee cells add` prints.
    - Build the CURRENT slice only. A cell for a later slice is planned on
      guesses, so headline the rest and leave it out of the cells.
    - Delegation is mandatory, with no skip-with-reason escape, and a wish to save lines
