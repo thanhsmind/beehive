@@ -1,13 +1,14 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 05b1fcbb8, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the branch on 47f8042f1: accepted for the merge that the owner ordered. The release stays `unverified`.** N01 to N09, N11 and L01 to L11 passed on de0e79348, and that evidence holds for 47f8042f1. N10 is `not_run` in the matrix; its live run is a pass by record only. The full test suite is green in CI on 47f8042f1. `bee verify affected` did not run on it. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges the repair of the seventh round, snav-26, on 05b1fcbb8.** It checks one effect: a dependency by name on a package that lies beside a bee project in a subfolder. The effect holds, so snav-26 is accepted. The other effects of snav-26 keep their result from round 7, and snav-18, snav-20, snav-21, snav-22, snav-23, snav-24 and snav-25 keep theirs from round 6.
+**The newest round is the final check before the merge, on 47f8042f1.** The trust rounds below keep their results. The open release rows are in the final check.
 
 **The runner of v3.4 is handed over, and nothing of it ran for this page.** Its repair and evidence lie in the v3.4 worktree, `.bee/tmp/afm/share-program.md` and `share-program-2.patch`, from run-22b4b9f2c9595a6f. Compare its four hashes before a use of `run-matrix`, and use it only when the storage limit allows it. H61 has its own copy; a wrong hash or a stop in the middle is `not_run`. Its 13 of 13 is a simulation only. `live.py` and `live4.py` still make one copy for each session.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| merge | 47f8042f1, the branch before the merge | not built or hashed in this round; CI built it | accepted for the merge; the release is `unverified` |
 | trust 8 | 05b1fcbb8, the repair of the seventh trust round | `e53a8485…bdd1` | snav-26 accepted; snav-18, 20, 21, 22, 23, 24 and 25 stay accepted from round 6; the branch is `unverified` |
 | trust 7 | f93a0c8cb, the repair of the sixth trust round | `4eeb6231…9ee3` | snav-26 rejected for one name form; snav-18, 20, 21, 22, 23, 24 and 25 stay accepted from round 6; the branch is `unverified` |
 | trust 6 | 7a2d28cd3, the repair of the fifth trust round | `e66b0a8f…045b` | snav-18, 20, 21, 22, 23, 24 and 25 accepted, snav-26 rejected; the branch is `unverified` |
@@ -27,6 +28,42 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Final check before the merge, commit 47f8042f1
+
+**47f8042f196cdc727abac876f063682c5e6d4ab2 is accepted for the merge.** No point of this check failed. This is a result of the tester, not an approval of the owner, and it is not a release verdict. The writer of this round wrote none of the code.
+
+| Point | Result | Evidence |
+|---|---|---|
+| 1. Product code, de0e79348..47f8042f1 | pass, by reading | No loss of a safety rule or a duty found. A claimed cell still refuses an update; only the text of the refusal is longer. A worker is told to run a `control-* drive` only when it is the approved verify command of its cell. The change in `nav/paths.rs` is one `cfg(unix)` line |
+| 2. Tests and `ci.yml`, ced03e7dd..47f8042f1 | pass, by reading | No check of the product was removed. One check has a looser time, see below. The host rule in `storage_logs.rs` now gives the same answer as `answer_of` in `reclaim.rs`: without a host file the answer is no. CI now installs ripgrep |
+| 3. CI | pass | Both runs are on 47f8042f1 with the conclusion `success`. Linux, run 52098954084: 607 passed, 0 failed, 9 ignored. Windows, run 52098953997: 142 passed, 0 failed, 3 ignored |
+| 4. N01 to N09, N11, L01 to L11 | pass on de0e79348, holds | job-1798354648148-893673-1 ran them. job-1798363070750-934565-1 found that they hold for ced03e7dd. After that, only the `cfg(unix)` line changed in the product, and it changes nothing on Linux |
+| 4. N10 | matrix: `not_run`; live: pass by record | run-e480b441900d0d85, named in `criteria-three-runs-4.md`. This round did not see its raw evidence. By reading, no later change touches its flow |
+| 5. `bee nav` is opt-in | pass, by reading | In `nav/config.rs` a missing or wrong `code_nav.mode` gives `off` |
+| 6. `repository_text_rules`, `knowledge_ratchet`, with this page in place | pass | One run in this worktree before the commit of this page: all tests passed |
+
+- **The looser time:** in `nav_contract.rs`, the hook must give the same answer again within 5 seconds after a stopped backend continues. Before, the first answer had to be right. The test now also checks that the backend process is the same one.
+- **Ignored on Linux:** five tests that remove data, two measurements, one test with a real agent and one test that reads the manifests of the machine.
+- **Windows runs fewer tests:** 16 of its 38 test results hold no test, because many test files are for Unix only.
+- **The numbers** for start, query time and memory come from the run on de0e79348 and are in the report of job-1798354648148-893673-1.
+
+### Not run: missing, not passed
+
+These release rows are open on 47f8042f1:
+
+- P01, P05 and H48: they failed live on de0e79348. The repair is 71ef286be, and no new live run is recorded.
+- H47, live part: it passed on de0e79348. The criteria table asks for a new run together with H48.
+- P06: it must run again, because a prompt text changed.
+- P14: the change of model failed on de0e79348, and the change of runtime is `not_run`.
+- The A/B test: 0 of 12 pairs.
+- `bee verify affected` on this commit.
+
+This round also did not run the matrix, the full suite on this machine, `bee test` or a live agent.
+
+### Storage
+
+No new test data, no scratch project, no copy, no log. Nothing was removed. One small script that wrote this section lies in the mailbox folder of this job.
 
 ## Eighth trust round, commit 05b1fcbb8
 
