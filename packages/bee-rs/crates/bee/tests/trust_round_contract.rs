@@ -2890,9 +2890,28 @@ fn a_local_source_of_a_package_json_keeps_its_duty() {
     let with = |key: &str, value: &str| format!(r#"{{"name": "b", "{key}": {{"a": "{value}"}}}}"#);
     let needed = [("an optional dependency", "optionalDependencies", "1"), ("a file source", "dependencies", "file:../a"), ("a link source", "devDependencies", "link:../a"), ("a portal source", "dependencies", "portal:../a"), ("a bare path", "dependencies", "../a")];
     let mut cases: Vec<Dependent> = needed.iter().map(|(what, key, value)| dependent(what, Duty::Needed, &[("a/package.json", a), ("b/package.json", &with(key, value))])).collect();
+    let registry = r#"{"name": "b", "dependencies": {"reg": "1"}}"#;
+    for (what, top) in [("an npm override", r#"{"overrides": {"a": "file:./a"}}"#), ("a yarn resolution", r#"{"resolutions": {"a": "portal:./a"}}"#), ("a pnpm override", r#"{"pnpm": {"overrides": {"a": "link:./a"}}}"#)] {
+        cases.push(dependent(what, Duty::Needed, &[("package.json", top), ("a/package.json", a), ("b/package.json", registry)]));
+    }
+    cases.push(dependent("a link to a folder with no package", Duty::Needed, &[("b/package.json", &with("dependencies", "link:../a"))]));
     cases.push(dependent("a source with no package", Duty::Unclear, &[("docs/x.txt", "x"), ("b/package.json", &with("dependencies", "file:../docs"))]));
     cases.push(dependent("dependencies that are a list", Duty::Unclear, &[("b/package.json", r#"{"name": "b", "dependencies": ["a"]}"#)]));
     side_by_side(&cases, |case| holds(case, ""));
+
+    let own = r#"{"name": "b", "dependencies": {"~": "link:./src", "a": "file:../a"}}"#;
+    let inner = r#"{"name": "c", "dependencies": {"esm": "file:../a/esm"}}"#;
+    let narrow_page = |root: &Path| {
+        save(root, "b/src/x.js", "x");
+        save(root, &format!("{PAGES}/b.md"), page_of(&["b/src/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+    };
+    let (p, seen) = judged_with(&dependent("a link to an own folder", Duty::Needed, &[("a/package.json", a), ("b/package.json", own)]), "", ("a/app.txt", "cat a/app.txt"), "wrong", &narrow_page);
+    assert_eq!(seen.verdict["verification"], "rejected", "a page of the linked folder: {:?} {:#}", seen.said(), seen.verdict);
+    p.refused(&[]);
+    let nested = dependent("an unnamed folder of a package", Duty::Needed, &[("a/package.json", a), ("a/esm/package.json", "{}"), ("b/package.json", &with("dependencies", "file:../a")), ("c/package.json", inner)]);
+    let (p, seen) = judged_at(&nested, "", ("a/esm/app.txt", "cat a/esm/app.txt"), "wrong");
+    assert_eq!(seen.verdict["verification"], "rejected", "a file of the unnamed folder: {:?} {:#}", seen.said(), seen.verdict);
+    p.refused(&[]);
 }
 
 #[test]
@@ -2916,6 +2935,15 @@ fn a_vendored_tarball_of_a_package_json_keeps_its_duty_and_refuses_no_right_buil
             }
         }
     });
+    let consumer = r#"{"name": "b", "dependencies": {"a": "file:vendor/q.tgz"}}"#;
+    let case = dependent("a tarball inside its user", Duty::Needed, &[("b/package.json", consumer), ("b/vendor/q.tgz", "seed")]);
+    let source_page = |root: &Path| {
+        save(root, "b/src/x.js", "x");
+        save(root, &format!("{PAGES}/b.md"), page_of(&["b/src/**"], &[runs("inner", "cat b/vendor/q.tgz", "seed")]));
+    };
+    let (p, seen) = judged_with(&case, "", ("b/vendor/q.tgz", "cat b/vendor/q.tgz"), "wrong", &source_page);
+    assert_eq!(seen.verdict["verification"], "rejected", "{:?} {:#}", seen.said(), seen.verdict);
+    p.refused(&[]);
 }
 
 #[test]
@@ -3265,11 +3293,15 @@ fn a_usual_workflow_record_opens_the_user_gate_and_the_owner_first_guard_as_befo
 
 #[test]
 fn a_parent_step_in_a_command_of_a_project_one_folder_deep_is_followed() {
-    side_by_side(&["sh ../tools/real.sh", "cd .. && sh tools/real.sh", "make -s -C ../tools", "sh tools/../../tools/real.sh"], |run| {
-        let p = standing_at("sub");
+    let deep = [("deep/sub", "sh ../../tools/real.sh"), ("deep/sub", "cd ../.. && sh tools/real.sh")];
+    let one = ["sh ../tools/real.sh", "cd .. && sh tools/real.sh", "make -s -C ../tools", "sh tools/../../tools/real.sh"].map(|run| ("sub", run));
+    side_by_side(&[&one[..], &deep[..]].concat(), |(inner, run)| {
+        let p = standing_at(inner);
         save(&p.root, ".bee/config.json", config("enforce", json!({})));
         let make = run.starts_with("make");
-        let script = if make { "../tools/Makefile" } else { "../tools/real.sh" };
+        let up = "../".repeat(inner.split('/').count());
+        let script = format!("{up}tools/{}", if make { "Makefile" } else { "real.sh" });
+        let script = script.as_str();
         save(&p.root, "tools/x.txt", "x");
         save(&p.root, script, if make { "run:\n\t@echo seed\n" } else { "echo seed\n" });
         save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));

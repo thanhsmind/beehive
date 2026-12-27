@@ -649,7 +649,7 @@ impl<'a> Checkout<'a> {
         }
         let found = match tree {
             Tree::Commit(rev) => match self.followed(rev, path) {
-                Some(Followed::At(full)) => Some(shown(&self.prefix(), &full)),
+                Some(Followed::At(full)) => Some(from_project(&self.prefix(), &full)),
                 _ => None,
             },
             Tree::Worktree => self.root.canonicalize().ok().and_then(|root| crate::path_identity::strip_root_lexical(&self.root.join(path).canonicalize().ok()?, &root)?.to_str().map(str::to_string)),
@@ -751,6 +751,13 @@ fn shown(prefix: &str, path: &str) -> String {
         _ if path.is_empty() => "..".to_string(),
         _ => in_project(prefix, path),
     }
+}
+
+fn from_project(prefix: &str, full: &str) -> String {
+    let own: Vec<&str> = prefix.split('/').filter(|part| !part.is_empty()).collect();
+    let there: Vec<&str> = full.split('/').filter(|part| !part.is_empty()).collect();
+    let shared = own.iter().zip(&there).take_while(|(a, b)| a == b).count();
+    std::iter::repeat_n("..", own.len() - shared).chain(there[shared..].iter().copied()).collect::<Vec<_>>().join("/")
 }
 
 struct View<'c, 'a> {

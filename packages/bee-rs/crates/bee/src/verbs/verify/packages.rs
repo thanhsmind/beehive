@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 const NPM_KEYS: [&str; 4] = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
-const NPM_PATHS: [&str; 3] = ["file:", "link:", "portal:"];
+const NPM_PATHS: [&str; 2] = ["file:", "portal:"];
 const LINK_HOPS: usize = 40;
 const CARGO_TABLES: [&str; 5] = ["dependencies", "dev-dependencies", "build-dependencies", "dev_dependencies", "build_dependencies"];
 
@@ -71,6 +71,7 @@ pub(crate) trait Source {
 enum Spec {
     Elsewhere,
     Path(String),
+    Link(String),
     Workspace(String),
     Named(String),
 }
@@ -102,6 +103,7 @@ struct CargoManifest {
 struct NpmManifest {
     name: Option<String>,
     deps: Vec<(String, Spec)>,
+    overrides: Vec<(String, Spec)>,
 }
 
 fn text(node: &Node) -> Option<&str> {
@@ -211,7 +213,15 @@ fn cargo(source: &str) -> Option<CargoManifest> {
 fn npm(source: &str) -> Result<NpmManifest, String> {
     let Ok(Value::Object(json)) = serde_json::from_str::<Value>(source) else { return Err("is not a JSON object".to_string()) };
     let unreadable = |key: &str| format!("is a package.json whose {key} bee cannot read reliably");
-    let mut out = NpmManifest { name: json.get("name").and_then(Value::as_str).map(str::to_string), deps: Vec::new() };
+    let mut out = NpmManifest { name: json.get("name").and_then(Value::as_str).map(str::to_string), deps: Vec::new(), overrides: Vec::new() };
+    let pnpm = json.get("pnpm").and_then(|pnpm| pnpm.get("overrides"));
+    for (key, found) in [("overrides", json.get("overrides")), ("resolutions", json.get("resolutions")), ("pnpm.overrides", pnpm)] {
+        match found {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(map)) => local_sources(map, &mut out.overrides).ok_or_else(|| unreadable(key))?,
+            Some(_) => return Err(unreadable(key)),
+        }
+    }
     for key in NPM_KEYS {
         let map = match json.get(key) {
             None | Some(Value::Null) => continue,
@@ -226,7 +236,25 @@ fn npm(source: &str) -> Result<NpmManifest, String> {
     Ok(out)
 }
 
+fn local_sources(map: &serde_json::Map<String, Value>, out: &mut Vec<(String, Spec)>) -> Option<()> {
+    for (name, value) in map {
+        match value {
+            Value::Object(inner) => local_sources(inner, out)?,
+            value => {
+                let spec = npm_spec(name, value.as_str()?);
+                if matches!(spec, Spec::Path(_) | Spec::Link(_)) {
+                    out.push((name.clone(), spec));
+                }
+            }
+        }
+    }
+    Some(())
+}
+
 fn npm_spec(name: &str, value: &str) -> Spec {
+    if let Some(path) = value.strip_prefix("link:") {
+        return Spec::Link(path.to_string());
+    }
     if let Some(path) = NPM_PATHS.iter().find_map(|scheme| value.strip_prefix(scheme)) {
         return Spec::Path(path.to_string());
     }
@@ -306,6 +334,7 @@ struct Loader<'a> {
     unreadable: BTreeMap<String, String>,
     queue: VecDeque<(Eco, String)>,
     queued: BTreeSet<(Eco, String)>,
+    around: BTreeSet<(String, String)>,
 }
 
 fn unreliable(name: &str) -> String {
@@ -330,7 +359,7 @@ fn settled(path: &Path) -> PathBuf {
 
 impl<'a> Loader<'a> {
     fn new(source: &'a dyn Source) -> Loader<'a> {
-        Loader { source, cargo: BTreeMap::new(), npm: BTreeMap::new(), unreadable: BTreeMap::new(), queue: VecDeque::new(), queued: BTreeSet::new() }
+        Loader { source, cargo: BTreeMap::new(), npm: BTreeMap::new(), unreadable: BTreeMap::new(), queue: VecDeque::new(), queued: BTreeSet::new(), around: BTreeSet::new() }
     }
 
     fn flag(&mut self, path: String, why: String) {
@@ -444,7 +473,7 @@ impl<'a> Loader<'a> {
         }
     }
 
-    fn folder(&mut self, eco: Eco, from: &str, rel: &str) -> State {
+    fn folder(&mut self, eco: Eco, from: &str, rel: &str, link: bool) -> State {
         let dir = match self.walk(from, rel) {
             Walked::At(dir) => dir,
             Walked::Outside => return State::Outside,
@@ -452,13 +481,18 @@ impl<'a> Loader<'a> {
         };
         match self.source.kind(&dir) {
             Kind::Absent => return State::Outside,
-            Kind::File if eco == Eco::Npm => return self.holder(&dir),
+            Kind::File if eco == Eco::Npm => return self.node(parent(&dir)),
             Kind::File => return State::Unclear,
             Kind::Folder => {}
         }
         let read = match eco {
             Eco::Cargo => matches!(self.cargo_at(&dir), Loaded::Read(found) if found.name.is_some()),
-            Eco::Npm => matches!(self.npm_at(&dir), Loaded::Read(_)),
+            Eco::Npm => match self.npm_at(&dir) {
+                Loaded::Read(found) if found.name.is_some() => true,
+                Loaded::Read(_) => return self.node(&dir),
+                Loaded::Absent if link => return self.node(&dir),
+                _ => false,
+            },
         };
         if !read {
             return State::Unclear;
@@ -467,43 +501,51 @@ impl<'a> Loader<'a> {
         State::Resolved(dir)
     }
 
-    fn holder(&mut self, file: &str) -> State {
-        let own = parent(file);
-        let mut at = own;
-        loop {
-            match self.npm_at(at) {
-                Loaded::Unclear => return State::Unclear,
-                Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() => {
-                    self.enqueue(Eco::Npm, at);
-                    return State::Resolved(at.to_string());
-                }
-                _ => {}
-            }
-            match self.cargo_at(at) {
-                Loaded::Unclear => return State::Unclear,
-                Loaded::Read(found) if found.name.is_some() => {
-                    self.enqueue(Eco::Cargo, at);
-                    return State::Resolved(at.to_string());
-                }
-                _ => {}
-            }
-            if at.is_empty() {
-                return State::Resolved(own.to_string());
-            }
-            at = parent(at);
+    fn package_at(&mut self, dir: &str) -> Result<Option<(Eco, bool)>, ()> {
+        match self.npm_at(dir) {
+            Loaded::Unclear => return Err(()),
+            Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() => return Ok(Some((Eco::Npm, found.name.is_some()))),
+            _ => {}
         }
+        match self.cargo_at(dir) {
+            Loaded::Unclear => Err(()),
+            Loaded::Read(found) if found.name.is_some() => Ok(Some((Eco::Cargo, true))),
+            _ => Ok(None),
+        }
+    }
+
+    fn node(&mut self, dir: &str) -> State {
+        let Ok(own) = self.package_at(dir) else { return State::Unclear };
+        if let Some((eco, named)) = own {
+            self.enqueue(eco, dir);
+            if named {
+                return State::Resolved(dir.to_string());
+            }
+        }
+        let mut at = dir;
+        while !at.is_empty() {
+            at = parent(at);
+            let Ok(found) = self.package_at(at) else { return State::Unclear };
+            if let Some((eco, _)) = found {
+                self.enqueue(eco, at);
+                self.around.insert((dir.to_string(), at.to_string()));
+                break;
+            }
+        }
+        State::Resolved(dir.to_string())
     }
 
     fn state(&mut self, eco: Eco, from: &str, spec: &Spec, names: &BTreeMap<String, String>) -> State {
         match spec {
             Spec::Elsewhere => State::Outside,
             Spec::Named(name) => names.get(name).map_or(State::Outside, |dir| State::Resolved(dir.clone())),
-            Spec::Path(path) => self.folder(eco, from, path),
+            Spec::Path(path) => self.folder(eco, from, path, false),
+            Spec::Link(path) => self.folder(eco, from, path, true),
             Spec::Workspace(name) => {
                 let Ok(Some(root)) = self.root_of(from) else { return State::Unclear };
                 let Loaded::Read(manifest) = self.cargo_at(&root) else { return State::Unclear };
                 match manifest.workspace.as_ref().and_then(|w| w.shared.get(name)) {
-                    Some(Spec::Path(path)) => self.folder(eco, &root, path),
+                    Some(Spec::Path(path)) => self.folder(eco, &root, path, false),
                     Some(_) => State::Outside,
                     None => State::Unclear,
                 }
@@ -571,12 +613,18 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
     let mut scopes: Vec<(String, String)> = Vec::new();
     let mut patched: BTreeSet<String> = BTreeSet::new();
     let mut patches: Vec<(String, String)> = Vec::new();
+    let mut members: BTreeSet<String> = BTreeSet::new();
+    let mut overridden: BTreeSet<String> = BTreeSet::new();
+    let mut overrides: Vec<(String, String)> = Vec::new();
     let none = BTreeMap::new();
     loop {
         while let Some((eco, dir)) = loader.queue.pop_front() {
             let (name, deps) = match eco {
                 Eco::Npm => match loader.npm_at(&dir) {
-                    Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() => (found.name.clone(), found.deps.clone()),
+                    Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() || !found.overrides.is_empty() => {
+                        members.insert(dir.clone());
+                        (found.name.clone(), found.deps.clone())
+                    }
                     Loaded::Read(_) if manifests.iter().all(|(path, _)| *path != eco.manifest(&dir)) => (None, Vec::new()),
                     _ => continue,
                 },
@@ -638,6 +686,24 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
                 }
             }
         }
+        let found: Vec<(String, Rc<NpmManifest>)> = loader
+            .npm
+            .iter()
+            .filter_map(|(dir, loaded)| match loaded {
+                Loaded::Read(manifest) if !manifest.overrides.is_empty() && !overridden.contains(dir) => Some((dir.clone(), manifest.clone())),
+                _ => None,
+            })
+            .collect();
+        for (dir, manifest) in found {
+            overridden.insert(dir.clone());
+            for (dependency, spec) in &manifest.overrides {
+                match loader.state(Eco::Npm, &dir, spec, &none) {
+                    State::Resolved(needed) => overrides.push((dir.clone(), needed)),
+                    State::Outside => {}
+                    State::Unclear => loader.flag(Eco::Npm.manifest(&dir), format!("is a package.json with an override that bee cannot resolve ({dependency})")),
+                }
+            }
+        }
         if loader.queue.is_empty() {
             break;
         }
@@ -650,6 +716,25 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
     for (dir, scope) in scopes {
         let needs = patches.iter().filter(|(of, _)| *of == scope).map(|(_, needed)| needed.clone());
         graph.packages.entry(dir).or_default().needs.extend(needs);
+    }
+    for dir in members {
+        let needs: Vec<String> = overrides.iter().filter(|(of, _)| under(&dir, of)).map(|(_, needed)| needed.clone()).collect();
+        for needed in &needs {
+            graph.packages.entry(needed.clone()).or_default();
+        }
+        graph.packages.entry(dir).or_default().needs.extend(needs);
+    }
+    for (node, at) in &loader.around {
+        for package in graph.packages.values_mut() {
+            if package.needs.contains(node) {
+                package.needs.insert(at.clone());
+            }
+        }
+        graph.packages.entry(at.clone()).or_default().needs.insert(node.clone());
+    }
+    for (node, at) in &loader.around {
+        let needs = graph.packages.entry(at.clone()).or_default().needs.clone();
+        graph.packages.entry(node.clone()).or_default().needs.extend(needs);
     }
     (graph, loader.unreadable.into_iter().collect())
 }
