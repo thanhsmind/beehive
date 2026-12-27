@@ -419,7 +419,7 @@ gap:
   record) still gets a stable sessionless lease identity rather than a refusal — merge
   has never required session identity to run solo, and this cell does not change that.
 - **A dead request never blocks the line** (auto-feature-map, contract section
-  `Merge queue`). The symptom was `INTEGRATION_QUEUE_TIMEOUT`, `1 ahead`, on every later
+  `Merge queue`). The symptom was `INTEGRATION_QUEUE_TIMEOUT`, `1 ahead`, on every following
   merge: a merge killed before it got the processor lease, or one that reached its wait
   bound, left a `queued` record that only its own process ran. The owner of a record is now
   whoever holds the kernel lock on the file beside it. A process number was rejected,
