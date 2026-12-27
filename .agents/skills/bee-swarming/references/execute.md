@@ -83,10 +83,10 @@ applies. When that case applies to your work, open the principle with the
    show the changed part by the cheapest real operation, the evidence
    locator named in the scope reason, `green:live`, for example
    `node bin/app.js list --json — green:live — list@cli — <path>`), run and
-   record — a `red` result refuses the cap. What only an end-to-end run
-   shows is an open duty for the tester. For
-   `green:live` on a `behavior_change` cell, the scope reason names the
-   before-state you saw on main. `bee close` and `bee worktree merge`
+   record — a `red` result refuses the cap. A criterion that only an
+   end-to-end run shows is an open duty for the tester. For
+   `green:live` on a `behavior_change` cell, the scope reason names the old
+   output when you have it. `bee close` and `bee worktree merge`
    check that recorded proof at the boundary; they run nothing
    themselves. CI runs the full declared command on every push — the
    one deterministic net. When the dispatch prompt carries a Principles

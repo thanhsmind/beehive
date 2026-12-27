@@ -83,10 +83,10 @@ applies. When that case applies to your work, open the principle with the
    show the changed part by the cheapest real operation, the evidence
    locator named in the scope reason, `green:live`, for example
    `node bin/app.js list --json — green:live — list@cli — <path>`), run and
-   record — a `red` result refuses the cap. What only an end-to-end run
-   shows is an open duty for the tester. For
-   `green:live` on a `behavior_change` cell, the scope reason names the
-   before-state you saw on main. `bee close` and `bee worktree merge`
+   record — a `red` result refuses the cap. A criterion that only an
+   end-to-end run shows is an open duty for the tester. For
+   `green:live` on a `behavior_change` cell, the scope reason names the old
+   output when you have it. `bee close` and `bee worktree merge`
    check that recorded proof at the boundary; they run nothing
    themselves. CI runs the full declared command on every push — the
    one deterministic net. When the dispatch prompt carries a Principles
@@ -114,7 +114,7 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - The tester works before the merge. It derives the expected behavior from
   the approved criteria, runs `bee verify affected --base <ref>` on the
   committed candidate, compares the planned list with what ran, and runs each
-  open duty of the implementers, also an end-to-end one. Missing proof is
+  open duty of the implementers that a criterion needs. Missing proof is
   `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`. `unverified`
   with the list of what is missing is a full result: when the cell cannot cap,
   return it with `[BLOCKED]`. Never write an approval or a decision for the owner.

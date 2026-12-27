@@ -25,7 +25,8 @@ This is for new or changed behavior, built from a named data shape.
 3. Model an event-order flow with `bee-formal-verifying/references/statechart.md`, so that TLC walks
    every step order and finds the stuck state a unit test never reaches:
    payment hold, capture and refund with retry, a message queue, a re-run or
-   idempotent job, a multi-state workflow, a lock or lease. Do it before the
+   idempotent job, a multi-state workflow, a lock or lease. Do this only when a
+   wrong order has a high impact and reading the code cannot settle it. Do it before the
    flow's code, when the host has that reference. Each break it reports stays a
    guess until a test on the real code fails the same way, because a model can
    disagree with the code for reasons the code does not share. With no such

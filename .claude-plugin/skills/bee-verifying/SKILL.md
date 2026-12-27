@@ -130,8 +130,8 @@ README index and one file per feature. Each file answers, from the user's point
 of view: what the feature is, how to reach it, how to drive it with the harness,
 and what observable end state proves it works. The four H2s are `Sub-features`,
 `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. The
-map is the repo's maintained verification source; an acceptance that observed
-one convenient entry point is incomplete when the map lists others.
+map is the repo's maintained verification source; an acceptance covers the
+entry points that the change touches and names the others as not observed.
 
 Each file carries one fence `json bee-map` inside its driving section: the
 behaviors, their paths, cheap checks, expected values and costs, in the form of

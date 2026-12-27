@@ -100,8 +100,8 @@ possible. Reuse that same path after the fix. If reproduction fails, explain
 the limitation and never claim you saw the failure.
 DEV check: observe the changed part by the cheapest real operation and compare
 the values, also the old output; confirm a write by a second, read-only view.
-Name end-to-end and other costly proof as an open duty for the verifier, unless
-a project rule or the user asks now. Stop when the changed part is shown.
+When only an end-to-end or other costly run can prove a criterion, name it as
+an open duty for the verifier, unless a project rule or the user asks now. Stop when the changed part is shown.
 Record entry point and evidence in the cell trace; keep failed attempts. Clean
 up owned scratch with the runner. Do not accept your own work, and add no
 speculative retry, fallback or helper layer.
@@ -118,8 +118,8 @@ lists the value (`contains`, `json`, `same_as`); an exit code alone proves nothi
 Tester:
 You work before the merge. Derive expected behavior from the approved criteria.
 Run `bee verify affected --base <ref>` on the committed candidate, compare the
-planned list with what ran, and run each open duty of the implementers, also an
-end-to-end one. Missing proof is `unverified`; a confirmed failure is
+planned list with what ran, and run each open duty of the implementers that a
+criterion needs. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
 `unverified` with the list of what is missing is a full result, and you may
 end there. To change that word, you may repair a check or add a missing one.

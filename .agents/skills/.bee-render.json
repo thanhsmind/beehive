@@ -104,7 +104,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "b0500d8b3dcb4d2202c4a8fb591e20f974a9c796d337c176627e20694605f200"
+      "sha256": "730f8d34a4a5572e880f97625cc9d88a8e9890883e789c44abd22916ddcb8556"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -164,7 +164,7 @@
     },
     {
       "name": "bee-principle-make-operations-idempotent",
-      "sha256": "792b552cafca3e6ab97efacbbd2e9ac11e91e6529d3a1bce168544e995581305"
+      "sha256": "c13ac2b3e9390510759612ea37662a7572020fd56c65618c351ac3170be6cb9f"
     },
     {
       "name": "bee-principle-migrate-callers-then-delete",
@@ -196,7 +196,7 @@
     },
     {
       "name": "bee-principle-prove-it-works",
-      "sha256": "304bdb1469c614fc60a96a81085b6882f2f394b1acafe7705b62226d7336a623"
+      "sha256": "e870f24f516784fba70c18ecf363a69581c1981d0600e7f040b6073feed5f603"
     },
     {
       "name": "bee-principle-record-at-the-moment-of-settlement",
@@ -283,12 +283,8 @@
       "sha256": "63935d491ca82f4b9d14791ec18bcb700500007635f3211dc21d0bd3d4e6a6bd"
     },
     {
-      "name": "bee-swarming",
-      "sha256": "7c313c183e261ebfad13b00605bea23d27d1b20e4599737747af98c8a0d642ea"
-    },
-    {
       "name": "bee-tdd",
-      "sha256": "366eb35d8281f295051f662c83f7ea0f8ccdcb6bc029d63eb9078df62c56bdfc"
+      "sha256": "00e59e7863f4cbd2f2d1fbc1bdaf7924213ccdc024e278d60c062b77d70de385"
     },
     {
       "name": "bee-teach",
@@ -304,11 +300,11 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "5f751d8289a5fece877b15dc54f81e47817b93996819b60ee1e63f42e1402030"
+      "sha256": "c2ebbd908029e85ab725585b9ad27daf5581146c1e63d79c201c6460667480df"
     },
     {
       "name": "bee-verifying",
-      "sha256": "d17524cc33fd25a2af4d67d137a83562ce7bd2b9054f64f42b953ecb921c311d"
+      "sha256": "766c98b5bb359916f07859619bb7227fec6ec272c8ac5f7f7693cd1df1d4d2a8"
     },
     {
       "name": "bee-wayfinding",
@@ -320,7 +316,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "9466317c6bd34c614deeb3fc1b7cbeaa03ba72862373ddcecbd79766509d0cf7"
+      "sha256": "bfe5d866ddbb11a3cc1f344f7212954a277b7afe9ce31a7b6fae6b330adbd4b2"
     }
   ]
 }

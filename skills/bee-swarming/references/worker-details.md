@@ -33,8 +33,7 @@ used.
 
 The report also carries an optional `baseline` field. A baseline is what
 the SAME proof command produced on the base commit, before this change.
-It is optional, but expected whenever the proof command could have passed
-before the change.
+It is optional: give it when you already have that run.
 
 Prove the behavior with checks that exist first
 (`.bee/expertise/tests.md`). Write a test only when a material gap stays

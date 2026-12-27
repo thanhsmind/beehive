@@ -1,8 +1,8 @@
 # The 12 Edge-Case Dimensions
 
 **Scope: `high-risk` and hard-gate work only.** Never reach this file from a
-standard lane: at `standard` and below the test shape is the triad — happy
-path, edge cases, error paths — at its smallest demonstrating size. Read as a
+standard lane: at `standard` and below the test shape is one row for each
+criterion (`plan-artifact.md`, "Test matrix"). Read as a
 checklist to fill, twelve dimensions generate volume — the opposite of what a
 standard slice needs. See `bee-planning/SKILL.md` ("Prep").
 

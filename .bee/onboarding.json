@@ -22,14 +22,14 @@
       "knowledge/patterns/attribution-that-survives-rewrites.md": "5d1e08dc87500c610d4e954986d0356328224fd2221d3d52b6d2957410b1aaff",
       "knowledge/patterns/rules-that-ship-as-a-check.md": "73100f56893c0f2c78c58604878d06949acdd3b0d2ba5a4166a2dbe7561d188e",
       "merges.md": "bca07c0dce2296d5d1b1b4b5d2714bd92085371589de6383037ca13d4277af1d",
-      "operations.md": "3ed0389975c84cfb6276ca01aa7cbb9fe6646b84ab3b4096d7f7e09ab545ef05",
+      "operations.md": "7a54b9ee2287523cdce215c2a263d6a0a1b1b608f7a1b09cc3bed7f3d181c165",
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
       "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
       "review-author.md": "beb672166d30e844fdf50591c22c5a31de70e9fa32ac5fb1b936e36c65485f1d",
-      "review.md": "adfd9ef7522179b12502dd659c54863409678e5d7e98eef8c096f8cc6a4f384a",
+      "review.md": "45449219b5300347bffb73f58f8f3a57be5266869155d2526ea3d43f08787e61",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
-      "tests.md": "c787dd74cabadf1354410c7a62ed3cce3a82ca3cac83cbce51b57f1c9df0df20",
+      "tests.md": "da0982bdc40e390307426a68ac7a616f0535a0c9d179acdf65be6d162bd4854b",
       "tests/patterns/asserting-on-generated-output.md": "4f7c229210b0c8ee952d21881b3a616259f0ac3cfc6c7719efbe473521065626",
       "tests/patterns/comparing-structured-data.md": "708d72115b3c9c0e5dfad84ac27c8ef153dc36620a4d1c5ce7050e005da363e7",
       "tests/patterns/differential-testing.md": "2c089b719275b401ae62c5f6f6af4cdcdfc7e5a2528fc64ce16eff8a1d0b6add",
@@ -43,7 +43,7 @@
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
       "reviewer.md": "0f1cc143163f2762caacb99687d2415325cff7aa3db171402d7e4f1d6cd37084",
-      "worker-cell.md": "256fa53158b7a3d801ecd2cf23d0f57fd1f541312295b4cc87cdf14af6f64855"
+      "worker-cell.md": "602d0cde43dd06e0c18acc34f27d9a50e6c2bb6f3d806d2ca2224e860b41987c"
     },
     "leader": {
       "LEADER.md": "16f380dc1a7be94388c80f829cbdc6d741ff6a5c5456e55b0bc8e05eeafe9f06"
@@ -251,5 +251,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-27T02:18:37.137Z"
+  "updated_at": "2026-12-27T02:32:47.912Z"
 }

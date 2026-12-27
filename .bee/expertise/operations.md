@@ -325,7 +325,7 @@ The pattern:
 The test, in three questions:
 
 1. What happens if this runs twice in a row?
-2. What happens if the previous run crashed at every possible point?
+2. What state does a crash halfway leave behind?
 3. Does re-execution converge to the same end state?
 
 If any answer is "it depends on what state was left behind," the operation
