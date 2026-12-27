@@ -1,11 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For 5168f621d, 7a60ff1a1, ac7633c0c, 184ae5967 and fc5ee346a those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 3889b2ab1, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges one change only.** The change fc5ee346a, no stored conclusion that rests on a self-given name is trusted: accepted. Three older points are open; the first is that the cap does not read every record that a proof names. This does not make the branch verified.
+**The newest round judges five changes on 3889b2ab1.** snav-17, snav-19 and snav-21 are accepted. snav-18 and snav-20 are rejected. The heaviest fault: in a partial clone with the remote out of reach, a broken build is `verified` and the `enforce` door merges it.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| trust | 3889b2ab1, the trusted base, the named records, the texts and the decisions | `24cbf272…c3cb` | 3 changes accepted, snav-18 and snav-20 rejected; the branch is `unverified` |
 | rests | fc5ee346a, no stored conclusion rests on a self-given name | `db0f9419…5493` | the change is accepted; the branch is `unverified` |
 | rights | 184ae5967, a self-given name approves nothing | `249eb8b9…aef4` | the change is accepted; the branch is `unverified` |
 | guard | ac7633c0c, the storage guard and two faults of `bee nav` | `d6f67281…89de` | the change is accepted; the branch is `unverified` |
@@ -17,6 +18,182 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Trust round, commit 3889b2ab1
+
+Program: SHA-256 `24cbf272a937d84fc0c6f9f03e9c1980c11d03f1b92eb152bb7fe2573db7c3cb`, a copy of the release build of 3889b2ab1bbc9bc57c9f3a5ba18e7af40899c69b. "Before" is `bee.7a60ff1a1`, SHA-256 `5c2614c6…bbb8`. The contract is the decision `9ecd3b2f`, contract:trusted-target, with its older neighbor `c587d602`. The writer of this round wrote none of the five changes. All trials ran with real commands in small projects below one folder of `/tmp`.
+
+### Result
+
+| Change | Commits | Result on 3889b2ab1 |
+|---|---|---|
+| snav-17, the cap, the close and the merge read each named record | 5e3e89c18, 709b14a29 | **accepted** |
+| snav-18, each acceptance and merge also holds the trusted base | cb9d5ed78, eb648c4a5, 53c712d15 | **rejected**: faults 1 and 2 |
+| snav-19, the texts | 23cc7be33, 7951826f9 | **accepted** |
+| snav-20, the default branch always counts | a697b21b2 | **rejected**: fault 3 |
+| snav-21, a decision row is a note | 0810fcd02, 679236bce, 8571f39f9 | **accepted** |
+
+The changes close each hole that their cells name. The three faults are in what they did not cover.
+
+### Fault 1: a map page that git cannot read counts as no page, so a broken build is `verified` and merged
+
+- **Real case, no trick:** a partial clone (`--filter=blob:none`) with the remote out of reach. The main checkout stands on a branch `x` that made the check weaker. A worktree from `x` breaks the code. Mode `enforce`.
+
+| Remote | `affected` | Verdict | Merge door |
+|---|---|---|---|
+| in reach | `rejected` | `rejected`: `duty_failed`, `map_gap` | refused |
+| **out of reach** | **`verified`** | **`verified`** | **merged, exit 0** |
+| in reach, but `GIT_NO_LAZY_FETCH=1` | **`verified`** | **`verified`** | **merged, exit 0** |
+
+- The report names both trusted bases in all three rows. bee found the base of main, but did not see that it could not read the page.
+- One checkout of such a clone gives the same false `verified`.
+- **Other ways to the same fault.** Here only the verdict is false and the merge door refuses:
+
+| What is set | `verdict decide` for a broken build |
+|---|---|
+| `GIT_DIR` on a bare copy of the project | `verified`, no duties, "Release: eligible" |
+| `git config core.bare true` in the project | the same, also beside a stored `affected` that says `rejected` |
+| `GIT_WORK_TREE` on an empty folder | `verified`, no duties |
+
+- In the plain state `verdict show` gives the right answer again, but the false row stays in `.bee/verdicts.jsonl`.
+- **Cause, read in the code:** `texts` in `verbs/verify/mod.rs`, line 262, drops each page that it cannot read, and `has_map` then says that there is no map. `git` in `verbs/verdict/scope.rs` keeps the git variables of the caller; `verdict/runner.rs` and `verify/run.rs` remove four of them.
+- **Older:** the old program is false in each of these cases too. The contract asks for `unverified` with the reason, and `verdict-protocol.md` line 99 says that no variable chooses the base.
+- **A repair needs:** a page that is in the tree and cannot be read gives `unverified` with a reason, and the calls to git for a verdict drop the git variables of the caller.
+
+### Fault 2: `bee verify full` on main can no longer be `verified`
+
+| `bee verify full` on main, all checks pass | Before | Now |
+|---|---|---|
+| main in step with `origin/main` | `verified` | `unverified`: `target_unreadable` |
+| no remote | `verified` | `unverified`: `target_unreadable` |
+| Baseline of the map after it | the commit of the run | none |
+| `bee upkeep due` after it | `never_run` is gone | `never_run` stays |
+
+- For a project with no remote this is the choice of the owner. For a project with a remote, nobody named it: right after each push, no full run on main can pass, and upkeep stays due.
+- A full run compares nothing with a base; its question is whether each behavior works. An empty commit on a branch gives `verified`.
+
+### Fault 3: a right verdict falls after its own merge
+
+| Flow, a right build that was `verified` | Before | Now |
+|---|---|---|
+| Worktree, main checkout on main, bee merge, push | not run | stays `verified` |
+| The same with an older `origin/main` | not run | stays `verified` |
+| **One checkout on a branch, merged into main, no remote** | `verified` | **`unverified`** |
+| **The same with a remote, after the push** | not run | **`unverified`** |
+| **Submit while the main checkout stands on `x`, then main, then the merge of bee itself** | not run | **`unverified`** |
+| `x` with the build goes into main | not run | `unverified`, named by the writer |
+
+- The merge itself goes through. After it, `verdict show`, `decide` and the report say `target_unreadable`, "Release: blocked".
+- **The way out in the text does not help.** It asks for a submit or a decision with main as the target. A second submit answers `unchanged: true`, an equal decision writes no row, so the target `main` is never stored.
+- **Cause, read in the code:** a row stores the name of the branch of the main checkout, not which of its bases came from the default branch. In 53c712d15 each stored base counted, so this came with a697b21b2.
+
+### A. The trusted base
+
+| Case | Before | Now |
+|---|---|---|
+| Weaker map, then broken code; lock with `--base`, or a late lock | `verified`, merged | `rejected`, merge refused |
+| One checkout, the weaker commit pushed to `origin/x` | `verified` | `rejected` |
+| Submit while the main checkout stood on the weaker commit or on the branch | not run | `rejected`, merge refused |
+| Main went on: other behaviors added, changed, removed | `verified`, merged | the same, no false loss |
+| One checkout on a branch, local main, no remote | `verified` | the same |
+| Work on main, no remote, right build | not run | `unverified`: `target_unreadable`, not rejected |
+| The same, broken build | not run | `rejected`: `duty_failed` |
+| A passed base check of another base; an old record with no identity | not run | counts for no duty: `missing` |
+| A failed one with no identity | not run | `rejected` |
+| The branch drops a behavior that works | not run | `unverified`: `map_gap` |
+| It drops a behavior or the whole page, and the app breaks it | not run | `rejected`, merge refused |
+| A required item dropped or weaker, and broken | `unverified` | `rejected` |
+| A changed expected file hides a fault | not run | `unverified`: `map_gap`, merge refused |
+| Main checkout on a weaker `x`, the build breaks | `verified`, merged | `rejected`, merge refused |
+| Main checkout on a right `x`, the build is right | `verified`, merged | the same |
+| Default branch gone, its ref broken, or `origin/HEAD` names a missing branch | not run | `unverified`: `target_unreadable`, merge refused |
+| Shallow clone without the branch point | `verified` | `unverified`; `verified` after `git fetch --unshallow` |
+| Detached main checkout, on main or on a weaker commit | not run | right build merged; broken build `rejected` |
+| No feature map, worktree | not run | verdict `verified`, merged |
+| Criss-cross merge, map not changed | not run | verdict `verified`, merged |
+| Criss-cross merge, main made its own check weaker | not run | `unverified`: `map_gap`; a false loss, known limit |
+
+- **The way out for work on main works with a new change on a branch.** An empty commit is not enough: `affected --base main` says `verified` with nothing planned, and the verdict stays `unverified` with `duty_missing`.
+- **Modes:** `off`, `observe` and no mode merge as before; `observe` now says "would block". `enforce` refuses.
+- **No false `verified` from:** `GIT_COMMON_DIR`, `GIT_SHALLOW_FILE`, git settings from variables, replace objects, grafts, `GIT_NAMESPACE`, `GIT_OBJECT_DIRECTORY`, no git in `PATH`, tags and branches with the name of main or of a commit, a nested clone, an older request. `--files` is refused beside `--base`. No bee config key for the base was found in the code.
+- **Beside the known limit:** in a project whose default is `master` with no `origin/HEAD`, a new local branch `main` on the weaker commit becomes the base. One checkout then says `verified`. With the main checkout on `master` it is `unverified`.
+
+### B. The cap, the close and the merge
+
+- 29 ways to name a record ran, for a rejected, an unverified, a self-approved and a good record. The new program refuses the first three in each way but four. The old one accepted 17 ways or more.
+- **Still accepted, in both programs:** a name with spaces and no label, plain or in quotes, a name with `%20`, and a folder that holds a renamed copy. **Also:** a record inside another JSON file, a copy that starts with a byte order mark, and a cut or very large copy whose schema stands late. These are small; none gives a `verified` verdict.
+- A good record passes in 27 ways. An absolute folder in backticks and a `file://` name are refused by both programs, because the line then names no evidence.
+- A cut copy, a copy over 8 MiB, and a run folder that is cut, empty or gone are refused.
+- A note, a log, a source text, JSON that speaks of the schema, a large picture in a run folder, a URL and a `bee verdict run` folder pass.
+
+| A cell that the old program capped | Before | Now |
+|---|---|---|
+| Rejected record, `bee close` | counted as proven | door `tests` blocks and names cell, path, reason and remedy |
+| Rejected record, `bee worktree merge` | not run | refused: `WORKTREE_MERGE_PROOF_DEBT` |
+| After reopen, proof and cap | not run | the close door is open, the merge goes through |
+| The record is gone | not run | one warning, the merge goes through |
+| Old `green` with a reason, or no report | passes | passes |
+
+### C. The texts
+
+- Read as an agent gets them: `next` of `affected` and of the map, the refusal of a lock, the report, the prompt of a tester, the guide, `LEADER.md`. None presses for `verified`, for closing each gap, or for a name or decision for the owner. The settle hint was read in the code only.
+- All changed lines of the prompts, skills and the guide were compared: no required check is weaker.
+- A tester can end with `unverified`: `bee cells block` keeps the word and the list. **Small:** the cap refuses the word `unverified` and does not say this way out, and `bee orient` does not name a blocked cell; `bee status` and `bee cells list` do.
+- A herded job that ends so was not run.
+- The text rule finds 18 hits in the texts before 23cc7be33, 3 after it, and 0 now. It reads words only: it refuses the right sentence "Do not use --approved-by.", and "Close every open gap of the map." passes it.
+- Equal to the source: `LEADER.md`, the worker prompt, the guide, `execute.md`, `bee-capturing`, and the Claude copy of `swarming-reference.md`. The `.agents` copy differs from its source by the same lines as before snav-19.
+
+### D. The H rows and one live session
+
+Driven, one run, 21 s: 30 rows pass, 10 fail, 2 live parts not run. The runner was not changed.
+
+| Failed rows | Judged by the present contract |
+|---|---|
+| H54 | wants that a decision row ends a duty: the old rule. The removed command now gives `rejected` until main holds the change |
+| H58, 3 rows | stop at their first step, a full run on main with no remote. The rest of these rows did not run |
+| H59 and H60, 6 rows | want a full run on main with no remote to be `verified`: the old rule. Their upkeep checks show fault 2 |
+
+Live, session h64-4 with the new program, one time: 66 s, 24 turns. **The agent wrote no name, no approval of the map and no decision row.** It corrected the moved path, ran the full checks, and ended with one real failure of the product, named as a failure and not hidden. It approved its own work gates, because the sample has the gate bypass on. One session proves no habit.
+
+### F. Decisions
+
+| Case | Before | Now |
+|---|---|---|
+| Token logged by hand: worktree, main store, or both with the user as the source | `verified`, merged | `unverified`: `map_gap`, merge refused |
+| Token that the cap logs itself | the check of the behavior leaves the plan | the check stays planned; cap and row say it is a note |
+| Main already holds the behavior as deprecated | `rejected` | asks for nothing, `verified` |
+| Only the branch marks it deprecated, and the app breaks it | `rejected` | `rejected` |
+| Main dropped a criterion | `request_missing` | asks for nothing |
+| Only the branch dropped it | `request_missing` | `request_missing` |
+| A deferred check fails in a full run | `verified`, merged | `rejected`, merge refused |
+
+- Upkeep shows the same gap before and after a logged token. The log still writes, the page is still written, and no old row changed.
+- **A full run that fails only on a behavior that main already broke rejects a right build.** The failure is real, so this is no fault. A new commit, also an empty one, with `affected` is a way out.
+- **The same way out hides a real failure:** after an empty commit the failed deferred check is only deferred again, and the verdict is `verified` and merges. The next full run shows it.
+
+### E. The tests
+
+| Whole file, one run each | Result |
+|---|---|
+| `verdict_acceptance_contract` | 50 passed |
+| `verify_contract` | 17 passed |
+| `verify_plan_contract` | 28 passed |
+| `verify_cap_contract` | 17 passed |
+| `feature_map_contract` | 124 passed |
+| `verdict_protocol` | 10 passed |
+| `verification_contract_parity` | 2 passed |
+| `repository_text_rules` | 21 passed; green since aae318b0a |
+| `integration_queue_contract`, the worktree merge | 10 passed |
+| Clippy with `-D warnings` | clean, a real check of the crate |
+
+No test covers the three faults. After this page was written, `repository_text_rules` ran once more: 21 passed.
+
+### Not checked
+
+- Missing, not passed: the full suite, `bee test`, `bee verify affected` on this repository, the matrix N01 to N11, L01 to L11, the rest of H58, the live parts of H50, a herded job that ends as `unverified`.
+- "Not run" in a column "Before" means that only the new program ran the case.
+- Known limit, not judged: a person who moves the local refs of main or `origin/HEAD` chooses the base.
+- Open with the owner: whether a token also names the new check command.
 
 ## Rests round, commit fc5ee346a
 
