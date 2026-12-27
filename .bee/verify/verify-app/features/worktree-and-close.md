@@ -24,6 +24,9 @@ which of them still block.
 - `worktree-merge-queue` runs merges of one project one at a time, also when one of them is killed.
 - `worktree-merge-recovery` undoes a killed merge and lands the branch with the same command.
 - `close-map-work` names the open feature map work at close.
+- `worktree-merge-door` keeps the merge shut for a build with no verified
+  verdict in enforce, for an unreadable config and for a user test that the
+  workflow record does not give, also under git variables of the caller.
 
 ## How to get to it (user POV)
 
@@ -201,10 +204,19 @@ Preconditions:
   commit, `cells/archive/demo-note/` holds the retired cell, and the `close`
   call's recorded `.out` file shows every door with `blocking: false`.
 
+- **The merge door.** Run
+  `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract`.
+  A refused merge of a temporary repository leaves the head of main as it was,
+  and the file ends with `test result: ok.`.
+
 ```json bee-map
 {
   "paths": [
-    "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs"
+    "packages/bee-rs/crates/bee/src/verbs/worktree/map_merge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/git.rs",
+    "packages/bee-rs/crates/bee/src/uat.rs",
+    "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
   ],
   "behaviors": [
     {
@@ -472,6 +484,63 @@ Preconditions:
           "observe": "the program closes a feature of a temporary project that has open map work",
           "cost": {
             "secs": 85,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 900
+        }
+      ]
+    },
+    {
+      "id": "worktree-merge-door",
+      "line": "bee worktree merge",
+      "result": "the merge opens only for what the records really say, and a part that cannot be read shuts it",
+      "risk": "high",
+      "paths": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/acceptance_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/git.rs",
+        "packages/bee-rs/crates/bee/src/uat.rs",
+        "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+      ],
+      "checks": [
+        {
+          "id": "lint",
+          "method": "static",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+          "observe": "clippy ends with no warning; it proves the program compiles, not what it does",
+          "cost": {
+            "secs": 15,
+            "starts": [
+              "build"
+            ]
+          },
+          "timeout_secs": 600
+        },
+        {
+          "id": "trust-round",
+          "method": "contract",
+          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract",
+          "expect": [
+            {
+              "contains": "test no_variable_of_the_caller_takes_a_duty_away_or_opens_the_door ... ok"
+            },
+            {
+              "contains": "test a_right_build_is_merged_under_each_variable_of_the_caller ... ok"
+            },
+            {
+              "contains": "test the_door_refuses_a_config_layer_that_is_there_and_unclear ... ok"
+            },
+            {
+              "contains": "test a_workflow_record_that_says_no_user_test_is_never_passed_by_the_lane_file ... ok"
+            },
+            {
+              "contains": "test a_usual_workflow_record_opens_the_user_gate_and_the_owner_first_guard_as_before ... ok"
+            }
+          ],
+          "observe": "the program merges temporary repositories under git variables of the caller, with unreadable config layers and workflow records",
+          "cost": {
+            "secs": 90,
             "starts": [
               "build"
             ]

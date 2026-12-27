@@ -42,7 +42,7 @@ Preconditions:
 
 ```json bee-map
 {
- "paths": ["packages/bee-rs/crates/bee/src/storage/**", "packages/bee-rs/crates/bee/src/verbs/storage_group.rs"],
+ "paths": ["packages/bee-rs/crates/bee/src/storage/**", "packages/bee-rs/crates/bee/src/verbs/storage_group.rs", "packages/bee-rs/crates/bee/src/verbs/feedback.rs"],
  "depends_on": ["packages/bee-rs/crates/bee/src/fsutil.rs", "packages/bee-rs/crates/bee/src/main.rs", "packages/bee-rs/crates/bee/src/verbs/mod.rs", "packages/bee-rs/crates/bee/src/verbs/test_runner.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs", "packages/bee-rs/crates/bee/src/hooks/session_init.rs", "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs", "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs"],
  "behaviors": [
   {
@@ -87,7 +87,7 @@ Preconditions:
    "criteria": ["storage-logs"],
    "result": "a log turns at the limit, its readers see the old copies and a record never turns",
    "risk": "high",
-   "paths": ["packages/bee-rs/crates/bee/src/storage/logs.rs", "packages/bee-rs/crates/bee/src/hooks/tools_logger.rs", "packages/bee-rs/crates/bee/tests/storage_logs.rs"],
+   "paths": ["packages/bee-rs/crates/bee/src/storage/logs.rs", "packages/bee-rs/crates/bee/src/hooks/tools_logger.rs", "packages/bee-rs/crates/bee/src/verbs/feedback.rs", "packages/bee-rs/crates/bee/tests/storage_logs.rs"],
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "storage-tests", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test storage_contract --test storage_cache --test storage_logs --test storage_entry_points --test verb_doctrine_home", "expect": [{"contains": "test processes_that_append_at_the_limit_lose_no_line_and_make_one_turn ... ok"}, {"contains": "test with_no_permission_a_full_log_drops_no_old_copy_and_status_names_it ... ok"}, {"contains": "test a_dispatch_proof_is_found_in_each_old_copy ... ok"}, {"contains": "test timings_count_the_rows_of_the_old_copies ... ok"}, {"contains": "test records_and_gate_results_never_turn ... ok"}], "observe": "writers at the same time lose no line, and the dispatch and timing readers count the old copies", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900}

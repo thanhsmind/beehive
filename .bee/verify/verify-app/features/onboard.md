@@ -14,6 +14,8 @@ idempotent, and without `--apply` it is a read-only plan that changes nothing.
 - `onboard-skillstation` `--skillstation` also publishes `bee-deploying` to the
   skillstation hub, or reports one skipped entry with target `skillstation`.
 - `onboard-install` `scripts/install.sh` installs bee into a project.
+- `shipped-agent-texts` the texts that onboard installs for an agent ask for no
+  approval, order no call that the Skill tool refuses and carry no booster phrase.
 
 ## How to get to it (user POV)
 
@@ -97,6 +99,14 @@ Preconditions:
 - **Proof.** Run `VERIFY_CWD=target control-bee snapshot onboard`. The snapshot's
   `onboarding.json` names the bee version, and `git-status.txt` shows the tree
   bee produced.
+- **This repository stays rendered.** Run
+  `bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- onboard --repo-root . --json`.
+  The plan holds no `sync_skill` action, does not name a `.bee-render.json` of
+  `.claude/skills/` or `.agents/skills/` and does not name
+  `.claude/settings.json`.
+- **The shipped texts.** Run
+  `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules --test agent_text_unhobbled`.
+  Each file ends with `test result: ok.`.
 - **Install with the script.** Run
   `bash .bee/verify/core/run-core --build --only K5-installer --out <dir>`. It
   drives `scripts/install.sh` on temporary projects and prints
@@ -120,12 +130,12 @@ Preconditions:
    "line": "bee onboard --repo-root <path> --json",
    "result": "the plan names what would change and nothing is written",
    "risk": "medium",
-   "paths": ["packages/bee-rs/crates/bee/src/onboard/apply.rs", "packages/bee-rs/crates/bee/src/onboard/journal.rs", "packages/bee-rs/crates/bee/src/onboard/mod.rs", "packages/bee-rs/crates/bee/src/onboard/notices.rs", "packages/bee-rs/crates/bee/src/onboard/plan.rs", "packages/bee-rs/crates/bee/src/onboard/render.rs", "packages/bee-rs/crates/bee/src/onboard/templates.rs", "packages/bee-rs/crates/bee/tests/feature_map_contract/onboard.rs", ".agents/skills/.bee-render.json"],
+   "paths": ["packages/bee-rs/crates/bee/src/onboard/apply.rs", "packages/bee-rs/crates/bee/src/onboard/journal.rs", "packages/bee-rs/crates/bee/src/onboard/mod.rs", "packages/bee-rs/crates/bee/src/onboard/notices.rs", "packages/bee-rs/crates/bee/src/onboard/plan.rs", "packages/bee-rs/crates/bee/src/onboard/render.rs", "packages/bee-rs/crates/bee/src/onboard/templates.rs", "packages/bee-rs/crates/bee/tests/feature_map_contract/onboard.rs", ".agents/skills/.bee-render.json", "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs", ".claude/settings.json", ".claude/skills/.bee-render.json", ".agents/skills/bee-writing-skills/agents/openai.yaml"],
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::an_upgrade_seeds_and_the_write_switch_and_verify_only_do_not ... ok"}], "observe": "a preview of a temporary project shows the plan and the notices and changes no byte", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900},
     {"id": "onboard-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-onboard --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-onboard  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "an upgrade of a temporary project keeps the files of the user, a second run changes nothing", "cost": {"secs": 53, "starts": ["build", "install"]}, "timeout_secs": 900},
-    {"id": "own-plan", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- onboard --repo-root . --json", "expect": [{"contains": "\"source\": \"source_checkout\""}, {"absent": ".agents/skills/.bee-render.json"}], "observe": "the plan for this repository rewrites no render record of its .agents skills", "cost": {"secs": 61, "starts": ["build", "install"]}, "timeout_secs": 900}
+    {"id": "own-plan", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- onboard --repo-root . --json", "expect": [{"contains": "\"source\": \"source_checkout\""}, {"absent": ".agents/skills/.bee-render.json"}, {"absent": ".claude/skills/.bee-render.json"}, {"absent": ".claude/settings.json"}, {"absent": "sync_skill"}], "observe": "the plan for this repository rewrites no render record of its .claude and .agents skills, copies no shipped skill again and merges nothing into .claude/settings.json", "cost": {"secs": 61, "starts": ["build", "install"]}, "timeout_secs": 900}
    ]
   },
   {
@@ -165,10 +175,21 @@ Preconditions:
    "line": "bash scripts/install.sh",
    "result": "the script installs bee into a project from files that match the release manifest",
    "risk": "high",
-   "paths": ["scripts/install.sh", ".claude-plugin/skills/.bee-render.json", ".codex-plugin/skills/.bee-render.json"],
+   "paths": ["scripts/install.sh", ".claude-plugin/skills/.bee-render.json", ".codex-plugin/skills/.bee-render.json", "scripts/code-nav/build.txt", "scripts/code-nav/gopls-modules.txt", "scripts/code-nav/package-lock.json", "scripts/code-nav/package.json", "scripts/code-nav/requirements.txt", "scripts/code-nav/rust-analyzer.txt", ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml", ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml"],
    "checks": [
     {"id": "installer-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-installer --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-installer  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "the script installs into a temporary project from a stubbed release and stops on a bad file", "cost": {"secs": 57, "starts": ["build", "install"]}, "timeout_secs": 900},
-    {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh and both plugin skill trees have the bytes that the release manifest names", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
+    {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh, the pins of the code navigation setup and both plugin skill trees have the bytes that the release manifest names; a hash proves the bytes, not what a tool does with them", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "shipped-agent-texts",
+   "line": "bee onboard --repo-root <path> --apply --json",
+   "result": "a shipped text for an agent asks it for no approval, orders no refused call and carries no booster phrase",
+   "risk": "medium",
+   "paths": ["packages/bee-rs/crates/bee/tests/repository_text_rules.rs", "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs", "packages/bee-rs/crates/bee/tests/agent_text_unhobbled.rs"],
+   "checks": [
+    {"id": "text-rules", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules", "expect": [{"contains": "test no_text_for_an_agent_asks_it_to_approve_or_to_close_every_gap ... ok"}, {"contains": "test agent_context_surface::every_named_skill_that_the_skill_tool_refuses_is_a_listed_pair ... ok"}], "observe": "the shipped texts of this repository are read; a list entry that no text needs also fails", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900},
+    {"id": "agent-text", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_text_unhobbled", "expect": [{"contains": "test agent_text_has_no_boosters_scaffolds_or_rerun_rituals ... ok"}, {"contains": "test allowlist_has_no_stale_entries ... ok"}], "observe": "the shipped texts of this repository are read; an allowed line that is gone also fails", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
    ]
   }
  ]
