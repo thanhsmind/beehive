@@ -3028,5 +3028,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-26T03:44:57.232Z"
+  },
+  "undo-storage-budget": {
+    "capped": 3,
+    "dropped": 0,
+    "archived_at": "2026-12-27T15:11:52.301Z"
   }
 }

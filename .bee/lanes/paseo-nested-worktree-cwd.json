@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "**Còn trên bảng:** hai kết quả cũ của `sup-20261226-2d61` (đóng remove-old-tests và behavior-acceptance; đẩy main 31 commit) chờ bạn nghiệm",
-    "asked_at": "2026-12-27T14:32:52.610Z",
+    "subject": "Vẫn chưa làm, chờ bạn: báo cho leader Waggledance về bằng chứng v3.4/v3.5 đã xoá và commit mới của main.",
+    "asked_at": "2026-12-27T15:11:16.308Z",
     "session": "4dc09baa-8eeb-4ff6-bce0-e6d55208f248"
   },
   "route": {
