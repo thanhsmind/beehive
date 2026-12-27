@@ -129,6 +129,9 @@ fn fold(root: &Path) -> Fold {
                 if f.items.contains_key(id) {
                     continue; // first add wins
                 }
+                if m.get("reason").and_then(Value::as_str).is_some_and(|reason| reason.starts_with("Feature map work is open")) {
+                    continue;
+                }
                 let kind = m.get("kind").and_then(Value::as_str).unwrap_or("").to_string();
                 let feature = m.get("feature").and_then(Value::as_str).unwrap_or("").to_string();
                 let reason = m.get("reason").and_then(Value::as_str).unwrap_or("").to_string();
@@ -238,10 +241,6 @@ pub(crate) fn enqueue(
     event.insert("reason".into(), Value::String(reason.to_string()));
     append_jsonl(&queue_path(root), &Value::Object(event))?;
     Ok((id, ts))
-}
-
-pub(crate) fn has_open(root: &Path, kind: &str, feature: &str, prefix: &str) -> bool {
-    fold(root).items.values().any(|item| item.kind == kind && item.feature == feature && !item.completed && item.reason.starts_with(prefix))
 }
 
 // ─── wkm-2: prune resolves the worktree-cleanup entry it drains ───────────

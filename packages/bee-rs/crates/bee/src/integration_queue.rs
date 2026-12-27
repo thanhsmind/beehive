@@ -278,7 +278,7 @@ pub(crate) fn child_stdin() -> Stdio {
     held.map_or_else(Stdio::null, Stdio::from)
 }
 
-pub(crate) fn request_is_gone(control_root: &Path, seq: f64) -> bool {
+fn request_is_gone(control_root: &Path, seq: f64) -> bool {
     let records = list_queue_records(control_root).unwrap_or_default();
     records.iter().any(|record| record.seq == seq && matches!(owner_of(control_root, record, now_ms()), Owner::Gone(Some(_))))
 }
@@ -587,7 +587,6 @@ pub(crate) fn check_processor_lease_epoch(control_root: &Path, expected_epoch: &
 /// runs; `verify_tick_interval_ms` is how often.
 pub(crate) struct Hooks<'a> {
     pub control_root: &'a Path,
-    pub seq: f64,
     pub lease_epoch: Value,
     pub ttl_seconds: f64,
     pub verify_tick_interval_ms: f64,
@@ -743,7 +742,6 @@ fn process_as_owner<T>(
     let lease_epoch = jget(lease, "epoch").cloned().unwrap_or(Value::Null);
     let hooks = Hooks {
         control_root,
-        seq: record.seq,
         lease_epoch: lease_epoch.clone(),
         ttl_seconds,
         verify_tick_interval_ms: renew_interval_ms,

@@ -77,9 +77,8 @@ That line is prose, not a check, and it is the named limit of this design.
 word first in the note, and the newest row of each kind is the `last_run` that
 `bee upkeep due` reads. They do not end in `-deferral`, so no door reads them as
 an escape. A run that logs no row stays due; find the reasons with
-`bee upkeep due --json`. `bee upkeep record --kind verify` writes the `verify-upkeep`
-row with the commit, the scope and a digest of the open condition (auto-feature-map D12);
-see `docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md`.
+`bee upkeep due --json`. `bee upkeep due` no longer reads the `verify-upkeep` kind; its old rows stay
+in the log and load.
 
 **B7 — Every gate set leaves a `gate` row, manual or auto** (outcome-scorecard
 D2). Without it nobody can count how often a plan was reopened, because only an

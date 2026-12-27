@@ -26,14 +26,6 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 - A leader's own fix on a reopened cell still needs a registered worker to cap: claim through `bee dispatch prepare --claim` and instruct the worker to verify and cap the commit.
 - A semantic-judge dispatch (`--kind reviewer --role review`) emits fenced `json <cell-id>` blocks (`judge-verdict/1` with `checks[].id` and verdict `PASS` or `NEEDS_REVISION`); record them with `bee cells judge-record --from-text <path>`. After a minor fix on `NEEDS_REVISION`, cap with `--override-judge "<reason>"`.
 
-## Feature map
-
-- The `map` key of a cell or of a report takes `feature`, `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with the keys of the map block, also `entry_points` (`file`, optional `symbol`). A cell also takes `decided[]` (`behavior`, `change` `retire` or `expectation`, `why`). An unknown key, a bad glob or a bad id is `invalid_proposal`. One `expect` object is a list of one here; a page keeps the list.
-- `bee verify map` reads only; `--apply` writes. It exits 3 on `needs_decision` or `blocked`. A weaker expectation is written only when a row of the decision log names the printed token. That row is a note and no approval: the gap and the duty stay, and only the owner confirms, for which bee has no channel now.
-- A good cap writes the map, in a commit of its own when the work is committed, or keeps the cause in `trace.map.pending`; the cap stays good. Repair with `bee verify map --apply`.
-- `bee worktree merge` merges map pages by ID. Two values for one business field stop the merge and print both.
-- `bee upkeep record --kind verify --outcome <clean|changed|blocked>` records a map upkeep run; `clean` with open gaps in its scope is refused.
-
 ## Leader-check
 
 - Run `bee cells leader-check --id <id> --verdict ok --file <path>` from the feature worktree when new artifact files do not exist in main yet.
@@ -55,7 +47,7 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 
 ## Merge and close
 
-- Run `bee verify affected --base <ref>` once in the worktree before merging; it runs `bee test --affected` and writes the record the merge door reads. Add `--with-full-tests <reason>` when it reports `full_suite_not_requested` (rule: agents-proof-at-cap).
+- Run `bee test --affected --base <ref>` once in the worktree before merging; it writes the record the merge door reads (rule: agents-proof-at-cap).
 - `bee worktree merge` refuses a dirty worktree (commit `.bee/*.jsonl` and `plan.md` first) and refuses a stray untracked `plan.md` in main; if a dirty tracked file in main blocks merge, stash it (`git stash push -- <file>`), run `bee worktree merge --id <wt> --detached`, then pop.
 - `bee feature finish` refuses inside a worktree: exit the worktree (keeping it), then run `bee feature finish --feature <feature> --areas <areas>` or `bee worktree merge --id <wt>` from main.
 - Avoid deferral words ("deferred", "until", "later") in `CONTEXT.md` and knowledge concepts unless paired with a trigger; `bee close` flags them on the `doc-deferral` door.

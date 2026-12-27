@@ -392,11 +392,15 @@ pub(crate) fn check_write(
     let normalized = normalize_rel(rel_path);
 
     if let Some(verb) = direct_edit_verb(&normalized) {
+        let fix = if verb == OLD_VERDICT_DATA {
+            format!("this file is {verb}; leave it as it is.")
+        } else {
+            format!("use {verb} instead of editing this file directly.")
+        };
         return Ok(WV::Deny(format!(
-            "bee direct-edit guard: \"{}\" is CLI-owned — direct edits are blocked in every phase. \
+            "bee direct-edit guard: \"{normalized}\" is CLI-owned — direct edits are blocked in every phase. \
 Hand-edited state files reintroduce schema drift (the exact class the CLI validates away). \
-FIX: use {} instead of editing this file directly.",
-            normalized, verb
+FIX: {fix}"
         )));
     }
 

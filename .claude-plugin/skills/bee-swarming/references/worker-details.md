@@ -21,7 +21,7 @@ runs the project's declared `.bee/config.json` `commands.test` on every
 push — the one deterministic net. A `red` result segment refuses the
 cap outright — a red is fix-first, never a done. Your proof is the
 cell's related tests — its `verify`; the affected tests run once per
-feature, at its end, inside `bee verify affected --base <ref>` before the
+feature, at its end, as `bee test --affected --base <ref>` before the
 merge (rule: agents-proof-at-cap) — never per cell, and a tester never runs
 the full suite. DEV runs quick checks only
 (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). `bee test` writes ONE

@@ -389,3 +389,68 @@ fn a_living_owner_in_another_process_namespace_is_not_taken() {
     assert_eq!(answer(outside)["ok"], true);
     assert_eq!(project.statuses(), ["done", "done", "timed_out"]);
 }
+
+fn main_head(project: &Project) -> String {
+    let out = Command::new("git").args(["rev-parse", "HEAD"]).current_dir(&project.root).output().unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().to_string()
+}
+
+fn refused(value: &Value, code: &str) -> String {
+    let message = value["error"].as_str().unwrap_or_else(|| panic!("{value}"));
+    assert!(message.starts_with(&format!("[{code}]")), "{message}");
+    message.to_string()
+}
+
+#[test]
+fn a_merge_whose_output_file_cannot_be_made_names_the_cause_and_leaves_main() {
+    let project = Project::new();
+    let id = project.branch("part-1");
+    std::fs::create_dir(project.root.join(".git/bee-merge.out")).unwrap();
+    let head = main_head(&project);
+    let message = refused(&project.merge(&id, 20_000), "WORKTREE_MERGE_OUTPUT_UNWRITABLE");
+    assert!(message.contains("bee-merge.out"), "{message}");
+    assert_eq!(main_head(&project), head);
+    assert!(!project.root.join(".git/MERGE_HEAD").exists());
+}
+
+#[test]
+fn a_merge_of_a_person_with_a_clean_tree_is_not_aborted() {
+    let project = Project::new();
+    let id = project.branch("part-1");
+    project.branch("part-2");
+    git(&project.root, &["merge", "-s", "ours", "--no-ff", "--no-commit", "wt/part-2"]);
+    let message = refused(&project.merge(&id, 20_000), "WORKTREE_MERGE_MAIN_DIRTY");
+    assert!(message.contains("`git merge --abort`"), "{message}");
+    assert!(project.root.join(".git/MERGE_HEAD").exists());
+}
+
+#[test]
+fn the_door_refuses_a_config_layer_that_is_there_and_unclear() {
+    let unclear: [(&str, &[u8]); 3] = [("not JSON", b"{\"uat_stop\": \"off\",}"), ("no object", b"[]"), ("not text", b"{\"note\": \"caf\xe9\"}")];
+    for layer in ["repo/.bee/config.local.json", "config/config.json"] {
+        for (what, bytes) in unclear {
+            let project = Project::new();
+            let id = project.branch("part-1");
+            let file = project.beside(layer);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, bytes).unwrap();
+            let head = main_head(&project);
+            let message = refused(&project.merge(&id, 20_000), "WORKTREE_MERGE_CONFIG_UNREADABLE");
+            assert!(message.contains(layer.rsplit('/').next().unwrap()), "{layer} {what}: {message}");
+            assert_eq!(main_head(&project), head, "{layer} {what}");
+        }
+    }
+}
+
+#[test]
+fn a_user_gate_in_a_workflow_record_with_a_byte_order_mark_is_read() {
+    let project = Project::new();
+    let id = project.branch("part-1");
+    project.write(".bee/config.json", r#"{"uat_stop":"merge"}"#);
+    git(&project.root, &["commit", "-q", "-am", "the stop"]);
+    refused(&project.merge(&id, 20_000), "WORKTREE_MERGE_UAT_PENDING");
+    let gates = json!({"uat": {"approved": true}});
+    project.write(".bee/runtime/workflows/part-1/state.json", &format!("\u{feff}{}", json!({"id": "part-1", "feature": "part-1", "status": "open", "gates": gates})));
+    let value = project.merge(&id, 20_000);
+    assert_eq!(value["ok"], true, "{value}");
+}

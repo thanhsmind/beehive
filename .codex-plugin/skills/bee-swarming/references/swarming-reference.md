@@ -333,10 +333,9 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
   duration_ms, failure_excerpt, failure_log}]}`. The runner is a program; an agent's word is never the
   record.
 - **Once per feature:** a cell proves itself with cheap checks; the
-  affected tests run at the feature's end, inside `bee verify affected
+  affected tests run at the feature's end, as `bee test --affected
   --base <ref>`. When the project has no `test_impact` map or the map cannot
-  bound the change, it starts the full suite only with `--with-full-tests
-  <reason>`. A code-touching
+  bound the change, it runs the full suite. A code-touching
   feature merges only on a fresh green record at the current head — `bee
   worktree merge` reads it and spawns nothing; a refusal ends with a `FIX:`
   line, and `--full-suite-waiver "<reason>"` is the audited escape.

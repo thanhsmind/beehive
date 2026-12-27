@@ -256,10 +256,9 @@ worker pay a full build of everything; keep the release profile (or any
 other slow flag the suite declares) only where the cell's proof actually
 needs it. `bee cells add` and `bee cells update` refuse a verify that is
 the bare declared suite (or a bare `bee test`) and print a scoped form to
-use; before the merge `bee verify affected --base <ref>` runs once per
-feature and includes `bee test --affected`. When config `test_impact`
-cannot bound the change, the full suite starts only by a stated choice or a
-project rule (rule: agents-proof-at-cap). A project
+use; before the merge `bee test --affected --base <ref>` runs once per
+feature. When config `test_impact` cannot bound the change, it runs the full
+suite (rule: agents-proof-at-cap). A project
 sets `test_impact` only when its CI runs the full suite. A cross-cutting
 change whose proof really is
 the whole suite sets a non-empty `full_suite_reason` on the cell, which

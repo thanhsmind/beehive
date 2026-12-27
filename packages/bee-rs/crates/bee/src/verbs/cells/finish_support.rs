@@ -294,7 +294,7 @@ pub(crate) fn read_review_sessions(root: &Path) -> Vec<Value> {
     paths
         .iter()
         .filter_map(|p| std::fs::read(p).ok())
-        .filter_map(|bytes| crate::verbs::verdict::value(&bytes).ok())
+        .filter_map(|bytes| crate::fsutil::strict_value(&bytes).ok())
         .collect()
 }
 
@@ -386,7 +386,7 @@ pub(crate) fn proof_meets_floor(floor: &str, result: &str) -> bool {
     }
 }
 
-pub(crate) const LIVE_PROOF_FIX: &str = "FIX without a new run of the app: save the output of the command that already ran to a file in the project under docs/history/<feature>/evidence/ (or the evidence folder the cell uses), or name the .bee/verdict-runs/<run_id>/record.json of a `bee verify quick` run. When the cell verify is a test, claim green:unit instead.";
+pub(crate) const LIVE_PROOF_FIX: &str = "FIX without a new run of the app: save the output of the command that already ran to a file in the project under docs/history/<feature>/evidence/ (or the evidence folder the cell uses). When the cell verify is a test, claim green:unit instead.";
 
 pub(crate) fn proof_reason_names_evidence(reason: &str) -> bool {
     reason.split_whitespace().any(|token| {
@@ -394,7 +394,7 @@ pub(crate) fn proof_reason_names_evidence(reason: &str) -> bool {
             || token.starts_with("https://")
             || token.starts_with('/')
             || token.contains("evidence/")
-    }) || super::named_records(reason).any(super::is_run_record)
+    })
 }
 
 pub(crate) fn evidence_bases(root: &Path, feature: Option<&str>) -> [PathBuf; 2] {
@@ -1429,9 +1429,6 @@ pub(crate) fn report_from_job(
             "knowledge_wrong".to_string(),
             Value::Array(entries.iter().cloned().map(Value::String).collect()),
         );
-    }
-    if let Some(proposal) = &result.handback.map {
-        map.insert("map".to_string(), proposal.clone());
     }
     let handback = &result.handback;
     if let Some(reaction) = &handback.reaction {

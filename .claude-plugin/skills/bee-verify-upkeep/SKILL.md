@@ -33,22 +33,6 @@ Pick one, and say which:
 - **blocked** — coverage could not finish or a proven fix could not ship safely.
   Say exactly what blocked it.
 
-## When a run is due
-
-`bee upkeep due --kind verify --json` says whether a run is due and exits 10 when
-it is. The reasons are:
-
-- `never_run`: a behavior with a check exists and nothing has passed.
-- `map_gaps`: the map has an open gap.
-- `related_change`: a behavior is `stale`.
-- `driver_failed`: the newest full record has a failure.
-- `owner_request`: the owner asks for a run.
-
-A passed full record counts as a success. After a `blocked` run, `verify` is not
-due while the condition is the same; `info` shows `blocked_pending`. A newer
-release tag shows as `release_since_last_run` under `info`. It does not make the
-run due. The owner schedules runs.
-
 ## Edit scope
 
 Only edit the verification skill's own **source** directory — its SKILL.md,
@@ -71,14 +55,11 @@ call, not yours.
 
 ## Pass
 
-0. **Map and driver.** Start with `bee verify map` and `bee verify upkeep`: they
-   name the map actions, the gaps and the regressions of the newest full result.
-   They correct no verdict of a build. When `SKILL.md` has no driver, no live
-   pass can run: correct the map, record `blocked` and name the missing driver.
+0. **Driver.** When `SKILL.md` has no driver, no live pass can run: correct the
+   map and report `blocked` with the missing driver.
 
 1. **Index hygiene.** Read the feature map README and glob its sibling files.
-   `bee verify map --apply` makes a missing index, links each page and renders.
-   Fix extra, duplicate, or dead entries by hand. Lightweight; no generated
+   Fix missing, extra, duplicate, or dead entries by hand. Lightweight; no generated
    inventory.
 
 2. **Source wave.** One read-only subagent per due feature, launched
@@ -123,12 +104,7 @@ call, not yours.
    invocation documented in the skill body as `bash <path> …`, because the
    rendered copies carry no executable bit). App behavior that's actually broken
    → product fault; send it to the bug flow, keep it out of this change, and
-   never change an expected result to make it pass. Missing `json bee-map` data →
-   write it with `bee verify map --proposal <file> --apply` from what this run
-   observed; `criteria`, `result`, `risk` and `expect` come only from an approved
-   cell or a decision. Gap `entry_unresolved` or action `needs_review` → read
-   each named candidate, then propose the right one; do not delete the entry.
-   When none is named or right, report it.
+   never change an expected result to make it pass.
 
 6. **Entry points.** Read the control script and check that it answers
    `drive --fast` and `drive --full`, and that each prints one `ok` or `FAIL`
@@ -144,12 +120,6 @@ call, not yours.
    map, re-render with `bee onboard --verify-only --apply` (no bee checkout needed) so
    the runtime copies ship in the same change, and land it with `bee worktree merge`. For
    clean or blocked: no worktree, report the outcome and the coverage honestly.
-
-8. **Record the run.** Last, on every outcome — clean, changed or blocked:
-   `bee upkeep record --kind verify --outcome <clean|changed|blocked>`, with
-   `--note "<one line>"`. Add `--scope <a,b>` when the run covered only a part;
-   that run is no success of the whole project. Bee refuses `clean` while its
-   scope has open gaps.
 
 Keep concise run notes (features covered, unreachable prerequisites, confirmed
 drift, outcome) in a scratch location; don't commit them.

@@ -11,7 +11,7 @@ const SETTLE: Duration = Duration::from_millis(2);
 const RECORD: &str = ".swap";
 const BLIND: &str = "this system cannot swap two files in one step or cannot tell if another program has a map file open: a line that a program writes to the old file after bee looked at it is lost";
 
-pub(crate) enum Put {
+pub(super) enum Put {
     Written,
     Moved,
     Failed(String),
@@ -29,16 +29,7 @@ fn note(limits: &mut Vec<String>) {
     }
 }
 
-pub(crate) fn unopened(path: &Path) -> bool {
-    let Ok(file) = File::open(path) else { return false };
-    let taken = matches!(sys::lease(&file), sys::Lease::Taken);
-    if taken {
-        sys::free(&file);
-    }
-    taken
-}
-
-pub(crate) fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
+pub(super) fn present(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     match std::fs::read(path) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
@@ -413,7 +404,7 @@ fn settle(tree: &Path, rel: &str, mut aside: Aside, mut expected: Vec<u8>, ours:
 fn give_up(rel: &str, target: &Path, aside: Aside, ours: Option<Ours>) -> std::io::Result<Put> {
     let still = ours.filter(|o| std::fs::metadata(target).is_ok_and(|m| ident(&m) == o.ino) && std::fs::read(target).is_ok_and(|now| now == o.bytes));
     let held = format!("{rel} is held open by another program, so bee did not write it");
-    let kept = format!("{held}; the text that bee took from it is in {}, and the next `bee verify map --apply` merges it in", aside.path.display());
+    let kept = format!("{held}; the text that bee took from it is in {}, and the next `bee onboard --apply` merges it in", aside.path.display());
     let Some(ours) = still else {
         return Ok(Put::Failed(kept));
     };
@@ -454,7 +445,7 @@ fn over_the_top(tree: &Path, rel: &str, aside: Aside, over: &[u8], bytes: &[u8],
     Ok(Put::Moved)
 }
 
-pub(crate) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut Vec<String>) -> Put {
+pub(super) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, limits: &mut Vec<String>) -> Put {
     let target = tree.join(rel);
     let run = |limits: &mut Vec<String>| -> std::io::Result<Put> {
         if let Some(parent) = target.parent() {
@@ -519,35 +510,6 @@ pub(crate) fn put(tree: &Path, rel: &str, bytes: &[u8], over: Option<&[u8]>, lim
     run(limits).unwrap_or_else(|e| Put::Failed(format!("cannot write {rel}: {e}")))
 }
 
-pub(crate) fn take(tree: &Path, rel: &str, wrote: &[u8]) -> Result<(), String> {
-    let target = tree.join(rel);
-    let run = || -> std::io::Result<bool> {
-        let mut aside = Aside::new(tree, wrote, &target)?;
-        aside.remember(rel, wrote, wrote)?;
-        if let Err(e) = std::fs::rename(&target, &aside.path) {
-            aside.discard();
-            return if e.kind() == std::io::ErrorKind::NotFound { Ok(true) } else { Err(e) };
-        }
-        std::thread::sleep(SETTLE);
-        match empty(&aside, wrote, Instant::now() + HELD_WAIT)? {
-            Emptied::Same => {
-                aside.forget();
-                Ok(true)
-            }
-            Emptied::Written(_) => {
-                create(&aside.path, &target)?;
-                aside.forget();
-                Ok(false)
-            }
-        }
-    };
-    match run() {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(format!("{rel} changed while it was put back")),
-        Err(e) => Err(e.to_string()),
-    }
-}
-
 struct Left {
     rel: String,
     ino: u64,
@@ -565,7 +527,7 @@ fn left(row: &[u8]) -> Option<Left> {
     (plain && base.checked_add(ours) == Some(body.len())).then(|| Left { ino: head["ino"].as_u64().unwrap_or(0), base: body[..base].to_vec(), ours: body[base..].to_vec(), rel })
 }
 
-pub(super) fn recover(tree: &Path, linked: &dyn Fn(&str) -> bool) -> Result<(), String> {
+fn recover(tree: &Path, linked: &dyn Fn(&str) -> bool) -> Result<(), String> {
     let scratch = tree.join(".bee").join("tmp");
     let mut records: Vec<PathBuf> = std::fs::read_dir(&scratch)
         .into_iter()
@@ -614,6 +576,21 @@ pub(super) fn recover(tree: &Path, linked: &dyn Fn(&str) -> bool) -> Result<(), 
         aside.discard();
     }
     Ok(())
+}
+
+fn link_in(tree: &Path, rel: &str) -> Option<PathBuf> {
+    let mut at = tree.to_path_buf();
+    for part in Path::new(rel).components() {
+        at.push(part);
+        if std::fs::symlink_metadata(&at).is_ok_and(|m| m.is_symlink()) {
+            return Some(at);
+        }
+    }
+    None
+}
+
+pub(super) fn complete_writes(root: &Path) -> Result<(), String> {
+    recover(root, &|rel| if rel.starts_with(".bee/") { link_in(root, rel).is_some() } else { super::copy_leads_out(root, rel) })
 }
 
 fn key(line: &[u8]) -> &[u8] {

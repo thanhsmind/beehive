@@ -108,12 +108,10 @@ the implementers cap and sharing no context with them, verifies the result
 independently. One light tester serves one feature: a `role: test` cell that
 depends on each code cell of the feature. The leader assigns it also when no
 file needs a change.
-With `acceptance.mode` `observe` or `enforce`, the tester is the Verifier and
-works from the plan locked before the code (`.bee/expertise/behavior-acceptance.md`).
 
 - The tester works before the merge. It derives the expected behavior from
-  the approved criteria, runs `bee verify affected --base <ref>` on the
-  committed candidate, compares the planned list with what ran, and runs each
+  the approved criteria, runs `bee test --affected --base <ref>` on the
+  committed candidate, and runs each
   open duty of the implementers that a criterion needs. Missing proof is
   `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`. `unverified`
   with the list of what is missing is a full result: when the cell cannot cap,
@@ -123,9 +121,6 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - The tester adds only for a material gap: it extends an existing journey, or
   adds a focused contract at a critical public boundary inside its scope. A
   project rule that asks for unit tests or a TDD flow is binding.
-- A check that the feature map misses: the tester writes it with
-  `bee verify map --proposal <file> --apply` and commits it before
-  `bee verify affected`. The cap of a `test` cell writes no map page.
 - Which risks deserve a check: `.bee/expertise/behavior-acceptance.md`
   ("Which risks count").
 - A tester never edits product code. It caps at or above the proof floor of

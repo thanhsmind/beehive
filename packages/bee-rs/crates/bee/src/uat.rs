@@ -3,7 +3,43 @@
 //! close side never carry two copies of it.
 
 use serde_json::{Map, Value};
+use std::collections::BTreeSet;
 use std::path::Path;
+
+pub(crate) fn live_workflow(root: &Path, feature: &str) -> Result<Option<Map<String, Value>>, String> {
+    let unclear = |path: &Path, why: &str| format!("{} {why}; a person repairs or removes it", crate::path_identity::strip_root_lexical(path, root).unwrap_or(path).display());
+    let mut unread = BTreeSet::new();
+    let workflows = root.join(".bee").join("runtime").join("workflows");
+    let entries = match std::fs::read_dir(&workflows) {
+        Ok(entries) => Some(entries),
+        Err(e) => {
+            if !crate::fsutil::absent(&e) {
+                unread.insert(unclear(&workflows, &format!("cannot be listed: {e}")));
+            }
+            None
+        }
+    };
+    for dir in entries.into_iter().flatten().flatten().map(|entry| entry.path()) {
+        let state = dir.join("state.json");
+        match crate::fsutil::strict_object(&state) {
+            Ok(None) => {}
+            Ok(Some(record)) => {
+                let own = record.get("id").and_then(Value::as_str) == dir.file_name().and_then(|name| name.to_str());
+                let named = record.get("feature").and_then(Value::as_str);
+                if own && named == Some(feature) && record.get("status").and_then(Value::as_str) != Some("closed") {
+                    return Ok(Some(record));
+                }
+                if !own && named.is_none_or(|other| other == feature) {
+                    unread.insert(unclear(&state, "does not name its own workflow"));
+                }
+            }
+            Err(why) => {
+                unread.insert(unclear(&state, &why));
+            }
+        }
+    }
+    unread.pop_first().map_or(Ok(None), Err)
+}
 
 /// D1: where the uat stop sits for a feature — `Merge` (the door blocks
 /// `bee worktree merge`), `Close` (default when both `uat_stop` and
@@ -78,7 +114,7 @@ pub(crate) fn uat_gate_applies_to_lane(mode: Option<&str>) -> bool {
 /// never a strict fallback chain, an OR:
 ///
 /// 1. the live workflow record's own `gates.uat.approved`
-///    (`verdict::live_workflow`) — first. A live record saying `false` beats a
+///    (`live_workflow`) — first. A live record saying `false` beats a
 ///    lane file saying `true`, and a workflow record bee cannot read reads as
 ///    "not approved".
 /// 2. NEW: failing that (no live record — closed, or never opened), the
@@ -100,7 +136,7 @@ pub(crate) fn uat_gate_applies_to_lane(mode: Option<&str>) -> bool {
 /// value all read as "not approved" — this widens WHERE an approval is
 /// found, never WHAT counts as one.
 pub(crate) fn uat_gate_approved(main_root: &Path, feature: &str) -> bool {
-    match crate::verbs::verdict::live_workflow(main_root, feature) {
+    match live_workflow(main_root, feature) {
         Ok(Some(wf)) => {
             return matches!(
                 wf.get("gates").and_then(|g| g.get("uat")).and_then(|e| e.get("approved")),
@@ -175,7 +211,7 @@ pub(crate) fn uat_gate_approved(main_root: &Path, feature: &str) -> bool {
 const ROUTE_LANE_CLASSES: [&str; 6] = ["docs", "tiny", "small", "spike", "standard", "high-risk"];
 
 pub(crate) fn uat_lane_mode(main_root: &Path, feature: &str) -> Option<String> {
-    let found = crate::verbs::verdict::live_workflow(main_root, feature).ok()?;
+    let found = live_workflow(main_root, feature).ok()?;
     let live = found.as_ref();
     let lane_record = crate::verbs::workflow_store::read_lane_display(main_root, feature)
         .ok()

@@ -33,11 +33,10 @@ source into every runtime skill home — `.claude/skills/` and `.agents/skills/`
 same way the `bee-*` skills are rendered. One
 generation serves every runtime.
 
-Onboarding seeds a scaffold there: a `SKILL.md` that says the project has no
-driver, and `features/README.md`. Bee then fills the map from the work. Start
-from that scaffold and keep its map: the index and each page that bee wrote.
-The scaffold has `disable-model-invocation: true`. When the generated
-`SKILL.md` has a driver, remove that line from it.
+An older bee seeded a scaffold there: a `SKILL.md` that says the project has no
+driver, and `features/README.md`. When it is there, keep its map: the index and
+each page. The scaffold has `disable-model-invocation: true`. When the
+generated `SKILL.md` has a driver, remove that line from it.
 
 Two rules follow from that, and both hold for the rest of this skill's life:
 
@@ -121,8 +120,8 @@ left):
 
 ## 3. Fill the feature map
 
-Keep `.bee/verify/verify-app/features/README.md` and each page that bee wrote.
-`bee verify map` shows the open gaps. Add one page for each user-facing feature
+Keep `.bee/verify/verify-app/features/README.md` and each page that is there.
+Add one page for each user-facing feature
 that has none (aim for the top 3-5 to start, from routes, commands, menus, or
 docs). Follow the shape in
 [`references/feature-map-example/`](references/feature-map-example/), with a
@@ -132,11 +131,6 @@ and what observable end state proves it works. The four H2s are `Sub-features`,
 `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. The
 map is the repo's maintained verification source; an acceptance covers the
 entry points that the change touches and names the others as not observed.
-
-Each file carries one fence `json bee-map` inside its driving section: the
-behaviors, their paths, cheap checks, expected values and costs, in the form of
-`.bee/expertise/behavior-acceptance.md` ("The map in the feature page"). Write
-what you observed; a field you do not know stays out and bee names the gap.
 
 ## 4. Prove the generated skill before handing it over
 
@@ -171,7 +165,7 @@ that exits 0 on a failed feature hides a broken product.
 
 **A drive scope named fast is only a selection of features.** It is not cheap
 by name and it is not the per-change proof. The per-change proof is the quick
-check with a known cost, `bee verify quick` or the real command:
+check with a known cost, the real command:
 
 ```
 node bin/app.js list --json — green:live — <feature-id>@<entry-point> — <evidence path>

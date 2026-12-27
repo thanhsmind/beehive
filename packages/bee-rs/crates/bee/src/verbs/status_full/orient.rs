@@ -409,8 +409,6 @@ fn first_frontier_effort(status: &JMap) -> Option<(String, i64)> {
 
 /// bee.mjs buildOrient.
 pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
-    let map_root = ctx.root.clone();
-    let feature_map = std::thread::spawn(move || crate::verbs::verify::overview(&map_root));
     // D1 (sweep-at-every-door): orient's own sweep door, before anything
     // below reads cell counts — see `sweep_on_orient`'s header.
     let sweep_blocker = sweep_on_orient(ctx)?;
@@ -602,10 +600,6 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         );
         where_.insert("waiting_on".into(), status.get("waiting_on").cloned().unwrap_or(Value::Null));
         packet.insert("where".into(), Value::Object(where_));
-    }
-    if let Ok(map) = feature_map.join() {
-        let commit = map.baseline.commit.as_deref().map(|c| c.get(..9).unwrap_or(c).to_string());
-        packet.insert("feature_map".into(), json!({"pages": map.pages, "open_gaps": map.open_gaps, "stale": map.stale, "since": commit, "next": map.next, "unwritten": map.unwritten.iter().map(|cell| json!({"cell": cell, "next": crate::verbs::verify::repair_command(cell)})).collect::<Vec<_>>()}));
     }
     {
         let mut decisions = JMap::new();
@@ -835,22 +829,6 @@ pub(crate) fn render_orient_text(packet: &JMap) -> String {
     let work = packet.get("work").cloned().unwrap_or(Value::Null);
     let next = packet.get("next").cloned().unwrap_or(Value::Null);
     let mut lines: Vec<String> = Vec::new();
-    let feature_map = packet.get("feature_map").map(|map| {
-        let since = vget(map, "since").and_then(Value::as_str).map_or_else(String::new, |c| format!(" since {c}"));
-        let unwritten: String = vget(map, "unwritten")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .map(|row| format!("; cell {} is on no page: {}", tpl(vget(row, "cell")), tpl(vget(row, "next"))))
-            .collect();
-        format!(
-            "feature map: {} page(s), {} open gap(s), {} stale{since} — {}{unwritten}",
-            tpl(vget(map, "pages")),
-            tpl(vget(map, "open_gaps")),
-            vget(map, "stale").and_then(Value::as_array).map_or(0, Vec::len),
-            tpl(vget(map, "next"))
-        )
-    });
     lines.push(format!(
         "where: phase={} feature={} mode={} gates={gates} bypass={}",
         tpl(vget(&where_, "phase")),
@@ -892,7 +870,6 @@ pub(crate) fn render_orient_text(packet: &JMap) -> String {
     if let Some(Value::Array(principles)) = packet.get("principles") {
         lines.extend(principles.iter().filter_map(Value::as_str).map(str::to_string));
     }
-    lines.extend(feature_map);
     lines.push(format!("skill: {}", tpl(vget(&next, "skill"))));
     lines.push(format!("next: {}", tpl(vget(&next, "action"))));
     if !nullish(vget(&next, "command")) {

@@ -12,11 +12,11 @@
     },
     {
       "name": "bee-blast-radius",
-      "sha256": "1ce345c9fd465cbf27677fbe698a3c918702f786720b17fe63b21e38390e38a0"
+      "sha256": "8e98b10254b0ccb88aa968c812fed7ff1bdd7a6139c250863fe1ddd12c676954"
     },
     {
       "name": "bee-capturing",
-      "sha256": "73c6f2659cb9c5b8f987db76e84fddddfecab36eb7b85e79832d44950e1446b7"
+      "sha256": "1741816ff8d2160d809f6090dfeb9431d83bc59721b201e489340ab2df1eeb94"
     },
     {
       "name": "bee-comment-review",
@@ -32,7 +32,7 @@
     },
     {
       "name": "bee-deploying",
-      "sha256": "0940e75add64cc494da8d4a8d1a85638fe350659c76863d0575803ef99acc1fe"
+      "sha256": "3ff778892e2250ab5e3763c1c32edb3555cc222cd7df3440d4afba115439e942"
     },
     {
       "name": "bee-design",
@@ -76,7 +76,7 @@
     },
     {
       "name": "bee-herding",
-      "sha256": "70a4674c07d4df898ba4feb68941097a154714b860279eac46d406fe9091bfe9"
+      "sha256": "da29d70de194bcc1cdff9191c244f66e6aeae10580dc8933a7a195b6f9c2fb09"
     },
     {
       "name": "bee-herdr",
@@ -104,7 +104,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "6c60761281fbe3aaa9396038377df5e32551e7827053113f3a1fdd3eae7c92d4"
+      "sha256": "54b04323303da9acb39bd677b21107eebe82686d73844c6adaaee237c53064ab"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -284,7 +284,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "e02b45e5d3a9c30682e7c42155f41840924a10a614e8e5d70b41034740a2eead"
+      "sha256": "5ebfc27783f50992bbf3545d630398ad66c325a02a389b18c7e9910f7281045e"
     },
     {
       "name": "bee-tdd",
@@ -304,11 +304,11 @@
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "c2ebbd908029e85ab725585b9ad27daf5581146c1e63d79c201c6460667480df"
+      "sha256": "aeb304231ef673c06c1ebaa6ffd55a166aa245020909e4e50de8b02e320ef1f8"
     },
     {
       "name": "bee-verifying",
-      "sha256": "766c98b5bb359916f07859619bb7227fec6ec272c8ac5f7f7693cd1df1d4d2a8"
+      "sha256": "520b2e23a036fac924b1d7345673345aa5f3cbfde6199e24778713a185e21736"
     },
     {
       "name": "bee-wayfinding",

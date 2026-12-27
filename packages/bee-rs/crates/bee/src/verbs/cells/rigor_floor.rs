@@ -163,7 +163,7 @@ fn feature_route_record(root: &Path, feature: &str) -> Option<Map<String, Value>
 }
 
 fn execution_gate_auto(root: &Path, feature: &str) -> Result<bool, String> {
-    let record = crate::verbs::verdict::live_workflow(root, feature)?;
+    let record = crate::uat::live_workflow(root, feature)?;
     let Some(gate) = record.as_ref().and_then(|wf| wf.get("gates")).and_then(|g| g.get("execution")) else {
         return Ok(false);
     };
