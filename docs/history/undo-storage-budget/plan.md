@@ -41,6 +41,15 @@ A `read` row quotes the line at its anchor. A `ran` row quotes the output.
 
 Undo the merge, then solve the 11 conflicts by hand. Rejected: keep the limits behind a switch, because the owner asked for the removal. Rejected: a full `git revert`, because it also removes history records.
 
+## Risk map
+
+| Risk | Where | Answer |
+|---|---|---|
+| The undo takes out later work of main | session_init.rs, registry_payload.json, docs/knowledge | The conflicts are solved by hand, and usb-3 compares the diff with the storage merge |
+| Another guard gets weaker | hooks/write_guard/main.rs | Only the growth block goes; usb-3 sends a secret read and a push |
+| The verdict runner loses its lock and its stop | verbs/verdict/scratch.rs used storage/shared.rs | The undo puts both back in scratch.rs; verdict_protocol tests it |
+| A log grows with no limit | .bee/logs | Release 2.140.0 has the same behavior; the owner asked for no limits |
+
 ## Role assignments
 
 ```json
@@ -62,10 +71,10 @@ Undo the merge, then solve the 11 conflicts by hand. Rejected: keep the limits b
    "reason": "usb-3"
   },
   {
-   "stage": "no-advisor",
-   "classification": "not-applicable",
+   "stage": "advisor-check",
+   "classification": "required",
    "role": "advisor",
-   "reason": "No job of this feature needs this role."
+   "reason": "One read-only consult on the plan before the build"
   },
   {
    "stage": "no-read",
