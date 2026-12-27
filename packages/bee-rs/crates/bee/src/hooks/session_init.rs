@@ -104,11 +104,9 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         return Outcome::Done(ExitCode::SUCCESS);
     }
 
-    let navigation = crate::verbs::nav::agent_text(&root).filter(|_| crate::hooks::worker_guard::read_only_job().is_none());
     if crate::hooks::thin_peer_boot(&root) {
         use std::io::Write;
-        let extra = navigation.map(|text| format!("\n{text}\n")).unwrap_or_default();
-        let _ = std::io::stdout().write_all(format!("{}{extra}", crate::hooks::PEER_BOOT).as_bytes());
+        let _ = std::io::stdout().write_all(crate::hooks::PEER_BOOT.as_bytes());
         return Outcome::Done(ExitCode::SUCCESS);
     }
 
@@ -143,7 +141,6 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
             .chain(handoff_check_lines(&root))
             .collect()
     };
-    let navigation = navigation.filter(|_| supervisor_board.is_none());
     let output = match &supervisor_board {
         Some(board) => build_supervisor_preamble(
             &onboarding_line(read_onboarding(&root).as_ref()),
@@ -155,15 +152,11 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
             session_id.as_deref(),
             handoff_outcome.as_ref(),
             runtime,
-            belt.as_ref().map_or(0, |line| line.len() + 2) + navigation.map_or(0, |text| text.len() + 2),
+            belt.as_ref().map_or(0, |line| line.len() + 2),
         ),
     };
     let output = match belt {
         Some(line) => format!("{line}\n\n{output}"),
-        None => output,
-    };
-    let output = match navigation {
-        Some(text) => format!("{output}\n\n{text}"),
         None => output,
     };
     let output = if handoff_lines.is_empty() {

@@ -1,6 +1,4 @@
 use crate::verbs::verify::{draft_for, map_action, plan_for, plan_over, preview, Draft, Gap, GapKind, Item, MapState, Preview, Report, Request, Risk, Stage};
-use crate::verbs::nav;
-use crate::verbs::test_impact::is_code_path;
 use serde_json::Value;
 use std::path::Path;
 
@@ -39,16 +37,14 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
     };
     match &drafted {
         Some((preview, draft)) => {
-            let code = files_of(cell).iter().any(|file| is_code_path(file));
-            format!("{}\n{checks}", behaviors_text(tree, code, draft, preview))
+            format!("{}\n{checks}", behaviors_text(draft, preview))
         }
         None => checks,
     }
 }
 
-fn behaviors_text(tree: &Path, code: bool, draft: &Draft, preview: &Preview) -> String {
+fn behaviors_text(draft: &Draft, preview: &Preview) -> String {
     let mut lines = vec!["Prove these behaviors:".to_string()];
-    let mut offered = false;
     for wanted in &draft.proposal.behaviors {
         let id = wanted.id.to_string();
         let mapped = preview.behavior(&id);
@@ -65,10 +61,6 @@ fn behaviors_text(tree: &Path, code: bool, draft: &Draft, preview: &Preview) -> 
         let points: Vec<String> = entries.iter().map(|entry| one_line(&entry.label())).collect();
         if !points.is_empty() {
             lines.push(format!("  - entry points: {}", points.join(", ")));
-            if code {
-                let asked: Vec<(&str, Option<&str>)> = entries.iter().map(|entry| (entry.file.as_str(), entry.symbol.as_deref())).collect();
-                lines.extend(offers(tree, &asked, &mut offered));
-            }
         }
         let unknown = preview.unknown(wanted);
         if !unknown.is_empty() {
@@ -76,17 +68,6 @@ fn behaviors_text(tree: &Path, code: bool, draft: &Draft, preview: &Preview) -> 
         }
     }
     lines.join("\n")
-}
-
-fn offers(tree: &Path, entries: &[(&str, Option<&str>)], offered: &mut bool) -> Vec<String> {
-    let mut lines = nav::offers(tree, entries);
-    if *offered {
-        for line in &mut lines {
-            *line = line.replacen(nav::OFFER, "", 1);
-        }
-    }
-    *offered |= !lines.is_empty();
-    lines
 }
 
 fn is_control_drive(verify: &str) -> bool {

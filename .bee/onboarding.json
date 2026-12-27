@@ -60,7 +60,7 @@
       "verb-shapes.md": "fc1bf1aaaaaed1c562cc05e27bd934a94de9ba1cf841aa1499c4b899c3f2ef1c"
     },
     "repo_hooks": {
-      ".codex/hooks.json": "38d4bbfbd5fc8b080d5a97c56323d32572e462c1b5c60358052b937df02465e7"
+      ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
     },
     "statusline": {
       "statusline-command.sh": "ce1cd65f06a1eae7d785e474ff47b6f5eba65bc1b0973d355fda90d53be0bb7c"
@@ -69,14 +69,13 @@
       ".claude/skills/verify-app": {
         "SKILL.md": "ae87fbab2696d6bbfb529898d99c68e0cd5556433e307a0d9ee891ce592969cd",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "02d9985c68bf9bae4d1a8750d526f9187af8a2fe821d25dc34f9116451477445",
+        "features/README.md": "10c7d2b0a17219775a1d02236c8c6af64ca5122a76360ade94d7c18979c2e3e0",
         "features/cells-and-proof.md": "e27369458679e54d62b5a34fac9a68bc1e056eb70010f71b180248e0d5a33712",
-        "features/code-navigation.md": "dfd6ccd544c2bf3e2787fa407dd1d173685da5301c1912af22827eb5ec20d393",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "5028542869c17dd73a0e02944727bd7c0697f6bf6a80ad256a56390d846fc8c8",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
         "features/feature-gates.md": "54c3e7e1daa196f8e03ad25b9147f741c2ae753ea733c1cc14b06020c3d9d650",
-        "features/onboard.md": "7a0690d96776fdc4cb84008eac228728f5273877fb8b76111b293f82ad7aa8db",
+        "features/onboard.md": "7db6d06aa51aaf613d4f23cbe993e0fbfb3ffe2e1a3579173b4bcdfe7ed54789",
         "features/orient-and-status.md": "1fb4c00703463a9af2fe7320cafbf5e2d9e1a26d695ef66c8f538b8189f61088",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
@@ -95,14 +94,13 @@
       ".agents/skills/verify-app": {
         "SKILL.md": "ae87fbab2696d6bbfb529898d99c68e0cd5556433e307a0d9ee891ce592969cd",
         "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
-        "features/README.md": "02d9985c68bf9bae4d1a8750d526f9187af8a2fe821d25dc34f9116451477445",
+        "features/README.md": "10c7d2b0a17219775a1d02236c8c6af64ca5122a76360ade94d7c18979c2e3e0",
         "features/cells-and-proof.md": "e27369458679e54d62b5a34fac9a68bc1e056eb70010f71b180248e0d5a33712",
-        "features/code-navigation.md": "dfd6ccd544c2bf3e2787fa407dd1d173685da5301c1912af22827eb5ec20d393",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "5028542869c17dd73a0e02944727bd7c0697f6bf6a80ad256a56390d846fc8c8",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
         "features/feature-gates.md": "54c3e7e1daa196f8e03ad25b9147f741c2ae753ea733c1cc14b06020c3d9d650",
-        "features/onboard.md": "7a0690d96776fdc4cb84008eac228728f5273877fb8b76111b293f82ad7aa8db",
+        "features/onboard.md": "7db6d06aa51aaf613d4f23cbe993e0fbfb3ffe2e1a3579173b4bcdfe7ed54789",
         "features/orient-and-status.md": "1fb4c00703463a9af2fe7320cafbf5e2d9e1a26d695ef66c8f538b8189f61088",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
         "features/pi-hat-wave.md": "702c0494dd4cc3576f4d7eca942921132c821f7b37e697a319966f7bd6d81889",
@@ -249,5 +247,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-27T14:20:31.066Z"
+  "updated_at": "2026-12-27T15:51:12.819Z"
 }

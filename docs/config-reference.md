@@ -559,58 +559,6 @@ verify map` exits `2`, and `bee config validate` reports it.
 - When no code path changed and no rule matches, nothing runs and no record is written.
 - `--dry-run` prints the files, the commands and the reason, and runs and writes nothing.
 
-## `code_nav` — code navigation with `bee nav`
-
-`bee nav` gives an agent the outline of a file, one definition and the uses of a
-symbol, in TypeScript, JavaScript, Python, Rust and Go. The owner page is
-[handbook/code-navigation.md](handbook/code-navigation.md), with the limits of
-each language.
-
-```json
-{ "code_nav": { "mode": "off", "idle_secs": 300 } }
-```
-
-All keys are optional.
-
-| Key | Meaning | Default |
-|---|---|---|
-| `code_nav.mode` | `off`: each query is `unsupported` with `mode_off`, starts nothing and writes nothing in the project. `auto`: queries run. `shadow`: queries run and go to the log, and the caller gets `unsupported` with `shadow`. The environment variable `BEE_NAV=off` turns it off for one session. No variable turns it on | `off` |
-| `code_nav.start_secs` | time limit for the start of the backend, 1 to 120 | `8` |
-| `code_nav.query_secs` | time limit for one query, 1 to 60 | `10` |
-| `code_nav.max_groups` | groups in one page, 1 to 500 | `30` |
-| `code_nav.page_bytes` | bytes in one page, 512 to 65536 | `8192` |
-| `code_nav.idle_secs` | idle time before the backend ends, 1 to 3600 | `300` |
-| `code_nav.max_open` | files that Bee opens for one reference query, 1 to 500 | `40` |
-| `code_nav.load_secs` | time limit for the load of a project by the language server, 1 to 3600 | `180` |
-| `code_nav.backend.kind` | the backend. Only `swelsp`. **Global config only** | none |
-| `code_nav.backend.python` | absolute path of the Python of the SWELSP environment. **Global config only** | none |
-| `code_nav.backend.node` | absolute path of `node`, for the groups `script` and `python`. **Global config only** | none |
-| `code_nav.backend.typescript_language_server` | group `script`: absolute path of `lib/cli.mjs` of `typescript-language-server` 5.1.3. **Global config only** | none |
-| `code_nav.backend.tsserver` | group `script`: absolute path of `lib/tsserver.js` of `typescript` 5.9.3. **Global config only** | none |
-| `code_nav.backend.pyright` | group `python`: absolute path of `pyright/dist/langserver.index.js` of Pyright 1.1.403. **Global config only** | none |
-| `code_nav.backend.rust_analyzer` | group `rust`: absolute path of `rust-analyzer` `0.3.3162-standalone`. **Global config only** | none |
-| `code_nav.backend.cargo` | group `rust`: absolute path of `cargo`. **Global config only** | none |
-| `code_nav.backend.rustc` | group `rust`: absolute path of `rustc`. **Global config only** | none |
-| `code_nav.backend.gopls` | group `go`: absolute path of `gopls` `v0.25.0`. **Global config only** | none |
-| `code_nav.backend.go` | group `go`: absolute path of `go`. **Global config only** | none |
-
-There are four language groups: `script` (TypeScript and JavaScript), `python`,
-`rust` and `go`. Each group has its own backend in each worktree. A group works
-when `kind`, `python` and its own keys pass. An absent key makes a question on a
-file of that group `unsupported` with `backend_not_configured`; a refused path or
-a wrong version gives its own reason. Where `kind` is set, a note names the key.
-The other groups still answer, and `bee nav capabilities` lists the missing keys
-of each language.
-`rust_analyzer`, `cargo` and `rustc` are the real programs: a rustup proxy is
-refused with `backend_untrusted`.
-
-A `code_nav.backend` in `.bee/config.json`, `.bee/team.json` or
-`.bee/config.local.json` is ignored, and `bee config validate` reports it: a file
-of a project must not choose a program that runs. Each path is absolute and
-outside the project, and after links are resolved it is a regular file outside
-the project. A number outside its range is reported by `bee config validate`, and
-`bee nav` uses the default with a line in `notes`.
-
 ## Removed keys
 
 **`commands.verify`** was retired in **2.1.0**. `commands.test` is now the one declared test command and every door runs it. If your `.bee/config.json` still has a `verify`, onboarding warns and it is ignored — delete it. Two migrations matter:
@@ -673,7 +621,6 @@ The **top-level** `advisor` key (old "advisor mode") was removed in v0.1.23 (dec
 | `deep_verify.risk_paths` | array of globs for the risky code: data loss, security, migration, writes into other projects, install, upgrade and release code. `bee deep-verify range` lists the changed matches as `risk_first` and `bee deep-verify check` reports them. The globs of the commit at the mark, the commit at HEAD and the config on disk add up, so a commit cannot drop a path from the check by removing its glob. A value that is not a list of strings never passes silently: `check` warns, or exits 2 under `before_release`, and `range` and `bee upkeep due --kind deep` warn | none ⇒ no path is risky |
 | `deep_verify.release_gate` | `after_release` or `before_release` (deep-verify-stage D6). `after_release`: `bee deep-verify check` warns and exits 0. `before_release`: it exits 1 for risky paths with no deep run, and 2 when the range or the store cannot be read. Any other value reads as `after_release` with a warning | `after_release` |
 | `dispatch.thin_peer_boot` | boolean (thin-worker-boot D6). On unless it is exactly `false` (owner choice 2026-11-07, thin-boot-default). `bee herding run` and the hook read it from the main checkout's merged layered config view (global, `.bee/config.json`, `.bee/team.json`, `.bee/config.local.json`), so an explicit `false` in that merged view turns both layers off, also for a worker in a linked worktree. When on AND the session env carries `BEE_HERDING_WORKER=1`, only `bee hook session-init` runs among the boot hooks (every other hook except `activity`, `worker-guard` and `write-guard` still exits 0 silently for a herded worker; the guard hooks stay on) and prints ONLY the embedded `packages/bee/prompts/peer-boot.md` — no handoff, phase, gates, counts, principles or project map, and no handoff adoption or reminder-cache write. No session is registered and `bee hook prompt-context` stays silent, so there is no heartbeat. Only an explicit `false` keeps the full boot: session-init behaves as before, and herded Claude panes and sub-sessions launch without the trimming env. | absent ⇒ on |
-| `code_nav` | code navigation with `bee nav`: `mode`, the limits and, in the global config only, `backend` — full section [above](#code_nav--code-navigation-with-bee-nav) | `mode` is `off` |
 
 ### `guards.worker_outward` — the three commands a worktree never runs
 

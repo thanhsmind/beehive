@@ -167,9 +167,9 @@ Preconditions:
    "line": "bash scripts/install.sh",
    "result": "the script installs bee into a project from files that match the release manifest",
    "risk": "high",
-   "paths": ["scripts/install.sh", ".claude-plugin/skills/.bee-render.json", ".codex-plugin/skills/.bee-render.json", "scripts/code-nav/build.txt", "scripts/code-nav/gopls-modules.txt", "scripts/code-nav/package-lock.json", "scripts/code-nav/package.json", "scripts/code-nav/requirements.txt", "scripts/code-nav/rust-analyzer.txt", ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml", ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml"],
+   "paths": ["scripts/install.sh", ".claude-plugin/skills/.bee-render.json", ".codex-plugin/skills/.bee-render.json", ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml", ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml"],
    "checks": [
-    {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh, the pins of the code navigation setup and both plugin skill trees have the bytes that the release manifest names; a hash proves the bytes, not what a tool does with them", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
+    {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh and both plugin skill trees have the bytes that the release manifest names; a hash proves the bytes, not what a tool does with them", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
    ]
   }
  ]

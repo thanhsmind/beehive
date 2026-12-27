@@ -92,8 +92,6 @@ that stays. A page without a block is a `no_data` gap.
 
 - [Verify a change](./verify.md) covers `bee verify impact`, `quick`,
   `affected`, `full` and `upkeep`.
-- [Read code with bee nav](./code-navigation.md) covers `bee nav`, its hint
-  hook, its link to the feature map and its setup in the install command.
 - [Onboard a project](./onboard.md) covers the read-only plan, apply, idempotent
   re-run, and what lands on disk.
 - [Orient and status](./orient-and-status.md) covers the two "where am I" verbs

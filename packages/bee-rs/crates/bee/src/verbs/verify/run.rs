@@ -373,7 +373,7 @@ fn tests_item(commands: &[String], cause: Option<String>, state: State) -> Item 
         method: None,
         run: commands.join(" && "),
         observe: cause,
-        why: Why { hit: Hit::Required, file: None, packages: Vec::new(), reference: None },
+        why: Why { hit: Hit::Required, file: None, packages: Vec::new() },
         cost: ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
         state,
         actual_ms: None,
@@ -505,9 +505,6 @@ pub(super) fn run(work: &Path, store: &Path, options: Options) -> Result<Report,
     };
     if let Some(Claim { reason, name }) = &options.claim {
         report.reasons.push(format!("map_change_claim: {reason} (claimed by {name}); the claim is recorded and is no approval"));
-    }
-    if stage == Stage::Affected {
-        super::reference::add(work, &mut report);
     }
     let forced = match &options.forced {
         Some((name, reason)) => force(&mut report, name, reason)?,

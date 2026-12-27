@@ -301,8 +301,7 @@ pub(crate) fn render_brief(spec: &BriefSpec) -> String {
     let report_tmp_name = format!("{}.tmp", report_filename(spec.round));
     let progress_file = progress_path(spec.bee_dir, spec.job_id);
     let cell = spec.cell_id.and_then(|id| herded_cell(spec.bee_dir, id));
-    let navigation = !spec.read_only && crate::verbs::nav::agent_text(spec.worktree_root).is_some();
-    let bee_commands = bee_command_list(spec.cell_id.is_some(), spec.read_only, cell.as_ref().is_some_and(crate::verbs::cells::is_tester_cell), navigation);
+    let bee_commands = bee_command_list(spec.cell_id.is_some(), spec.read_only, cell.as_ref().is_some_and(crate::verbs::cells::is_tester_cell));
     let cell_id_line = match spec.cell_id {
         Some(id) => format!("  \"cell_id\": \"{id}\",\n"),
         None => String::new(),
@@ -535,7 +534,7 @@ fn cell_verify(cell: &Value) -> Option<String> {
     (!verify.is_empty()).then(|| verify.to_string())
 }
 
-fn bee_command_list(has_cell: bool, read_only: bool, tester: bool, navigation: bool) -> String {
+fn bee_command_list(has_cell: bool, read_only: bool, tester: bool) -> String {
     let mut commands = vec!["`bee herding notify`"];
     if has_cell {
         commands.push("`bee principle show`");
@@ -545,9 +544,6 @@ fn bee_command_list(has_cell: bool, read_only: bool, tester: bool, navigation: b
         if tester {
             commands.push("`bee verify affected`");
         }
-    }
-    if navigation {
-        commands.push("`.bee/bin/bee nav` for reading");
     }
     let last = commands.pop().unwrap_or_default();
     if commands.is_empty() {

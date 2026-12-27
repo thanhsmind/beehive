@@ -7,7 +7,6 @@ mod map;
 mod packages;
 mod plan;
 mod record;
-mod reference;
 mod run;
 mod snapshot;
 mod toml;
@@ -183,8 +182,6 @@ pub(crate) struct Report {
     pub(crate) snapshot: Option<String>,
     pub(crate) files: Vec<String>,
     pub(crate) map: MapReport,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) references: Option<reference::Asked>,
     pub(crate) planned: Vec<Item>,
     pub(crate) deferred: Vec<Item>,
     pub(crate) tests: Option<Tests>,
@@ -976,7 +973,7 @@ fn driver(candidate: &Pages, files: &BTreeSet<String>, ended: &BTreeSet<(String,
         method: Some(map::Method::E2e),
         run,
         observe: Some(format!("the pages with a behavior that no check covers: {}", bare.join(", "))),
-        why: plan::Why { hit: plan::Hit::Full, file: None, packages: Vec::new(), reference: None },
+        why: plan::Why { hit: plan::Hit::Full, file: None, packages: Vec::new() },
         cost: plan::ItemCost { secs: None, starts: None, basis: "unknown".to_string() },
         state: plan::State::Planned,
         actual_ms: None,
@@ -1260,7 +1257,6 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
         snapshot: None,
         files: planned.files,
         map: MapReport { state, gaps: planned.gaps },
-        references: None,
         planned: planned.planned,
         deferred: planned.deferred,
         tests,
@@ -1335,9 +1331,6 @@ fn text(report: &Report) -> String {
     for (title, items) in [("planned", &report.planned), ("deferred", &report.deferred)] {
         lines.push(format!("{title}: {}", items.len()));
         lines.extend(items.iter().map(item_line));
-    }
-    if let Some(asked) = &report.references {
-        lines.push(format!("references: {} changed declaration(s) asked, the queries took {} ms", asked.declarations, asked.elapsed_ms));
     }
     lines.push(format!("gaps: {}", report.map.gaps.len()));
     lines.extend(report.map.gaps.iter().map(|gap| {
@@ -1448,10 +1441,7 @@ pub fn try_native(args: &[OsString], _t0: Instant) -> Option<ExitCode> {
         return Some(fail("usage", "no bee store here: run it inside a project with a .bee directory", json));
     };
     let outcome = match cmd {
-        Cmd::Impact { stage, base, files } => plan_for(&roots.work_root, &Request { stage, base, files }).map(|mut report| {
-            reference::add(&roots.work_root, &mut report);
-            report
-        }),
+        Cmd::Impact { stage, base, files } => plan_for(&roots.work_root, &Request { stage, base, files }),
         Cmd::Upkeep { base } => upkeep_for(&roots.work_root, &roots.main_root(), base),
         Cmd::Run(options) => run::run(&roots.work_root, &roots.main_root(), options),
     };
