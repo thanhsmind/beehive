@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -236,6 +236,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-19 | Take the pressure to reach verified out of the prompts, skills, guides and hints | packages/bee/*, skills/*, .claude/skills/* | snav-18 | No text of bee tells an agent to write an approval or a decision for the owner, or to close each gap | contract cases and matrix run |
 | snav-20 | Compare with the default branch also when the main checkout stands on another branch | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/trust.rs, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-19 | Whatever branch the main checkout stands on, the verdict, affected and the enforce door hold each duty of the default branch | contract cases and matrix run |
 | snav-21 | Let no decision that an agent can write close a map gap or end a duty | packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/cells/duties.rs, packages/bee-rs/crates/bee/src/verbs/cells/* | snav-19 | No decision row, by hand, by the cap or old, closes a gap, ends a duty or helps a result to verified | contract cases and matrix run |
+| snav-22 | Repair the three faults that the trust round found in the trusted base | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-20, snav-21 | A page or file of a commit that git cannot read gives unverified with its name, never a result as if it were absent, also at the merge door | contract cases and matrix run |
 
 ```json
 [
@@ -674,7 +675,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-18",
    "snav-19",
    "snav-20",
-   "snav-21"
+   "snav-21",
+   "snav-22"
   ],
   "decisions": [
    "D12"
@@ -1897,6 +1899,99 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-22",
+  "feature": "swelsp-navigation",
+  "title": "Repair the three faults that the trust round found in the trusted base",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-20",
+   "snav-21"
+  ],
+  "decisions": [
+   "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+   "packages/bee-rs/crates/bee/src/verbs/verify/*",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+   "docs/config-reference.md",
+   "docs/history/harness-v32/CONTEXT.md",
+   "docs/history/auto-feature-map/CONTEXT.md",
+   "docs/knowledge/areas/verify-pipeline/*",
+   "docs/knowledge/areas/workflow-state/*",
+   "expertise/*",
+   ".bee/expertise/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/evidence/verification.md",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/trust.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/record.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The section `Trust round, commit 3889b2ab1` of evidence/verification.md rejects snav-18 and snav-20 for three faults; the scripts of the checker that show them are in /tmp/snav6-trust.xlX8/lab (a15.py, a10, a12, a14, u2.py, a13.py), read them and copy what you need. Repair each at its cause, test red first. FAULT 1, first: a map page that is in the tree of a commit and that git cannot read counts as no page, so in a partial clone with the remote out of reach a broken build is `verified` and the merge door in enforce merges it. Rule: when any git answer that a plan, a verdict or the merge door rests on cannot be read (the list of files of a tree, a page, .bee/config.json, an expected file, a manifest, the changed files), the result is never read as empty: affected, full, the verdict and the door end as `unverified` (a failed check still rejects), with a reason that names the commit and the path; use a present reason when one says it truly. A file that is surely not in the tree stays absent. Look at every reader of a commit in verify and verdict, not only `texts`. And the git calls of verify, verdict and the merge door drop the variables of the caller that choose a repository, a work tree, an index, objects, a shallow file, a namespace, replace refs or grafts (GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY and so on), at one place, so that the folder alone chooses. `core.bare true` in the config of the project must not give `verified` with no duties. FAULT 2: `bee verify full` on a commit that the default branch already holds ends as `unverified` target_unreadable, so main has no baseline and upkeep stays due. Rule: full asks if each behavior works and is no acceptance; point 1 of the decision speaks of acceptance and merge. So for full on a commit that the default branch, local or remote-tracking, already holds, the missing trusted base is no reason, and with all checks passed it is `verified` and gives the baseline, with a remote and without one. When a trusted base exists (for example origin/main lacks the commit) or the commit is not in the default branch, full keeps the rule of today. Nothing that a full run passes may count as a pass for a verdict, as today; affected and the verdict for work on main keep `unverified`. FAULT 3: a right verdict falls to `unverified` after its own merge, because a row keeps the name of the target branch and not which of its bases came from the default branch. Rule: submit and decide also store the bases that came from the default branch and its name; after the merge such a stored base counts as the base of the default branch, whatever branch the main checkout stood on. A row without the new field keeps the rule of today. A weak base of X never counts as one of the default branch, and stored bases still add up. The three flows of a13.py must stay `verified`, and a broken build must not gain from it. ALSO, small: with no origin/HEAD and both main and master there, local or remote-tracking, one name is a guess that a new branch can take; hold the bases of both. The way out that a text names must work when a person follows it: when an equal submit answers `unchanged: true` and stores nothing, the text must not send them there. Left alone and only listed: the four odd names at the cap, a new commit that defers a check that failed before, a person who moves refs. Tests: one contract test for each fault and each edge above, red before; no other expectation softer. Correct the texts that say how it works. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "An independent check broke the trusted base in three ways, one of which merges broken code.",
+   "out_of_scope": [
+    "question B on tokens",
+    "the odd record names at the cap",
+    "a deferred check after an empty commit",
+    "a change of a mode, config or right"
+   ],
+   "truths": [
+    "A page or file of a commit that git cannot read gives unverified with its name, never a result as if it were absent, also at the merge door",
+    "A full run on a commit of the default branch can be verified and gives the baseline, and it proves no verdict",
+    "A right verdict stays verified after its own merge in each flow of the trust round"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No variable of the caller chooses the repository",
+    "No duty of main is lost",
+    "No failure becomes a pass",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract",
   "trace": {
    "worker": null,
    "outcome": null,
