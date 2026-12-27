@@ -497,7 +497,9 @@ unchanged stays `unchanged`.
 - A part of a commit that is there and unclear is never read as absent: a file
   list, a page, the config, an expected file, a manifest or the changed files
   that git cannot read, that is no UTF-8, that does not parse (also a
-  `Cargo.toml` that bee cannot read reliably), or that is a link
+  `Cargo.toml` or `package.json` with a dependency that bee cannot read
+  reliably; a file that must stay broken needs another name on the default
+  branch, such as `Cargo.toml.in`), or that is a link
   or a folder where a file belongs. So is a project whose place git cannot say
   (`core.bare`, `core.worktree`). The answer is `unverified` with
   `commit_unreadable`, the commit, the path and why. An unclear part of the

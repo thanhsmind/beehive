@@ -1,8 +1,12 @@
 use super::toml::{self, Node, Table};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
-const NPM_KEYS: [&str; 3] = ["dependencies", "devDependencies", "peerDependencies"];
+const NPM_KEYS: [&str; 4] = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
+const NPM_PATHS: [&str; 3] = ["file:", "link:", "portal:"];
+const LINK_HOPS: usize = 40;
 const CARGO_TABLES: [&str; 5] = ["dependencies", "dev-dependencies", "build-dependencies", "dev_dependencies", "build_dependencies"];
 
 #[derive(Debug, Default, Clone)]
@@ -38,17 +42,66 @@ pub(crate) fn join(dir: &str, rel: &str) -> String {
     parts.join("/")
 }
 
-#[derive(Debug)]
-enum CargoDep {
+pub(crate) enum Kind {
+    Absent,
+    Folder,
+    File,
+}
+
+pub(crate) enum Manifest {
+    Absent,
+    Unclear,
+    Text(String),
+}
+
+pub(crate) enum Link {
+    No,
+    To(String),
+    Lost,
+}
+
+pub(crate) trait Source {
+    fn kind(&self, path: &str) -> Kind;
+    fn link(&self, path: &str) -> Link;
+    fn manifest(&self, path: &str) -> Manifest;
+    fn tops(&self) -> Vec<PathBuf>;
+}
+
+#[derive(Debug, Clone)]
+enum Spec {
+    Elsewhere,
     Path(String),
     Workspace(String),
+    Named(String),
+}
+
+#[derive(Debug, PartialEq)]
+enum State {
+    Resolved(String),
+    Outside,
+    Unclear,
+}
+
+#[derive(Debug, Default)]
+struct Workspace {
+    members: Vec<String>,
+    exclude: Vec<String>,
+    shared: BTreeMap<String, Spec>,
 }
 
 #[derive(Debug, Default)]
 struct CargoManifest {
     name: Option<String>,
-    deps: Vec<CargoDep>,
-    workspace_paths: BTreeMap<String, String>,
+    deps: Vec<(String, Spec)>,
+    patches: Vec<(String, Spec)>,
+    root_at: Option<String>,
+    workspace: Option<Workspace>,
+}
+
+#[derive(Debug, Default)]
+struct NpmManifest {
+    name: Option<String>,
+    deps: Vec<(String, Spec)>,
 }
 
 fn text(node: &Node) -> Option<&str> {
@@ -65,137 +118,519 @@ fn section(node: &Node) -> Option<&Table> {
     }
 }
 
-fn needed(table: &Table, out: &mut CargoManifest) -> Option<()> {
-    for key in CARGO_TABLES {
-        let Some(deps) = table.get(key) else { continue };
-        for (name, spec) in section(deps)? {
-            let Node::Table(spec) = spec else {
-                text(spec)?;
-                continue;
-            };
-            match (spec.get("path"), spec.get("workspace")) {
-                (Some(path), _) => out.deps.push(CargoDep::Path(text(path)?.to_string())),
-                (None, Some(Node::Flag(true))) => out.deps.push(CargoDep::Workspace(name.clone())),
-                (None, None) => {}
-                (None, Some(_)) => return None,
-            }
-        }
+fn texts(node: Option<&Node>) -> Option<Vec<String>> {
+    match node {
+        None => Some(Vec::new()),
+        Some(Node::List(all)) => all.iter().map(|one| text(one).map(str::to_string)).collect(),
+        Some(_) => None,
+    }
+}
+
+fn spec(name: &str, node: &Node) -> Option<Spec> {
+    let Node::Table(table) = node else { return text(node).map(|_| Spec::Elsewhere) };
+    match (table.get("path"), table.get("workspace")) {
+        (Some(path), _) => Some(Spec::Path(text(path)?.to_string())),
+        (None, Some(Node::Flag(true))) => Some(Spec::Workspace(name.to_string())),
+        (None, Some(_)) => None,
+        (None, None) => ["version", "git", "registry", "registry-index"].iter().any(|key| table.contains_key(*key)).then_some(Spec::Elsewhere),
+    }
+}
+
+fn specs(node: &Node, out: &mut Vec<(String, Spec)>) -> Option<()> {
+    for (name, one) in section(node)? {
+        out.push((name.clone(), spec(name, one)?));
     }
     Some(())
+}
+
+fn scopes(root: &Table) -> Option<Vec<&Table>> {
+    let mut all = vec![root];
+    if let Some(targets) = root.get("target") {
+        for target in section(targets)?.values() {
+            all.push(section(target)?);
+        }
+    }
+    Some(all)
+}
+
+fn workspace(node: &Node) -> Option<Workspace> {
+    let table = section(node)?;
+    let mut out = Workspace { members: texts(table.get("members"))?, exclude: texts(table.get("exclude"))?, shared: BTreeMap::new() };
+    if let Some(shared) = table.get("dependencies") {
+        for (name, one) in section(shared)? {
+            let found = match one {
+                Node::Table(spec) => match spec.get("path") {
+                    Some(path) => Spec::Path(text(path)?.to_string()),
+                    None => Spec::Elsewhere,
+                },
+                one => text(one).map(|_| Spec::Elsewhere)?,
+            };
+            out.shared.insert(name.clone(), found);
+        }
+    }
+    Some(out)
 }
 
 fn cargo(source: &str) -> Option<CargoManifest> {
     let root = toml::parse(source)?;
     let mut out = CargoManifest::default();
-    let package = root.get("package").or_else(|| root.get("project"));
-    if let Some(package) = package {
-        out.name = Some(text(section(package)?.get("name")?)?.to_string());
-    }
-    needed(&root, &mut out)?;
-    if let Some(targets) = root.get("target") {
-        for target in section(targets)?.values() {
-            needed(section(target)?, &mut out)?;
+    if let Some(package) = root.get("package").or_else(|| root.get("project")) {
+        let package = section(package)?;
+        out.name = Some(text(package.get("name")?)?.to_string());
+        if let Some(at) = package.get("workspace") {
+            out.root_at = Some(text(at)?.to_string());
         }
     }
-    if let Some(workspace) = root.get("workspace") {
-        let workspace = section(workspace)?;
-        if let Some(members) = workspace.get("members") {
-            let Node::List(members) = members else { return None };
-            members.iter().try_for_each(|member| text(member).map(drop))?;
-        }
-        if let Some(shared) = workspace.get("dependencies") {
-            for (name, spec) in section(shared)? {
-                match spec {
-                    Node::Table(spec) => {
-                        if let Some(path) = spec.get("path") {
-                            out.workspace_paths.insert(name.clone(), text(path)?.to_string());
-                        }
-                    }
-                    spec => {
-                        text(spec)?;
-                    }
-                }
+    out.workspace = match root.get("workspace") {
+        Some(node) => Some(workspace(node)?),
+        None => None,
+    };
+    let mut named = false;
+    for scope in scopes(&root)? {
+        for key in CARGO_TABLES {
+            if let Some(table) = scope.get(key) {
+                named = true;
+                specs(table, &mut out.deps)?;
             }
         }
-    } else if package.is_none() && !out.deps.is_empty() {
+    }
+    if out.name.is_none() && (out.workspace.is_none() || named) {
         return None;
+    }
+    if let Some(sources) = root.get("patch") {
+        for table in section(sources)?.values() {
+            specs(table, &mut out.patches)?;
+        }
+    }
+    if let Some(table) = root.get("replace") {
+        specs(table, &mut out.patches)?;
     }
     Some(out)
 }
 
-pub(crate) fn build(manifests: &[(String, String)]) -> (Graph, Vec<String>) {
-    let mut graph = Graph::default();
-    let mut unreadable = Vec::new();
-    let mut names: BTreeMap<String, String> = BTreeMap::new();
-    let mut npm: Vec<(String, Vec<String>)> = Vec::new();
-    let mut crates: Vec<(String, CargoManifest)> = Vec::new();
-    for (path, text) in manifests {
-        let dir = parent(path).to_string();
-        if path.ends_with("package.json") {
-            let Ok(Value::Object(json)) = serde_json::from_str::<Value>(text) else {
-                unreadable.push(path.clone());
-                continue;
-            };
-            let name = json.get("name").and_then(Value::as_str);
-            let needs: Vec<String> = NPM_KEYS.iter().filter_map(|k| json.get(*k).and_then(Value::as_object)).flat_map(|m| m.keys().cloned()).collect();
-            if name.is_none() && needs.is_empty() {
-                continue;
-            }
-            let package = graph.packages.entry(dir.clone()).or_default();
-            if let Some(name) = name {
-                package.name = name.to_string();
-                names.insert(name.to_string(), dir.clone());
-            }
-            npm.push((dir, needs));
-        } else {
-            match cargo(text) {
-                Some(manifest) => crates.push((dir, manifest)),
-                None => unreadable.push(path.clone()),
-            }
+fn npm(source: &str) -> Result<NpmManifest, String> {
+    let Ok(Value::Object(json)) = serde_json::from_str::<Value>(source) else { return Err("is not a JSON object".to_string()) };
+    let unreadable = |key: &str| format!("is a package.json whose {key} bee cannot read reliably");
+    let mut out = NpmManifest { name: json.get("name").and_then(Value::as_str).map(str::to_string), deps: Vec::new() };
+    for key in NPM_KEYS {
+        let map = match json.get(key) {
+            None | Some(Value::Null) => continue,
+            Some(Value::Object(map)) => map,
+            Some(_) => return Err(unreadable(key)),
+        };
+        for (name, value) in map {
+            let value = value.as_str().ok_or_else(|| unreadable(key))?;
+            out.deps.push((name.clone(), npm_spec(name, value)));
         }
     }
-    let mut workspaces: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
-    for (dir, manifest) in &crates {
-        if !manifest.workspace_paths.is_empty() {
-            workspaces.insert(dir.clone(), manifest.workspace_paths.iter().map(|(k, v)| (k.clone(), join(dir, v))).collect());
-        }
-        if let Some(name) = &manifest.name {
-            graph.packages.entry(dir.clone()).or_default().name = name.clone();
+    Ok(out)
+}
+
+fn npm_spec(name: &str, value: &str) -> Spec {
+    if let Some(path) = NPM_PATHS.iter().find_map(|scheme| value.strip_prefix(scheme)) {
+        return Spec::Path(path.to_string());
+    }
+    let bare = value.strip_prefix("workspace:").unwrap_or(value);
+    let is_path = matches!(bare, "." | "..") || ["/", "./", "../", "~/"].iter().any(|start| bare.starts_with(start));
+    match is_path {
+        true => Spec::Path(bare.to_string()),
+        false => Spec::Named(name.to_string()),
+    }
+}
+
+fn under(dir: &str, base: &str) -> bool {
+    base.is_empty() || dir == base || dir.strip_prefix(base).is_some_and(|rest| rest.starts_with('/'))
+}
+
+fn excluded(workspace: &Workspace, root: &str, dir: &str) -> Option<bool> {
+    let mut out = false;
+    for entry in &workspace.exclude {
+        match entry.find(['*', '?', '[']) {
+            Some(end) => {
+                let fixed = entry[..end].rsplit_once('/').map_or("", |(fixed, _)| fixed);
+                if under(dir, &join(root, fixed)) {
+                    return None;
+                }
+            }
+            None => out |= under(dir, &join(root, entry)),
         }
     }
-    for (dir, needs) in npm {
-        let found: Vec<String> = needs.iter().filter_map(|n| names.get(n).cloned()).collect();
-        graph.packages.entry(dir).or_default().needs.extend(found);
-    }
-    for (dir, manifest) in crates {
-        if manifest.name.is_none() {
-            continue;
+    Some(out && !workspace.members.iter().any(|member| under(dir, &join(root, member))))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Eco {
+    Npm,
+    Cargo,
+}
+
+impl Eco {
+    fn file(self) -> &'static str {
+        match self {
+            Eco::Npm => "package.json",
+            Eco::Cargo => "Cargo.toml",
         }
-        let found: Vec<String> = manifest
-            .deps
-            .iter()
-            .filter_map(|dep| match dep {
-                CargoDep::Path(path) => Some(join(&dir, path)),
-                CargoDep::Workspace(name) => {
-                    let mut at = dir.as_str();
-                    loop {
-                        if let Some(path) = workspaces.get(at).and_then(|w| w.get(name)) {
-                            break Some(path.clone());
+    }
+
+    fn manifest(self, dir: &str) -> String {
+        join(dir, self.file())
+    }
+}
+
+enum Loaded<T> {
+    Absent,
+    Unclear,
+    Read(Rc<T>),
+}
+
+impl<T> Clone for Loaded<T> {
+    fn clone(&self) -> Loaded<T> {
+        match self {
+            Loaded::Absent => Loaded::Absent,
+            Loaded::Unclear => Loaded::Unclear,
+            Loaded::Read(found) => Loaded::Read(found.clone()),
+        }
+    }
+}
+
+enum Walked {
+    Unclear,
+    Outside,
+    At(String),
+}
+
+struct Loader<'a> {
+    source: &'a dyn Source,
+    cargo: BTreeMap<String, Loaded<CargoManifest>>,
+    npm: BTreeMap<String, Loaded<NpmManifest>>,
+    unreadable: BTreeMap<String, String>,
+    queue: VecDeque<(Eco, String)>,
+    queued: BTreeSet<(Eco, String)>,
+}
+
+fn unreliable(name: &str) -> String {
+    format!("is a Cargo.toml that bee cannot read reliably{name}; a file that must stay broken, such as a template or a fixture, needs another name on the default branch, for example Cargo.toml.in")
+}
+
+fn components(path: &Path) -> Vec<String> {
+    path.components().filter_map(|part| match part {
+        std::path::Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+        _ => None,
+    }).collect()
+}
+
+fn settled(path: &Path) -> PathBuf {
+    for base in path.ancestors() {
+        if let Ok(real) = base.canonicalize() {
+            return crate::path_identity::strip_root_lexical(path, base).map_or_else(|| path.to_path_buf(), |rest| real.join(rest));
+        }
+    }
+    path.to_path_buf()
+}
+
+impl<'a> Loader<'a> {
+    fn new(source: &'a dyn Source) -> Loader<'a> {
+        Loader { source, cargo: BTreeMap::new(), npm: BTreeMap::new(), unreadable: BTreeMap::new(), queue: VecDeque::new(), queued: BTreeSet::new() }
+    }
+
+    fn flag(&mut self, path: String, why: String) {
+        self.unreadable.entry(path).or_insert(why);
+    }
+
+    fn parsed_cargo(&mut self, dir: &str, source: &str) -> Loaded<CargoManifest> {
+        let found = match cargo(source) {
+            Some(manifest) => Loaded::Read(Rc::new(manifest)),
+            None => {
+                self.flag(Eco::Cargo.manifest(dir), unreliable(""));
+                Loaded::Unclear
+            }
+        };
+        self.cargo.insert(dir.to_string(), found.clone());
+        found
+    }
+
+    fn parsed_npm(&mut self, dir: &str, source: &str) -> Loaded<NpmManifest> {
+        let found = match npm(source) {
+            Ok(manifest) => Loaded::Read(Rc::new(manifest)),
+            Err(why) => {
+                self.flag(Eco::Npm.manifest(dir), why);
+                Loaded::Unclear
+            }
+        };
+        self.npm.insert(dir.to_string(), found.clone());
+        found
+    }
+
+    fn cargo_at(&mut self, dir: &str) -> Loaded<CargoManifest> {
+        if let Some(found) = self.cargo.get(dir) {
+            return found.clone();
+        }
+        let found = match self.source.manifest(&Eco::Cargo.manifest(dir)) {
+            Manifest::Text(source) => return self.parsed_cargo(dir, &source),
+            Manifest::Absent => Loaded::Absent,
+            Manifest::Unclear => Loaded::Unclear,
+        };
+        self.cargo.insert(dir.to_string(), found.clone());
+        found
+    }
+
+    fn npm_at(&mut self, dir: &str) -> Loaded<NpmManifest> {
+        if let Some(found) = self.npm.get(dir) {
+            return found.clone();
+        }
+        let found = match self.source.manifest(&Eco::Npm.manifest(dir)) {
+            Manifest::Text(source) => return self.parsed_npm(dir, &source),
+            Manifest::Absent => Loaded::Absent,
+            Manifest::Unclear => Loaded::Unclear,
+        };
+        self.npm.insert(dir.to_string(), found.clone());
+        found
+    }
+
+    fn enqueue(&mut self, eco: Eco, dir: &str) {
+        if self.queued.insert((eco, dir.to_string())) {
+            self.queue.push_back((eco, dir.to_string()));
+        }
+    }
+
+    fn walk(&self, from: &str, rel: &str) -> Walked {
+        let tops = self.source.tops();
+        let Some(top) = tops.first().map(|top| components(top)) else { return Walked::Unclear };
+        let mut at: Vec<String> = top.iter().cloned().chain(from.split('/').filter(|p| !p.is_empty()).map(str::to_string)).collect();
+        let mut rest: VecDeque<String> = VecDeque::new();
+        let mut next = Some(rel.to_string());
+        let mut hops = 0;
+        loop {
+            if let Some(path) = next.take() {
+                let path = if path.starts_with('/') {
+                    let real = settled(Path::new(&path));
+                    let Some(inner) = tops.iter().find_map(|top| crate::path_identity::strip_root_lexical(&real, top)) else { return Walked::Outside };
+                    at = top.clone();
+                    components(inner).join("/")
+                } else {
+                    path
+                };
+                path.split('/').rev().for_each(|part| rest.push_front(part.to_string()));
+            }
+            let Some(part) = rest.pop_front() else { break };
+            match part.as_str() {
+                "" | "." => {}
+                ".." => {
+                    at.pop();
+                }
+                _ => {
+                    at.push(part);
+                    if at.len() <= top.len() || !at.starts_with(&top) {
+                        continue;
+                    }
+                    match self.source.link(&at[top.len()..].join("/")) {
+                        Link::No => {}
+                        Link::Lost => return Walked::Unclear,
+                        Link::To(target) => {
+                            hops += 1;
+                            if hops > LINK_HOPS {
+                                return Walked::Unclear;
+                            }
+                            at.pop();
+                            next = Some(target);
                         }
-                        if at.is_empty() {
-                            break None;
-                        }
-                        at = parent(at);
                     }
                 }
+            }
+        }
+        match at.starts_with(&top) {
+            true => Walked::At(at[top.len()..].join("/")),
+            false => Walked::Outside,
+        }
+    }
+
+    fn folder(&mut self, eco: Eco, from: &str, rel: &str) -> State {
+        let dir = match self.walk(from, rel) {
+            Walked::At(dir) => dir,
+            Walked::Outside => return State::Outside,
+            Walked::Unclear => return State::Unclear,
+        };
+        match self.source.kind(&dir) {
+            Kind::Absent => return State::Outside,
+            Kind::File => return State::Unclear,
+            Kind::Folder => {}
+        }
+        let read = match eco {
+            Eco::Cargo => matches!(self.cargo_at(&dir), Loaded::Read(found) if found.name.is_some()),
+            Eco::Npm => matches!(self.npm_at(&dir), Loaded::Read(_)),
+        };
+        if !read {
+            return State::Unclear;
+        }
+        self.enqueue(eco, &dir);
+        State::Resolved(dir)
+    }
+
+    fn state(&mut self, eco: Eco, from: &str, spec: &Spec, names: &BTreeMap<String, String>) -> State {
+        match spec {
+            Spec::Elsewhere => State::Outside,
+            Spec::Named(name) => names.get(name).map_or(State::Outside, |dir| State::Resolved(dir.clone())),
+            Spec::Path(path) => self.folder(eco, from, path),
+            Spec::Workspace(name) => {
+                let Ok(Some(root)) = self.root_of(from) else { return State::Unclear };
+                let Loaded::Read(manifest) = self.cargo_at(&root) else { return State::Unclear };
+                match manifest.workspace.as_ref().and_then(|w| w.shared.get(name)) {
+                    Some(Spec::Path(path)) => self.folder(eco, &root, path),
+                    Some(_) => State::Outside,
+                    None => State::Unclear,
+                }
+            }
+        }
+    }
+
+    fn named_root(&mut self, from: &str, rel: &str) -> Result<Option<String>, ()> {
+        let Walked::At(root) = self.walk(from, rel) else { return Err(()) };
+        match self.cargo_at(&root) {
+            Loaded::Read(found) if found.workspace.is_some() => Ok(Some(root)),
+            _ => Err(()),
+        }
+    }
+
+    fn root_of(&mut self, dir: &str) -> Result<Option<String>, ()> {
+        if let Loaded::Read(own) = self.cargo_at(dir) {
+            if own.workspace.is_some() {
+                return Ok(Some(dir.to_string()));
+            }
+            if let Some(at) = &own.root_at {
+                return self.named_root(dir, at);
+            }
+        }
+        let mut above = dir;
+        while !above.is_empty() {
+            above = parent(above);
+            match self.cargo_at(above) {
+                Loaded::Absent => {}
+                Loaded::Unclear => return Err(()),
+                Loaded::Read(found) => match (&found.workspace, &found.root_at) {
+                    (Some(workspace), _) => {
+                        if !excluded(workspace, above, dir).ok_or(())? {
+                            return Ok(Some(above.to_string()));
+                        }
+                    }
+                    (None, Some(at)) => return self.named_root(above, at),
+                    (None, None) => {}
+                },
+            }
+        }
+        Ok(None)
+    }
+
+    fn scope(&mut self, dir: &str) -> String {
+        self.root_of(dir).ok().flatten().unwrap_or_else(|| dir.to_string())
+    }
+}
+
+pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Graph, Vec<(String, String)>) {
+    let mut loader = Loader::new(source);
+    for (path, text) in manifests {
+        let dir = parent(path);
+        if path.ends_with("package.json") {
+            loader.parsed_npm(dir, text);
+            loader.enqueue(Eco::Npm, dir);
+        } else {
+            loader.parsed_cargo(dir, text);
+            loader.enqueue(Eco::Cargo, dir);
+        }
+    }
+    let mut graph = Graph::default();
+    let mut names: BTreeMap<String, String> = BTreeMap::new();
+    let mut by_name: Vec<(String, Spec)> = Vec::new();
+    let mut scopes: Vec<(String, String)> = Vec::new();
+    let mut patched: BTreeSet<String> = BTreeSet::new();
+    let mut patches: Vec<(String, String)> = Vec::new();
+    let none = BTreeMap::new();
+    loop {
+        while let Some((eco, dir)) = loader.queue.pop_front() {
+            let (name, deps) = match eco {
+                Eco::Npm => match loader.npm_at(&dir) {
+                    Loaded::Read(found) if found.name.is_some() || !found.deps.is_empty() => (found.name.clone(), found.deps.clone()),
+                    Loaded::Read(_) if manifests.iter().all(|(path, _)| *path != eco.manifest(&dir)) => (None, Vec::new()),
+                    _ => continue,
+                },
+                Eco::Cargo => match loader.cargo_at(&dir) {
+                    Loaded::Read(found) if found.name.is_some() => {
+                        match loader.root_of(&dir) {
+                            Ok(root) => scopes.push((dir.clone(), root.unwrap_or_else(|| dir.clone()))),
+                            Err(()) => loader.flag(eco.manifest(&dir), unreliable(" (its workspace root)")),
+                        }
+                        (found.name.clone(), found.deps.clone())
+                    }
+                    _ => continue,
+                },
+            };
+            let package = graph.packages.entry(dir.clone()).or_default();
+            if let Some(name) = name {
+                if eco == Eco::Npm {
+                    names.insert(name.clone(), dir.clone());
+                }
+                package.name = name;
+            }
+            for (dependency, spec) in deps {
+                if matches!(spec, Spec::Named(_)) {
+                    by_name.push((dir.clone(), spec));
+                    continue;
+                }
+                match loader.state(eco, &dir, &spec, &none) {
+                    State::Resolved(needed) => {
+                        graph.packages.entry(dir.clone()).or_default().needs.insert(needed);
+                    }
+                    State::Outside => {}
+                    State::Unclear => {
+                        let why = match eco {
+                            Eco::Cargo => unreliable(&format!(" (dependency {dependency})")),
+                            Eco::Npm => format!("is a package.json with a dependency that bee cannot resolve ({dependency})"),
+                        };
+                        loader.flag(eco.manifest(&dir), why);
+                    }
+                }
+            }
+        }
+        let found: Vec<(String, Rc<CargoManifest>)> = loader
+            .cargo
+            .iter()
+            .filter_map(|(dir, loaded)| match loaded {
+                Loaded::Read(manifest) if !manifest.patches.is_empty() && !patched.contains(dir) => Some((dir.clone(), manifest.clone())),
+                _ => None,
             })
             .collect();
-        graph.packages.entry(dir).or_default().needs.extend(found);
+        for (dir, manifest) in found {
+            patched.insert(dir.clone());
+            let scope = loader.scope(&dir);
+            for (dependency, spec) in &manifest.patches {
+                match loader.state(Eco::Cargo, &dir, spec, &none) {
+                    State::Resolved(needed) => patches.push((scope.clone(), needed)),
+                    State::Outside => {}
+                    State::Unclear => loader.flag(Eco::Cargo.manifest(&dir), unreliable(&format!(" (patch {dependency})"))),
+                }
+            }
+        }
+        if loader.queue.is_empty() {
+            break;
+        }
     }
-    (graph, unreadable)
+    for (dir, spec) in by_name {
+        if let State::Resolved(needed) = loader.state(Eco::Npm, &dir, &spec, &names) {
+            graph.packages.entry(dir).or_default().needs.insert(needed);
+        }
+    }
+    for (dir, scope) in scopes {
+        let needs = patches.iter().filter(|(of, _)| *of == scope).map(|(_, needed)| needed.clone());
+        graph.packages.entry(dir).or_default().needs.extend(needs);
+    }
+    (graph, loader.unreadable.into_iter().collect())
 }
 
 impl Graph {
+    pub(crate) fn moved(self, place: impl Fn(&str) -> String) -> Graph {
+        let packages = self.packages.into_iter().map(|(dir, package)| (place(&dir), Package { name: package.name, needs: package.needs.iter().map(|need| place(need)).collect() })).collect();
+        Graph { packages }
+    }
+
     pub(crate) fn union(mut self, other: Graph) -> Graph {
         for (dir, package) in other.packages {
             let own = self.packages.entry(dir).or_default();
@@ -263,7 +698,7 @@ mod tests {
 
     fn needs(source: &str) -> Option<Vec<String>> {
         let found = cargo(source)?;
-        Some(found.deps.iter().map(|dep| format!("{dep:?}")).collect())
+        Some(found.deps.iter().filter(|(_, spec)| !matches!(spec, super::Spec::Elsewhere)).map(|(_, spec)| format!("{spec:?}")).collect())
     }
 
     #[test]
@@ -297,8 +732,8 @@ mod tests {
             assert_eq!(needs(&format!("{head}[dependencies]\n{tail}")), shared, "{tail}");
         }
         let root = cargo("[workspace]\nmembers = [\n  \"x/*\",\n]\n[workspace.dependencies]\na = { path = \"a\" }\nc = \"1\"\n[workspace.dependencies.d]\npath = \"d\"\n").expect("a workspace");
-        assert_eq!(root.workspace_paths.keys().collect::<Vec<_>>(), ["a", "d"]);
-        assert_eq!(needs(""), Some(Vec::new()));
+        let shared = root.workspace.expect("a workspace table").shared;
+        assert_eq!(shared.iter().filter(|(_, spec)| matches!(spec, super::Spec::Path(_))).map(|(name, _)| name).collect::<Vec<_>>(), ["a", "d"]);
     }
 
     #[test]
@@ -321,8 +756,40 @@ mod tests {
             "[package]\nname = \"b\"\ndescription = \"\"\"open\n[dependencies]\n",
             "[workspace]\nmembers = \"x\"\n",
             "[dependencies]\na = { path = \"../a\" }\n",
+            "",
+            "# only a comment\n",
+            "[features]\nx = []\n",
+            "[workspace]\n[dependencies]\n",
+            "[workspace]\n[target.'cfg(unix)'.dev-dependencies]\na = \"1\"\n",
+            "# note\r[package]\rname = \"b\"\r",
+            "[package]\nname = \"b\"\n# note\r[dependencies]\na = { path = \"../a\" }\n",
+            "[package]\nname = \"b\"\n[dependencies]\na = { features = [] }\n",
         ] {
             assert_eq!(needs(source), None, "{source}");
+        }
+    }
+
+    struct Disk(PathBuf);
+
+    impl super::Source for Disk {
+        fn kind(&self, path: &str) -> super::Kind {
+            match std::fs::metadata(self.0.join(path)) {
+                Ok(found) if found.is_dir() => super::Kind::Folder,
+                Ok(_) => super::Kind::File,
+                Err(_) => super::Kind::Absent,
+            }
+        }
+
+        fn link(&self, path: &str) -> super::Link {
+            std::fs::read_link(self.0.join(path)).map_or(super::Link::No, |to| super::Link::To(to.to_string_lossy().into_owned()))
+        }
+
+        fn manifest(&self, path: &str) -> super::Manifest {
+            std::fs::read_to_string(self.0.join(path)).map_or(super::Manifest::Absent, super::Manifest::Text)
+        }
+
+        fn tops(&self) -> Vec<PathBuf> {
+            vec![self.0.clone()]
         }
     }
 
@@ -338,16 +805,29 @@ mod tests {
         }
     }
 
+    fn refused(top: &Path) -> (usize, Vec<String>) {
+        let mut found = Vec::new();
+        manifests(top, &mut found);
+        let read: Vec<(String, String)> = found.iter().filter_map(|path| Some((crate::path_identity::strip_root_lexical(path, top)?.to_str()?.to_string(), std::fs::read_to_string(path).ok()?))).collect();
+        let (_, unreadable) = super::build(&read, &Disk(top.to_path_buf()));
+        (read.len(), unreadable.into_iter().map(|(path, why)| format!("{}/{path} {}", top.display(), why.split(';').next().unwrap_or_default())).collect())
+    }
+
     #[test]
     #[ignore]
     fn the_manifests_of_this_machine_are_read() {
         let home = std::env::var_os("CARGO_HOME").map_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cargo"), PathBuf::from);
-        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).expect("the repository");
-        for (what, top) in [("repository", repository.to_path_buf()), ("registry", home.join("registry").join("src"))] {
-            let mut found = Vec::new();
-            manifests(&top, &mut found);
-            let refused: Vec<&PathBuf> = found.iter().filter(|path| std::fs::read_to_string(path).is_ok_and(|text| cargo(&text).is_none())).collect();
-            println!("{what}: {} read, {} refused: {refused:#?}", found.len(), refused.len());
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(4).expect("the repository").canonicalize().unwrap();
+        let folders = |dir: &Path| std::fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.is_dir()).collect::<Vec<_>>();
+        let crates: Vec<PathBuf> = folders(&home.join("registry").join("src")).iter().flat_map(|index| folders(index)).collect();
+        for (what, tops) in [("repository", vec![repository]), ("registry", crates)] {
+            let (mut read, mut all) = (0, Vec::new());
+            for top in tops {
+                let (count, unread) = refused(&top.canonicalize().unwrap());
+                read += count;
+                all.extend(unread);
+            }
+            println!("{what}: {read} read, {} refused: {all:#?}", all.len());
         }
     }
 }

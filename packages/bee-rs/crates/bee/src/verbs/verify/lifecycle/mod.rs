@@ -89,7 +89,8 @@ fn outward_in(root: &Path, tree: &Tree, command: &str) -> Option<String> {
     let read = |path: &str| checkout.script(&super::Tree::Worktree, path);
     let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
     let matching = |glob: &str| super::matching(&tree.files, glob);
-    outward(command, &Project { read: &read, package_dir: &package_dir, matching: &matching }).map(str::to_string)
+    let real = |path: &str| checkout.real(&super::Tree::Worktree, path);
+    outward(command, &Project { read: &read, package_dir: &package_dir, matching: &matching, real: &real }).map(str::to_string)
 }
 
 fn draft_in(root: &Path, tree: &Tree, facts: &draft::CellFacts, files: &[String]) -> Option<Draft> {

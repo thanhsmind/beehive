@@ -35,6 +35,19 @@ impl Listing {
         Some(Listing(entries))
     }
 
+    pub(super) fn of_worktree(top: &Path) -> Option<Listing> {
+        let out = git(top, History::AsShown, &["ls-files", "-z", "--cached", "--others", "--exclude-standard"])?;
+        let mut entries: BTreeMap<String, Vec<Entry>> = BTreeMap::new();
+        for name in out.split(|b| *b == 0).filter(|name| !name.is_empty()) {
+            let path = String::from_utf8_lossy(name).into_owned();
+            let path = path.trim_end_matches('/').to_string();
+            let Ok(found) = top.join(&path).symlink_metadata() else { continue };
+            let entry = Entry { link: found.is_symlink(), module: found.is_dir(), text: std::str::from_utf8(name).is_ok(), oid: String::new() };
+            entries.insert(path, vec![entry]);
+        }
+        Some(Listing(entries))
+    }
+
     pub(super) fn paths(&self) -> impl Iterator<Item = &String> {
         self.0.keys()
     }

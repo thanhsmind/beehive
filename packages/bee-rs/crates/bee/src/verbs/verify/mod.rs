@@ -628,14 +628,46 @@ impl<'a> Checkout<'a> {
     fn graph(&self, tree: &Tree, files: &BTreeSet<String>) -> (packages::Graph, Vec<String>) {
         let mut manifests = self.texts(tree, files.iter().filter(|f| packages::is_manifest(f)).cloned().collect());
         manifests.sort_unstable();
-        let (graph, unreadable) = packages::build(&manifests);
-        if matches!(tree, Tree::Commit(_)) {
-            unreadable.iter().for_each(|path| {
-                let why = if path.ends_with("package.json") { "is not a JSON object" } else { "is a Cargo.toml that bee cannot read reliably" };
-                self.unclear(tree, path, why);
-            });
+        let prefix = self.prefix();
+        let seeds: Vec<(String, String)> = manifests.into_iter().filter_map(|(path, text)| Some((self.in_tree(&path)?, text))).collect();
+        let (graph, unresolved) = packages::build(&seeds, &View { checkout: self, tree, tops: OnceCell::new() });
+        let graph = graph.moved(|dir| shown(&prefix, dir));
+        let mut unreadable = Vec::new();
+        for (path, why) in unresolved {
+            let path = shown(&prefix, &path);
+            if matches!(tree, Tree::Commit(_)) {
+                self.unclear(tree, &path, &why);
+            }
+            unreadable.push(path);
         }
         (graph, unreadable)
+    }
+
+    fn real(&self, tree: &Tree, path: &str) -> String {
+        if !path.split('/').any(|part| part == "..") {
+            return path.to_string();
+        }
+        let found = match tree {
+            Tree::Commit(rev) => match self.followed(rev, path) {
+                Some(Followed::At(full)) => Some(shown(&self.prefix(), &full)),
+                _ => None,
+            },
+            Tree::Worktree => self.root.canonicalize().ok().and_then(|root| crate::path_identity::strip_root_lexical(&self.root.join(path).canonicalize().ok()?, &root)?.to_str().map(str::to_string)),
+        };
+        found.unwrap_or_else(|| path.to_string())
+    }
+
+    fn worktree_listing(&self) -> Option<Rc<Listing>> {
+        let top = self.top();
+        self.listed.borrow_mut().entry(String::new()).or_insert_with(|| Listing::of_worktree(&top).map(Rc::new)).clone()
+    }
+
+    fn top(&self) -> PathBuf {
+        let mut top = self.root.canonicalize().unwrap_or_else(|_| self.root.to_path_buf());
+        for _ in self.prefix().split('/').filter(|part| !part.is_empty()) {
+            top.pop();
+        }
+        top
     }
 
     fn changed(&self, base: &str, committed: bool) -> Result<(String, Vec<String>), String> {
@@ -712,6 +744,83 @@ fn next_blob(rest: &mut &[u8]) -> Option<Vec<u8>> {
     (kind == "blob").then_some(body)
 }
 
+fn shown(prefix: &str, path: &str) -> String {
+    match prefix.trim_end_matches('/') {
+        "" => path.to_string(),
+        own if own == path => String::new(),
+        _ if path.is_empty() => "..".to_string(),
+        _ => in_project(prefix, path),
+    }
+}
+
+struct View<'c, 'a> {
+    checkout: &'c Checkout<'a>,
+    tree: &'c Tree,
+    tops: OnceCell<Vec<PathBuf>>,
+}
+
+impl View<'_, '_> {
+    fn listing(&self) -> Option<Rc<Listing>> {
+        match self.tree {
+            Tree::Commit(rev) => self.checkout.listing(rev),
+            Tree::Worktree => self.checkout.worktree_listing(),
+        }
+    }
+}
+
+impl packages::Source for View<'_, '_> {
+    fn kind(&self, path: &str) -> packages::Kind {
+        if path.is_empty() {
+            return packages::Kind::Folder;
+        }
+        match self.listing().map(|listing| match listing.locate(path) {
+            Located::Folder => packages::Kind::Folder,
+            Located::Files(_) | Located::Unclear(_) => packages::Kind::File,
+            Located::Absent | Located::Module => packages::Kind::Absent,
+        }) {
+            Some(kind) => kind,
+            None => packages::Kind::Absent,
+        }
+    }
+
+    fn link(&self, path: &str) -> packages::Link {
+        let Some(listing) = self.listing() else { return packages::Link::Lost };
+        let Some(oid) = listing.link(path) else { return packages::Link::No };
+        let target = match self.tree {
+            Tree::Commit(_) => git(self.checkout.root, History::AsCommitted, &["cat-file", "blob", oid]).map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
+            Tree::Worktree => std::fs::read_link(self.checkout.top().join(path)).ok().and_then(|to| to.to_str().map(str::to_string)),
+        };
+        target.map_or(packages::Link::Lost, packages::Link::To)
+    }
+
+    fn manifest(&self, path: &str) -> packages::Manifest {
+        let Some(listing) = self.listing() else { return packages::Manifest::Unclear };
+        if matches!(listing.locate(path), Located::Absent | Located::Module) {
+            return packages::Manifest::Absent;
+        }
+        let at = shown(&self.checkout.prefix(), path);
+        let bytes = match self.tree {
+            Tree::Commit(rev) => self.checkout.at_commit(self.tree, rev, &at, path, true),
+            Tree::Worktree => std::fs::read(self.checkout.top().join(path)).map_err(|_| self.checkout.unclear(self.tree, &at, "cannot be read")).ok(),
+        };
+        bytes.and_then(|bytes| self.checkout.text_of(self.tree, &at, bytes)).map_or(packages::Manifest::Unclear, packages::Manifest::Text)
+    }
+
+    fn tops(&self) -> Vec<PathBuf> {
+        self.tops
+            .get_or_init(|| {
+                let own = self.checkout.top();
+                let main = self
+                    .checkout
+                    .git_text(&["rev-parse", "--path-format=absolute", "--git-common-dir"])
+                    .and_then(|dir| Path::new(&dir).parent().map(Path::to_path_buf))
+                    .filter(|main| *main != own);
+                std::iter::once(own).chain(main).collect()
+            })
+            .clone()
+    }
+}
+
 fn in_project(prefix: &str, path: &str) -> String {
     path.strip_prefix(prefix).map_or_else(|| format!("../{path}"), str::to_string)
 }
@@ -781,7 +890,8 @@ fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
     let checkout = Checkout::new(root);
     let read = |path: &str| checkout.script(&Tree::Worktree, path);
     let matching = |glob: &str| matching(&checkout.files(&Tree::Worktree), glob);
-    cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching }).into_iter().map(|sign| sign.start).collect()
+    let real = |path: &str| checkout.real(&Tree::Worktree, path);
+    cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching, real: &real }).into_iter().map(|sign| sign.start).collect()
 }
 
 fn matching(files: &BTreeSet<String>, glob: &str) -> Vec<String> {
@@ -878,11 +988,12 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     let graph = candidate_graph.union(base_graph);
     let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
     let read = |path: &str| checkout.script(&at.tree, path);
+    let real = |path: &str| checkout.real(&at.tree, path);
     let seen: RefCell<BTreeMap<String, Vec<cost::Sign>>> = RefCell::default();
     let scan = |command: &str| {
         seen.borrow_mut()
             .entry(command.to_string())
-            .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }))
+            .or_insert_with(|| cost::scan(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob), real: &real }))
             .clone()
     };
     let content = |side: Side, path: &str| match side {
@@ -899,7 +1010,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     };
     let requested = lifecycle::unproven_requests(checkout, &cells, &candidate, &base_pages, committed);
     let few_checks = lifecycle::few_checks(&candidate, &cells.iter().filter_map(|cell| cell["feature"].as_str()).collect());
-    let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
+    let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob), real: &real }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
     let within = |file: &str| symbols::within(checkout.root, file);
     let now = |file: &str| match &at.tree {

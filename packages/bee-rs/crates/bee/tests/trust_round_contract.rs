@@ -2733,3 +2733,252 @@ fn a_cargo_manifest_that_is_unclear_at_the_base_of_a_caller_is_named_there() {
     let said = affected["reasons"].to_string();
     assert!(said.contains(&format!("b/Cargo.toml at {odd}")) && said.contains("it is a part of the base "), "{said}");
 }
+
+fn krate(name: &str, rest: &str) -> String {
+    format!("[package]\nname = \"{name}\"\n{rest}")
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Duty {
+    Needed,
+    None,
+    Unclear,
+}
+
+struct Dependent {
+    what: &'static str,
+    duty: Duty,
+    files: Vec<(&'static str, String)>,
+    links: Vec<(&'static str, &'static str)>,
+}
+
+fn dependent(what: &'static str, duty: Duty, files: &[(&'static str, &str)]) -> Dependent {
+    Dependent { what, duty, files: files.iter().map(|(path, text)| (*path, text.to_string())).collect(), links: Vec::new() }
+}
+
+fn judged(case: &Dependent, inner: &str, change: &str) -> (Lab, Seen) {
+    let p = if inner.is_empty() { Lab::at("enforce", "main") } else { standing_at(inner) };
+    if !inner.is_empty() {
+        save(&p.root, ".bee/config.json", config("enforce", json!({})));
+    }
+    save(&p.root, "a/app.txt", "seed");
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+    save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+    save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
+    for (path, text) in &case.files {
+        save(&p.root, path, text);
+    }
+    for (at, to) in &case.links {
+        linked(&p.root, at, to);
+    }
+    commit(&p.root, "main");
+    let tree = if inner.is_empty() {
+        p.tree()
+    } else {
+        git(&p.root, &["checkout", "-q", "-b", "x"]);
+        p.root.clone()
+    };
+    p.lock();
+    save(&tree, "a/app.txt", change);
+    let sha = build(&tree, "seed and more");
+    p.tested(&tree);
+    p.submit(&sha);
+    let seen = narrow(&p, &tree);
+    (p, seen)
+}
+
+fn holds(case: &Dependent, inner: &str) {
+    let changes: &[&str] = match case.duty {
+        Duty::Needed => &["seed and more", "wrong"],
+        Duty::None => &["wrong"],
+        Duty::Unclear => &["seed and more"],
+    };
+    for change in changes {
+        let (p, seen) = judged(case, inner, change);
+        let what = format!("{} ({change})", case.what);
+        let wanted = match (case.duty, *change) {
+            (Duty::Unclear, _) => "unverified",
+            (Duty::Needed, "wrong") => "rejected",
+            _ => "verified",
+        };
+        assert_eq!(seen.verdict["verification"], wanted, "{what}: {:?} {:#}", seen.said(), seen.verdict);
+        if case.duty == Duty::Unclear {
+            assert!(reasons(&seen.verdict).contains("commit_unreadable"), "{what}: {:#}", seen.verdict);
+            if case.files.iter().any(|(path, _)| path.ends_with("Cargo.toml")) {
+                assert!(seen.said()[2].contains("Cargo.toml.in"), "{what}: {}", seen.said()[2]);
+            }
+        }
+        if !inner.is_empty() {
+            continue;
+        }
+        if wanted == "verified" {
+            let (code, text) = p.merge(&[]);
+            assert_eq!(code, 0, "{what}: {text}");
+        } else {
+            p.refused(&[]);
+        }
+    }
+}
+
+#[test]
+fn a_cargo_toml_that_cargo_refuses_is_never_read_as_no_dependency() {
+    let dependency = "[workspace]\n[dependencies]\na = { path = \"../a\" }\n";
+    let cases: Vec<Dependent> = [
+        ("an empty file", ""),
+        ("only a comment", "# gone\n"),
+        ("only features", "[features]\nx = []\n"),
+        ("a workspace and dependencies with no package", dependency),
+        ("a lone CR as line end", "# old\r[package]\rname = \"b\"\r[dependencies]\ra = { path = \"../a\" }\r"),
+    ]
+    .iter()
+    .map(|(what, text)| dependent(what, Duty::Unclear, &[("a/Cargo.toml", &krate("a", "")), ("b/Cargo.toml", text)]))
+    .collect();
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_dependency_of_a_cargo_workspace_or_patch_keeps_its_duty() {
+    let a = krate("a", "");
+    let registry = krate("b", "[dependencies]\na = \"1\"\nreg = \"1\"\n");
+    let inherited = "[dependencies]\na.workspace = true\n";
+    let shared = "[workspace]\nmembers = [\"b\"]\n[workspace.dependencies]\na = { path = \"a\" }\n";
+    let mut through_a_link = dependent("a path through a link", Duty::Needed, &[("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", "[dependencies]\na = { path = \"../vendor\" }\n"))]);
+    through_a_link.links.push(("vendor", "a"));
+    let cases = [
+        dependent("a patch with a path", Duty::Needed, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[patch.crates-io]\na = { path = \"a\" }\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &registry)]),
+        dependent("a patch of a package that is its own root", Duty::Needed, &[("a/Cargo.toml", &a), ("b/Cargo.toml", &format!("{registry}[patch.crates-io]\na = {{ path = \"../a\" }}\n"))]),
+        dependent("a replace with a path", Duty::Needed, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[replace]\n\"a:0.1.0\" = { path = \"a\" }\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &registry)]),
+        dependent("a workspace that the package names", Duty::Needed, &[("ws/Cargo.toml", "[workspace]\n[workspace.dependencies]\na = { path = \"../a\" }\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", &format!("workspace = \"../ws\"\n{inherited}")))]),
+        dependent("a workspace above the package", Duty::Needed, &[("Cargo.toml", shared), ("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", inherited))]),
+        through_a_link,
+        dependent("no workspace root", Duty::Unclear, &[("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", inherited))]),
+        dependent("no entry in the workspace", Duty::Unclear, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", inherited))]),
+        dependent("excluded from the only workspace", Duty::Unclear, &[("Cargo.toml", "[workspace]\nexclude = [\"b\"]\n[workspace.dependencies]\na = { path = \"a\" }\n"), ("a/Cargo.toml", &a), ("b/Cargo.toml", &krate("b", inherited))]),
+        dependent("a path to a folder with no package", Duty::Unclear, &[("docs/x.txt", "x"), ("b/Cargo.toml", &krate("b", "[dependencies]\na = { path = \"../docs\" }\n"))]),
+        dependent("a path to a file", Duty::Unclear, &[("b/Cargo.toml", &krate("b", "[dependencies]\na = { path = \"../app.txt\" }\n"))]),
+        dependent("a patch to a folder with no package", Duty::Unclear, &[("docs/x.txt", "x"), ("b/Cargo.toml", &krate("b", "[patch.crates-io]\na = { path = \"../docs\" }\n"))]),
+    ];
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_dependency_outside_the_commit_is_no_duty() {
+    let with = |dependencies: &str| krate("b", &format!("[dependencies]\n{dependencies}\n"));
+    let cases = [
+        dependent("a registry and a git source", Duty::None, &[("b/Cargo.toml", &with("a = \"1\"\nc = { git = \"https://example.invalid/c\" }"))]),
+        dependent("a shared dependency with no path", Duty::None, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[workspace.dependencies]\na = \"1\"\n"), ("b/Cargo.toml", &with("a.workspace = true"))]),
+        dependent("a path outside the repository", Duty::None, &[("b/Cargo.toml", &with("a = { path = \"../../elsewhere\" }\nc = { path = \"/nowhere/c\" }"))]),
+        dependent("an ignored folder", Duty::None, &[("b/Cargo.toml", &with("a = { path = \"../.bee/made\" }\nc = { path = \"../generated\" }"))]),
+        dependent("a registry patch by git", Duty::None, &[("b/Cargo.toml", &format!("{}[patch.crates-io]\na = {{ git = \"https://example.invalid/a\" }}\n", with("a = \"1\"")))]),
+        dependent("an npm path outside the repository", Duty::None, &[("b/package.json", r#"{"name": "b", "dependencies": {"a": "file:../../elsewhere", "c": "^1", "d": "", "e": "workspace:*"}}"#)]),
+    ];
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_local_source_of_a_package_json_keeps_its_duty() {
+    let a = r#"{"name": "a"}"#;
+    let with = |key: &str, value: &str| format!(r#"{{"name": "b", "{key}": {{"a": "{value}"}}}}"#);
+    let needed = [("an optional dependency", "optionalDependencies", "1"), ("a file source", "dependencies", "file:../a"), ("a link source", "devDependencies", "link:../a"), ("a portal source", "dependencies", "portal:../a"), ("a bare path", "dependencies", "../a")];
+    let mut cases: Vec<Dependent> = needed.iter().map(|(what, key, value)| dependent(what, Duty::Needed, &[("a/package.json", a), ("b/package.json", &with(key, value))])).collect();
+    cases.push(dependent("a source with no package", Duty::Unclear, &[("docs/x.txt", "x"), ("b/package.json", &with("dependencies", "file:../docs"))]));
+    cases.push(dependent("dependencies that are a list", Duty::Unclear, &[("b/package.json", r#"{"name": "b", "dependencies": ["a"]}"#)]));
+    side_by_side(&cases, |case| holds(case, ""));
+}
+
+#[test]
+fn a_workspace_above_the_bee_project_is_read() {
+    let above = |inner: &str| {
+        let root = format!("{}Cargo.toml", "../".repeat(inner.split('/').count()));
+        let shared = format!("[workspace]\n[workspace.dependencies]\na = {{ path = \"{inner}/a\" }}\n");
+        let mut case = dependent("a root above the project", Duty::Needed, &[("Cargo.toml", ""), ("a/Cargo.toml", &krate("a", "")), ("b/Cargo.toml", &krate("b", "[dependencies]\na.workspace = true\n"))]);
+        case.files[0] = (root.leak(), shared);
+        case
+    };
+    side_by_side(&["sub", "deep/sub"], |inner| holds(&above(inner), inner));
+}
+
+#[test]
+fn a_usual_cargo_workspace_is_verified() {
+    let mut usual = dependent(
+        "a usual workspace",
+        Duty::Needed,
+        &[
+            ("Cargo.toml", "[workspace]\nmembers = [\"*\"]\nexclude = [\"docs\"]\n[workspace.dependencies]\nrenamed = { package = \"a\", path = \"a\" }\nserde = { version = \"1\", features = [\"derive\"] }\n[patch.crates-io]\nserde = { git = \"https://example.invalid/serde\" }\n"),
+            ("a/Cargo.toml", ""),
+            ("b/Cargo.toml", ""),
+        ],
+    );
+    usual.files[1].1 = krate("a", "[dependencies]\nserde.workspace = true\n");
+    usual.files[2].1 = krate("b", "[dependencies]\nrenamed.workspace = true\nserde.workspace = true\n");
+    holds(&usual, "");
+}
+
+#[test]
+fn a_parent_step_behind_a_linked_folder_is_resolved_as_the_system_does() {
+    side_by_side(&["sh scripts/../real.sh", "cd scripts && sh ../real.sh"], |run| {
+        let p = Lab::at("enforce", "main");
+        save(&p.root, "tools/deep/x.txt", "x");
+        save(&p.root, "tools/real.sh", "cat app.txt\n");
+        linked(&p.root, "scripts", "tools/deep");
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, "a check behind a linked folder");
+        let tree = ready(&p, "seed").0;
+        save(&tree, "tools/real.sh", "cat app.txt\nfalse && terraform apply\ntrue\n");
+        save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed"), runs("again", run, "seed")]));
+        let sha = build(&tree, "seed and even more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let seen = p.see(&tree, "main", &[]);
+        assert!(seen.affected.to_string().contains("run_refused"), "{run}: {:#}", seen.affected);
+        p.refused(&[]);
+    });
+}
+
+fn workflow(p: &Lab, how: &str, feature: &str, gates: Value) {
+    let at = ".bee/runtime/workflows/w-own/state.json";
+    let mut record = json!({"id": "w-own", "feature": feature, "status": "active", "gates": gates, "route": {"lane": "standard"}});
+    if how == "a wrong entry" {
+        record["run_state"] = json!("no such state");
+    }
+    save(&p.root, at, record.to_string());
+    match how {
+        "a mark" => marked(&p.root, at),
+        "a broken text" => save(&p.root, at, "{\"id\": "),
+        _ => {}
+    }
+}
+
+const RECORDS: [&str; 4] = ["plain", "a mark", "a wrong entry", "a broken text"];
+
+#[test]
+fn a_workflow_record_that_says_no_user_test_is_never_passed_by_the_lane_file() {
+    side_by_side(&RECORDS, |how| {
+        let p = Lab::at("off", "main");
+        save(&p.root, ".bee/config.json", config("off", json!({"uat_stop": "merge"})));
+        commit(&p.root, "a user test at the merge");
+        let tree = p.tree();
+        build(&tree, "seed and more");
+        p.tested(&tree);
+        std::fs::rename(p.root.join(".bee/runtime/workflows"), p.base.join("own-workflows")).ok();
+        workflow(&p, how, "demo", json!({"uat": {"approved": false}}));
+        save(&p.root, ".bee/lanes/demo.json", r#"{"feature": "demo", "approved_gates": {"uat": true}, "route": {"lane": "tiny"}}"#);
+        let before = head(&p.root);
+        let (code, text) = p.merge(&[]);
+        assert!(code != 0 && head(&p.root) == before && text.to_lowercase().contains("uat"), "{how}: {code} {text}");
+    });
+}
+
+#[test]
+fn an_owner_first_file_is_guarded_beside_a_workflow_record_of_any_form() {
+    side_by_side(&RECORDS, |how| {
+        let p = Lab::at("off", "main");
+        save(&p.root, ".bee/config.json", config("off", json!({"rigor_floor": [{"glob": "other.txt", "min_lane": "tiny", "flags": [], "owner_first": true}]})));
+        save(&p.root, ".bee/state.json", r#"{"phase": "swarming", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}"#);
+        workflow(&p, how, "side", json!({"execution": {"approved": true, "actor": "auto"}}));
+        let cell = json!({"id": "side-1", "feature": "side", "title": "t", "lane": "tiny", "role": "code", "action": "x", "verify": "true", "files": ["other.txt"], "must_haves": {"truths": ["t"]}, "deps": [], "affects_skills": [], "affects_specs": []});
+        save(&p.base, "cell.json", cell.to_string());
+        let (code, text) = p.text(&p.root, &["cells", "add", "--file", p.base.join("cell.json").to_str().unwrap()], &[]);
+        assert!(code != 0 && text.contains("GATE_OWNER_FIRST"), "{how}: {code} {text}");
+    });
+}

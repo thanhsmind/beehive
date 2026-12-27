@@ -255,6 +255,9 @@ fn open<'a>(mut at: &'a mut Table, key: &[String], seen: &mut Vec<String>) -> Op
 }
 
 pub(super) fn parse(text: &str) -> Option<Table> {
+    if text.split('\r').skip(1).any(|after| !after.starts_with('\n')) {
+        return None;
+    }
     let mut reader = Reader { rest: text.strip_prefix('\u{feff}').unwrap_or(text) };
     let mut root = Table::new();
     let mut headers: BTreeSet<Vec<String>> = BTreeSet::new();

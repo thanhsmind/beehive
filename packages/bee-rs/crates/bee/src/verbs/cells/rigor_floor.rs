@@ -4,7 +4,7 @@ use crate::jsjson;
 use crate::hooks::write_guard::{glob_match, glob_tokens, GlobTok};
 use crate::state as bstate;
 use crate::verbs::state_group::{route_belongs_to_feature, ROUTE_FLAG_VALUES};
-use crate::verbs::workflow_store::{find_live_workflow, list_workflows, read_lane_display};
+use crate::verbs::workflow_store::read_lane_display;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -162,17 +162,14 @@ fn feature_route_record(root: &Path, feature: &str) -> Option<Map<String, Value>
     route_belongs_to_feature(&route, &Value::String(feature.to_string())).then_some(route)
 }
 
-fn execution_gate_auto(root: &Path, feature: &str) -> bool {
-    let Ok(workflows) = list_workflows(root) else { return false };
-    let Some(gate) = find_live_workflow(&workflows, feature)
-        .and_then(|wf| wf.get("gates"))
-        .and_then(|g| g.get("execution"))
-    else {
-        return false;
+fn execution_gate_auto(root: &Path, feature: &str) -> Result<bool, String> {
+    let record = crate::verbs::verdict::live_workflow(root, feature)?;
+    let Some(gate) = record.as_ref().and_then(|wf| wf.get("gates")).and_then(|g| g.get("execution")) else {
+        return Ok(false);
     };
     let approved = gate.get("approved") == Some(&Value::Bool(true))
         || gate.get("state").and_then(Value::as_str) == Some("approved");
-    approved && gate.get("actor").and_then(Value::as_str) == Some("auto")
+    Ok(approved && gate.get("actor").and_then(Value::as_str) == Some("auto"))
 }
 
 fn string_list(value: Option<&Value>) -> Vec<String> {
@@ -251,8 +248,15 @@ pub(crate) fn rigor_floor_refusal(root: &Path, cell: &Map<String, Value>, verb: 
             return Some(refusal);
         }
     let owner = hits.iter().find(|h| h.owner_first)?;
-    if !execution_gate_auto(root, feature) {
-        return None;
+    match execution_gate_auto(root, feature) {
+        Ok(true) => {}
+        Ok(false) => return None,
+        Err(why) => {
+            return Some(format!(
+                "{verb}: GATE_OWNER_FIRST — cell \"{id}\" touches \"{}\", which matches the owner-first rigor-floor row \"{}\" (source: {}), but bee cannot say who approved the execution gate of feature \"{feature}\": {why}. The write is refused; nothing was written.",
+                owner.path, owner.glob, owner.source
+            ));
+        }
     }
     Some(format!(
         "{verb}: GATE_OWNER_FIRST — cell \"{id}\" touches \"{}\", which matches the owner-first rigor-floor row \"{}\" (source: {}), but feature \"{feature}\"'s execution gate was approved by --actor auto. An owner-first cell needs a human-approved gate at every gate_bypass level. FIX: stop; do not retry; do not pass --actor user. Run `bee state waiting-on set --kind gate --subject \"{feature} owner-first gate\"`, show the gate to the human, and end the turn. The write is refused; nothing was written.",

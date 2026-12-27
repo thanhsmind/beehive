@@ -54,6 +54,30 @@ fn listed(root: &Path, dir: &Path, found: &mut BTreeSet<String>) -> Vec<PathBuf>
     entries.flatten().map(|entry| entry.path()).collect()
 }
 
+pub(crate) fn live_workflow(root: &Path, feature: &str) -> Result<Option<Map<String, Value>>, String> {
+    let mut unread = BTreeSet::new();
+    for dir in listed(root, &root.join(".bee").join("runtime").join("workflows"), &mut unread) {
+        let state = dir.join("state.json");
+        match object(&state) {
+            Ok(None) => {}
+            Ok(Some(record)) => {
+                let own = record.get("id").and_then(Value::as_str) == dir.file_name().and_then(|name| name.to_str());
+                let named = record.get("feature").and_then(Value::as_str);
+                if own && named == Some(feature) && record.get("status").and_then(Value::as_str) != Some("closed") {
+                    return Ok(Some(record));
+                }
+                if !own && named.is_none_or(|other| other == feature) {
+                    unread.insert(line(root, &state, "does not name its own workflow"));
+                }
+            }
+            Err(why) => {
+                unread.insert(line(root, &state, &why));
+            }
+        }
+    }
+    unread.pop_first().map_or(Ok(None), Err)
+}
+
 fn row_store(root: &Path, file: &str, found: &mut BTreeSet<String>) {
     let path = root.join(".bee").join(file);
     let bytes = match std::fs::read(&path) {

@@ -20,7 +20,7 @@ pub(crate) use runner::{copy_redacted, evidence_of, execute, log_bytes, outcome_
 pub(crate) use scope::{changed_files, git, page_items, Glob, History, PAGE_DIR};
 pub(crate) use scratch::{measure, reclaim, Meter, Scratch};
 pub(crate) use trusted::{default_refs, default_tip, of as trusted_base};
-pub(crate) use unclear::{line, object, value};
+pub(crate) use unclear::{line, live_workflow, object, value};
 
 use self::decide::{CritResult, Outcome, Verification};
 use self::fields as f;

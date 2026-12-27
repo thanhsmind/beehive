@@ -470,14 +470,25 @@ too. `bee verify full` and each
 other run without `--base` compare with the same default branch. When a part of
 a commit is there and unclear (git cannot read it, it is no UTF-8, it does not
 parse, it is a link or a folder where a file belongs, or a page has a file name
-that is no text, or a `Cargo.toml` whose name or dependencies bee cannot read
-reliably), or git cannot say where the project stands, the conclusion is
+that is no text, or a `Cargo.toml` or `package.json` whose name or dependencies
+bee cannot read reliably), or git cannot say where the project stands, the conclusion is
 `unverified` with `commit_unreadable`, the commit, the path and why. A script
 that the cost scan opens is followed through a link inside the commit and read
 also when it is no UTF-8; a name that is not there, or a link that leaves the
 commit, is not scanned and refuses nothing. An unclear part of the default branch blocks each
 branch until a person repairs it on the default branch; a plan locked before the
-repair stays `unverified`, so then make a new plan with a new request id. The `enforce` door and
+repair stays `unverified`, so then make a new plan with a new request id. Each dependency
+that a manifest names is a package folder of the commit, or surely outside the
+commit (a registry or git source, a path that leaves the repository, a folder
+with no tracked file, a submodule), or unclear. A `Cargo.toml` with no
+`[package]` and no `[workspace]`, one with dependency tables and no package, a
+workspace dependency with no workspace root or entry, and a path to a folder
+with no package that bee reads are unclear. A `[patch]` or `[replace]` path
+makes each package of that workspace need the folder. A file that must stay
+broken, such as a template or a fixture, needs another name on the default
+branch, for example `Cargo.toml.in`. Bee does not read `.cargo/config.toml`, or
+a source file of another folder that a target, a build script or an include
+names. The `enforce` door and
 the other modes refuse a merge while the global config, `.bee/config.json` or
 `.bee/config.local.json` of the main checkout is there and is no JSON object.
 A verdict is `unverified` with `store_unreadable` while a store file that it

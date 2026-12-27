@@ -1,5 +1,4 @@
 use super::map::Start;
-use super::packages::join;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -38,6 +37,7 @@ impl Sign {
 pub(crate) struct Project<'a> {
     pub(crate) read: &'a dyn Fn(&str) -> Option<String>,
     pub(crate) package_dir: &'a dyn Fn(&str) -> Option<String>,
+    pub(crate) real: &'a dyn Fn(&str) -> String,
     pub(crate) matching: &'a dyn Fn(&str) -> Vec<String>,
 }
 
@@ -324,7 +324,7 @@ impl Walk<'_> {
             let tokens = &segment[command..];
             if tokens.first().is_some_and(|w| w == "cd") {
                 if let Some(to) = tokens.get(1) {
-                    *cwd = if to.starts_with('$') || to == "." { cwd.clone() } else { join(cwd, to) };
+                    *cwd = if to.starts_with('$') || to == "." { cwd.clone() } else { self.at(cwd, to) };
                 }
                 continue;
             }
@@ -361,6 +361,11 @@ impl Walk<'_> {
         }
     }
 
+    fn at(&self, dir: &str, rel: &str) -> String {
+        let parts: Vec<&str> = dir.split('/').chain(rel.split('/')).filter(|part| !matches!(*part, "" | ".")).collect();
+        (self.project.real)(&parts.join("/"))
+    }
+
     fn resolve(&self, path: &str, cwd: &str, script_dir: &str) -> Option<(String, String)> {
         let path = match path.strip_prefix('$') {
             Some(variable) => variable.split_once('/')?.1,
@@ -370,7 +375,7 @@ impl Walk<'_> {
             return None;
         }
         [cwd, script_dir, ""].iter().find_map(|from| {
-            let at = join(from, path);
+            let at = self.at(from, path);
             (self.project.read)(&at).map(|text| (at, text))
         })
     }
@@ -401,14 +406,14 @@ impl Walk<'_> {
             _ => None,
         });
         let dir = match (flag_value(rest, &["--prefix", "-C", "--cwd", "--dir"]), workspace) {
-            (Some(prefix), _) => join(cwd, prefix),
-            (None, Some(name)) => (self.project.package_dir)(name).unwrap_or_else(|| join(cwd, name)),
+            (Some(prefix), _) => self.at(cwd, prefix),
+            (None, Some(name)) => (self.project.package_dir)(name).unwrap_or_else(|| self.at(cwd, name)),
             (None, None) => cwd.to_string(),
         };
         let every = rest.iter().any(|w| matches!(w.as_str(), "--workspaces" | "-r" | "--recursive"));
         let mut at = dir.as_str();
         let found = loop {
-            let file = join(at, "package.json");
+            let file = self.at(at, "package.json");
             if let Some(text) = (self.project.read)(&file) {
                 break Some((at.to_string(), file, text));
             }
@@ -439,16 +444,16 @@ impl Walk<'_> {
 
     fn make(&mut self, rest: &[String], depth: usize, cwd: &str) {
         let call = make_call(rest);
-        let dir = call.dir.map_or_else(|| cwd.to_string(), |d| join(cwd, d));
+        let dir = call.dir.map_or_else(|| cwd.to_string(), |d| self.at(cwd, d));
         let mut book = MakeBook::default();
         if call.files.is_empty() {
-            let found = ["GNUmakefile", "makefile", "Makefile"].iter().map(|name| join(&dir, name)).find(|file| (self.project.read)(file).is_some());
+            let found = ["GNUmakefile", "makefile", "Makefile"].iter().map(|name| self.at(&dir, name)).find(|file| (self.project.read)(file).is_some());
             if let Some(file) = found {
                 self.makefile(&file, &dir, &mut book);
             }
         }
         for name in &call.files {
-            self.makefile(&join(&dir, name), &dir, &mut book);
+            self.makefile(&self.at(&dir, name), &dir, &mut book);
         }
         let mut wanted: Vec<String> = call.targets.iter().map(|w| w.to_string()).collect();
         if wanted.is_empty() {
@@ -525,7 +530,7 @@ impl Walk<'_> {
         for names in book.expand(names) {
             let names = names.replace("$(CURDIR)/", "").replace("${CURDIR}/", "").replace("$(wildcard", " ").replace(')', " ");
             for name in names.split_whitespace() {
-                let path = join(dir, name);
+                let path = self.at(dir, name);
                 let found = if name.contains('*') { (self.project.matching)(&path) } else { vec![path] };
                 for file in found {
                     self.makefile(&file, dir, book);
