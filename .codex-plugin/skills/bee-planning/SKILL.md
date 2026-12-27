@@ -227,6 +227,6 @@ at the gate — never self-approved.
 | `references/cells.md` | every lane: playbooks, cell quality rules + example JSON, pre-flight, test scoping, greenfield init lane, tiny/small merged gate |
 | `references/plan-artifact.md` | standard/high-risk: plan.md/approach.md templates, claims table, phase vs epic, consolidation cell, hat-wave consumption |
 | `docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md` ("Principle homes") | The routed principles for this class, and what each one's spoken line is |
-| `references/edge-dimensions.md` | 12 edge-case dimensions — high-risk/hard-gate test matrix only; standard and below use the triad |
+| `references/edge-dimensions.md` | 12 edge-case dimensions — high-risk/hard-gate only |
 | `.bee/expertise/planning.md`, `.bee/expertise/tests.md` | Decomposition, walking skeleton, smaller path, cold pickup; coverage judgment, case selection, red-first |
 | `.bee/expertise/INDEX.md` | The work is domain-shaped — data and migrations, a contract callers depend on, a trust boundary, a rollout, a speed budget, a surface people use: route from the index for the ordering and reversibility constraints before slicing |

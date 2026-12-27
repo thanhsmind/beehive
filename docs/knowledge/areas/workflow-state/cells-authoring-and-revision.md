@@ -315,15 +315,17 @@ silent.
   acceptance criteria; only the uncovered gap is authored. Concluding "already
   covered, no new rows" is a legitimate outcome, never a defect
   (worker-conformance D4).
-- R95 — **Test shape below the highest-risk lane is the triad at its smallest
-  demonstrating size: happy path, edge cases, error paths.** The
+- R95 — **Test shape below the highest-risk lane is one row for each criterion
+  at its smallest demonstrating size.** An edge or error row needs a criterion or
+  a real failure path. The former triad for each behavior is gone, because it
+  asked for cases that no criterion named (2026-12-27). The
   twelve-dimension edge checklist stops being the default at the standard lane
   and applies only to highest-risk and hard-gated work — read as a checklist
   to fill, it generated volume rather than coverage. *(The mechanical brakes
   this rule leaned on — the volume ceiling, the new-suite justification, and
   the refactor new-test-file refusal — were deleted 2026-07-31 by decision
-  412e9b3a, docs/specs/test-simple.md; the triad shape and duplication
-  judgment survive as craft in `.bee/expertise/tests.md`, enforced by
+  412e9b3a, docs/specs/test-simple.md; the duplication
+  judgment survives as craft in `.bee/expertise/tests.md`, enforced by
   review.)* (worker-conformance D5/D6).
 
 - R98 — Authoring units into a feature that is still exploring or still
@@ -425,7 +427,7 @@ Name a test file (`--test <name>`) or a core case (`run-core --only <id>`).
 
 ## Pointers (implementation)
 
-- Coverage-judgement-first trailing test unit and the triad test shape
+- Coverage-judgement-first trailing test unit and the test shape
   (B44/R94/R95): instruction text only — `skills/bee-planning/SKILL.md`,
   `skills/bee-planning/references/plan-artifact.md`,
   `skills/bee-planning/references/cells.md`, and

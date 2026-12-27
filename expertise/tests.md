@@ -282,8 +282,8 @@ gap. Never retry-until-green, and never leave it flaking "for later."
 
 ## Choosing cases
 
-For each behavior, cover three kinds of case, each at the smallest input
-that demonstrates it:
+When a gap needs a new case, take the kind that a criterion or a real failure
+path needs, at the smallest input that demonstrates it:
 
 - **The happy path**: the representative, intended use.
 - **The edges**: empty input, one element, the boundary value itself and
@@ -384,8 +384,7 @@ For code and features, in order:
 
 1. Build it. Necessary, never sufficient.
 2. Run it and exercise the actual feature path.
-3. Follow the whole chain: does the data flow from input to output?
-4. For an integration, test the full communication path end to end.
+3. Follow the data from input to output on that path.
 
 **Delegated work: trust artifacts, not self-reports.** Open the diff, the file
 contents or the running behavior, never the delegate's summary: an agent
@@ -395,14 +394,10 @@ itself goes to someone else, the reviewer goes out as
 artifact, not your account of it. The cap's proof line is this principle's
 record: the command you ran and the scope it covered.
 
-**Script the check when you can.** The strongest proof is a deterministic
-script that re-runs the same comparison, not a one-time look. Write it, run
-it, and keep its output as an artifact a reviewer can re-run instead of
-taking your word. A script that compares the old and the new compiled output
-catches what a glance misses. Keep the artifact visible to the human. Commit
-it only for large or complex work whose trail must be auditable later, such
-as a big port or migration (the `bee-show-me-your-work` skill); most work
-needs it seen, not committed.
+**Name the command.** Give the command and its output, so a reviewer can run
+it again instead of taking your word. Write a script only when the same
+comparison must run many times, such as in a big port or migration (the
+`bee-show-me-your-work` skill).
 
 Two sections sit beside this one. Red before green holds that "green" is
 written only beside fresh output, and Test the real code, never the twin keeps
@@ -565,11 +560,7 @@ When production breaks despite green tests → the incident has identified
 the gap for you. Before or with the fix, reproduce the production failure at
 the smallest size with a command, journey, contract or test, watch it fail,
 then fix. Add a lasting case only when no existing check would now fail for
-this bug. Then ask the second question: what made
-this scenario invisible to the suite? An untested error path, an
-over-mocked boundary that hid the real interaction, an environment
-difference the tests never exercise. **Close the class of gap, not just
-the instance**, or the same hole ships the next bug too.
+this bug.
 
 ## Related guides
 

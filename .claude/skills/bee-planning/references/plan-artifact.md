@@ -98,8 +98,9 @@ execution gate.>
 | <feat-1> | <imperative title> | <paths; mark new and deleted> | <ids, or —> | <the effect the user or the product shows> | <behavior id: what quick shows; what waits for affected> |
 
 ## Test matrix
-<standard and below: the triad — happy path, edge cases, error paths — at
-its smallest demonstrating size. high-risk/hard-gate: the same, plus a row for
+<one row for each criterion, at its smallest demonstrating size. An edge or
+error row only when a criterion or a real failure path needs it.
+high-risk/hard-gate: the same, plus a row for
 a boundary that edge-dimensions.md shows to be open. Either way the
 tester cell runs the existing checks first and adds only for a material gap
 (`.bee/expertise/tests.md`). Skip a row for a case that does not count
@@ -109,8 +110,7 @@ entry points, the behavior id, what quick shows, what waits for affected and
 the forbidden side effect. It starts from the
 matching feature page, includes the affected consumers of shared code, and
 says what each existing check proves and what stays open. Every row ends with
-`Pass when <literal output or state>`. A cell that changes existing
-behavior adds one row that runs the same scenario on main and on head.
+`Pass when <literal output or state>`.
 With `acceptance.mode` `observe` or `enforce`, the rows are the journey and
 contract cases of the acceptance plan (`.bee/expertise/behavior-acceptance.md`).>
 

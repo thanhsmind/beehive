@@ -25,7 +25,7 @@ too — no exceptions, not for "simple additions," "just a section," or
 |---|---|---|
 | RED | 3-5 pressure scenarios, ≥3 combined pressures, run WITHOUT the skill; record exact verbatim rationalizations, not paraphrases | HARD-GATE: no skill content written before this completes |
 | GREEN | Minimal SKILL.md addressing only the RED rationalizations (hypothetical content bloats and gets skipped); re-run the same scenarios WITH the skill | Still failing → the skill is unclear; revise, do not proceed |
-| REFACTOR | Any new rationalization → explicit negation + a rationalization-table row + a red-flag entry; re-run ALL scenarios | An agent violating a rule with the skill present is a skill bug, not agent error |
+| REFACTOR | Any new rationalization → explicit negation + a rationalization-table row + a red-flag entry; re-run the scenarios that failed or that the edit touches | An agent violating a rule with the skill present is a skill bug, not agent error |
 | VALIDATE | Manual checklist below, end to end; `node --check` on any shipped scripts; write the creation log | Automated checks cover only marker grammar (`validate_skill_markers`, run by the skill-tree render) and `description` budget plus trigger-fixture coverage (`tests/skill_triggers.rs`); the checklist covers the rest |
 
 Scenario templates, the 7 pressure types, and the meta-test:

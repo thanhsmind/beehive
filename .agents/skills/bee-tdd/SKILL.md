@@ -23,7 +23,7 @@ In a bee cell the split of labor is the Tester contract in `bee-swarming`: the i
 4. **Watch the check fail before fixing.** Confirm it fails for the intended reason. If it passes or fails for an unrelated reason, correct the check or reproduction before editing the implementation.
 5. **Fix the bug.** Make the smallest production change that satisfies the intended behavior while preserving nearby contracts.
 6. **Rerun the same check.** Confirm it now passes.
-7. **Run nearby validation.** Run relevant adjacent tests, type checks, lint, or scenario checks when the change has broader risk.
+7. **Run the existing checks that the change affects.**
 
 ## If a Failing Test Is Impractical
 
@@ -38,7 +38,6 @@ Prefer no new test over a bad test. A bad test is one that mostly tests mocks, e
 - Keep the regression test focused on the bug; avoid broad fixture churn or unrelated coverage expansion.
 - Do not add tests when the practical signal is weak; use manual or scripted verification and say why.
 - If the bug is flaky, make the test deterministic where possible and document the signal being locked down.
-- If the bug exposes a broader class of failures, first land the focused regression path, then consider additional sibling coverage.
 
 ## Final Response
 

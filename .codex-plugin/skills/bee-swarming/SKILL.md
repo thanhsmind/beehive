@@ -117,6 +117,8 @@ missing context; (2) `bee cells escalate --id <id>` and re-dispatch — the
 session model is this session, so that rung hands the blocker to you;
 (3) surface it to the user with the worker's diagnosis. If it invalidates the plan, return to bee-planning.
 A `[PARKED]` cell is never re-dispatched or escalated; it waits for the answer.
+A tester's `unverified` is a result, not a blocker to clear: report what is
+missing, and re-dispatch only for a required check that can now run.
 A reopen names the failed or missing part and adds no other check; checks that a
 worker added by itself are no model for the next cell
 (`bee-planning/references/cells.md`, "Orders for checks").
