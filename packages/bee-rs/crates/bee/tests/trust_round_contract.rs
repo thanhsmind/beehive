@@ -1224,3 +1224,424 @@ fn a_manifest_or_an_expected_file_of_main_that_is_unclear_is_named() {
         refuses_as_unclear(&p, &tree, wanted, what);
     }
 }
+
+fn side_by_side<T: Sync>(cases: &[T], run: impl Fn(&T) + Sync) {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                while let Some(case) = cases.get(next.fetch_add(1, std::sync::atomic::Ordering::SeqCst)) {
+                    run(case);
+                }
+            });
+        }
+    });
+}
+
+fn page_of(paths: &[&str], checks: &[Value]) -> String {
+    let block = json!({"paths": paths, "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": checks}]});
+    format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")
+}
+
+fn runs(id: &str, run: &str, word: &str) -> Value {
+    json!({"id": id, "method": "command", "run": run, "expect": [{"contains": word}], "cost": {"secs": 2, "starts": []}})
+}
+
+fn same_as(id: &str, file: &str) -> Value {
+    json!({"id": id, "method": "command", "run": "cat app.txt", "expect": [{"same_as": file}], "cost": {"secs": 2, "starts": []}})
+}
+
+fn spoil(dir: &Path, path: &str, good: &str, how: &str) {
+    let at = dir.join(path);
+    if at.is_file() {
+        std::fs::remove_file(&at).unwrap();
+    }
+    match how {
+        "not text" => save(dir, path, [good.as_bytes(), b"\n# caf\xe9\n"].concat()),
+        "not JSON" => save(dir, path, format!("{good},")),
+        "a link" => {
+            save(dir, &format!("kept/{path}"), good);
+            std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+            std::os::unix::fs::symlink(format!("{}kept/{path}", "../".repeat(path.matches('/').count())), &at).unwrap();
+        }
+        "a folder" => save(dir, &format!("{path}/inner.txt"), good),
+        "a submodule" => {
+            std::fs::create_dir_all(&at).unwrap();
+            git(&at, &["init", "-q", "-b", "main"]);
+            identity(&at);
+            save(&at, "inner.txt", good);
+            commit(&at, "inner");
+        }
+        _ => save(dir, path, good),
+    }
+}
+
+fn part(what: &str) -> (String, String) {
+    let gate = json!({"verify": {"required": [{"id": "gate", "run": "cat app.txt", "expect": [{"contains": "seed"}], "stage": "affected", "cost": {"secs": 2, "starts": []}}]}});
+    match what {
+        "page" => (format!("{PAGES}/api.md"), page(&[value("seed")])),
+        "config" => (".bee/config.json".to_string(), config("enforce", gate)),
+        "package.json" => ("b/package.json".to_string(), json!({"name": "b", "dependencies": {"a": "1"}}).to_string()),
+        "Cargo.toml" => ("b/Cargo.toml".to_string(), "[package]\nname = \"b\"\n\n[dependencies]\na = { path = \"../a\" }\n".to_string()),
+        "expected" => ("expected.txt".to_string(), "bro seed".to_string()),
+        _ => ("tool.sh".to_string(), "cat app.txt\n".to_string()),
+    }
+}
+
+fn unclear_part(at_main: bool, what: &str, how: &str) {
+    let p = Lab::at("enforce", "main");
+    let (path, strong) = part(what);
+    save(&p.root, "app.txt", "bro seed");
+    let checks = match what {
+        "expected" => vec![value("bro"), same_as("same", "expected.txt")],
+        "script" => vec![value("bro"), runs("tool", "sh tool.sh", "seed")],
+        _ => vec![value("bro")],
+    };
+    save(&p.root, &format!("{PAGES}/api.md"), page(&checks));
+    save(&p.root, "a/package.json", "{\"name\": \"a\"}");
+    save(&p.root, "a/Cargo.toml", "[package]\nname = \"a\"\n");
+    save(&p.root, "a/app.txt", "seed");
+    if ["package.json", "Cargo.toml"].contains(&what) {
+        save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+        save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
+    }
+    spoil(&p.root, &path, &strong, if at_main { how } else { "good" });
+    let mut held = commit(&p.root, "main");
+    if at_main && what == "config" {
+        git(&p.root, &["checkout", "-q", "-b", "x"]);
+        git(&p.root, &["rm", "-r", "-q", "--cached", &path]);
+        std::fs::rename(p.root.join(&path), p.base.join("unclear")).unwrap();
+        save(&p.root, &path, config("enforce", json!({})));
+        commit(&p.root, "a clear config with no required check");
+    }
+    let tree = p.tree();
+    p.lock();
+    if !at_main {
+        spoil(&tree, &path, &strong, how);
+    }
+    save(&tree, "a/app.txt", "broken");
+    let sha = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&sha);
+    if how == "lost" {
+        held = if at_main { held } else { sha };
+        lose(&p.root, &format!("{held}:{path}"));
+    }
+    let name = format!("at main {at_main}: {what} is {how}");
+    let seen = narrow(&p, &tree);
+    assert!(!seen.words().contains(&"verified"), "{name}: {:?} {:#}", seen.said(), seen.verdict);
+    for said in [&seen.said()[0], &seen.said()[2]] {
+        assert!(said.contains(&format!("{path} at ")), "{name}: {said}");
+    }
+    assert!(reasons(&seen.verdict).contains("commit_unreadable"), "{name}: {:#}", seen.verdict);
+    let before = head(&p.root);
+    let (code, text) = p.merge(&[]);
+    assert!(code != 0 && head(&p.root) == before, "{name}: {text}");
+}
+
+fn narrow(p: &Lab, dir: &Path) -> Seen {
+    Seen { affected: p.affected(dir, "main", &[]), full: Value::Null, verdict: p.decide(&[]) }
+}
+
+#[test]
+fn each_unclear_part_of_main_or_of_the_candidate_is_named_and_merges_nothing() {
+    let mut cases = Vec::new();
+    for how in ["a submodule", "a link", "a folder", "lost"] {
+        cases.extend(["page", "config", "expected"].map(|what| (true, what, how)));
+        cases.extend(["page", "config", "expected"].map(|what| (false, what, how)));
+    }
+    for how in ["a submodule", "a link", "not text", "lost"] {
+        cases.extend(["package.json", "Cargo.toml"].map(|what| (true, what, how)));
+        cases.extend(["package.json", "Cargo.toml"].map(|what| (false, what, how)));
+    }
+    cases.extend(["page", "config"].map(|what| (true, what, "not text")));
+    cases.extend(["page", "config", "script"].map(|what| (false, what, "not text")));
+    cases.extend(["config", "package.json"].map(|what| (true, what, "not JSON")));
+    cases.extend(["config", "package.json"].map(|what| (false, what, "not JSON")));
+    cases.extend(["a link", "lost"].map(|how| (false, "script", how)));
+    side_by_side(&cases, |(at_main, what, how)| unclear_part(*at_main, what, how));
+}
+
+fn odd_project(what: &str) -> Lab {
+    let p = Lab::at("enforce", "main");
+    let mut api = page(&[value("seed")]);
+    match what {
+        "a page with a byte order mark" => api = format!("\u{feff}{api}"),
+        "a page with CRLF" => api = api.replace('\n', "\r\n"),
+        "a config with a byte order mark" => save(&p.root, ".bee/config.json", format!("\u{feff}{}", part("config").1)),
+        "large files" => {
+            save(&p.root, "package.json", json!({"name": "one", "note": "w".repeat(1_300_000)}).to_string());
+            save(&p.root, "expected.txt", format!("seed and more\n{}", "w".repeat(1_300_000)));
+            api = format!("{}\n{}\n", page(&[value("seed"), runs("large", "cat expected.txt", "seed")]), "word ".repeat(300_000));
+        }
+        "page names" => {
+            for odd in ["my page", "a \"quoted\" page", "one\nline", "\u{441}\u{442}\u{440}", "\u{9875}", "caf\u{e9}"] {
+                save(&p.root, &format!("{PAGES}/{odd}.md"), page(&[value("seed")]));
+            }
+        }
+        "expected names" => {
+            let long = format!("{}/x.txt", ["d".repeat(200), "e".repeat(200), "f".repeat(200)].join("/"));
+            let names = ["a b.txt", "a\"b'.txt", "one\nline.txt", "\u{441}\u{442}\u{440}.txt", &long];
+            names.iter().for_each(|file| save(&p.root, file, "seed and more"));
+            let checks: Vec<Value> = names.iter().enumerate().map(|(n, file)| same_as(&format!("same{n}"), file)).chain([value("seed")]).collect();
+            api = page(&checks);
+        }
+        _ => {
+            save(&p.root, &format!("{PAGES}/Api.md"), page(&[value("s")]));
+            save(&p.root, "A/package.json", "{\"name\": \"up\"}");
+            save(&p.root, "a/package.json", "{\"name\": \"low\"}");
+            save(&p.root, "docs/config.json", "{,");
+        }
+    }
+    save(&p.root, &format!("{PAGES}/api.md"), api);
+    commit(&p.root, what);
+    p
+}
+
+#[test]
+fn an_odd_and_clear_project_keeps_its_right_verdict_and_its_duties() {
+    let whats = ["a page with a byte order mark", "a page with CRLF", "a config with a byte order mark", "large files", "page names", "expected names", "case variants"];
+    let cases: Vec<(&str, bool)> = whats.iter().flat_map(|what| [(*what, true), (*what, false)]).collect();
+    side_by_side(&cases, |(what, right)| {
+        let p = odd_project(what);
+        let tree = p.tree();
+        p.lock();
+        let sha = build(&tree, if *right { "seed and more" } else { "broken" });
+        p.tested(&tree);
+        p.submit(&sha);
+        let seen = p.see(&tree, "main", &[]);
+        if *right {
+            assert_eq!(seen.words(), ["verified"; 3], "{what}: {:?}", seen.said());
+            let (code, text) = p.merge(&[]);
+            assert_eq!(code, 0, "{what}: {text}");
+        } else {
+            assert_eq!(seen.words(), ["rejected"; 3], "{what}: {:?}", seen.said());
+            p.refused(&[]);
+        }
+    });
+}
+
+fn standing_at(inner: &str) -> Lab {
+    let p = Lab::at("observe", "main");
+    let (outer, root) = (p.base.join("outer"), p.base.join("outer").join(inner));
+    if inner == "." {
+        return p;
+    }
+    std::fs::create_dir_all(root.parent().unwrap()).unwrap();
+    std::fs::remove_dir_all(p.root.join(".git")).unwrap();
+    std::fs::rename(&p.root, &root).unwrap();
+    git(&outer, &["init", "-q", "-b", "main"]);
+    identity(&outer);
+    commit(&outer, "first");
+    Lab { root, ..p }
+}
+
+#[test]
+fn a_project_is_judged_the_same_wherever_it_stands_in_its_repository() {
+    let inners = [".", "my sub", "a \"b\" 'c'", "one\nline", "\u{441}\u{442}\u{440}/\u{9875}", "Sub/sub"];
+    let mut cases: Vec<(&str, &str)> = inners.iter().map(|inner| (*inner, "")).collect();
+    cases.extend([(".", "by a link"), ("sub", "by a link"), (".", "core.worktree on itself"), (".", "inside another repository")]);
+    side_by_side(&cases, |(inner, how)| {
+        for (text, wanted) in [("seed and more", "verified"), ("broken", "rejected")] {
+            let mut p = standing_at(inner);
+            map(&p.root, "seed");
+            match *how {
+                "by a link" => {
+                    std::os::unix::fs::symlink(&p.root, p.base.join("way")).unwrap();
+                    p.root = p.base.join("way");
+                }
+                "core.worktree on itself" => {
+                    git(&p.root, &["config", "core.worktree", p.root.to_str().unwrap()]);
+                }
+                "inside another repository" => {
+                    git(&p.base, &["init", "-q", "-b", "main"]);
+                    identity(&p.base);
+                    map(&p.base, "nothing of this");
+                }
+                _ => {}
+            }
+            git(&p.root, &["checkout", "-q", "-b", "x"]);
+            p.lock();
+            let sha = build(&p.root, text);
+            p.submit(&sha);
+            let seen = p.see(&p.root, "main", &[]);
+            assert_eq!(seen.words(), [wanted; 3], "{inner:?} {how}: {:?}", seen.said());
+        }
+    });
+}
+
+#[test]
+fn a_work_tree_set_on_another_project_gives_no_verified() {
+    let p = Lab::weak_x("observe");
+    p.lock();
+    let broken = build(&p.root, "broken");
+    p.submit(&broken);
+    let other = p.base.join("other");
+    save(&other, "app.txt", "bro seed");
+    save(&other, ".bee/onboarding.json", r#"{"version":1,"completed":true}"#);
+    git(&p.root, &["config", "core.worktree", other.to_str().unwrap()]);
+    let seen = p.see(&p.root, "main", &[]);
+    assert!(!seen.words().contains(&"verified"), "{:?}", seen.said());
+    assert!(seen.verdict["map_gaps"].to_string().contains("where the project stands"), "{:#}", seen.verdict);
+}
+
+#[test]
+fn a_lost_folder_of_main_gives_no_verified_and_an_open_reason() {
+    for folder in [PAGES, "other"] {
+        let p = Lab::at("enforce", "main");
+        save(&p.root, "other/file.txt", "x");
+        map(&p.root, "seed");
+        let strong = head(&p.root);
+        let tree = p.tree();
+        p.lock();
+        save(&tree, "other/file.txt", "y");
+        map(&tree, "bro");
+        let broken = build(&tree, "broken");
+        p.tested(&tree);
+        p.submit(&broken);
+        lose(&p.root, &format!("{strong}:{folder}"));
+        let seen = p.see(&tree, "main", &[]);
+        assert!(!seen.words().contains(&"verified"), "{folder}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("commit_unreadable"), "{folder}: {:#}", seen.verdict);
+        p.refused(&[]);
+    }
+}
+
+#[test]
+fn a_clone_with_the_names_main_and_master_keeps_the_duties_and_the_right_build() {
+    let cases = ["origin alone", "both tracked", "one commit deep"];
+    side_by_side(&cases, |how| {
+        for (text, wanted) in [("seed and more", "verified"), ("broken", "rejected")] {
+            let mut p = Lab::new("observe");
+            if *how == "both tracked" {
+                git(&p.root, &["branch", "master"]);
+            }
+            let part = p.base.join("part");
+            let depth: &[&str] = if *how == "one commit deep" { &["--depth", "1"] } else { &[] };
+            git(&p.base, &[&["clone", "-q"], depth, &[&format!("file://{}", p.root.display()), part.to_str().unwrap()]].concat());
+            p.root = part;
+            identity(&p.root);
+            git(&p.root, &["remote", "set-head", "origin", "-d"]);
+            git(&p.root, &["checkout", "-q", "-b", "x"]);
+            if *how != "one commit deep" {
+                git(&p.root, &["branch", "-q", "-D", "main"]);
+            }
+            p.lock();
+            let sha = build(&p.root, text);
+            p.submit(&sha);
+            let seen = p.see(&p.root, "origin/main", &[]);
+            assert_eq!(seen.words(), [wanted; 3], "{how}: {:?}", seen.said());
+        }
+    });
+}
+
+#[test]
+fn a_shallow_clone_with_no_common_commit_is_never_verified() {
+    for lone in [false, true] {
+        let mut p = Lab::weak_x("observe");
+        if lone {
+            orphan(&p, "master");
+        }
+        let part = p.base.join("part");
+        git(&p.base, &["clone", "-q", "--depth", "1", "--no-single-branch", "-b", "x", &format!("file://{}", p.root.display()), part.to_str().unwrap()]);
+        p.root = part;
+        identity(&p.root);
+        git(&p.root, &["remote", "set-head", "origin", "-d"]);
+        p.lock();
+        let broken = build(&p.root, "broken");
+        p.submit(&broken);
+        let seen = p.see(&p.root, "HEAD~1", &[]);
+        assert!(!seen.words().contains(&"verified"), "{lone}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("target_unreadable"), "{lone}: {:#}", seen.verdict);
+    }
+}
+
+#[test]
+fn the_door_knows_a_clear_config_of_the_main_checkout_in_each_mode_and_refuses_an_unclear_one() {
+    let clear = ["good", "a byte order mark", "absent"];
+    let unclear = ["comments", "a byte that is no text", "a folder"];
+    let cases: Vec<(&str, &str)> = clear.iter().chain(&unclear).flat_map(|what| ["enforce", "observe", "off"].map(|mode| (*what, mode))).collect();
+    side_by_side(&cases, |(what, mode)| {
+        let p = Lab::new("enforce");
+        let tree = p.tree();
+        p.lock();
+        let broken = build(&tree, "broken");
+        p.tested(&tree);
+        p.submit(&broken);
+        let good = config(mode, json!({}));
+        let at = p.root.join(".bee/config.json");
+        std::fs::remove_file(&at).unwrap();
+        match *what {
+            "good" => save(&p.root, ".bee/config.json", good),
+            "a byte order mark" => save(&p.root, ".bee/config.json", format!("\u{feff}{good}")),
+            "comments" => save(&p.root, ".bee/config.json", good.replacen('{', "{\n// a note\n", 1)),
+            "a byte that is no text" => save(&p.root, ".bee/config.json", [b"{\"note\": \"caf\xe9\",".as_slice(), &good.as_bytes()[1..]].concat()),
+            "a folder" => save(&p.root, ".bee/config.json/inner.txt", "x"),
+            _ => {}
+        }
+        commit(&p.root, "the config");
+        let before = head(&p.root);
+        let (code, text) = p.merge(&[]);
+        let merges = clear.contains(what) && (*mode != "enforce" || *what == "absent");
+        assert_eq!((code == 0, head(&p.root) != before), (merges, merges), "{what} {mode}: {text}");
+        assert_eq!(text.contains("does not know the acceptance mode"), unclear.contains(what), "{what} {mode}: {text}");
+    });
+}
+
+#[test]
+fn a_page_of_a_person_that_bee_cannot_read_is_never_written_over() {
+    for how in ["not text", "a link", "half a block"] {
+        let p = Lab::at("enforce", "main");
+        save(&p.root, ".bee/verify/verify-app/SKILL.md", "---\nname: verify-app\n---\n");
+        let good = page(&[value("seed")]).replace("# Api\n", "# Demo\n\nWords of a person.\n");
+        let path = format!("{PAGES}/demo.md");
+        spoil(&p.root, &path, &if how == "half a block" { good.replace("\"behaviors\"", "\"behav") } else { good }, how);
+        commit(&p.root, "a page of a person");
+        let cell = json!({"id": "one", "feature": "demo", "title": "Send one", "role": "code", "status": "capped", "lane": "tiny", "files": ["app.txt"], "must_haves": {"truths": ["a mail leaves"]}, "deps": [], "trace": {"map": {"actions": []}}});
+        save(&p.root, ".bee/cells/one.json", cell.to_string());
+        save(&p.root, "app.txt", "seed and more");
+        let before = std::fs::read(p.root.join(&path)).unwrap();
+        let (code, text) = p.text(&p.root, &["verify", "map", "--cell", "one", "--apply", "--json"], &[]);
+        assert!(code == 3 && text.contains("the page cannot be read, so it is not touched"), "{how}: {code} {text}");
+        p.text(&p.root, &["verify", "map", "--apply", "--json"], &[]);
+        assert_eq!(std::fs::read(p.root.join(&path)).unwrap(), before, "{how}");
+    }
+}
+
+#[test]
+fn a_row_of_the_verdict_store_that_does_not_parse_shuts_the_door() {
+    for how in ["half a row", "not text"] {
+        let p = Lab::new("enforce");
+        let tree = p.tree();
+        p.lock();
+        let right = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&right);
+        assert_eq!(p.see(&tree, "main", &[]).words(), ["verified"; 3]);
+        let (code, text) = p.text(&p.root, &["verdict", "revoke", "--request-id", "req-1", "--revision", &right, "--reason", "wrong", "--by", "owner", "--json"], &[]);
+        assert_eq!(code, 0, "{text}");
+        let store = p.root.join(".bee/verdict-events.jsonl");
+        let rows = std::fs::read(&store).unwrap();
+        let changed = if how == "half a row" { rows[..rows.len() - 20].to_vec() } else { [rows.as_slice(), b"{\"x\": \"\xe9\"}\n"].concat() };
+        std::fs::write(&store, changed).unwrap();
+        assert!(p.refused(&[]).contains("verdict-events.jsonl"), "{how}");
+    }
+}
+
+#[test]
+fn a_main_that_was_started_anew_takes_no_build_of_the_old_history() {
+    let p = Lab::at("enforce", "master");
+    map(&p.root, "bro");
+    git(&p.root, &["checkout", "-q", "--orphan", "main"]);
+    map(&p.root, "seed");
+    let tree = p.tree();
+    p.lock();
+    git(&tree, &["reset", "-q", "--hard", "master"]);
+    let broken = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&broken);
+    let seen = p.see(&tree, "master", &[]);
+    assert!(!seen.words().contains(&"verified"), "{:?}", seen.said());
+    assert!(reasons(&seen.verdict).contains("target_unreadable"), "{:#}", seen.verdict);
+    p.refused(&[]);
+}

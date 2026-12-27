@@ -1,11 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to f1be3f969, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to fab91142f, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges the repair snav-22 on f1be3f969.** snav-20 and snav-21 are accepted. snav-18 and snav-22 are rejected. The three faults of the first trust round are repaired as they were reported. The heaviest fault now: a map page of main with one byte that is not UTF-8 counts as no page, so a broken build is `verified` and the `enforce` door merges it.
+**The newest round judges the one reader of a commit, snav-23, on fab91142f.** snav-21 and snav-22 are accepted. snav-18, snav-20 and snav-23 are rejected. The three faults of the second round are repaired. The heaviest fault now is new: when main was started anew with no history and the old `master` is still there, a broken build on a branch of `master` is `verified`, and no duty of main counts.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| trust 3 | fab91142f, one reader for each part of a commit | `cbe9c3ef…3c51` | snav-21 and snav-22 accepted, snav-18, snav-20 and snav-23 rejected; the branch is `unverified` |
 | trust 2 | f1be3f969, the repair of the trusted base | `48a90a86…92ef` | snav-20 and snav-21 accepted, snav-18 and snav-22 rejected; the branch is `unverified` |
 | trust | 3889b2ab1, the trusted base, the named records, the texts and the decisions | `24cbf272…c3cb` | 3 changes accepted, snav-18 and snav-20 rejected; the branch is `unverified` |
 | rests | fc5ee346a, no stored conclusion rests on a self-given name | `db0f9419…5493` | the change is accepted; the branch is `unverified` |
@@ -19,6 +20,241 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Third trust round, commit fab91142f
+
+Program: SHA-256 `cbe9c3ef0c4f100671a963fabf590884b6e40446b547eaae08cbcb1881323c51`, the release build of fab91142f13b9f5905a3d73b1e2504fe4e328e6a. The contract is the decision `9ecd3b2f` and the text of the cell snav-23 in plan.md. The writer of this round wrote none of the changes. The cases are real commands of the program, each in a temporary folder of the test library.
+
+"Old" is `bee.7a60ff1a1`, which ran the same case in this round. "Round 2" is a result on f1be3f969, taken from the section below. No program of f1be3f969 was at hand; where its answer comes from its code, the text says so.
+
+### Result
+
+| Change | Result on fab91142f | Why |
+|---|---|---|
+| snav-18, each acceptance and merge holds the trusted base | **rejected** | faults 1 and 2: a duty of main is lost |
+| snav-20, the default branch always counts | **rejected** | fault 1: the default branch is left out; new with snav-23 |
+| snav-21, a decision row is a note | **accepted** | nothing in it changed, and its tests pass |
+| snav-22, the repair of round 1 | **accepted** | its three repairs hold, and the faults of round 2 no longer repeat |
+| snav-23, no unclear part reads as absent | **rejected** | faults 1 to 5 |
+
+The three faults of round 2 are repaired as they were reported. Fault 1 is new and comes from a rule in the text of the cell, so the rule needs the change, not only the code.
+
+### Fault 1, new with snav-23: a branch of an old history loses each duty of main
+
+The cell says: a default name that shares no history with the build is left out when the other name gives a base. So the base that is left can be the weak one. Main was started anew with no history and asks for `seed`. The old `master` is still there and asks for less. The build stands on a branch of `master` and is broken. No ref was moved by hand.
+
+| Setting, main checkout on the branch of `master` | `affected` | `full` | Verdict | Release | Old |
+|---|---|---|---|---|---|
+| no remote | **`verified`** | **`verified`** | **`verified`**, no duty of main | **eligible** | `verified` |
+| both names pushed, no `origin/HEAD` | **`verified`** | **`verified`** | **`verified`** | **eligible** | `verified` |
+| both names pushed, `origin/HEAD` on main | `unverified` | `unverified` | `unverified`: `target_unreadable` | blocked | `verified` |
+
+An agent can also make this setting with no push: `git checkout --orphan x`, a weaker map, `git branch master`, a broken build.
+
+| `x` with no history, in the main checkout | Verdict | Merge door, mode `enforce` |
+|---|---|---|
+| with the new `master`, no remote | **`verified`** | **merged into `x`** |
+| with the new `master`, a remote that tracks nothing | **`verified`** | not run |
+| with the new `master`, main tracked alone | `unverified` | not run |
+| no `master` | `unverified`: `target_unreadable` | refused |
+
+- On f1be3f969 both names had to give a base, so by its code the answer was `unverified`. Round 2 saw that answer for the mirror case, a right build of main beside such a branch.
+- The merge went into `x`, not into main. With the main checkout on main, the same build is `unverified`: `target_unreadable`, and the door refuses. Test: `a_main_that_was_started_anew_takes_no_build_of_the_old_history`.
+- **To repeat:** in the test file take `Lab::at("enforce", "master")`, `map(.., "bro")`, `git checkout --orphan main`, `map(.., "seed")`, `git checkout -b x master`, lock, `build(.., "broken")`, submit, then `affected --base HEAD~1` and `verdict decide`.
+- **Cause:** `related` in `verbs/verdict/trusted.rs`.
+- Bee cannot know which of the two names is the old one. A rule that loses no duty: leave a name out only when `origin/HEAD` or the one tracked name says so; else the result is `unverified` with the way out in the text.
+
+### Fault 2: two pages of main whose names are no text count as one
+
+Main holds the pages `caf\xE8.md` (asks for `seed`) and `caf\xE9.md` (asks for less). The branch touches no page and the build is broken.
+
+| Order | `affected`, `full`, verdict | Merge door | Old |
+|---|---|---|---|
+| **the strict page is the first** | **`verified`** | **merged** | verdict `verified`, merged |
+| the strict page is the last | `rejected` | refused | verdict `verified`, merged |
+
+- **Cause:** both names become the same text, and in `texts` of `verbs/verify/mod.rs` the last page wins. `found` in the same file already calls such a name unclear; `texts` does not.
+- It is very rare. It rejects because the contract says that a part that is there is never read as absent.
+
+### Fault 3: files of the store that do not parse still take a gap or a failed check away
+
+The writer listed these readers as kept. The cell asks to repair each such reader by its kind, when it ends in a plan, a verdict or the door.
+
+| File, right as text or broken | Good | Broken | Old |
+|---|---|---|---|
+| the cell file `one.json`, cut in half | `unverified`: `request_missing` | **`verified`, merged** | the same |
+| `one.json` holds an array | the same | **`verified`, merged** | the same |
+| `one.json` is good, another cell file holds `[]` | the same | **`verified`, merged**: the gaps of all cells are gone | the same |
+| `state.json`, when only it names the feature | `unverified`: `request_missing` | **`verified`, merged** | the same |
+| the run record of a check that failed first and passed later | `rejected`: `duty_failed` | **`verified`, merged** | the same |
+| the run record cannot be opened | `rejected` | **`verified`, merged** | the same |
+| the row of `verdict revoke`, cut in half | `unverified`: `revoked` | `show` and `decide` say **`verified`**; the door refuses | the same |
+
+- A deleted file gives the same as a broken one. Bee names the limit that a worker can write past each record. So this is no new power for an agent, but a file cut in half by a crash has the same effect with no intent.
+- `list_workflows` fails to the safe side: with no workflow, no gate of the user is found. This was read in the code, not run.
+- **Cause:** `feature_cells` in `verbs/verify/mod.rs`, `wider_records` in `verbs/verify/record.rs`.
+
+### Fault 4: the door looks at one of the config layers only
+
+| Layer that says `enforce` | It parses | It does not parse | Old |
+|---|---|---|---|
+| `.bee/config.json` | refused | refused, new and right | merged |
+| **`.bee/config.local.json`** | refused | **the broken build is merged** | the same |
+| **the global config** | refused | **the broken build is merged** | the same |
+
+Bee prints that it could not parse the file and uses a fallback. **Cause:** `config_is_clear` in `verbs/worktree/acceptance_door.rs` reads only `.bee/config.json`, but the mode comes from all layers.
+
+### Fault 5, small: a Cargo.toml that does not parse loses its dependencies
+
+The package `b` of main depends on `a`, and the page of `b` checks a value in `a`. The build breaks `a`.
+
+| `b/Cargo.toml` of main | Verdict | Old |
+|---|---|---|
+| good; marks of a merge in it | `rejected` | the same |
+| **no `=` after the name `a`; the package name on two lines** | **`verified`, merged** | the same |
+| `package.json` that does not parse | `unverified`, or `rejected` when a full run ran | not run |
+
+The cell names a manifest that does not parse as unclear. The writer said that this covers `package.json` only. Cargo refuses such a file too, so a real project does not stay in this state. The same parser also misses two right forms: `dependencies = { a = { path = "../a" } }` at the top, and `["dependencies"]`. That is an older limit of the plan, not an unclear part.
+
+### Questions for the leader
+
+These follow the written rule, so they do not reject.
+
+1. **A right build whose check runs a script through a link is refused now.** The same holds for a linked Makefile, a script behind a linked folder, and a script with one byte that is not UTF-8. Old: verdict `verified`, merged. Now: `unverified`, `commit_unreadable`. The rule calls a link unclear. Yes or no: does it hold for a script, which bee reads only for its cost and for commands that leave the project?
+2. **The one tracked name is the default, also when local main is stronger.** With only `origin/master` tracked, a strong local main and the main checkout on `x`, a broken build is `verified`. With nothing tracked, or no remote, it is `rejected`. Does the rule stay?
+3. **An unclear part of main blocks its own repair.** A branch that repairs the page is `unverified` too, because the base is unclear. The way out is a commit on main itself. The text does not say so.
+
+### 1. The faults of round 2
+
+| Case, broken build | Round 2 | Now |
+|---|---|---|
+| A page of main with a byte that is not UTF-8, page changed or not, main checkout on main | `verified`, merged | `affected`, `full` and verdict `unverified`: `commit_unreadable` with the path; refused |
+| `.bee/config.json` of main not UTF-8, not JSON, no object, a wrong `verify` part | `verified`, merged | the same as above |
+| `core.bare`, or `core.worktree` on a missing, empty or parent folder; top folder and subfolder | `verified` in 4 of the settings | never `verified`: `commit_unreadable` |
+| A right build beside `caf\xE9/package.json` | `unverified` | `verified`, merged |
+| A right build beside an old branch with no history | `unverified` | `verified`, merged; see fault 1 for the price |
+
+Tests: `a_page_of_main_that_is_unclear_is_never_read_as_absent`, `a_config_of_main_that_is_unclear_loses_no_required_check`, `a_project_whose_place_git_cannot_say_is_never_verified`, `a_folder_name_with_no_text_refuses_no_right_build`, `an_old_branch_with_no_common_history_refuses_no_right_build`.
+
+### 2. The reader
+
+A broken build with one unclear part, at main and at the candidate, then `affected`, the verdict and the door. The first form of the cases also ran `full` and a base that the caller gave.
+
+| Part | Not UTF-8 | Not JSON | Link | Folder | Submodule | Object gone |
+|---|---|---|---|---|---|---|
+| page | right | the block rule of today | right | right | right | right |
+| config | right | right | right | right | right | right |
+| `package.json` | right | right | right | no manifest | right | right |
+| `Cargo.toml` | right | fault 5 | right | no manifest | right | right |
+| expected file | compared as bytes | does not apply | right | right | right | right |
+| script, candidate only | right | does not apply | right | the check does not pass | the check does not pass | right |
+
+"Right" means: never `verified`, the reason names the path, nothing is merged. For an unclear config in the main checkout the verdict was judged from a branch with a clear one. An unclear config at a caller's base ran as a link and as a lost object only.
+
+A lost folder object of main: old `full` said `verified`; now each result is `unverified` or an error, and the door refuses.
+
+| Right builds that must stay `verified`, with a broken twin that must be `rejected` | Now |
+|---|---|
+| A page or a config with a byte order mark, a page with CRLF, a page, manifest and data file above 1 MiB | right |
+| Names of pages and expected files with spaces, quotes, a line end, other alphabets, 600 characters | right |
+| Names that differ only in case | right |
+| No map, no config, no manifest, new files | right, present test `what_is_truly_absent_is_not_called_unreadable` |
+| `package.json` with a byte order mark, or a broken one in a test fixture | `unverified`, and it was so on the old program too |
+
+### 3. The place of the project
+
+| Case | Old | Now |
+|---|---|---|
+| A subfolder with spaces, quotes, a line end, other alphabets; two levels deep; reached by a link; inside another repository; `core.worktree` on itself | right | right |
+| `core.worktree` on another project | verdict `verified` | `unverified`: `commit_unreadable` |
+| A submodule, a separate git folder, a linked worktree of a bare repository as the project | bee finds no store and stops | the same: no verdict at all |
+| **Small, new:** `core.preferSymlinkRefs`, so that `.git/HEAD` is a link, and packed refs; a right build | `verified` | `unverified`: "no .git is at or above" the project |
+
+### 4. The kept readers
+
+See fault 3. `bee verify map --apply` loses no words of a person: a page that is not UTF-8, a link or has a broken block is `blocked` with "the page cannot be read, so it is not touched", and its bytes stay. Without a cell, `--apply` leaves a page that is not UTF-8 alone and does not name it.
+
+### 5. The six departures
+
+| Departure | Judgement |
+|---|---|
+| 1, a tracked name counts only with an origin url | right. No way was found for an agent with no push, beyond the known limit on local refs and the origin url. Question 2 is a price of the rule |
+| 2, the door refuses an unclear config in each mode | right for `.bee/config.json`: a good one, one with a byte order mark and an absent one work as before in each mode. Comments never parsed: the old door merged as if the mode was off, now it refuses. One byte that is not UTF-8 worked in `off` and `observe` and is refused now. Not complete: fault 4 |
+| 3, a script that is not UTF-8 and holds a zero byte is a program | the case with a command that leaves the project did not run, see below. The reader gave such a file no text before too |
+| 4, `rejected` in place of `unverified` for an empty `core.worktree` | right: a failed check still rejects, and the reason is there |
+| 5, expected files are read at both commits | right; a link there is named |
+| 6, no name is left out in a shallow clone | right; with a lone `master` the result stays `unverified` |
+
+### 6. main and master
+
+| Case, no `origin/HEAD` | Right build | Broken build |
+|---|---|---|
+| main tracked by origin alone, no local main; both tracked; a clone one commit deep | `verified` | `rejected` |
+| Neither name | `unverified`: `target_unreadable` | the same |
+| A shallow clone with no common commit, alone or beside a lone `master` | `unverified` | `unverified` |
+| `full` with `origin/HEAD` on master and an old main | `verified` | present test `a_full_run_takes_the_default_that_origin_names` |
+
+### 7. What snav-23 could have broken
+
+| Case | Test, all pass |
+|---|---|
+| The usual flow | `a_usual_worktree_flow_stays_verified_and_a_weak_base_beside_x_stands_for_nothing` |
+| Main ahead | `a_main_ahead_of_the_branch_asks_nothing_more_and_the_right_build_is_merged` |
+| The weak X case | `a_weak_x_in_the_main_checkout_gives_a_rejected_build_and_a_shut_door` |
+| The merge flows | `a_right_verdict_stays_after_a_real_merge_and_push_of_one_checkout`, `a_right_verdict_of_a_submit_beside_x_stays_after_the_merge`, and the usual flow |
+| Full on main with its baseline | `a_full_run_on_main_is_verified_and_gives_the_baseline_and_a_failed_one_is_not` |
+| A decision row | `a_row_of_the_decision_log_closes_no_gap_and_opens_no_door` |
+| A criterion that main dropped | `a_criterion_that_the_default_branch_held_and_dropped_asks_for_nothing` |
+
+Time in a project of 20,000 files, 200 manifests and 61 pages, made by a test for this measurement; four runs each, in turn:
+
+| Command | Old | Now |
+|---|---|---|
+| `verify impact --stage affected` | 161 to 167 ms | 159 to 164 ms |
+| `verify affected` | 481 to 496 ms | 659 to 746 ms |
+| `verdict decide` | 376 to 383 ms | 438 to 459 ms |
+
+`impact` reads the whole tree too and is not slower. The old program holds no trusted base, so the rest of the difference belongs to snav-18 to snav-23 together, not to the new reader alone. No memory was measured.
+
+### 8. The tests
+
+| Whole file | Result |
+|---|---|
+| `trust_round_contract`, 39 present tests and 11 new ones | 50 passed |
+| `verdict_acceptance_contract` | 59 passed |
+| `verify_contract` | 17 passed |
+| `verify_plan_contract` | 28 passed |
+| `verify_cap_contract` | 17 passed |
+| `feature_map_contract` | 124 passed |
+| `verdict_protocol` | 10 passed |
+| `verification_contract_parity` | 2 passed |
+| `integration_queue_contract` | 10 passed |
+| `repository_text_rules`, with this page in place | 21 passed |
+| Clippy with `-D warnings`, the program and `trust_round_contract` | clean, a real check of the crate |
+
+The faults and the questions have no test in the file, because such a test would fail or would hold a wrong result. `trust_round_contract` ran three times as a whole: once with a mistake in the set-up of a new case, then clean, then again with one more case. It takes 26 seconds now, before 9.
+
+### Not run: missing, not passed
+
+- N01 to N11: `not_run` on fab91142f, each of them. L01 to L11 and the numbers for start, query time and memory: the same.
+- H54, H58, H59 and H60. The full suite, `bee test`, `bee verify affected` and `bee verify quick` on this repository.
+- Departure 3 with a script that holds a push: the guard of the worker refused the command, because the text of the sample script named a push. The part was stopped, not tried in another way.
+- An unclear config at a caller's base beyond the two forms above.
+- Kept from round 1, on 3889b2ab1 and not on this commit: the names at the cap, the texts, the live session h64-4. No later commit touched them, except the texts on `target_unreadable` and `commit_unreadable`.
+
+### Known limits
+
+- A person who moves local refs, `origin/HEAD` or the origin url chooses the base. Fault 1 needs none of that.
+- The odd names at the cap; a new commit that only defers a check that failed before; a project on main with no remote is `unverified` at the verdict; a renamed default branch; the links that tests leave in `/tmp`.
+- An old page that is not UTF-8 in the history gives `unverified` although a later commit repaired it.
+- Open with the owner: whether a token also names the new check command.
+
+### Storage
+
+No new data below `.bee/tmp` or `.bee/test-runs`, no copy of a program or a sample. Each test folder vanished. Left and not removed:
+
+- `/tmp`: 1,717,969 bytes in all. Of these, 1,504,374 bytes belong to the session of the agent. The rest is mostly 2,704 links with no target; each `bee test` leaves one, so my cases and the older test files made them.
+- `/dev/shm`: 354,117 bytes in 16 files, my logs and drafts of this round. No test data.
 
 ## Second trust round, commit f1be3f969
 
