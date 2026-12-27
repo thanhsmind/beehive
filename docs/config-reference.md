@@ -480,7 +480,10 @@ branch until a person repairs it on the default branch; a plan locked before the
 repair stays `unverified`, so then make a new plan with a new request id. Each dependency
 that a manifest names is a package folder of the commit, or surely outside the
 commit (a registry or git source, a path that leaves the repository, a folder
-with no tracked file, a submodule), or unclear. A `Cargo.toml` with no
+with no tracked file, a submodule), or unclear. A Cargo `path` to a folder with
+no tracked file is outside only when git ignores it or it is a submodule. A
+dependency on an npm name needs each folder with that name; a `workspace:` name
+that bee finds in no `package.json` is unclear. A `Cargo.toml` with no
 `[package]` and no `[workspace]`, one with dependency tables and no package, a
 workspace dependency with no workspace root or entry, and a path to a folder
 with no package that bee reads are unclear, except a `link:` to a folder with no

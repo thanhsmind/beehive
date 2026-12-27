@@ -657,6 +657,16 @@ impl<'a> Checkout<'a> {
         found.unwrap_or_else(|| path.to_string())
     }
 
+    fn folder_of(&self, graph: &packages::Graph, name: &str) -> Option<String> {
+        let prefix = self.prefix();
+        let dir = graph.dir_of(name)?;
+        let full = match dir {
+            ".." => String::new(),
+            _ => dir.strip_prefix("../").map_or_else(|| format!("{prefix}{dir}"), str::to_string),
+        };
+        Some(from_project(&prefix, &full))
+    }
+
     fn worktree_listing(&self) -> Option<Rc<Listing>> {
         let top = self.top();
         self.listed.borrow_mut().entry(String::new()).or_insert_with(|| Listing::of_worktree(&top).map(Rc::new)).clone()
@@ -811,6 +821,14 @@ impl packages::Source for View<'_, '_> {
             Tree::Worktree => std::fs::read(self.checkout.top().join(path)).map_err(|_| self.checkout.unclear(self.tree, &at, "cannot be read")).ok(),
         };
         bytes.and_then(|bytes| self.checkout.text_of(self.tree, &at, bytes)).map_or(packages::Manifest::Unclear, packages::Manifest::Text)
+    }
+
+    fn left_out(&self, path: &str) -> bool {
+        if self.listing().is_some_and(|listing| matches!(listing.locate(path), Located::Module)) {
+            return true;
+        }
+        let folder = format!("{}/", self.checkout.top().join(path).display());
+        git(self.checkout.root, History::AsShown, &["check-ignore", "-q", "--no-index", "--", &folder]).is_some()
     }
 
     fn tops(&self) -> Vec<PathBuf> {
@@ -993,7 +1011,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         None => Default::default(),
     };
     let graph = candidate_graph.union(base_graph);
-    let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
+    let package_dir = |name: &str| checkout.folder_of(&graph, name);
     let read = |path: &str| checkout.script(&at.tree, path);
     let real = |path: &str| checkout.real(&at.tree, path);
     let seen: RefCell<BTreeMap<String, Vec<cost::Sign>>> = RefCell::default();

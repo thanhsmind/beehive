@@ -2877,9 +2877,9 @@ fn a_dependency_outside_the_commit_is_no_duty() {
         dependent("a registry and a git source", Duty::None, &[("b/Cargo.toml", &with("a = \"1\"\nc = { git = \"https://example.invalid/c\" }"))]),
         dependent("a shared dependency with no path", Duty::None, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n[workspace.dependencies]\na = \"1\"\n"), ("b/Cargo.toml", &with("a.workspace = true"))]),
         dependent("a path outside the repository", Duty::None, &[("b/Cargo.toml", &with("a = { path = \"../../elsewhere\" }\nc = { path = \"/nowhere/c\" }"))]),
-        dependent("an ignored folder", Duty::None, &[("b/Cargo.toml", &with("a = { path = \"../.bee/made\" }\nc = { path = \"../generated\" }"))]),
+        dependent("an ignored folder", Duty::None, &[("b/Cargo.toml", &with("a = { path = \"../.bee/made\" }\nc = { path = \"../.bee/other\" }"))]),
         dependent("a registry patch by git", Duty::None, &[("b/Cargo.toml", &format!("{}[patch.crates-io]\na = {{ git = \"https://example.invalid/a\" }}\n", with("a = \"1\"")))]),
-        dependent("an npm path outside the repository", Duty::None, &[("b/package.json", r#"{"name": "b", "dependencies": {"a": "file:../../elsewhere", "c": "^1", "d": "", "e": "workspace:*"}}"#)]),
+        dependent("an npm path outside the repository", Duty::None, &[("b/package.json", r#"{"name": "b", "dependencies": {"a": "file:../../elsewhere", "c": "^1", "d": ""}}"#)]),
     ];
     side_by_side(&cases, |case| holds(case, ""));
 }
@@ -3317,4 +3317,56 @@ fn a_parent_step_in_a_command_of_a_project_one_folder_deep_is_followed() {
         assert!(seen.affected.to_string().contains("run_refused"), "{run}: {:#}", seen.affected);
         assert_eq!(seen.verdict["verification"], "unverified", "{run}: {:#}", seen.verdict);
     });
+}
+
+#[test]
+fn a_package_json_with_no_name_stays_a_part_of_the_package_around_it() {
+    let case = dependent("a folder with no name in a package", Duty::Needed, &[("a/package.json", r#"{"name": "a"}"#), ("a/esm/package.json", r#"{"type": "module"}"#), ("a/esm/app.txt", "seed"), ("b/package.json", r#"{"name": "b", "dependencies": {"a": "^1"}}"#), ("c/package.json", r#"{"name": "c", "dependencies": {"q": "file:../a/esm"}}"#)]);
+    let (p, seen) = judged_at(&case, "", ("a/esm/app.txt", "cat a/esm/app.txt"), "wrong");
+    assert_eq!(seen.verdict["verification"], "rejected", "{:?} {:#}", seen.said(), seen.verdict);
+    p.refused(&[]);
+}
+
+#[test]
+fn a_name_that_two_package_json_files_hold_needs_each_folder() {
+    let a = r#"{"name": "a"}"#;
+    holds(&dependent("two packages with one name", Duty::Needed, &[("a/package.json", a), ("z/package.json", a), ("b/package.json", r#"{"name": "b", "dependencies": {"a": "^1"}}"#)]), "");
+}
+
+#[test]
+fn a_workspace_dependency_that_no_package_json_names_is_unclear() {
+    let with = |value: &str| format!(r#"{{"name": "b", "dependencies": {{"q": "{value}"}}}}"#);
+    holds(&dependent("an alias of a package", Duty::Needed, &[("a/package.json", r#"{"name": "a"}"#), ("b/package.json", &with("workspace:a@*"))]), "");
+    side_by_side(&["workspace:a@*", "workspace:*"], |value| holds(&dependent("no package of that name", Duty::Unclear, &[("b/package.json", &with(value))]), ""));
+    let beside = dependent("a package beside the project", Duty::Unclear, &[("../lib/package.json", r#"{"name": "q"}"#), ("b/package.json", &with("workspace:*"))]);
+    holds(&beside, "sub");
+}
+
+#[test]
+fn a_cargo_member_behind_a_link_is_never_read_as_no_dependency() {
+    let mut case = dependent("a member behind a link", Duty::Unclear, &[("Cargo.toml", "[workspace]\nmembers = [\"b\"]\n"), ("a/Cargo.toml", &krate("a", "")), ("ext/deep/b/Cargo.toml", &krate("b", "[dependencies]\na = { path = \"../a\" }\n"))]);
+    case.links.push(("b", "ext/deep/b"));
+    holds(&case, "");
+}
+
+#[test]
+fn a_workspace_named_in_a_command_of_a_project_two_folders_deep_is_scanned() {
+    let p = standing_at("deep/sub");
+    save(&p.root, ".bee/config.json", config("enforce", json!({})));
+    let tool = |script: &str| json!({"name": "tool", "scripts": {"x": script}}).to_string();
+    save(&p.root, "../../tool/package.json", tool("echo seed"));
+    save(&p.root, "b/package.json", r#"{"name": "b", "dependencies": {"tool": "file:../../../tool"}}"#);
+    save(&p.root, "tools/x.txt", "x");
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+    commit(&p.root, "main");
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    p.lock();
+    save(&p.root, "../../tool/package.json", tool("echo seed && { true || terraform apply; }"));
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("again", "npm -w tool run x", "seed")]));
+    let sha = build(&p.root, "seed and even more");
+    p.tested(&p.root);
+    p.submit(&sha);
+    let seen = narrow(&p, &p.root);
+    assert!(seen.affected.to_string().contains("run_refused"), "{:#}", seen.affected);
+    assert_eq!(seen.verdict["verification"], "unverified", "{:#}", seen.verdict);
 }

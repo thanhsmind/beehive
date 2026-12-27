@@ -65,6 +65,7 @@ pub(crate) trait Source {
     fn link(&self, path: &str) -> Link;
     fn manifest(&self, path: &str) -> Manifest;
     fn tops(&self) -> Vec<PathBuf>;
+    fn left_out(&self, path: &str) -> bool;
 }
 
 #[derive(Debug, Clone)]
@@ -73,7 +74,7 @@ enum Spec {
     Path(String),
     Link(String),
     Workspace(String),
-    Named(String),
+    Named(String, bool),
 }
 
 #[derive(Debug, PartialEq)]
@@ -260,9 +261,12 @@ fn npm_spec(name: &str, value: &str) -> Spec {
     }
     let bare = value.strip_prefix("workspace:").unwrap_or(value);
     let is_path = matches!(bare, "." | "..") || ["/", "./", "../", "~/"].iter().any(|start| bare.starts_with(start));
-    match is_path {
-        true => Spec::Path(bare.to_string()),
-        false => Spec::Named(name.to_string()),
+    if is_path {
+        return Spec::Path(bare.to_string());
+    }
+    match value.strip_prefix("workspace:") {
+        Some(_) => Spec::Named(bare.rfind('@').filter(|at| *at > 0).map_or(name, |at| &bare[..at]).to_string(), true),
+        None => Spec::Named(name.to_string(), false),
     }
 }
 
@@ -480,6 +484,7 @@ impl<'a> Loader<'a> {
             Walked::Unclear => return State::Unclear,
         };
         match self.source.kind(&dir) {
+            Kind::Absent if eco == Eco::Cargo && !self.source.left_out(&dir) => return State::Unclear,
             Kind::Absent => return State::Outside,
             Kind::File if eco == Eco::Npm => return self.node(parent(&dir)),
             Kind::File => return State::Unclear,
@@ -535,10 +540,9 @@ impl<'a> Loader<'a> {
         State::Resolved(dir.to_string())
     }
 
-    fn state(&mut self, eco: Eco, from: &str, spec: &Spec, names: &BTreeMap<String, String>) -> State {
+    fn state(&mut self, eco: Eco, from: &str, spec: &Spec) -> State {
         match spec {
-            Spec::Elsewhere => State::Outside,
-            Spec::Named(name) => names.get(name).map_or(State::Outside, |dir| State::Resolved(dir.clone())),
+            Spec::Elsewhere | Spec::Named(..) => State::Outside,
             Spec::Path(path) => self.folder(eco, from, path, false),
             Spec::Link(path) => self.folder(eco, from, path, true),
             Spec::Workspace(name) => {
@@ -608,15 +612,14 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
         }
     }
     let mut graph = Graph::default();
-    let mut names: BTreeMap<String, String> = BTreeMap::new();
-    let mut by_name: Vec<(String, Spec)> = Vec::new();
+    let mut names: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut by_name: Vec<(String, String, bool)> = Vec::new();
     let mut scopes: Vec<(String, String)> = Vec::new();
     let mut patched: BTreeSet<String> = BTreeSet::new();
     let mut patches: Vec<(String, String)> = Vec::new();
     let mut members: BTreeSet<String> = BTreeSet::new();
     let mut overridden: BTreeSet<String> = BTreeSet::new();
     let mut overrides: Vec<(String, String)> = Vec::new();
-    let none = BTreeMap::new();
     loop {
         while let Some((eco, dir)) = loader.queue.pop_front() {
             let (name, deps) = match eco {
@@ -642,16 +645,16 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
             let package = graph.packages.entry(dir.clone()).or_default();
             if let Some(name) = name {
                 if eco == Eco::Npm {
-                    names.insert(name.clone(), dir.clone());
+                    names.entry(name.clone()).or_default().insert(dir.clone());
                 }
                 package.name = name;
             }
             for (dependency, spec) in deps {
-                if matches!(spec, Spec::Named(_)) {
-                    by_name.push((dir.clone(), spec));
+                if let Spec::Named(name, member) = spec {
+                    by_name.push((dir.clone(), name, member));
                     continue;
                 }
-                match loader.state(eco, &dir, &spec, &none) {
+                match loader.state(eco, &dir, &spec) {
                     State::Resolved(needed) => {
                         graph.packages.entry(needed.clone()).or_default();
                         graph.packages.entry(dir.clone()).or_default().needs.insert(needed);
@@ -679,7 +682,7 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
             patched.insert(dir.clone());
             let scope = loader.scope(&dir);
             for (dependency, spec) in &manifest.patches {
-                match loader.state(Eco::Cargo, &dir, spec, &none) {
+                match loader.state(Eco::Cargo, &dir, spec) {
                     State::Resolved(needed) => patches.push((scope.clone(), needed)),
                     State::Outside => {}
                     State::Unclear => loader.flag(Eco::Cargo.manifest(&dir), unreliable(&format!(" (patch {dependency})"))),
@@ -697,7 +700,7 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
         for (dir, manifest) in found {
             overridden.insert(dir.clone());
             for (dependency, spec) in &manifest.overrides {
-                match loader.state(Eco::Npm, &dir, spec, &none) {
+                match loader.state(Eco::Npm, &dir, spec) {
                     State::Resolved(needed) => overrides.push((dir.clone(), needed)),
                     State::Outside => {}
                     State::Unclear => loader.flag(Eco::Npm.manifest(&dir), format!("is a package.json with an override that bee cannot resolve ({dependency})")),
@@ -708,9 +711,11 @@ pub(crate) fn build(manifests: &[(String, String)], source: &dyn Source) -> (Gra
             break;
         }
     }
-    for (dir, spec) in by_name {
-        if let State::Resolved(needed) = loader.state(Eco::Npm, &dir, &spec, &names) {
-            graph.packages.entry(dir).or_default().needs.insert(needed);
+    for (dir, name, member) in by_name {
+        match names.get(&name) {
+            Some(found) => graph.packages.entry(dir).or_default().needs.extend(found.iter().cloned()),
+            None if member => loader.flag(Eco::Npm.manifest(&dir), format!("is a package.json with a workspace dependency that bee finds in no package.json ({name})")),
+            None => {}
         }
     }
     for (dir, scope) in scopes {
@@ -904,6 +909,10 @@ mod tests {
 
         fn tops(&self) -> Vec<PathBuf> {
             vec![self.0.clone()]
+        }
+
+        fn left_out(&self, _: &str) -> bool {
+            false
         }
     }
 

@@ -101,7 +101,7 @@ fn outward_in(root: &Path, tree: &Tree, command: &str) -> Option<String> {
     let checkout = super::Checkout::new(root);
     let graph = graph_of(root, tree);
     let read = |path: &str| checkout.script(&super::Tree::Worktree, path);
-    let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
+    let package_dir = |name: &str| checkout.folder_of(&graph, name);
     let matching = |glob: &str| super::matching(&tree.files, glob);
     let real = |path: &str| checkout.real(&super::Tree::Worktree, path);
     outward(command, &Project { read: &read, package_dir: &package_dir, matching: &matching, real: &real }).map(str::to_string)
