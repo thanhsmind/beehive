@@ -2,7 +2,7 @@
 type: bee.area
 title: "Verify Pipeline — the plan and the stages of a change from the feature map: bee verify"
 description: "Why bee verify quick, affected and full select, defer or refuse a check: the json bee-map block, cost_high, cost_contradicted, over_budget, unmapped, map_weakened, no_check, local_incomplete, and this repository's own map with map-check."
-timestamp: 2026-12-26
+timestamp: 2026-12-27
 bee:
   id: verify-pipeline-feature-map-plan
   lifecycle: active
@@ -41,6 +41,7 @@ How bee writes the map is in `feature-map-lifecycle.md`. This concept holds how 
 
 - The prompt and the cap are callers, not planners. The prompt block holds only the files of the cell and at most 12 items, because a whole map makes a worker pick the expensive drive. Gaps that are only advice go last, so the cut drops them first.
 - With no map data, or with no plan, the block says who does the costly proof: a `code` worker leaves it to the tester, the `test` worker drives the entry points now. Rejected: only "pick one cheap real command"; in two live runs the worker saw the right value and then also ran `control-* drive` of the project's old verify skill, which started a stack.
+- One exception for a `code` worker: the cell whose approved verify command is itself a `control-* drive` is told to run that one command. The cap takes no other command as proof, so a worker that left it to the tester could never close its cell (live rows P01 and P05). Rejected: let the cap pass without the run, because the cell would read as proven. A drive chained behind another command, such as `cd app && ...`, is not recognized and keeps the general text.
 - A cap stores the duties and says `unverified`, also after a green quick run. It never refuses for a plan it cannot make; the gap is in `trace.verify`. The one refusal is a `green:live` line that names a `bee-verify/1` record that did not pass or cannot be read; how the name is found is in `docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md`.
 - A quick run is shown at the cap only when its record covers the code files of the cell and is newer than the claim and the last edit of those files, so an old green run is not read as proof of new code.
 - `request_missing` looks only at the cells of the features that the commits of `base..HEAD` or the active feature name. Rejected: each cell of the store, because a criterion that an older feature removed would be asked again. A criterion that the default branch held in its first-parent history and holds no more asks for nothing: close, upkeep and overview read the default branch tip, a committed candidate reads its trusted base and never the base of the caller. A criterion that the default branch never held, a shallow clone or a page of that tip that cannot be read leaves it open. Its token comes from the last commit that held the criterion, so a page that was never committed gives a gap with no token.

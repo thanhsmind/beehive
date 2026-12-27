@@ -361,13 +361,13 @@ pub(crate) fn map_action(root: &Path, cell: &Value, files: &[String]) -> Option<
     if !preview.dead_checks.is_empty() {
         out["gaps"] = json!(preview.dead_checks);
     }
-    if let Some(reuse) = reuse_of(&apply::read(root).pages, &draft, cell["id"].as_str().unwrap_or("<id>"), files) {
+    if let Some(reuse) = reuse_of(&apply::read(root).pages, &draft, cell, files) {
         out["reuse"] = reuse;
     }
     Some(out)
 }
 
-fn reuse_of(pages: &Pages, draft: &Draft, cell: &str, files: &[String]) -> Option<Value> {
+fn reuse_of(pages: &Pages, draft: &Draft, cell: &Value, files: &[String]) -> Option<Value> {
     let Body::Block(block) = &pages.get(&draft.page)?.body else { return None };
     let live = || block.behaviors.iter().filter(|b| !b.criteria.iter().any(|c| c.starts_with("deprecated:")));
     let first = live().next()?.id.as_str();
@@ -379,11 +379,19 @@ fn reuse_of(pages: &Pages, draft: &Draft, cell: &str, files: &[String]) -> Optio
     let present: Vec<Value> = live().take(PRESENT).map(|b| json!({"id": b.id, "line": b.line})).collect();
     let file = files.iter().find(|file| crate::verbs::test_impact::is_code_path(file)).map_or("<file>", String::as_str);
     let patch = json!({"map": {"feature": draft.page, "behaviors": [{"id": kept, "entry_points": [{"file": file}]}]}});
+    let id = cell["id"].as_str().unwrap_or("<id>");
+    let update = format!("bee cells update --id {id} --stdin, with {patch}");
+    let fix = if cell["status"] == "claimed" {
+        let worker = cell["trace"]["worker"].as_str().unwrap_or("<worker>");
+        format!("bee cells unclaim --id {id}, then {update}, then bee cells claim --id {id} --worker {worker}, then bee dispatch prepare for this cell again, before a worker starts")
+    } else {
+        update
+    };
     Some(json!({
         "new": new,
         "present": present,
         "rule": "a new id is only for a new behavior; when the request shows a present behavior at one more way in, keep its id and add the entry point",
-        "fix": format!("bee cells update --id {cell} --stdin, with {patch}"),
+        "fix": fix,
     }))
 }
 

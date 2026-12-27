@@ -49,6 +49,12 @@ fn ok(project: &Project, args: &[&str]) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
+fn update(project: &Project, id: &str, patch: &str) -> Output {
+    let mut child = command(project, &["cells", "update", "--id", id, "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    std::io::Write::write_all(&mut child.stdin.take().unwrap(), patch.as_bytes()).unwrap();
+    child.wait_with_output().unwrap()
+}
+
 fn claim(project: &Project, cell: &Value) -> String {
     let id = cell["id"].as_str().unwrap();
     project.write(&format!(".bee/tmp/{id}.json"), &cell.to_string());
@@ -159,9 +165,7 @@ fn one_more_way_in_keeps_the_id_of_the_present_behavior() {
     let added = ok(&project, &["cells", "add", "--file", ".bee/tmp/two.json"]);
     assert!(added.contains("new behavior id: send-two; the page has: send-one."), "{added}");
     let patch = added.split_once("bee cells update --id two --stdin, with ").unwrap().1.lines().next().unwrap();
-    let mut update = command(&project, &["cells", "update", "--id", "two", "--stdin"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
-    std::io::Write::write_all(&mut update.stdin.take().unwrap(), patch.as_bytes()).unwrap();
-    let out = update.wait_with_output().unwrap();
+    let out = update(&project, "two", patch);
     assert!(out.status.success(), "{}", said(&out));
     ok(&project, &["cells", "claim", "--id", "two", "--worker", "w1"]);
     assert_eq!(prompt(&project, "two").1["reuse"], Value::Null);
@@ -170,6 +174,43 @@ fn one_more_way_in_keeps_the_id_of_the_present_behavior() {
     let page = project.read(PAGE);
     assert_eq!(page.matches("\"id\": \"send-").count(), 1, "{page}");
     assert!(page.contains("fx/one#1") && page.contains("fx/two#1") && page.contains("\"file\": \"src/send.js\"") && page.contains("\"file\": \"src/list.js\""), "{page}");
+}
+
+#[test]
+fn the_reuse_hint_of_a_claimed_cell_can_be_followed_as_it_is_printed() {
+    let project = project("{}");
+    claim(&project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
+    work(&project, "one", "src/send.js");
+    cap(&project, "one", "src/send.js", json!({}));
+    claim(&project, &cell("two", "code", &["src/list.js"], "the list shows the mail"));
+    let action = prompt(&project, "two").1;
+    let fix = action["reuse"]["fix"].as_str().unwrap_or_else(|| panic!("{action}")).to_string();
+
+    let patch = r#"{"map":{"feature":"fx","behaviors":[{"id":"send-one","entry_points":[{"file":"src/list.js"}]}]}}"#;
+    let refused = update(&project, "two", patch);
+    assert!(!refused.status.success(), "{}", said(&refused));
+    assert!(said(&refused).contains("only open or blocked cells are updatable"), "{}", said(&refused));
+    assert!(said(&refused).contains("FIX: when no worker works on this cell, run `bee cells unclaim --id two`, then update it."), "{}", said(&refused));
+
+    let steps: Vec<&str> = fix.split(", then ").collect();
+    assert_eq!(steps.len(), 4, "{fix}");
+    assert_eq!(steps[3], "bee dispatch prepare for this cell again, before a worker starts", "{fix}");
+    for step in &steps[..3] {
+        let (line, stdin) = step.split_once(", with ").map_or((*step, None), |(line, patch)| (line, Some(patch)));
+        let args: Vec<&str> = line.strip_prefix("bee ").unwrap_or_else(|| panic!("{fix}")).split(' ').collect();
+        match stdin {
+            Some(patch) => {
+                let out = update(&project, "two", patch);
+                assert!(out.status.success(), "{step}: {}", said(&out));
+            }
+            None => {
+                ok(&project, &args);
+            }
+        }
+    }
+    let shown: Value = serde_json::from_str(&ok(&project, &["cells", "show", "--id", "two", "--json"])).unwrap();
+    assert_eq!((shown["status"].as_str(), &shown["map"]), (Some("claimed"), &serde_json::from_str::<Value>(patch).unwrap()["map"]), "{shown}");
+    assert_eq!(prompt(&project, "two").1["reuse"], Value::Null);
 }
 
 #[test]

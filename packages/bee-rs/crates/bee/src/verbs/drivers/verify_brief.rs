@@ -7,6 +7,7 @@ use std::path::Path;
 const MAX_ITEMS: usize = 12;
 const TESTER_DRIVES: &str = "As the tester, drive the changed entry points of the project now";
 const CHEAP_PROOF: &str = "Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge";
+const INTERPRETERS: [&str; 6] = ["bash", "sh", "env", "node", "python", "python3"];
 const RUN_TITLE: &str = "Run these checks:";
 const LEFT_TITLE: &str = "Left for the verifier:";
 const GAP_TITLE: &str = "Gaps of the feature map (name them in your report):";
@@ -30,9 +31,11 @@ pub(crate) fn verify_block(tree: &Path, cell: &Value, tester: bool) -> String {
         Some((preview, _)) => plan_over(tree, &request, &preview.pages),
         None => without,
     };
+    let own = cell.get("verify").and_then(Value::as_str).filter(|verify| !tester && is_control_drive(verify)).map(drive_proof);
+    let own = own.as_deref();
     let checks = match planned {
-        Ok(report) => block_text(&report, tester, unmapped, drafted.is_some()),
-        Err(refusal) => unplanned(&format!("none could be made ({})", one_line(&refusal.message)), "this gap", tester),
+        Ok(report) => block_text(&report, tester, unmapped, drafted.is_some(), own),
+        Err(refusal) => unplanned(&format!("none could be made ({})", one_line(&refusal.message)), "this gap", tester, own),
     };
     match &drafted {
         Some((preview, draft)) => {
@@ -86,11 +89,21 @@ fn offers(tree: &Path, entries: &[(&str, Option<&str>)], offered: &mut bool) -> 
     lines
 }
 
-fn unplanned(cause: &str, gap: &str, tester: bool) -> String {
+fn is_control_drive(verify: &str) -> bool {
+    let mut words = verify.split_whitespace().skip_while(|word| word.contains('=') || INTERPRETERS.contains(word));
+    let script = words.next().and_then(|path| path.rsplit('/').next());
+    script.is_some_and(|name| name.starts_with("control-")) && words.next() == Some("drive")
+}
+
+fn drive_proof(verify: &str) -> String {
+    format!("The verify command of this cell is its approved proof: run `{}` here. Every other script that installs, clones, or starts a stack or a worker, also every other `control-* drive` of the verify skill, waits for the tester before the merge", one_line(verify.trim()))
+}
+
+fn unplanned(cause: &str, gap: &str, tester: bool, own: Option<&str>) -> String {
     let proof = if tester {
         format!("{TESTER_DRIVES} and")
     } else {
-        format!("{CHEAP_PROOF};")
+        format!("{};", own.unwrap_or(CHEAP_PROOF))
     };
     format!("Verification plan: {cause}. {proof} name {gap} in your report.")
 }
@@ -120,21 +133,24 @@ fn gap_line(gap: &Gap) -> String {
     format!("- {}{at}: {}", gap.kind.word(), one_line(&gap.detail))
 }
 
-fn block_text(report: &Report, tester: bool, unmapped: bool, drafted: bool) -> String {
+fn block_text(report: &Report, tester: bool, unmapped: bool, drafted: bool, own: Option<&str>) -> String {
     let mut entries: Vec<(&str, String)> = report.planned.iter().map(|item| (RUN_TITLE, run_line(item))).collect();
     entries.extend(report.deferred.iter().filter_map(left_line).map(|line| (LEFT_TITLE, line)));
     let no_data = unmapped
         && entries.is_empty()
         && !report.map.gaps.iter().any(|g| g.kind == GapKind::PageInvalid);
     if no_data && !drafted && matches!(report.map.state, MapState::Missing) {
-        return unplanned("the project has no feature map data", "the gap `map_missing`", tester);
+        return unplanned("the project has no feature map data", "the gap `map_missing`", tester, own);
     }
     let (later, first): (Vec<&Gap>, Vec<&Gap>) = report.map.gaps.iter().partition(|g| advice(g));
     entries.extend(first.into_iter().chain(later).map(|gap| (GAP_TITLE, gap_line(gap))));
     let mut lines = vec![format!("Verification plan, stage {}, for the files of this cell:", report.stage)];
-    if no_data {
+    if let Some(proof) = own {
+        lines.push(format!("{proof}."));
+    } else if no_data {
         lines.push(format!("{}.", if tester { TESTER_DRIVES } else { CHEAP_PROOF }));
-    } else if entries.is_empty() {
+    }
+    if !no_data && entries.is_empty() {
         lines.push("No check of the feature map covers these files.".to_string());
     }
     let mut title = "";

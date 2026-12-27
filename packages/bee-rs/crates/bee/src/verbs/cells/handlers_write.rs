@@ -665,9 +665,14 @@ pub(crate) fn run_update(flags: rsv::Flags, use_json: bool, t0: Instant) -> Opti
             refuse_parked("updateCell", &id, cell_map.get("status"), cell_map.get("trace"))?;
             let status_ok = matches!(cell_map.get("status"), Some(Value::String(s)) if s == "open" || s == "blocked");
             if !status_ok {
+                let status = js_string_or_undefined(cell_map.get("status"));
+                let fix = if status == "claimed" {
+                    format!(" FIX: when no worker works on this cell, run `bee cells unclaim --id {id}`, then update it.")
+                } else {
+                    String::new()
+                };
                 return Err(Fail::Thrown(format!(
-                    "updateCell: cell \"{id}\" has status \"{}\" — only open or blocked cells are updatable (claimed = a live worker owns it; capped/dropped = frozen audit). The cell is untouched.",
-                    js_string_or_undefined(cell_map.get("status"))
+                    "updateCell: cell \"{id}\" has status \"{status}\" — only open or blocked cells are updatable (claimed = a live worker owns it; capped/dropped = frozen audit). The cell is untouched.{fix}"
                 )));
             }
             let mut merged = cell_map.clone();

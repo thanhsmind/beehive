@@ -53,6 +53,7 @@ A behavior can name where it starts: `entry_points`, at most 8 items, each a `fi
 - **A declaration that moves.** Bee follows it only with one proof: the renamed file holds the name exactly once, or exactly one new declaration has the same body. An entry with no symbol follows the rename of its file. Without a proof the entry stays, the gap `entry_unresolved` names the candidates, and the checks of the file run.
 - **The draft.** When a cap adds a behavior and nobody gave an entry, bee adds at most 3 changed code files, each with a symbol only when all changed lines of the file are inside one declaration. So a page that a cap writes can be unreadable for bee 2.140.0.
 - **No language server.** The scanner is part of bee and starts no program. It reads TypeScript, JavaScript, Python and Rust.
+- **The hint to keep a present id.** `bee cells update` refuses a claimed cell, and `dispatch prepare` reads only a claimed one, so for a claimed cell the hint names unclaim, update, claim and prepare. Rejected: print only the update, because in a live run the leader followed it and was refused. Also rejected: let `cells update` take a claimed cell, because a running worker would then hold an old plan.
 - `verify::entry_points(root, feature, behavior)` gives the entries of one behavior to another verb. No code in this tree calls it.
 
 ## How a map file is written

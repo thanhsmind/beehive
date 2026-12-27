@@ -208,6 +208,42 @@ fn a_project_with_no_map_gets_one_sentence_and_a_cap_that_names_the_gap() {
 }
 
 #[test]
+fn a_cell_whose_verify_is_a_control_drive_runs_that_drive_and_no_other() {
+    let drive = "bash .bee/verify/verify-app/control-review drive --fast approve";
+    let said = format!("The verify command of this cell is its approved proof: run `{drive}` here. Every other script that installs, clones, or starts a stack or a worker, also every other `control-* drive` of the verify skill, waits for the tester before the merge");
+    for block in [None, Some(map(vec![check("one")]))] {
+        let project = Project::new(block);
+        project.add(&cell("fx-1", "code", &["src/a.js"], drive));
+        let mut cleanup = cell("fx-2", "code", &["src/c.js"], drive);
+        cleanup["behavior_change"] = json!(false);
+        project.add(&cleanup);
+        for id in ["fx-1", "fx-2"] {
+            let prompt = project.prompt(id);
+            assert!(prompt.contains(&said), "{prompt}");
+            assert!(!prompt.contains("one cheap real command"), "{prompt}");
+        }
+
+        let out = project.cap("fx-1", "true — green:unit — touched a.js");
+        assert!(!out.status.success() && text(&out).contains("does not match approved cell verify command"), "{}", text(&out));
+        assert_eq!(project.trace("fx-1")["capped_at"], Value::Null);
+        let out = project.cap("fx-1", &format!("{drive} — green:unit — the approve entry points"));
+        assert!(out.status.success(), "{}", text(&out));
+    }
+}
+
+#[test]
+fn a_cell_with_another_verify_command_keeps_the_present_text() {
+    let cheap = "Show the changed behavior with one cheap real command in this checkout. A script that installs, clones, or starts a stack or a worker, also a `control-* drive` of the verify skill, waits for the tester before the merge";
+    let project = Project::new(None);
+    for (id, verify) in [("fx-1", "true"), ("fx-2", "bash .bee/verify/verify-app/control-review doctor"), ("fx-3", "grep -q drive control-review")] {
+        project.add(&cell(id, "code", &[&format!("src/{id}.js")], verify));
+        let prompt = project.prompt(id);
+        assert!(prompt.contains(&format!("for the files of this cell:\n{cheap}.\n")), "{prompt}");
+        assert!(!prompt.contains("is its approved proof"), "{prompt}");
+    }
+}
+
+#[test]
 fn a_cap_after_a_green_quick_run_stays_unverified_with_the_open_duties() {
     let project = Project::new(Some(map(vec![check("one"), check("two")])));
     project.add(&cell("fx-1", "code", &["src/a.js"], "true"));
