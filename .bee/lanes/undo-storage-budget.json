@@ -1,0 +1,759 @@
+{
+  "schema_version": "1.0",
+  "feature": "undo-storage-budget",
+  "mode": "high-risk",
+  "phase": "exploring",
+  "approved_gates": {
+    "context": true,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"undo-storage-budget\" started at phase \"exploring\" (lane).",
+  "next_action": "Continue bee-exploring for \"undo-storage-budget\" (lane).",
+  "created_at": "2026-12-27T13:57:29.101Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "refactor",
+    "lane": "high-risk",
+    "flags": [
+      "public-contracts",
+      "covered-contract-change"
+    ],
+    "product_files": 60,
+    "rationale": null,
+    "updated_at": "2026-12-27T13:58:56.540Z",
+    "feature": "undo-storage-budget"
+  },
+  "gate_preview": {
+    "feature": "undo-storage-budget",
+    "plan_sha256": "3d7987913573571607da168efb901f5d3b2ad4edb14150c328c29a0f5ca1297d",
+    "previewed_at": "2026-12-27T14:05:12.328Z",
+    "cells": [
+      {
+        "id": "usb-1",
+        "feature": "undo-storage-budget",
+        "title": "Remove the storage limits and everything that uses them",
+        "lane": "high-risk",
+        "role": "code",
+        "status": "open",
+        "deps": [],
+        "decisions": [
+          "D1",
+          "D2",
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+          "packages/bee-rs/crates/bee/src/storage/**",
+          "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/**",
+          "packages/bee-rs/crates/bee/src/hooks/**",
+          "packages/bee-rs/crates/bee/src/verbs/**",
+          "packages/bee-rs/crates/bee/src/fsutil.rs",
+          "packages/bee-rs/crates/bee/src/lock.rs",
+          "packages/bee-rs/crates/bee/src/main.rs",
+          "packages/bee-rs/crates/bee/src/router.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+          "packages/bee-rs/crates/bee/tests/storage_*.rs",
+          "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+          ".bee/config.json",
+          ".bee/onboarding.json",
+          ".bee/LEADER.md",
+          "packages/bee/LEADER.md",
+          ".bee/verify/verify-app/**",
+          ".agents/skills/verify-app/**",
+          ".claude/skills/verify-app/**",
+          "docs/handbook/storage-budget.md",
+          "docs/knowledge/**",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md",
+          "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "Undo the merge 2820bfa76 (first parent 2820bfa76^1) and the later storage edits in f282c2b25, ac7633c0c and 5168f621d. Start from `git diff --binary 2820bfa76 2820bfa76^1 -- <the files of this cell>` and apply it with `git apply --3way`; a dry run found conflicts only in .bee/onboarding.json, .bee/verify/verify-app/features/storage.md, docs/handbook/storage-budget.md, release-manifest.json, registry_payload.json, session_init.rs, storage/growth.rs, storage_group.rs, storage_contract.rs and storage_logs.rs. In session_init.rs keep the `.filter(...)` on nav agent_text and drop only reclaim_finished_runs. In registry_payload.json take out only the storage commands and keep the later nav and verify text. For the release manifest and onboarding.json run `bee dev regen` as LEADER.md says, from this worktree with the program of this checkout. The patch would also delete the mirror pages .agents and .claude skills/verify-app/features/code-navigation.md and the nav line in both mirror features/README.md: keep these four out of it. Keep each later change of main, also trust_round_contract in config.json, the cap and git_in edits, and the verdict-protocol index line. When the storage page goes, put verbs/feedback.rs and hooks/tools_logger.rs and any other file that only it mapped on the page where they fit. The regen rules are in the root LEADER.md, not in .bee/LEADER.md. Do not touch docs/history/storage-budget/ or any other docs/history file, .bee/cells, .bee/lanes, .bee/*.jsonl or code-navigation files. Leave .bee/verify/core alone: usb-2 removes it. In cells-completion-judge-and-archive.md correct the one sentence that names `bee storage clean`: the owner removes old runs by hand. Remove R17c and R17d of lane-and-working-discipline.md, shared-cache.md and log-turning.md, with their index lines. At the end `git grep` finds no `bee storage`, `storage::`, `scratch_growth`, `.bee/test-runs` or `storage-budget` (the older feature name test-runs-lean in R16c stays) outside docs/history, .bee/verify/core, .bee state and docs/decisions. Write no code comment. Work offline. MACHINE POLICY: remove single files by explicit path with git rm or rm, never a folder tree, and clean up nothing. Commit one time on wt/undo-storage-budget with the cell trailer.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "bee storage is an unknown command and no help text names it",
+            "A shell write to .bee/tmp is never refused for its size",
+            "bee test runs its commands with no managed folder",
+            "The nav text filter for a read-only job still works",
+            "The comment, secret and outward guards of main are unchanged"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract"
+      },
+      {
+        "id": "usb-2",
+        "feature": "undo-storage-budget",
+        "title": "Remove all core journeys and each order to run them",
+        "lane": "high-risk",
+        "role": "code",
+        "status": "open",
+        "deps": [
+          "usb-1"
+        ],
+        "decisions": [
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+          "packages/bee-rs/crates/bee/tests/test_impact_map.rs",
+          "packages/bee-rs/crates/bee/tests/core_journeys.rs",
+          ".bee/verify/core/**",
+          ".bee/verify/verify-app/**",
+          ".agents/skills/verify-app/**",
+          ".claude/skills/verify-app/**",
+          ".bee/config.json",
+          ".bee/onboarding.json",
+          ".bee/comment-baseline.json",
+          ".gitignore",
+          "LEADER.md",
+          "scripts/probes/worktree-new-rollback.py",
+          "docs/06-runtime-integration.md",
+          "docs/codebase-overview.md",
+          "docs/product-description/**",
+          "docs/knowledge/**",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md",
+          "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+          "packages/bee-rs/crates/bee/tests/test_impact_map.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "Remove each tracked file of .bee/verify/core by its explicit path, and tests/core_journeys.rs. In .bee/config.json take the core_journeys path and command out of test_impact and keep the integration_queue_contract command for the same paths. In test_impact_map.rs keep the claims of the test and use integration_queue_contract as the selected command. In critical_signatures.rs remove the `core:` form; each pattern with `regression_test: core:...` gets an honest `unguarded_reason`. In the feature map remove each check that runs run-core (onboard-journey, installer-journey, the K2-merge check, the K5-code-nav check) and invent no replacement; where a behavior then has no check of its result, say so in its page in the form that `bee verify` accepts. Remove each other mention in the files of this cell. A sentence of docs/knowledge that says a core case covers something now says that no automatic check covers it. Remove the --full step of the probe script that ran K2 and K3. Leave .bee/verify/acceptance-web alone. Update the mirrors, the hashes of .bee/onboarding.json and the release manifest with `bee dev regen` as the root LEADER.md says; keep the mirror pages code-navigation.md. At the end `git grep -E 'run-core|verify/core|core_journeys|core case|[Cc]ore .K[0-9]'` finds nothing outside docs/history, docs/decisions, .bee state and .bee/spikes. Write no code comment. Work offline. MACHINE POLICY: remove single files by explicit path with git rm or rm, never a folder tree, and clean up nothing. Commit one time on wt/undo-storage-budget with the cell trailer.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "No command, config, test or live document starts or names a core journey",
+            "The contract tests keep each check",
+            "A page or pattern that lost its check says so"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures --test test_impact_map --test knowledge_ratchet --test pointer_integrity --test feature_map_contract"
+      },
+      {
+        "id": "usb-3",
+        "feature": "undo-storage-budget",
+        "title": "Prove that the limits are gone and the other guards hold",
+        "lane": "high-risk",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "usb-1",
+          "usb-2"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "docs/history/undo-storage-budget/CONTEXT.md"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "You did not write the code. On the committed candidate run `bee verify affected --base main` with the program of this checkout, one time. Then, with that program: `bee storage status` must be an unknown command; feed the write guard a shell write to .bee/tmp and read exit 0; feed it a read of .env through the Read tool and a git push from a worker and read a refusal. Also send a write of an added code comment and read a refusal. In a throwaway onboarded project run a merge of a dirty worktree and read a refusal. Compare the diff of src/ with the storage merge and name each line that is not part of it. Report the seconds of the affected run, the MB and files it leaves in the temp folder, and each entry point as passed, failed, missing or skipped. Change no product code. If a test is red, check if it is red on main too and say so. MACHINE POLICY: remove no folder and clean up nothing.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "bee storage is unknown",
+            "A write to .bee/tmp passes",
+            "Secret and push guards still refuse",
+            "The affected tests pass on the candidate"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/history/undo-storage-budget/CONTEXT.md",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test test_impact_map"
+      }
+    ],
+    "role_plan": {
+      "schema_version": "1.0",
+      "runtime": "claude",
+      "roster_sha256": "d4e696dbde7989d6388dacce3fd7057cb3a6935b46024b79698596a46f6f41d3",
+      "stages": [
+        {
+          "stage": "implementation",
+          "classification": "required",
+          "role": "code",
+          "reason": "usb-1 and usb-2"
+        },
+        {
+          "stage": "independent-test",
+          "classification": "required",
+          "role": "test",
+          "reason": "usb-3"
+        },
+        {
+          "stage": "advisor-check",
+          "classification": "required",
+          "role": "advisor",
+          "reason": "One read-only consult on the plan before the build"
+        },
+        {
+          "stage": "no-read",
+          "classification": "not-applicable",
+          "role": "read",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-docs",
+          "classification": "not-applicable",
+          "role": "docs",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-deploy",
+          "classification": "not-applicable",
+          "role": "deploy",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-plan",
+          "classification": "not-applicable",
+          "role": "plan",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-extraction",
+          "classification": "not-applicable",
+          "role": "extraction",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-generation",
+          "classification": "not-applicable",
+          "role": "generation",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-review",
+          "classification": "not-applicable",
+          "role": "review",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-supervisor",
+          "classification": "not-applicable",
+          "role": "supervisor",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-1",
+          "classification": "not-applicable",
+          "role": "lane-1",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-2",
+          "classification": "not-applicable",
+          "role": "lane-2",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-3",
+          "classification": "not-applicable",
+          "role": "lane-3",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-facts-gaps",
+          "classification": "not-applicable",
+          "role": "hat-facts-gaps",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-risks",
+          "classification": "not-applicable",
+          "role": "hat-risks",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-value",
+          "classification": "not-applicable",
+          "role": "hat-value",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-alternatives",
+          "classification": "not-applicable",
+          "role": "hat-alternatives",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-user-impact",
+          "classification": "not-applicable",
+          "role": "hat-user-impact",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-design",
+          "classification": "not-applicable",
+          "role": "design",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-writer",
+          "classification": "not-applicable",
+          "role": "writer",
+          "reason": "No job of this feature needs this role."
+        }
+      ]
+    }
+  },
+  "advisor_ref": {
+    "consulted_at": "2026-12-27T14:10:55.027Z",
+    "feature": "undo-storage-budget",
+    "newest_decision_id": "376bfeb1-7c4f-452c-a4ed-f3ee7d2967d7",
+    "plan_sha256": "3d7987913573571607da168efb901f5d3b2ad4edb14150c328c29a0f5ca1297d",
+    "advisor": "fable job-1798380325410-5370-1",
+    "digest_head": "# Advisor digest: second plan check of undo-storage-budget\n\nRead-only consult. Paths are relative to `.claude/worktrees/undo-storage-budget` at HEAD `d493cbca0`. No build, no test and no bee command ran.\n\n## Verdict in one paragraph\n\nThe plan answers all five earlier findings (B1, B2, B3, N1, N2). Cell usb-2 as written cannot reach a green `critical_signatures` inside its own file scope, and its end condition and the regen step disagree about `.bee/onboarding.json`. A third point is likely but n"
+  },
+  "approved_cell_packet": {
+    "feature": "undo-storage-budget",
+    "plan_sha256": "3d7987913573571607da168efb901f5d3b2ad4edb14150c328c29a0f5ca1297d",
+    "previewed_at": "2026-12-27T14:05:12.328Z",
+    "cells": [
+      {
+        "id": "usb-1",
+        "feature": "undo-storage-budget",
+        "title": "Remove the storage limits and everything that uses them",
+        "lane": "high-risk",
+        "role": "code",
+        "status": "open",
+        "deps": [],
+        "decisions": [
+          "D1",
+          "D2",
+          "D4"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+          "packages/bee-rs/crates/bee/src/storage/**",
+          "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/**",
+          "packages/bee-rs/crates/bee/src/hooks/**",
+          "packages/bee-rs/crates/bee/src/verbs/**",
+          "packages/bee-rs/crates/bee/src/fsutil.rs",
+          "packages/bee-rs/crates/bee/src/lock.rs",
+          "packages/bee-rs/crates/bee/src/main.rs",
+          "packages/bee-rs/crates/bee/src/router.rs",
+          "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+          "packages/bee-rs/crates/bee/tests/storage_*.rs",
+          "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+          ".bee/config.json",
+          ".bee/onboarding.json",
+          ".bee/LEADER.md",
+          "packages/bee/LEADER.md",
+          ".bee/verify/verify-app/**",
+          ".agents/skills/verify-app/**",
+          ".claude/skills/verify-app/**",
+          "docs/handbook/storage-budget.md",
+          "docs/knowledge/**",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md",
+          "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+          "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "Undo the merge 2820bfa76 (first parent 2820bfa76^1) and the later storage edits in f282c2b25, ac7633c0c and 5168f621d. Start from `git diff --binary 2820bfa76 2820bfa76^1 -- <the files of this cell>` and apply it with `git apply --3way`; a dry run found conflicts only in .bee/onboarding.json, .bee/verify/verify-app/features/storage.md, docs/handbook/storage-budget.md, release-manifest.json, registry_payload.json, session_init.rs, storage/growth.rs, storage_group.rs, storage_contract.rs and storage_logs.rs. In session_init.rs keep the `.filter(...)` on nav agent_text and drop only reclaim_finished_runs. In registry_payload.json take out only the storage commands and keep the later nav and verify text. For the release manifest and onboarding.json run `bee dev regen` as LEADER.md says, from this worktree with the program of this checkout. The patch would also delete the mirror pages .agents and .claude skills/verify-app/features/code-navigation.md and the nav line in both mirror features/README.md: keep these four out of it. Keep each later change of main, also trust_round_contract in config.json, the cap and git_in edits, and the verdict-protocol index line. When the storage page goes, put verbs/feedback.rs and hooks/tools_logger.rs and any other file that only it mapped on the page where they fit. The regen rules are in the root LEADER.md, not in .bee/LEADER.md. Do not touch docs/history/storage-budget/ or any other docs/history file, .bee/cells, .bee/lanes, .bee/*.jsonl or code-navigation files. Leave .bee/verify/core alone: usb-2 removes it. In cells-completion-judge-and-archive.md correct the one sentence that names `bee storage clean`: the owner removes old runs by hand. Remove R17c and R17d of lane-and-working-discipline.md, shared-cache.md and log-turning.md, with their index lines. At the end `git grep` finds no `bee storage`, `storage::`, `scratch_growth`, `.bee/test-runs` or `storage-budget` (the older feature name test-runs-lean in R16c stays) outside docs/history, .bee/verify/core, .bee state and docs/decisions. Write no code comment. Work offline. MACHINE POLICY: remove single files by explicit path with git rm or rm, never a folder tree, and clean up nothing. Commit one time on wt/undo-storage-budget with the cell trailer.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "bee storage is an unknown command and no help text names it",
+            "A shell write to .bee/tmp is never refused for its size",
+            "bee test runs its commands with no managed folder",
+            "The nav text filter for a read-only job still works",
+            "The comment, secret and outward guards of main are unchanged"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract"
+      },
+      {
+        "id": "usb-2",
+        "feature": "undo-storage-budget",
+        "title": "Remove all core journeys and each order to run them",
+        "lane": "high-risk",
+        "role": "code",
+        "status": "open",
+        "deps": [
+          "usb-1"
+        ],
+        "decisions": [
+          "D3"
+        ],
+        "files": [
+          "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+          "packages/bee-rs/crates/bee/tests/test_impact_map.rs",
+          "packages/bee-rs/crates/bee/tests/core_journeys.rs",
+          ".bee/verify/core/**",
+          ".bee/verify/verify-app/**",
+          ".agents/skills/verify-app/**",
+          ".claude/skills/verify-app/**",
+          ".bee/config.json",
+          ".bee/onboarding.json",
+          ".bee/comment-baseline.json",
+          ".gitignore",
+          "LEADER.md",
+          "scripts/probes/worktree-new-rollback.py",
+          "docs/06-runtime-integration.md",
+          "docs/codebase-overview.md",
+          "docs/product-description/**",
+          "docs/knowledge/**",
+          "docs/history/codex-harness-hardening/release-manifest.json"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md",
+          "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+          "packages/bee-rs/crates/bee/tests/test_impact_map.rs"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "Remove each tracked file of .bee/verify/core by its explicit path, and tests/core_journeys.rs. In .bee/config.json take the core_journeys path and command out of test_impact and keep the integration_queue_contract command for the same paths. In test_impact_map.rs keep the claims of the test and use integration_queue_contract as the selected command. In critical_signatures.rs remove the `core:` form; each pattern with `regression_test: core:...` gets an honest `unguarded_reason`. In the feature map remove each check that runs run-core (onboard-journey, installer-journey, the K2-merge check, the K5-code-nav check) and invent no replacement; where a behavior then has no check of its result, say so in its page in the form that `bee verify` accepts. Remove each other mention in the files of this cell. A sentence of docs/knowledge that says a core case covers something now says that no automatic check covers it. Remove the --full step of the probe script that ran K2 and K3. Leave .bee/verify/acceptance-web alone. Update the mirrors, the hashes of .bee/onboarding.json and the release manifest with `bee dev regen` as the root LEADER.md says; keep the mirror pages code-navigation.md. At the end `git grep -E 'run-core|verify/core|core_journeys|core case|[Cc]ore .K[0-9]'` finds nothing outside docs/history, docs/decisions, .bee state and .bee/spikes. Write no code comment. Work offline. MACHINE POLICY: remove single files by explicit path with git rm or rm, never a folder tree, and clean up nothing. Commit one time on wt/undo-storage-budget with the cell trailer.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "No command, config, test or live document starts or names a core journey",
+            "The contract tests keep each check",
+            "A page or pattern that lost its check says so"
+          ],
+          "artifacts": [
+            {
+              "path": "packages/bee-rs/crates/bee/tests/critical_signatures.rs",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures --test test_impact_map --test knowledge_ratchet --test pointer_integrity --test feature_map_contract"
+      },
+      {
+        "id": "usb-3",
+        "feature": "undo-storage-budget",
+        "title": "Prove that the limits are gone and the other guards hold",
+        "lane": "high-risk",
+        "role": "test",
+        "status": "open",
+        "deps": [
+          "usb-1",
+          "usb-2"
+        ],
+        "decisions": [
+          "D1",
+          "D2",
+          "D3"
+        ],
+        "files": [
+          "docs/history/undo-storage-budget/CONTEXT.md"
+        ],
+        "read_first": [
+          "docs/history/undo-storage-budget/CONTEXT.md"
+        ],
+        "affects_skills": [],
+        "affects_specs": [],
+        "skills": [
+          "bee-principle-subtract-before-you-add",
+          "bee-principle-migrate-callers-then-delete"
+        ],
+        "regen_obligation_ack": "wave-barrier",
+        "action": "You did not write the code. On the committed candidate run `bee verify affected --base main` with the program of this checkout, one time. Then, with that program: `bee storage status` must be an unknown command; feed the write guard a shell write to .bee/tmp and read exit 0; feed it a read of .env through the Read tool and a git push from a worker and read a refusal. Also send a write of an added code comment and read a refusal. In a throwaway onboarded project run a merge of a dirty worktree and read a refusal. Compare the diff of src/ with the storage merge and name each line that is not part of it. Report the seconds of the affected run, the MB and files it leaves in the temp folder, and each entry point as passed, failed, missing or skipped. Change no product code. If a test is red, check if it is red on main too and say so. MACHINE POLICY: remove no folder and clean up nothing.",
+        "must_haves": {
+          "why": "The limits block work and the journeys are heavy.",
+          "out_of_scope": [
+            "a release",
+            "the return of the unit tests",
+            "the removal of data on disk"
+          ],
+          "truths": [
+            "bee storage is unknown",
+            "A write to .bee/tmp passes",
+            "Secret and push guards still refuse",
+            "The affected tests pass on the candidate"
+          ],
+          "artifacts": [
+            {
+              "path": "docs/history/undo-storage-budget/CONTEXT.md",
+              "substantive": "complete behavior, no stub"
+            }
+          ],
+          "key_links": [
+            "CONTEXT.md D1, D2, D3, D4"
+          ],
+          "prohibitions": [
+            "No guard that is not a storage guard becomes weaker",
+            "No test is skipped or made weaker"
+          ],
+          "open_choices": []
+        },
+        "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test test_impact_map"
+      }
+    ],
+    "role_plan": {
+      "schema_version": "1.0",
+      "runtime": "claude",
+      "roster_sha256": "d4e696dbde7989d6388dacce3fd7057cb3a6935b46024b79698596a46f6f41d3",
+      "stages": [
+        {
+          "stage": "implementation",
+          "classification": "required",
+          "role": "code",
+          "reason": "usb-1 and usb-2"
+        },
+        {
+          "stage": "independent-test",
+          "classification": "required",
+          "role": "test",
+          "reason": "usb-3"
+        },
+        {
+          "stage": "advisor-check",
+          "classification": "required",
+          "role": "advisor",
+          "reason": "One read-only consult on the plan before the build"
+        },
+        {
+          "stage": "no-read",
+          "classification": "not-applicable",
+          "role": "read",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-docs",
+          "classification": "not-applicable",
+          "role": "docs",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-deploy",
+          "classification": "not-applicable",
+          "role": "deploy",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-plan",
+          "classification": "not-applicable",
+          "role": "plan",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-extraction",
+          "classification": "not-applicable",
+          "role": "extraction",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-generation",
+          "classification": "not-applicable",
+          "role": "generation",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-review",
+          "classification": "not-applicable",
+          "role": "review",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-supervisor",
+          "classification": "not-applicable",
+          "role": "supervisor",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-1",
+          "classification": "not-applicable",
+          "role": "lane-1",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-2",
+          "classification": "not-applicable",
+          "role": "lane-2",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-lane-3",
+          "classification": "not-applicable",
+          "role": "lane-3",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-facts-gaps",
+          "classification": "not-applicable",
+          "role": "hat-facts-gaps",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-risks",
+          "classification": "not-applicable",
+          "role": "hat-risks",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-value",
+          "classification": "not-applicable",
+          "role": "hat-value",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-alternatives",
+          "classification": "not-applicable",
+          "role": "hat-alternatives",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-hat-user-impact",
+          "classification": "not-applicable",
+          "role": "hat-user-impact",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-design",
+          "classification": "not-applicable",
+          "role": "design",
+          "reason": "No job of this feature needs this role."
+        },
+        {
+          "stage": "no-writer",
+          "classification": "not-applicable",
+          "role": "writer",
+          "reason": "No job of this feature needs this role."
+        }
+      ]
+    }
+  },
+  "merge_ready": {
+    "since": "2026-12-27T14:31:58.356Z",
+    "branch": "wt/undo-storage-budget",
+    "worktree_id": "undo-storage-budget",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

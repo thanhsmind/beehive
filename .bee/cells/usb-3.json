@@ -1,0 +1,143 @@
+{
+  "id": "usb-3",
+  "feature": "undo-storage-budget",
+  "title": "Prove that the limits are gone and the other guards hold",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "usb-1",
+    "usb-2"
+  ],
+  "decisions": [
+    "1d933b64-7758-4adb-ac2f-b5fa902748ca",
+    "D1",
+    "D2",
+    "D3"
+  ],
+  "files": [
+    "docs/history/undo-storage-budget/CONTEXT.md"
+  ],
+  "read_first": [
+    "docs/history/undo-storage-budget/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-subtract-before-you-add",
+    "bee-principle-migrate-callers-then-delete"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. On the committed candidate run `bee verify affected --base main` with the program of this checkout, one time. Then, with that program: `bee storage status` must be an unknown command; feed the write guard a shell write to .bee/tmp and read exit 0; feed it a read of .env through the Read tool and a git push from a worker and read a refusal. Also send a write of an added code comment and read a refusal. In a throwaway onboarded project run a merge of a dirty worktree and read a refusal. Compare the diff of src/ with the storage merge and name each line that is not part of it. Report the seconds of the affected run, the MB and files it leaves in the temp folder, and each entry point as passed, failed, missing or skipped. Change no product code. If a test is red, check if it is red on main too and say so. MACHINE POLICY: remove no folder and clean up nothing. `bee verify affected` is expected to name each removed run-core check as a weaker map and to conclude `unverified` for that reason. Report that conclusion as it is, list each gap, and write no approval and no decision to change it. A red test is a failure; a removed check is a named gap. Any gap that does not come from the removal of the storage limits or of the core journeys is a finding.",
+  "must_haves": {
+    "why": "The limits block work and the journeys are heavy.",
+    "out_of_scope": [
+      "a release",
+      "the return of the unit tests",
+      "the removal of data on disk"
+    ],
+    "truths": [
+      "bee storage is unknown",
+      "A write to .bee/tmp passes",
+      "Secret and push guards still refuse",
+      "The affected tests pass on the candidate"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/undo-storage-budget/CONTEXT.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1, D2, D3, D4"
+    ],
+    "prohibitions": [
+      "No guard that is not a storage guard becomes weaker",
+      "No test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test test_impact_map",
+  "tester_rule": true,
+  "trace": {
+    "worker": "usb3-test",
+    "outcome": "The limits are gone, the full suite is green and four guards refuse by hand; bee verify affected concluded rejected, because the map of main plans the removed storage tests",
+    "files_changed": [],
+    "deviations": [
+      "bee verify affected --base main concluded rejected: the map of main still plans the removed storage tests"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T14:31:57.309Z",
+    "behavior_change": false,
+    "verification_evidence": "17 passed; it does not cover the rejected conclusion of bee verify affected",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a0bb1695-064d-4331-a187-c6f2946b913a",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test test_impact_map",
+    "claimed_at": "2026-12-27T14:21:56.429Z",
+    "fix_first": "The red target of the record, core_journeys, no longer exists on this branch; this cell makes the new record on the candidate",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "sent the push and comment payloads again after the first ones did not reach their guard"
+      }
+    ],
+    "report": {
+      "outcome": "bee verify affected concluded rejected, not the expected unverified: only the storage-tests check of six removed behaviors fails, because its test files are gone; the full suite is green, bee storage is unknown and the secret, push, comment and dirty-merge guards refuse; commit none",
+      "files": [],
+      "commit": "none",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_protocol --test test_impact_map — green:unit — 17 passed; it does not cover the rejected conclusion of bee verify affected",
+      "deviations": [
+        "bee verify affected --base main concluded rejected: the map of main still plans the removed storage tests"
+      ],
+      "reaction": "partial",
+      "stopped": "No verified conclusion of bee verify affected — it is rejected, because the map of main plans the removed storage-tests check (.bee/mailbox/job-1798381320716-9200-1/report-1.md)"
+    },
+    "reaction": "partial",
+    "stopped": "No verified conclusion of bee verify affected — it is rejected, because the map of main plans the removed storage-tests check (.bee/mailbox/job-1798381320716-9200-1/report-1.md)",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee storage is unknown",
+            "artifact": "docs/history/undo-storage-budget/CONTEXT.md"
+          },
+          {
+            "requirement": "A write to .bee/tmp passes",
+            "artifact": "docs/history/undo-storage-budget/CONTEXT.md"
+          },
+          {
+            "requirement": "Secret and push guards still refuse",
+            "artifact": "docs/history/undo-storage-budget/CONTEXT.md"
+          },
+          {
+            "requirement": "The affected tests pass on the candidate",
+            "artifact": "docs/history/undo-storage-budget/CONTEXT.md"
+          }
+        ],
+        "recorded_at": "2026-12-27T14:33:09.911Z",
+        "recorded_by": "a0bb1695-064d-4331-a187-c6f2946b913a"
+      }
+    ]
+  },
+  "usage": {
+    "new": 173277,
+    "cached": 2653007,
+    "total": 2826284,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 173277,
+        "cached": 2653007,
+        "total": 2826284
+      }
+    },
+    "jobs": [
+      "job-1798381320716-9200-1"
+    ]
+  }
+}

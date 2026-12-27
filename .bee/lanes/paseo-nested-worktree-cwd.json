@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[2] `gh run view 52098954084 --log` and `gh run view 52098953997 --log`",
-    "asked_at": "2026-12-27T11:16:26.063Z",
-    "session": "26022ee9-405d-41ec-9c1a-f36b52f9f397"
+    "subject": "**Còn trên bảng:** hai kết quả cũ của `sup-20261226-2d61` (đóng remove-old-tests và behavior-acceptance; đẩy main 31 commit) chờ bạn nghiệm",
+    "asked_at": "2026-12-27T14:32:52.610Z",
+    "session": "4dc09baa-8eeb-4ff6-bce0-e6d55208f248"
   },
   "route": {
     "class": "bugfix",

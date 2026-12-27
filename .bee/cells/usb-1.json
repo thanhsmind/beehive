@@ -1,0 +1,375 @@
+{
+  "id": "usb-1",
+  "feature": "undo-storage-budget",
+  "title": "Remove the storage limits and everything that uses them",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "1d933b64-7758-4adb-ac2f-b5fa902748ca",
+    "D1",
+    "D2",
+    "D4"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/storage/**",
+    "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/**",
+    "packages/bee-rs/crates/bee/src/hooks/**",
+    "packages/bee-rs/crates/bee/src/verbs/**",
+    "packages/bee-rs/crates/bee/src/fsutil.rs",
+    "packages/bee-rs/crates/bee/src/lock.rs",
+    "packages/bee-rs/crates/bee/src/main.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/storage_*.rs",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    ".bee/config.json",
+    ".bee/onboarding.json",
+    ".bee/LEADER.md",
+    "packages/bee/LEADER.md",
+    ".bee/verify/verify-app/**",
+    ".agents/skills/verify-app/**",
+    ".claude/skills/verify-app/**",
+    "docs/handbook/storage-budget.md",
+    "docs/knowledge/**",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/undo-storage-budget/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-subtract-before-you-add",
+    "bee-principle-migrate-callers-then-delete"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Undo the merge 2820bfa76 (first parent 2820bfa76^1) and the later storage edits in f282c2b25, ac7633c0c and 5168f621d. Start from `git diff --binary 2820bfa76 2820bfa76^1 -- <the files of this cell>` and apply it with `git apply --3way`; a dry run found conflicts only in .bee/onboarding.json, .bee/verify/verify-app/features/storage.md, docs/handbook/storage-budget.md, release-manifest.json, registry_payload.json, session_init.rs, storage/growth.rs, storage_group.rs, storage_contract.rs and storage_logs.rs. In session_init.rs keep the `.filter(...)` on nav agent_text and drop only reclaim_finished_runs. In registry_payload.json take out only the storage commands and keep the later nav and verify text. For the release manifest and onboarding.json run `bee dev regen` as LEADER.md says, from this worktree with the program of this checkout. The patch would also delete the mirror pages .agents and .claude skills/verify-app/features/code-navigation.md and the nav line in both mirror features/README.md: keep these four out of it. Keep each later change of main, also trust_round_contract in config.json, the cap and git_in edits, and the verdict-protocol index line. When the storage page goes, put verbs/feedback.rs and hooks/tools_logger.rs and any other file that only it mapped on the page where they fit. The regen rules are in the root LEADER.md, not in .bee/LEADER.md. Do not touch docs/history/storage-budget/ or any other docs/history file, .bee/cells, .bee/lanes, .bee/*.jsonl or code-navigation files. Leave .bee/verify/core alone: usb-2 removes it. In cells-completion-judge-and-archive.md correct the one sentence that names `bee storage clean`: the owner removes old runs by hand. Remove R17c and R17d of lane-and-working-discipline.md, shared-cache.md and log-turning.md, with their index lines. At the end `git grep` finds no `bee storage`, `storage::`, `scratch_growth`, `.bee/test-runs` or `storage-budget` (the older feature name test-runs-lean in R16c stays) outside docs/history, .bee/verify/core, .bee state and docs/decisions. Write no code comment. Work offline. MACHINE POLICY: remove single files by explicit path with git rm or rm, never a folder tree, and clean up nothing. Commit one time on wt/undo-storage-budget with the cell trailer.",
+  "must_haves": {
+    "why": "The limits block work and the journeys are heavy.",
+    "out_of_scope": [
+      "a release",
+      "the return of the unit tests",
+      "the removal of data on disk"
+    ],
+    "truths": [
+      "bee storage is an unknown command and no help text names it",
+      "A shell write to .bee/tmp is never refused for its size",
+      "bee test runs its commands with no managed folder",
+      "The nav text filter for a read-only job still works",
+      "The comment, secret and outward guards of main are unchanged"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1, D2, D3, D4"
+    ],
+    "prohibitions": [
+      "No guard that is not a storage guard becomes weaker",
+      "No test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract",
+  "tester_rule": true,
+  "trace": {
+    "worker": "usb1-code",
+    "outcome": "Storage limits and all their users removed; proof command green; commit 7c6362bf7",
+    "files_changed": [
+      ".agents/skills/verify-app/features/README.md",
+      ".agents/skills/verify-app/features/onboard.md",
+      ".agents/skills/verify-app/features/orient-and-status.md",
+      ".agents/skills/verify-app/features/storage.md",
+      ".agents/skills/verify-app/features/verify.md",
+      ".agents/skills/verify-app/features/worktree-and-close.md",
+      ".bee/LEADER.md",
+      ".bee/config.json",
+      ".bee/onboarding.json",
+      ".bee/verify/verify-app/features/README.md",
+      ".bee/verify/verify-app/features/orient-and-status.md",
+      ".bee/verify/verify-app/features/storage.md",
+      ".claude/skills/verify-app/features/README.md",
+      ".claude/skills/verify-app/features/onboard.md",
+      ".claude/skills/verify-app/features/orient-and-status.md",
+      ".claude/skills/verify-app/features/storage.md",
+      ".claude/skills/verify-app/features/verify.md",
+      ".claude/skills/verify-app/features/worktree-and-close.md",
+      "docs/handbook/storage-budget.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/rust-runtime/index.md",
+      "docs/knowledge/areas/rust-runtime/shared-cache.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/log-turning.md",
+      "docs/knowledge/index.md",
+      "packages/bee-rs/crates/bee/src/fsutil.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+      "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+      "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/tools_logger.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+      "packages/bee-rs/crates/bee/src/lock.rs",
+      "packages/bee-rs/crates/bee/src/main.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/storage/audit.rs",
+      "packages/bee-rs/crates/bee/src/storage/cache.rs",
+      "packages/bee-rs/crates/bee/src/storage/charge.rs",
+      "packages/bee-rs/crates/bee/src/storage/growth.rs",
+      "packages/bee-rs/crates/bee/src/storage/limits.rs",
+      "packages/bee-rs/crates/bee/src/storage/logs.rs",
+      "packages/bee-rs/crates/bee/src/storage/mod.rs",
+      "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+      "packages/bee-rs/crates/bee/src/storage/record.rs",
+      "packages/bee-rs/crates/bee/src/storage/run.rs",
+      "packages/bee-rs/crates/bee/src/storage/shared.rs",
+      "packages/bee-rs/crates/bee/src/storage/status.rs",
+      "packages/bee-rs/crates/bee/src/storage/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feedback.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+      "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+      "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+      "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+      "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
+      "packages/bee-rs/crates/bee/tests/storage_logs.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "packages/bee/LEADER.md"
+    ],
+    "deviations": [
+      "sync-ack: The cell removes rules R17c and R17d; git grep finds no storage rule in any skill of the area, so no skill text changes"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T14:17:26.956Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract — green:unit — removal of the storage module, its config, map page and rule texts",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "a0bb1695-064d-4331-a187-c6f2946b913a",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract",
+    "claimed_at": "2026-12-27T14:11:34.439Z",
+    "fix_first": "The only red target of the record is core_journeys: run-core ended with exit 90, storage_limit, before a case ran. This cell removes that limit (.bee/logs/test-failure-test-1.log line 60).",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/rust-runtime/index.md",
+      "docs/knowledge/areas/rust-runtime/shared-cache.md",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/log-turning.md",
+      "docs/knowledge/index.md"
+    ],
+    "sync_ack": "The cell removes rules R17c and R17d; git grep finds no storage rule in any skill of the area, so no skill text changes",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-migrate-callers-then-delete",
+        "changed": "removed every caller and test of the storage module in the same commit, with no shim"
+      }
+    ],
+    "changed_lines": 6636,
+    "report": {
+      "outcome": "Storage limits and all their users removed; proof command green; commit 7c6362bf7",
+      "commit": "7c6362bf7d7ecef9eb0c4d24db12166ed4046021",
+      "files": [
+        ".agents/skills/verify-app/features/README.md",
+        ".agents/skills/verify-app/features/onboard.md",
+        ".agents/skills/verify-app/features/orient-and-status.md",
+        ".agents/skills/verify-app/features/storage.md",
+        ".agents/skills/verify-app/features/verify.md",
+        ".agents/skills/verify-app/features/worktree-and-close.md",
+        ".bee/LEADER.md",
+        ".bee/config.json",
+        ".bee/onboarding.json",
+        ".bee/verify/verify-app/features/README.md",
+        ".bee/verify/verify-app/features/orient-and-status.md",
+        ".bee/verify/verify-app/features/storage.md",
+        ".claude/skills/verify-app/features/README.md",
+        ".claude/skills/verify-app/features/onboard.md",
+        ".claude/skills/verify-app/features/orient-and-status.md",
+        ".claude/skills/verify-app/features/storage.md",
+        ".claude/skills/verify-app/features/verify.md",
+        ".claude/skills/verify-app/features/worktree-and-close.md",
+        "docs/handbook/storage-budget.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/areas/rust-runtime/index.md",
+        "docs/knowledge/areas/rust-runtime/shared-cache.md",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/log-turning.md",
+        "docs/knowledge/index.md",
+        "packages/bee-rs/crates/bee/src/fsutil.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/hooks/adapter.rs",
+        "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+        "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/tools_logger.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/scratch_growth.rs",
+        "packages/bee-rs/crates/bee/src/lock.rs",
+        "packages/bee-rs/crates/bee/src/main.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/storage/audit.rs",
+        "packages/bee-rs/crates/bee/src/storage/cache.rs",
+        "packages/bee-rs/crates/bee/src/storage/charge.rs",
+        "packages/bee-rs/crates/bee/src/storage/growth.rs",
+        "packages/bee-rs/crates/bee/src/storage/limits.rs",
+        "packages/bee-rs/crates/bee/src/storage/logs.rs",
+        "packages/bee-rs/crates/bee/src/storage/mod.rs",
+        "packages/bee-rs/crates/bee/src/storage/reclaim.rs",
+        "packages/bee-rs/crates/bee/src/storage/record.rs",
+        "packages/bee-rs/crates/bee/src/storage/run.rs",
+        "packages/bee-rs/crates/bee/src/storage/shared.rs",
+        "packages/bee-rs/crates/bee/src/storage/status.rs",
+        "packages/bee-rs/crates/bee/src/storage/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/blind/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/eval_proposals.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feedback.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_errors.rs",
+        "packages/bee-rs/crates/bee/src/verbs/storage_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs",
+        "packages/bee-rs/crates/bee/tests/storage_cache.rs",
+        "packages/bee-rs/crates/bee/tests/storage_contract.rs",
+        "packages/bee-rs/crates/bee/tests/storage_entry_points.rs",
+        "packages/bee-rs/crates/bee/tests/storage_logs.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "packages/bee/LEADER.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test verdict_protocol --test feature_map_contract — green:unit — removal of the storage module, its config, map page and rule texts",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-migrate-callers-then-delete — removed every caller and test of the storage module in the same commit, with no shim"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full test suite and bee verify affected — left for usb-3",
+        "secret, push and comment refusals — left for usb-3",
+        "advisor consult — peer rules forbid starting agents"
+      ],
+      "found": [
+        "code-navigation.md mirrors in .agents and .claude are older than their source in .bee/verify; usb-2 regen should settle them"
+      ],
+      "patch_id": "99fd3ebe1f5652f1a632a0f7f8b65f6ffc566cc2"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full test suite and bee verify affected — left for usb-3",
+      "secret, push and comment refusals — left for usb-3",
+      "advisor consult — peer rules forbid starting agents"
+    ],
+    "found": [
+      "code-navigation.md mirrors in .agents and .claude are older than their source in .bee/verify; usb-2 regen should settle them"
+    ],
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-logs",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "storage",
+          "behavior": "storage-help",
+          "check": "storage-tests",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee storage is an unknown command and no help text names it",
+            "artifact": "packages/bee-rs/crates/bee/src/router.rs"
+          },
+          {
+            "requirement": "A shell write to .bee/tmp is never refused for its size",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+          },
+          {
+            "requirement": "bee test runs its commands with no managed folder",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+          },
+          {
+            "requirement": "The nav text filter for a read-only job still works",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          },
+          {
+            "requirement": "The comment, secret and outward guards of main are unchanged",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+          }
+        ],
+        "recorded_at": "2026-12-27T14:32:59.659Z",
+        "recorded_by": "a0bb1695-064d-4331-a187-c6f2946b913a",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 107003,
+    "cached": 1266069,
+    "total": 1373072,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 107003,
+        "cached": 1266069,
+        "total": 1373072
+      }
+    },
+    "jobs": [
+      "job-1798380699548-6089-1"
+    ]
+  }
+}

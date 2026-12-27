@@ -1216,6 +1216,7 @@
     "contract:storage-budget",
     "contract:map-approval",
     "contract:trusted-target",
-    "overtest"
+    "overtest",
+    "contract:undo-storage-budget"
   ]
 }
