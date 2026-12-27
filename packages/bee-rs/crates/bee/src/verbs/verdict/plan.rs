@@ -85,7 +85,6 @@ pub(super) struct Plan {
     pub project: String,
     pub goal_id: String,
     pub task_id: String,
-    pub author: String,
     pub profile: Profile,
     pub feature: Option<String>,
     pub uat_required: bool,
@@ -231,7 +230,7 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
     let goal_id = need(v, f::GOAL_ID, "", p);
     let task_id = need(v, f::TASK_ID, "", p);
     need(v, "goal", "", p);
-    let author = need(v, "author", "", p);
+    need(v, "author", "", p);
     let word = need(v, f::PROFILE, "", p);
     let profile = Profile::parse(&word);
     if profile.is_none() && !word.is_empty() {
@@ -315,7 +314,7 @@ pub(super) fn parse(v: &Value) -> Result<Plan, Vec<String>> {
     match (request_id, profile, NonEmpty::from_vec(criteria), testing) {
         (Some(request_id), Some(profile), Some(criteria), Some(testing)) if problems.is_empty() => {
             let uat_required = uat_asked.unwrap_or_else(|| profile.needs_human_acceptance());
-            Ok(Plan { request_id, project, goal_id, task_id, author, profile, feature, uat_required, ci, criteria, testing, scope })
+            Ok(Plan { request_id, project, goal_id, task_id, profile, feature, uat_required, ci, criteria, testing, scope })
         }
         _ => Err(problems),
     }
@@ -477,7 +476,7 @@ fn base_of(root: &Path, project: &Path, plan: &Plan, previous: Option<&Locked>, 
     if store::events(root, request_id, "submit").is_empty() {
         return Ok(head());
     }
-    Err(Refusal::new("scope_needs_base", format!("a build of {request_id} was already submitted; lock the scope with --base <commit>, --reason <text> and --approved-by <name>")))
+    Err(Refusal::new("scope_needs_base", format!("a build of {request_id} was already submitted; the scope needs a lock with --base <commit>. {}", super::policy::OWNER_LOCK)))
 }
 
 fn unread_artifact_proof(plan: &Plan) -> Vec<String> {
@@ -528,7 +527,7 @@ pub(super) fn lock(root: &Path, project: &Path, raw: &str, approval: Option<Appr
     if needs_approval && approval.is_none() {
         return Err(Refusal::new(
             "plan_change_needs_approval",
-            format!("the locked plan of {request_id} differs; lock it again with --reason <text> and --approved-by <name>"),
+            format!("the locked plan of {request_id} differs. {}", super::policy::OWNER_LOCK),
         ));
     }
     let revision = previous.as_ref().map_or(1, |p| p.revision + 1);

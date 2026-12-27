@@ -19,7 +19,8 @@ prediction, not a result. If you have not run it, say so.
 A worker's done-report is a prediction too. Read its diff and its proof line
 before you repeat "green".
 
-**Not when:** no check can run the failure. Then the
+**Not when:** nobody reported a failure: a new feature or a new check owes no
+red. Or no check can run the failure. Then the
 `bee-principle-reproduce-first` repro is the red: run it before the fix, and
 again after.
 

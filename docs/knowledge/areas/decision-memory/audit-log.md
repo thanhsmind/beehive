@@ -2,7 +2,7 @@
 type: bee.area
 title: Decision Memory — the audit log for bookkeeping
 description: "Why gate auto-approvals, close/merge/release/scribing/promote/handoff bookkeeping and door deferrals live in a tracked audit log instead of the decision store, how bee audit log and the doors use it, and how legacy decision rows stay readable."
-timestamp: 2026-11-07
+timestamp: 2026-12-26
 bee:
   id: decision-memory-audit-log
   lifecycle: active
@@ -77,7 +77,9 @@ That line is prose, not a check, and it is the named limit of this design.
 word first in the note, and the newest row of each kind is the `last_run` that
 `bee upkeep due` reads. They do not end in `-deferral`, so no door reads them as
 an escape. A run that logs no row stays due; find the reasons with
-`bee upkeep due --json`.
+`bee upkeep due --json`. `bee upkeep record --kind verify` writes the `verify-upkeep`
+row with the commit, the scope and a digest of the open condition (auto-feature-map D12);
+see `docs/knowledge/areas/verify-pipeline/feature-map-lifecycle.md`.
 
 **B7 — Every gate set leaves a `gate` row, manual or auto** (outcome-scorecard
 D2). Without it nobody can count how often a plan was reopened, because only an

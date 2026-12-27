@@ -76,6 +76,36 @@ impl GitOut {
     }
 }
 
+const REPOSITORY_VARS: [&str; 14] = [
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_SHALLOW_FILE",
+    "GIT_NAMESPACE",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_GRAFT_FILE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_PREFIX",
+    "GIT_CEILING_DIRECTORIES",
+];
+
+pub(crate) fn drop_repository_vars(command: &mut std::process::Command) -> &mut std::process::Command {
+    for name in REPOSITORY_VARS {
+        command.env_remove(name);
+    }
+    command
+}
+
+pub(crate) fn git_in(cwd: &Path) -> std::process::Command {
+    let mut command = std::process::Command::new("git");
+    drop_repository_vars(&mut command).current_dir(cwd);
+    command
+}
+
 /// stdin is ALWAYS `Stdio::null()` — a repo with `commit.gpgsign true` and
 /// a tty pinentry configured must never be able to block on a prompt that
 /// has nowhere to read from. Every worktree git invocation runs through
@@ -83,9 +113,8 @@ impl GitOut {
 /// the guarantee holds for all of them — same defense `close.rs`'s own
 /// `run_git` keeps for the bee-store bookkeeping commit.
 pub(crate) fn run_git(cwd: &Path, args: &[&str]) -> GitOut {
-    match std::process::Command::new("git")
+    match git_in(cwd)
         .args(args)
-        .current_dir(cwd)
         .stdin(std::process::Stdio::null())
         .output()
     {
@@ -102,9 +131,8 @@ pub(crate) fn run_git(cwd: &Path, args: &[&str]) -> GitOut {
 
 pub(crate) fn run_git_stdin(cwd: &Path, args: &[&str], input: &[u8]) -> GitOut {
     use std::io::Write;
-    let spawned = std::process::Command::new("git")
+    let spawned = git_in(cwd)
         .args(args)
-        .current_dir(cwd)
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

@@ -83,10 +83,10 @@ applies. When that case applies to your work, open the principle with the
    show the changed part by the cheapest real operation, the evidence
    locator named in the scope reason, `green:live`, for example
    `node bin/app.js list --json — green:live — list@cli — <path>`), run and
-   record — a `red` result refuses the cap. What only an end-to-end run
-   shows is an open duty for the tester. For
-   `green:live` on a `behavior_change` cell, the scope reason names the
-   before-state you saw on main. `bee close` and `bee worktree merge`
+   record — a `red` result refuses the cap. A criterion that only an
+   end-to-end run shows is an open duty for the tester. For
+   `green:live` on a `behavior_change` cell, the scope reason names the old
+   output when you have it. `bee close` and `bee worktree merge`
    check that recorded proof at the boundary; they run nothing
    themselves. CI runs the full declared command on every push — the
    one deterministic net. When the dispatch prompt carries a Principles
@@ -114,13 +114,18 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - The tester works before the merge. It derives the expected behavior from
   the approved criteria, runs `bee verify affected --base <ref>` on the
   committed candidate, compares the planned list with what ran, and runs each
-  open duty of the implementers, also an end-to-end one. Missing proof is
-  `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`.
+  open duty of the implementers that a criterion needs. Missing proof is
+  `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`. `unverified`
+  with the list of what is missing is a full result: when the cell cannot cap,
+  return it with `[BLOCKED]`. Never write an approval or a decision for the owner.
 - Existing journeys and checks come first. When that evidence is sufficient,
   the tester reports it and finishes with no new file.
 - The tester adds only for a material gap: it extends an existing journey, or
   adds a focused contract at a critical public boundary inside its scope. A
   project rule that asks for unit tests or a TDD flow is binding.
+- A check that the feature map misses: the tester writes it with
+  `bee verify map --proposal <file> --apply` and commits it before
+  `bee verify affected`. The cap of a `test` cell writes no map page.
 - Which risks deserve a check: `.bee/expertise/behavior-acceptance.md`
   ("Which risks count").
 - A tester never edits product code. It caps at or above the proof floor of
@@ -129,17 +134,18 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - In a bug fix the tester needs no red of its own. It can cap with
   `<command> — green:live — <feature>@<entry> — <path>`, where the path is an evidence file
   that is not empty, never a URL.
-- A tester tests the affected code only. It does not break the code on
-  purpose, and it never runs the full suite: the deep run (`bee-deep-verify`)
-  and CI own those.
+- A tester tests the affected code only and never runs the full suite: CI
+  owns that.
 - A refused tool or action: respect the refusal, report the missing
   capability, and continue with the independent part. Do not reach the same
   effect by another route.
 - A red result is a finding, not a fix: the tester returns `[BLOCKED]`
   with the reproduction, the expected and actual results, and the evidence.
-- The leader answers a red tester by reopening the implementer cell and
-  dispatching a fresh implementer. That prompt carries the tester's
-  `[BLOCKED]` block as a prior round. The tester re-runs after the new
-  implementer caps.
+- The leader answers a red tester whose finding blocks
+  (`.bee/expertise/behavior-acceptance.md`, "In review") by reopening the
+  implementer cell and dispatching a fresh implementer. That prompt carries the tester's
+  `[BLOCKED]` block as a prior round. After the new implementer caps, the
+  tester runs only the failed check and the checks that the new diff
+  affects; the other evidence stays good.
 - The tester returns one judge block for each code cell it tested beside its test report; the leader records them with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
 - The tester's cap answers the principle question like any other cell's.

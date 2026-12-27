@@ -17,9 +17,6 @@ way you observed before you suspect the system. When you delegated the work,
 open the artifact — the diff, the file, the running behavior — not the
 delegate's summary.
 
-The strongest proof is a script that re-runs the same comparison: write it,
-run it, and keep its output where a reviewer can re-run it.
-
 **Check:** what did you run or read to see this work, and is it the artifact
 itself or something derived from it?
 

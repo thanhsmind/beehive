@@ -39,8 +39,10 @@ the command printed, plus the code paths the concepts anchor: Lock records
 the read set from that scout, never from a second read pass. Read
 `.bee/verify/verify-app/features/README.md` when that index exists, for one
 question: is this ask a new feature, or a change to one already mapped? A
-mapped feature is a change — never a second door to the same room. Default:
-effort follows the signal, not a fixed script:
+mapped feature is a change — never a second door to the same room. `bee orient`
+names the open gaps and the stale behaviors of the map. An expectation that the
+request removes or weakens is a real decision: ask it. Default: effort follows
+the signal, not a fixed script:
 
 | Request | Signal | Next step |
 |---|---|---|

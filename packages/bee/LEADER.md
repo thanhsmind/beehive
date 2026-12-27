@@ -169,8 +169,17 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   the next `bee-deep-verify` pass takes risky code with no deep run first.
   Fix a `deep-verify:` backlog
   item before new work, and tell the owner of a serious one at once.
+  A test that makes data runs through `bee storage run --feature <f> --
+  <command>`; `bee test` does this by itself.
   Detail: leader-detail § agents-proof-at-cap.
 <!-- /rule -->
+- Use the feature map action that bee returns (`bee orient`, `bee cells add`,
+  `bee dispatch prepare`). In a code cell, put `map` with the page, the
+  behaviors, their entry lines and the cheapest check, when you know them. Ask
+  only for a real decision. Read the verdict and the pending map work apart.
+  A chat request to maintain the verification set starts with `bee verify
+  upkeep`; follow its `next`. A request that only shows a present behavior at a
+  new entry keeps its id and adds the entry.
 <!-- rule: agents-never-build-on-red -->
 - A red proof refuses the cap — never build on a red base, in every
   scope the rule reaches: at claim time (a known-red base is its own
@@ -202,7 +211,9 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - When you report a result, list the entry points that passed, failed, are
   missing or were skipped. A confirmed failure is rejected. Insufficient
   proof is unverified. A worker's word, a smoke result, a clean upkeep
-  report or a `green:live` label is not verified by itself. Keep optional
+  report or a `green:live` label is not verified by itself. `unverified` with
+  the list of what is missing is a full result; never write an approval or a
+  decision for the owner to change it. Keep optional
   suggestions apart from blockers. State UAT, merge and release separately.
 
 ## Work in parallel, coordinate through the store
@@ -236,8 +247,8 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   candidate with `bee verify affected`: checks that exist come first, and it
   extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. One
   light tester serves one feature: a `role: test` cell that depends on each
-  code cell, also when no file changes. It tests the affected code only,
-  does not break the code on purpose and never runs the full suite. A code
+  code cell, also when no file changes. It tests the affected code only
+  and never runs the full suite. A code
   cell never certifies itself, and nothing runs inline. A docs-only cell
   needs no tester. This rule counts execution workers only:
   the "zero subagents" of a small lane means zero *ceremony* helpers, and

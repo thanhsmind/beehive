@@ -449,21 +449,9 @@ pub const RETIRED_VERIFY_KEY_NO_TEST_WARNING: &str = "commands.verify was retire
 /// next `--apply`.
 pub const VERIFY_APP_SKILL_NAME: &str = "verify-app";
 
-/// The two verification OFFERS and the one upkeep POINTER — the three shapes
-/// onboard's verification arm can print (verification-in-the-flow D3).
-///
-/// All three are written in plain language on purpose: notices are printed
-/// verbatim, so an agent that pastes one must not leak a config path, a key
-/// name or a bee term to the person reading it. Onboard only points at a
-/// skill; it generates nothing, updates nothing and runs nothing.
-///
-/// The two offers carry different FIRST sentences because they answer
-/// different states: a repo with no test command has nothing at all, while a
-/// tested repo has plenty — just nothing that drives the product. One wording
-/// for both would open with a sentence that is false for half its readers.
-/// Both close on the same anti-nag instruction: onboard re-runs on every
-/// version mismatch, so an offer already refused must not be made again.
-pub const NO_TEST_VERIFICATION_OFFER: &str = "This project has no command that proves it works. The bee-verifying skill can build one together with the user: it studies the project, writes a check that drives the real product, and leaves a single command anyone can run. Offer it — say what it does, then ask, but first look through the project's recorded decisions for an earlier refusal: if the user already said no to this, say nothing. The choice is the user's to accept or refuse: never assume a yes, and build nothing before they answer.";
+pub const FEATURE_MAP_NOTICE: &str = "bee fills this project's feature map from the approved work, so nobody has to start anything by hand.";
+
+pub const VERIFY_APP_SCAFFOLD_MARK: &str = "This project has no driver.";
 
 pub const STATIC_CHECK_FIRST_OFFER: &str = "Static checks found in this project's own files: {checks}. Offer them as the first members of the `commands.test` list, before the tests.";
 
@@ -473,13 +461,7 @@ pub const STATIC_CHECK_HOW_TO_OFFER: &str = "Run each proposed check once first 
 
 pub const DESIGN_PACKS_OFFER: &str = "This project has files that draw a user interface. bee can install design skills that guide how that interface looks and feels, in packs for the kind of project it is: web - web pages and web apps; charts - dashboards and data displays; motion - animation and transitions; apple - native apps for iPhone, iPad and Mac; figma - work that starts from Figma designs. A core design skill comes with any pack. Offer it - say what each pack is for, then ask which ones fit, or none. Then run bee onboard --apply --design-packs with the chosen names (for example --design-packs web,charts), or --design-packs none to stop this offer. Tell the user first that bee replaces every edit made inside its design folders on each install, so their own design notes belong in a folder of their own. The choice is the user's: never pick for them, and install nothing before they answer.";
 
-/// The second offer: this repo tests its code but nothing drives its product.
-pub const TESTED_REPO_VERIFICATION_OFFER: &str = "This project's tests check that its code is correct, but nothing starts the real product and looks at what a user would see. The bee-verifying skill can build that second check together with the user: it studies the project, writes a check that drives the product itself, and leaves a single command anyone can run. The tests stay exactly as they are — this is a separate command beside them. Offer it — say what it does, then ask, but first look through the project's recorded decisions for an earlier refusal: if the user already said no to this, say nothing. The choice is the user's to accept or refuse: never assume a yes, and build nothing before they answer.";
-
-/// The pointer, for a repo that already HAS the verification skill. A pointer,
-/// never a prompt: it names the skill that maintains the check and stops.
-/// There is nothing here for the user to accept — the skill exists already.
-pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. The bee-verify-upkeep skill keeps it true: it re-reads what the product does now, refreshes the checks that have drifted behind it, and reports whatever it cannot repair on its own.";
+pub const VERIFICATION_UPKEEP_POINTER: &str = "This project already carries its own verification skill — the one that drives the real product. To keep it true, run `bee verify upkeep` and follow its `next`. The deep audit is the skill that the owner types, /bee-verify-upkeep.";
 
 /// onboard_bee.mjs HEADER_POINTER_CANDIDATES (l. 2194–2198).
 pub const HEADER_POINTER_CANDIDATES: &[&str] =

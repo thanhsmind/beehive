@@ -12,6 +12,7 @@ never a generation timestamp or any other wall-clock value.
 
 - [advisor-protocol/](advisor-protocol/index.md) — 5 concept(s)
 - [bee-herding/](bee-herding/index.md) — 13 concept(s)
+- [code-navigation/](code-navigation/index.md) — 1 concept(s)
 - [decision-memory/](decision-memory/index.md) — 6 concept(s)
 - [discovery-wayfinding/](discovery-wayfinding/index.md) — 1 concept(s)
 - [doctrine-layer/](doctrine-layer/index.md) — 15 concept(s)
@@ -23,7 +24,7 @@ never a generation timestamp or any other wall-clock value.
 - [performance-log/](performance-log/index.md) — 5 concept(s)
 - [product-backlog/](product-backlog/index.md) — 1 concept(s)
 - [project/](project/index.md) — 1 concept(s)
-- [rust-runtime/](rust-runtime/index.md) — 7 concept(s)
-- [verify-pipeline/](verify-pipeline/index.md) — 8 concept(s)
-- [workflow-state/](workflow-state/index.md) — 33 concept(s)
+- [rust-runtime/](rust-runtime/index.md) — 8 concept(s)
+- [verify-pipeline/](verify-pipeline/index.md) — 9 concept(s)
+- [workflow-state/](workflow-state/index.md) — 34 concept(s)
 - [worktree-parallelism/](worktree-parallelism/index.md) — 11 concept(s)

@@ -74,6 +74,7 @@ reviewer's file at `report_path` before synthesis — the findings are there.
 Before severity, the lead filter: check each finding against the
 context the reviewers were denied — locked decisions, earlier rejects,
 planned cells, repo convention. A finding no input can reach, a
+rare, small and reversible case outside the requirements, a
 preference with no named failure, or one that the missing context
 answers goes to Dismissed with what was checked. A reviewer whose
 findings are all nits is reported as `lens clean`.
@@ -164,8 +165,7 @@ Walk every SEE/CALL/RUN decision with the user, in the wording of
 rerun the item after the fix caps; a skip needs a recorded reason;
 intermittent is a Fail. Record: `bee reviews record --kind uat`.
 
-After a P1 fix caps, re-review the delta AND sweep the whole scope for
-that defect class — the same bug hides in siblings. A fix that crossed
+After a P1 fix caps, re-review the delta. A fix that crossed
 a boundary (a public contract, another feature's assumption) gets an
 expanded re-review proposed to the user, never silently chosen.
 

@@ -4,9 +4,8 @@ You own the skill's voice. Agent-facing prose has a higher bar than human
 prose: an unhelpful sentence becomes an instruction, because the agent reading
 it follows it.
 
-1. Author the skill through `bee-writing-skills`. It holds the discipline for
-   writing a skill and pressure-testing it, so this playbook does not restate
-   it and the two cannot drift apart.
+1. Author the skill through `bee-writing-skills`. It holds the standard for
+   writing and checking a skill, so this playbook does not restate it.
 2. Validate the skill: the frontmatter has `name` and `description`, every
    file the skill references exists, and every cross-skill link resolves. A
    skill that points at a missing file fails silently in the session that

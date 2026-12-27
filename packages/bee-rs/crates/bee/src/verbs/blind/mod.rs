@@ -607,7 +607,7 @@ impl DispatchLog {
     /// so the read side must be the opposite or the hole would pass silently.
     pub(crate) fn read(root: &Path) -> Self {
         let file = root.join(".bee").join("logs").join("dispatch.jsonl");
-        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        let text = crate::fsutil::read_log_text(&file).unwrap_or_default();
         DispatchLog::parse(&file.display().to_string(), &text)
     }
 }

@@ -132,6 +132,7 @@ necessary. A missing field is a named gap.
 {"paths":["src/approve/**"],"depends_on":["src/permissions/**"],
  "behaviors":[
   {"id":"list","line":"Approve button in the list","criteria":["AC-01"],"result":"one approval is stored","risk":"high",
+   "entry_points":[{"file":"src/approve/list.ts","symbol":"ApproveList.approve"}],
    "e2e":{"when":["src/recover/**"],"why":"only a real crash shows the resume"},
    "checks":[
     {"id":"list-json","method":"command","run":"node bin/app.js list --json",
@@ -144,6 +145,7 @@ necessary. A missing field is a named gap.
 |---|---|
 | `paths`, `depends_on`, `e2e.when` | Globs, with the rules of `scope`. A behavior without `paths` uses those of the page. |
 | `line` | The text of an entry point below `How to get to it`. |
+| `entry_points` | At most 8 `file` items, each with an optional `symbol`: the full declaration name, never a line number. |
 | `criteria`, `result`, `risk`, `observe` | Text for the plan and the prompt. `risk` is `low`, `medium` or `high`. |
 | `method` | `command`, `request`, `ui`, `contract`, `static` or `e2e`. |
 | `cost` | `secs` and `starts`; without both the cost is unknown. `starts` words: `install`, `clone`, `build`, `stack`, `worker`, `e2e`, `full_suite`, `network`. Bee also reads the command and the scripts that it calls. |
@@ -154,6 +156,12 @@ necessary. A missing field is a named gap.
 
 - An unknown key, method, stage or `starts` word, a double id or a bad glob
   makes the page `invalid`. The result names the page and the cause.
+- A `symbol` never makes a check smaller: its whole `file` counts as a path of
+  the behavior. Bee reads declarations in TypeScript, JavaScript, Python and
+  Rust. An unclear symbol (none, two, an overload, an unreadable file) is not
+  written, and bee names why and the candidates; when the page already has a
+  symbol for that file, the action is `needs_review` and the page stays. A lost
+  declaration with no proven new place stays and opens `entry_unresolved`.
 - Quick does not run a check with the method `e2e`, an unknown cost, or a cost
   that starts an install, a clone, a stack, a worker, an end-to-end run or a
   full suite. A project rule for the stage quick, or `--check` with `--reason`,
@@ -162,8 +170,29 @@ necessary. A missing field is a named gap.
   check when a changed file matches `e2e.when`, or when `e2e.when` is absent,
   `risk` is `high` and the changed file matches the behavior directly.
 - A change that makes the map weaker does not lower its own duty
-  (`map_weakened`). Affected then needs `--accept-map-change "<reason>"
-  --approved-by <name>`.
+  (`map_weakened`). Only the owner can confirm a weaker or lost expectation,
+  and bee has no channel for that now: a row of the decision log that names the
+  token is a note, which lets `bee verify map` write the page and closes no gap.
+  Show the owner the exact difference. A technical difference (paths, `run`, `cost`,
+  `ready`, `timeout_secs`, a renamed expected file, a changed required item)
+  closes only when the change is in the base. Only the owner gives
+  `--approved-by`. `--accept-map-change` with a name records a claim of the owner
+  and closes nothing: a name from a caller is no approval, and bee has no way to
+  take a real one yet. So a right change
+  of a check command stays `unverified`. A pure rename can also be `rejected`,
+  when the old check cannot run on the new name; this alone is no fault of the
+  code. Report that; do not look for a way around it. A stored run record that
+  rests on such a name reads as `unverified`.
+- A `green:live` proof line that names a `bee-verify/1` record is read at the
+  cap, at `bee close` and at `bee worktree merge`, however the line names it.
+  Only `local_pass` and `verified` pass. A record with another conclusion, or
+  one that cannot be read, stops the cap, and the close and the merge count the
+  cell as not proven. Reopen that cell, prove it and cap it again. A record that
+  is gone at the close gives one warning. When the record rests on such a name
+  and the map change is not in the base yet, a new run cannot help: state the
+  result that the proof really supports.
+- A behavior that is absent at the candidate, and that the change hits, keeps its
+  duty. It ends only when the base itself already holds it as `deprecated:`.
 
 **Project config.** `verify` in `.bee/config.json` is optional:
 `budget.quick_secs` (default 30), `budget.affected_secs` (default 180) and
@@ -172,10 +201,40 @@ with the stage `quick`, `affected` or `full`. Another key gives
 `invalid_config`. A required item without `expect` is `unjudged`. Output that
 shows zero tests is not a pass.
 
+### The life cycle of the map
+
+Bee makes and updates the map from the approved work. `bee orient`,
+`bee cells add` and `bee dispatch prepare` show the map action. A good cap of
+a code cell writes the page and the index; when the work is committed, they get
+a commit of their own. A `test` cell writes none.
+The merge combines pages by behavior ID, and close queues the open map work.
+
+| State | Meaning |
+|---|---|
+| `discovered` | A trace of an entry point or an area. No approved criterion yet. |
+| `mapped` | An ID, a criterion, a result or a criterion with text, paths and a line. |
+| `verifiable` | Mapped, and a check with `run`, an `expect` that can pass and a `cost`. |
+| `verified` | Verifiable, and the newest affected or full record passed each affected check for the present files. |
+| `stale` | A path matches no file, or a file changed after the baseline with no passed record. |
+| `deprecated` | A criterion that starts with `deprecated:`. |
+
+Bee computes the state at each read and does not store it. The business data
+(`criteria`, `result`, `risk`, `expect`) comes only from an approved cell or a
+decision. The other fields can also come from the report of a worker or a
+verifier.
+
+The token of a change is `<feature>/<behavior>@<rev>`. A changed expectation
+uses `@<old rev>><new rev>`. A `rev` is a digest of the business data. A decision that
+names it allows that one change.
+
+`feature_map.write` in `.bee/config.json` is `auto` (default) or `off`. With
+`off` bee shows the same actions and writes nothing.
+
 ### Verify commands and results
 
 | Command | Effect |
 |---|---|
+| `bee verify map [--cell <id>] [--proposal <file>] [--apply]` | Shows the map actions, states and gaps. Writes only with `--apply`. |
 | `bee verify impact [--stage quick\|affected\|full] [--base <ref>]` | Prints the plan. Runs nothing and writes nothing. |
 | `bee verify quick` | Runs the selected cheap checks in the present checkout. |
 | `bee verify affected --base <ref> [--request-id <id>]` | Runs the missing duties on the committed candidate. It runs the tests of `bee test --affected` and writes the same record. |
@@ -210,8 +269,9 @@ shows zero tests is not a pass.
   result and the evidence. After the fix, run the failed case and the affected
   journeys on the new commit. When the budget ends, keep the state and tell the
   leader.
-- **A changed requirement.** Record the reason and the approver. Lock the plan
-  again. Do not change an expected result to get a pass. If the test is wrong,
+- **A changed requirement.** Only the owner changes it. Show them the exact
+  difference and record the reason and who asked for it after their own answer.
+  Lock the plan again. Do not change an expected result to get a pass. If the test is wrong,
   the Verifier repairs it with a record and runs it again.
 - **A missing environment.** Name the missing data, service or permission. Do
   not replace the part under acceptance with a mock and then report a pass.
@@ -297,8 +357,9 @@ journeys.
 - A case that passes and fails on the same build gives `unverified`. Keep both
   runs and find the cause. Do not run it again until it passes and then drop the
   history. An empty commit does not clear this state. Only a changed build or a
-  new criteria revision from a lock that needs approval clears it. A lock that
-  only adds does not.
+  new criteria revision clears it. A lock that only adds does not, and a lock
+  that changes proof is for the owner to confirm with `--reason` and
+  `--approved-by`. You may end with `unverified` and the list of what is missing.
 - Accept evidence only from the registered runner, or from a new independent run
   by the leader.
 - A late result for an old commit goes into the history only.
@@ -371,11 +432,14 @@ builds that form.
 - `feature`, `ci`, `rollout` and `e2e_not_applicable` are optional. The default
   of `uat_required` is `true` for `code`, `bug` and `deploy`, and `false` for
   the other profiles.
-- A lock with changed content needs `--reason` and `--approved-by`, except a
-  lock that only adds proof. It gives a new criteria revision. Runs of older
+- A lock with changed content needs `--reason` and `--approved-by` from the
+  owner, after they saw the exact difference, except a lock that only adds proof. It gives a new criteria revision. Runs of older
   revisions then do not count. After the first submitted build, the user must
   also approve the context gate of the feature again. Until then each verdict
-  is `unverified`.
+  is `unverified`. The name in `--approved-by` is a claim and no approval
+  of the owner. The
+  same holds for a lock that gives a base to a plan that had none, also when it
+  changes nothing else.
 
 ### Scope and entry points
 
@@ -401,11 +465,51 @@ unchanged stays `unchanged`.
 - The first lock stores `base`, the HEAD commit of the project, and later locks
   keep it. An older plan that gets `scope` before a build is submitted stores
   the HEAD of that lock. After a submit it needs `--base <commit>`. A lock with
-  `--base` needs approval and is refused when `base` exists.
+  `--base` needs `--reason` and `--approved-by` from the owner and is refused
+  when `base` exists.
 - Bee compares from the merge base of `base` and the build. A build on a branch
   that is older than `base` thus shows all of its own changes. When the two have
   no common commit, or the merge base is the build itself, the reason is
   `scope_unreadable`.
+- The verdict, the merge door in `enforce` and `bee verify affected` and `full`
+  also compare with the trusted base: the merge base of the build and HEAD of
+  the main checkout, joined with the merge base of the build and the default
+  branch (`origin/HEAD`, else main, else master; the local branch first, then
+  the remote-tracking ref when the local one is absent or holds the build). The
+  base of the plan or of `--base` only adds to it. The upstream of a feature
+  branch is never read.
+- When the main checkout or the default branch already holds the build, bee
+  takes the trusted base stored at its submit or decision. A row stores which
+  bases came from the default branch, and such a base still counts after the
+  merge. A row without that list counts for the default branch only when it was
+  recorded with that branch as `target_branch`.
+- With no base of the default branch the answer is `unverified` with
+  `target_unreadable`. A project that works directly on main with no remote gets
+  this answer, except from `bee verify full`, which accepts nothing. The way
+  out: commit a new change on a branch that is not the default one and submit
+  that commit; a second submit of the same build stores nothing. With no
+  `origin/HEAD` and both main and master, the one that `origin` tracks alone is
+  the default; else bee holds both and needs a base of
+  each, so a name that gives none leaves `unverified`. For an unused branch or a
+  default branch with another name, run `git remote set-head origin --auto`, or
+  remove or rename the unused branch; a rename needs the remote-tracking name
+  gone too.
+- A part of a commit that is there and unclear is never read as absent: a file
+  list, a page, the config, an expected file, a manifest or the changed files
+  that git cannot read, that is no UTF-8, that does not parse (also a
+  `Cargo.toml` or `package.json` with a dependency that bee cannot read
+  reliably; a file that must stay broken needs another name on the default
+  branch, such as `Cargo.toml.in`), or that is a link
+  or a folder where a file belongs. So is a project whose place git cannot say
+  (`core.bare`, `core.worktree`). The answer is `unverified` with
+  `commit_unreadable`, the commit, the path and why. An unclear part of the
+  default branch is repaired by a person on that branch; then make a new plan
+  with a new request id. A store file that is
+  there and unclear gives `store_unreadable` with its name. In a partial clone, bring
+  the remote in reach and run again.
+- A merge is judged by the same rule: the branch it goes to, HEAD of the main
+  checkout, and the default branch. What that branch has ahead of the default
+  one counts as a change of the build there.
 
 ### Read-back
 
@@ -421,7 +525,8 @@ each file.
 
 ### A lock that only adds
 
-A lock that only adds proof needs no `--reason` and no `--approved-by`. Its
+A lock that only adds proof needs nothing from the owner: no `--reason` and no
+`--approved-by`. Its
 event has `widened: true`. It counts only when each old criterion, journey,
 harness file, CI rule and scope item is still there with equal content, and the
 change is one of these: a new criterion with cases, new cases in a criterion, a
@@ -429,7 +534,8 @@ new journey, a new criterion in `covers`, a new harness path outside each old
 one with no file at `base` and no match with a scope path, a new feature item, a
 new entry point with cases, or an `out_of_scope` entry point that now has cases.
 Each other change, also a new file in an old harness folder, a new `no_effect`
-item or a new path in an old item, needs approval.
+item or a new path in an old item, needs `--reason` and `--approved-by` from the
+owner: show them the exact difference first.
 
 ## Journeys and result lines
 

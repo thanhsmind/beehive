@@ -111,6 +111,7 @@ pub fn render_repo_hook_entries(repo_root: &Path) -> Vec<(&'static str, Value)> 
             json!([
                 { "matcher": "update_plan|TaskCreate|TaskUpdate|TodoWrite", "hooks": [repo_entry("bee-state-sync.mjs", r)] },
                 { "hooks": [repo_entry("bee-tools-logger.mjs", r)] },
+                { "matcher": "Bash|Grep", "hooks": [repo_entry("bee-nav-annotate.mjs", r)] },
                 { "hooks": [repo_entry("bee-activity.mjs", r)] }
             ]),
         ),

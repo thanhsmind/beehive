@@ -104,9 +104,13 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         return Outcome::Done(ExitCode::SUCCESS);
     }
 
+    reclaim_finished_runs(&root);
+
+    let navigation = crate::verbs::nav::agent_text(&root).filter(|_| crate::hooks::worker_guard::read_only_job().is_none());
     if crate::hooks::thin_peer_boot(&root) {
         use std::io::Write;
-        let _ = std::io::stdout().write_all(crate::hooks::PEER_BOOT.as_bytes());
+        let extra = navigation.map(|text| format!("\n{text}\n")).unwrap_or_default();
+        let _ = std::io::stdout().write_all(format!("{}{extra}", crate::hooks::PEER_BOOT).as_bytes());
         return Outcome::Done(ExitCode::SUCCESS);
     }
 
@@ -141,6 +145,7 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
             .chain(handoff_check_lines(&root))
             .collect()
     };
+    let navigation = navigation.filter(|_| supervisor_board.is_none());
     let output = match &supervisor_board {
         Some(board) => build_supervisor_preamble(
             &onboarding_line(read_onboarding(&root).as_ref()),
@@ -152,11 +157,15 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
             session_id.as_deref(),
             handoff_outcome.as_ref(),
             runtime,
-            belt.as_ref().map_or(0, |line| line.len() + 2),
+            belt.as_ref().map_or(0, |line| line.len() + 2) + navigation.map_or(0, |text| text.len() + 2),
         ),
     };
     let output = match belt {
         Some(line) => format!("{line}\n\n{output}"),
+        None => output,
+    };
+    let output = match navigation {
+        Some(text) => format!("{output}\n\n{text}"),
         None => output,
     };
     let output = if handoff_lines.is_empty() {
@@ -174,6 +183,27 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         let _ = std::io::stdout().write_all(output.as_bytes());
     }
     Outcome::Done(ExitCode::SUCCESS)
+}
+
+fn reclaim_finished_runs(root: &Path) {
+    let scratch = crate::storage::growth::SCRATCH.iter().any(|area| root.join(".bee").join(area).is_dir());
+    if !scratch && crate::storage::Store::of(root).features().is_empty() {
+        return;
+    }
+    let Ok(program) = std::env::current_exe() else { return };
+    if program.file_stem().is_none_or(|name| name != "bee") {
+        return;
+    }
+    let mut command = std::process::Command::new(program);
+    command
+        .args(["storage", "clean", "--apply"])
+        .current_dir(root)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    let _ = command.spawn();
 }
 
 fn handoff_check_lines(root: &Path) -> Vec<String> {

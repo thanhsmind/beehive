@@ -44,8 +44,8 @@ verification, countersigns and audits. A unit is one cell in its own worktree.
    the diff, distrusting the PR body. The live lane is the floor, and a verdict
    without it is not clean, because a gate that passes says the code compiles
    and not that the behavior holds. No merge without the root's clean verdict.
-   Findings go back to the owner for fix-forward, and the new head gets fresh
-   reviewers and a fresh verdict.
+   Findings go back to the owner for fix-forward, and the new head gets a
+   fresh verdict over what moved.
 5. **On a clean verdict the merge runs and the owner takes the next item.** The
    merge is `bee worktree merge --id <unit>` from the main checkout,
    run by the root, without asking, as `uat_stop = "close"` already does. Merge

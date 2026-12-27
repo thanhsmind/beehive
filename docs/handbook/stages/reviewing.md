@@ -51,8 +51,7 @@ not any feature — their already-closed state stays untouched.
   (softened assertions, skipped tests, a loosened verify command) is a **P1**.
   A request for a full or end-to-end run names a real risk or an unmet
   criterion.
-- **After a P1 fix caps, re-review the delta AND sweep the scope for that defect
-  class** — the same bug hides in siblings. A fix that crossed a boundary earns an
+- **After a P1 fix caps, re-review the delta.** A fix that crossed a boundary earns an
   expanded re-review *proposed to the user*, never silently chosen.
 - **Gate bypass never creates or auto-approves a review session** — only the merge
   question, and only when P1=0 and UAT all pass.

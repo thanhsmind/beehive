@@ -1,16 +1,17 @@
 # The 12 Edge-Case Dimensions
 
 **Scope: `high-risk` and hard-gate work only.** Never reach this file from a
-standard lane: at `standard` and below the test shape is the triad — happy
-path, edge cases, error paths — at its smallest demonstrating size. Read as a
+standard lane: at `standard` and below the test shape is one row for each
+criterion (`plan-artifact.md`, "Test matrix"). Read as a
 checklist to fill, twelve dimensions generate volume — the opposite of what a
 standard slice needs. See `bee-planning/SKILL.md` ("Prep").
 
-At `high-risk`/hard-gate, use this during the planning test matrix (and again in
-reviewing coverage checks): written probes per applicable dimension, each mapped
-to a cell's `must_haves.truths`. Even here, the tester cell uses the existing
-proof first and adds only for a material gap. Skip a probe whose case does
-not count (`.bee/expertise/behavior-acceptance.md`, "Which risks count").
+At `high-risk`/hard-gate, read this as questions for the plan, not as a list of
+probes to write. A dimension gets a check only when a locked criterion needs
+it, or when a real path can lose data, open a permission or do what cannot be
+undone, and no existing proof covers it. One check for that boundary is enough.
+High risk alone adds no check. Skip a case that does not count
+(`.bee/expertise/behavior-acceptance.md`, "Which risks count").
 
 ## 1. User types
 

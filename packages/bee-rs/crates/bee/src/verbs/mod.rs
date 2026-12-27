@@ -45,6 +45,7 @@ pub mod lead_group;
 pub mod mailbox;
 pub mod mailbox_digest; // library module (no try_native) — never probed below
 pub mod models_group;
+pub mod nav;
 pub mod protocol;
 pub mod report;
 pub mod policy;
@@ -62,6 +63,7 @@ pub mod reservations;
 pub mod reviews;
 pub mod staging;
 pub mod state_group;
+pub mod storage_group;
 pub mod status_brief;
 pub mod status_full;
 pub mod supervisor;
@@ -170,6 +172,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     if let Some(code) = verdict::try_native(args, t0) {
         return Some(code);
     }
+    if let Some(code) = nav::try_native(args, t0) {
+        return Some(code);
+    }
     if let Some(code) = verify::try_native(args, t0) {
         return Some(code);
     }
@@ -198,6 +203,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = reviews::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = storage_group::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = tmp_group::try_native(args, t0) {

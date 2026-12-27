@@ -37,6 +37,7 @@ mod scores;
 mod session_identity;
 mod shell;
 mod state;
+mod storage;
 mod textutil;
 mod uat;
 mod verbs;

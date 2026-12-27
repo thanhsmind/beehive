@@ -14,8 +14,8 @@ adopt what is live, rather than assuming a blank slate. Compare by content, not
 by creation order. Let a lock heal itself by detecting that its holder is gone.
 Let failed work respawn cleanly, with fresh input regenerated after each cycle.
 
-**Check:** run it twice in a row, then crash it at every point it can stop;
-does each re-run reach the same end state?
+**Check:** read each step that writes: does a second run, or a run after a
+crash there, reach the same end state?
 
 **Not when:** the operation is a pure read, or its single effect is already
 atomic and safe to repeat; a reconciliation step there is code that guards

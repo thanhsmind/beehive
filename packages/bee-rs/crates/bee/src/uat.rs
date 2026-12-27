@@ -78,9 +78,9 @@ pub(crate) fn uat_gate_applies_to_lane(mode: Option<&str>) -> bool {
 /// never a strict fallback chain, an OR:
 ///
 /// 1. the live workflow record's own `gates.uat.approved`
-///    (`find_live_workflow`) — unchanged, still first. A live record saying
-///    `false` beats a lane file saying `true`; this function never looks
-///    past a live record once one is found.
+///    (`verdict::live_workflow`) — first. A live record saying `false` beats a
+///    lane file saying `true`, and a workflow record bee cannot read reads as
+///    "not approved".
 /// 2. NEW: failing that (no live record — closed, or never opened), the
 ///    LANE record `.bee/lanes/<feature>.json`'s `approved_gates.uat`, read
 ///    through the existing display reader `read_lane_display` — never by
@@ -98,17 +98,17 @@ pub(crate) fn uat_gate_applies_to_lane(mode: Option<&str>) -> bool {
 /// Every source fails CLOSED on anything but a literal JSON `true`: a
 /// missing gate, a missing `approved_gates`, `false`, or a non-boolean
 /// value all read as "not approved" — this widens WHERE an approval is
-/// found, never WHAT counts as one. Every read here is fail-open by
-/// construction (`list_workflows`, `read_lane_display`, `read_state_peek`
-/// never throw for an ordinary missing/corrupt shape), so an unreadable
-/// store reads as "not approved" too.
+/// found, never WHAT counts as one.
 pub(crate) fn uat_gate_approved(main_root: &Path, feature: &str) -> bool {
-    let workflows = crate::verbs::workflow_store::list_workflows(main_root).unwrap_or_default();
-    if let Some(wf) = crate::verbs::workflow_store::find_live_workflow(&workflows, feature) {
-        return matches!(
-            wf.get("gates").and_then(|g| g.get("uat")).and_then(|e| e.get("approved")),
-            Some(Value::Bool(true))
-        );
+    match crate::verbs::verdict::live_workflow(main_root, feature) {
+        Ok(Some(wf)) => {
+            return matches!(
+                wf.get("gates").and_then(|g| g.get("uat")).and_then(|e| e.get("approved")),
+                Some(Value::Bool(true))
+            );
+        }
+        Err(_) => return false,
+        Ok(None) => {}
     }
 
     let lane_approved = crate::verbs::workflow_store::read_lane_display(main_root, feature)
@@ -169,16 +169,14 @@ pub(crate) fn uat_gate_approved(main_root: &Path, feature: &str) -> bool {
 /// member of the route-lane vocabulary. Mirrors `ROUTE_LANE_VALUES`
 /// (verbs/state_group/workflows.rs:289-290) without importing it: that
 /// const is module-private there. A `mode` of "feature", "release", or
-/// anything else outside that set contributes nothing. Every read is
-/// fail-open by construction (`list_workflows`, `read_lane_display` never
-/// throw for an ordinary missing/corrupt shape), so an unreadable store
-/// returns `None`, which `uat_gate_applies_to_lane` then reads as
+/// anything else outside that set contributes nothing. A workflow record bee
+/// cannot read, and a store with no record for the feature, return `None`, which `uat_gate_applies_to_lane` then reads as
 /// "standard" (applies) — the safe direction, unchanged.
 const ROUTE_LANE_CLASSES: [&str; 6] = ["docs", "tiny", "small", "spike", "standard", "high-risk"];
 
 pub(crate) fn uat_lane_mode(main_root: &Path, feature: &str) -> Option<String> {
-    let workflows = crate::verbs::workflow_store::list_workflows(main_root).unwrap_or_default();
-    let live = crate::verbs::workflow_store::find_live_workflow(&workflows, feature);
+    let found = crate::verbs::verdict::live_workflow(main_root, feature).ok()?;
+    let live = found.as_ref();
     let lane_record = crate::verbs::workflow_store::read_lane_display(main_root, feature)
         .ok()
         .flatten();

@@ -1,6 +1,6 @@
 ---
 name: supervisor-haiku
-description: "Prove a small model (Haiku) follows the supervisor playbook alone, against a fake waggledance. Use when a change touches packages/bee/playbooks/supervisor.md or the AGENTS block role bullet."
+description: "Prove a small model (Haiku) follows the supervisor playbook alone, against a fake waggledance. Use when the user asks for a live check of the supervisor playbook. Not a step of a playbook edit."
 ---
 
 # Live check: a Haiku supervisor follows the playbook
@@ -28,8 +28,7 @@ bash .bee/verify/supervisor-haiku/run.sh
 ```
 
 The run needs the `claude` CLI and calls the paid Haiku model. Haiku is
-not deterministic: one PASS is one sample. Run it three times after a
-playbook change and record each result in `RESULTS.md`.
+not deterministic: one PASS is one sample. Record the result in `RESULTS.md`.
 
 Exit 0: both scenarios pass. Exit 1: a scenario fails; the output names
 the failed check, the logged calls and the Haiku reply. Exit 2: skip,

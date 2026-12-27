@@ -45,7 +45,7 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::RecordChanged => ("A stored run record is not what the runner wrote.", "Keep the file for a check, then submit a build with a change to its files."),
         Reason::RecordMissing => ("A run record is not on this machine.", "Run bee verdict run again here."),
         Reason::Revoked => ("The verdict of this build was withdrawn.", "Run bee verdict run again, then bee verdict decide."),
-        Reason::NotVerified => ("The build is not verified, so it may not be released.", "Clear the points above first."),
+        Reason::NotVerified => ("The build is not verified, so it may not be released.", "The points above say what lacks proof. The build may stay unverified."),
         Reason::UatPending => ("The user has not accepted this build yet.", "Try the build, then the user approves the acceptance gate."),
         Reason::UatDeclined => ("The user declined this build.", "Repair what the user named and submit the new build."),
         Reason::CaseNoEvidence => ("A case passed and kept no evidence that shows the result.", "Make the journey write a non-empty evidence file and name it, then run bee verdict run."),
@@ -57,8 +57,11 @@ fn advice(reason: Reason) -> (&'static str, &'static str) {
         Reason::NotReclaimed => ("The scratch folder of the run could not be removed.", "Run bee verdict reclaim, repair what keeps the folder, then run bee verdict run."),
         Reason::DutyMissing => ("A duty of the feature map has no proof for this build.", "Run bee verify affected on this build, then bee verdict decide."),
         Reason::DutyFailed => ("A verify run of this build showed the wrong result.", "Repair the fault, submit the new build and run bee verify affected."),
-        Reason::MapGap => ("The feature map has an open gap for this change.", "Close each gap that the map names, submit the new build and run bee verdict decide."),
-        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit is locked with --base <commit>, --reason <text> and --approved-by <name>."),
+        Reason::MapGap => ("The feature map has an open gap for this change.", "Repair the code, add a missing check or take a weaker map back, then submit the new build and run bee verdict decide. Only the owner can confirm a changed expectation."),
+        Reason::CommitUnreadable => ("Git cannot read a part of a commit that this verdict rests on, so bee cannot say what that commit asks.", "The map gaps name the commit and the path. In a partial clone bring the remote in reach, or repair the repository, then run bee verdict decide."),
+        Reason::StoreUnreadable => ("A file of the bee store that this verdict rests on is there and cannot be read or parsed, so bee cannot say what it holds.", "The map gaps name each file. A person repairs or removes it, then run bee verdict decide."),
+        Reason::TargetUnreadable => ("The base of the default branch is missing, or bee has no base of the target branch, so it cannot say what they asked of this build.", "A person can make a new change on a branch that is not the default branch of the repository, in this checkout or in its own worktree, commit it, then submit that new commit and decide; a second submit of the same build stores nothing. Work on the default branch itself needs a remote-tracking branch of it that lacks the build. When both main and master are there and one is not used, a person records the default branch with git remote set-head origin --auto, or removes or renames the branch that is not used; a rename needs the remote-tracking name gone too. A repository whose default branch is not main or master needs git remote set-head origin --auto. In a shallow clone run git fetch --unshallow. A project that works directly on main with no remote gets this answer; the build may stay unverified."),
+        Reason::ScopeUnreadable => ("The files that changed since the plan was locked cannot be read.", "Submit a build that has its own commit after the point where its branch left the base commit of the plan. A plan with no base commit needs a lock with --base <commit>. Only the owner can confirm this change: show them the exact difference and wait; do not fill in --approved-by yourself, a name is a claim and no approval; you may take the change back, or end with unverified and the list of what is missing. After a submit the user approves the context gate again."),
     }
 }
 
@@ -137,6 +140,34 @@ fn ci_lines(ledger: &Ledger, verdict: &Value) -> Vec<String> {
             let Some(row) = rows.into_iter().flatten().find(|r| r["name"] == name.as_str()) else { return format!("- CI check `{name}`: not read") };
             let run = row["run_id"].as_u64().map_or(String::new(), |id| format!(", CI run {id}"));
             format!("- CI check `{name}`: {}{run}", row["verdict"].as_str().unwrap_or("not read"))
+        })
+        .collect()
+}
+
+const NAME_SHOWN: usize = 60;
+const REASON_SHOWN: usize = 160;
+
+fn harmless(text: &str, most: usize) -> String {
+    let hidden = |c: char| c.is_control() || matches!(c, '\u{061c}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{2069}' | '\u{feff}');
+    let flat: String = text.chars().map(|c| if hidden(c) { ' ' } else if c == '`' { '\'' } else { c }).collect();
+    let flat = flat.split_whitespace().collect::<Vec<_>>().join(" ");
+    if flat.is_empty() {
+        return "(empty)".to_string();
+    }
+    match flat.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", &flat[..end]),
+        None => flat,
+    }
+}
+
+fn claim_lines(ledger: &Ledger) -> Vec<String> {
+    let rows = store::events(ledger.root, ledger.request_id(), "plan");
+    rows.iter()
+        .filter_map(|row| {
+            let version = row["criteria_revision"].as_u64().filter(|version| *version > 1)?;
+            let name = harmless(row["approved_by"].as_str()?, NAME_SHOWN);
+            let reason = harmless(row[f::REASON].as_str()?, REASON_SHOWN);
+            Some(format!("- criteria version {version} was locked with the name `{name}` and the reason `{reason}`: this is a claim and no approval"))
         })
         .collect()
 }
@@ -236,6 +267,8 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
     }
     if left == 0 {
         out.push("- Nothing is left.".to_string());
+    } else if verdict[f::VERIFICATION] == Verification::Unverified.as_str() {
+        out.push(format!("- For the agent: {}.", crate::verbs::verify::OPEN_END));
     }
 
     out.extend([
@@ -244,9 +277,9 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         String::new(),
         format!("- project {}, task {}, request {request_id}", plan.project, plan.task_id),
         format!("- criteria version {}", ledger.locked.revision),
-        environment_line(ledger),
     ]);
-    out.extend(approval_line(verdict));
+    out.extend(claim_lines(ledger));
+    out.push(environment_line(ledger));
     out.extend(ci_lines(ledger, verdict));
     out.extend([
         format!("- verdicts: `.bee/{}`", f::VERDICT_FILE),
@@ -254,12 +287,6 @@ fn markdown(ledger: &Ledger, verdict: &Value) -> String {
         format!("- run records: `.bee/{RUN_DIR}/`"),
     ]);
     out.join("\n")
-}
-
-fn approval_line(verdict: &Value) -> Option<String> {
-    let approval = &verdict[f::MAP_APPROVAL];
-    let (reason, by, run) = (approval[f::REASON].as_str()?, approval[f::APPROVED_BY].as_str()?, approval[f::RUN_ID].as_str()?);
-    Some(format!("- map change approved by {by} in run {run}: {reason}"))
 }
 
 pub(super) fn render(root: &Path, request_id: &str) -> Result<String, Refusal> {

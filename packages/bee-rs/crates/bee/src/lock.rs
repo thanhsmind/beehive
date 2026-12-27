@@ -386,18 +386,8 @@ fn try_stale_takeover(lock_path: &Path, now: u128) -> bool {
 // ── telemetry ──────────────────────────────────────────────────────────────
 
 fn append_contention_telemetry(root: &Path, record: &Value) {
-    let logs_dir = root.join(".bee").join("logs");
-    if std::fs::create_dir_all(&logs_dir).is_err() {
-        return; // fail-open: telemetry never changes an acquisition's outcome
-    }
-    use std::io::Write;
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(logs_dir.join("contention.jsonl"))
-    {
-        let _ = f.write_all(format!("{}\n", jsjson::stringify(record)).as_bytes());
-    }
+    let log = root.join(".bee").join("logs").join("contention.jsonl");
+    let _ = crate::fsutil::append_line(&log, &jsjson::stringify(record));
 }
 
 fn contention_record(
@@ -424,6 +414,27 @@ fn holder_session_of(v: &Option<Value>) -> Option<Value> {
     match v {
         Some(Value::Object(h)) => h.get("session").filter(|s| !s.is_null()).cloned(),
         _ => None,
+    }
+}
+
+pub(crate) fn acquire_kernel_lock(path: &Path, wait: Duration) -> Option<std::fs::File> {
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true).write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
+    }
+    let file = options.open(path).ok()?;
+    let until = std::time::Instant::now() + wait;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Some(file),
+            Err(std::fs::TryLockError::WouldBlock) if std::time::Instant::now() < until => {
+                std::thread::sleep(Duration::from_millis(RETRY_DELAY_MS))
+            }
+            Err(_) => return None,
+        }
     }
 }
 

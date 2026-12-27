@@ -64,7 +64,7 @@ From two cells up, state the one-line concurrency plan before dispatching.
    diffs and run `bee cells leader-check` once per wave. One cell, or a cell
    needing its own worker name, takes
    `bee dispatch prepare --cell <id> --worker <name> --runtime <rt> --claim`
-   instead. On herding dispatches pass `--prompt-out .bee/tmp/prompts/<dispatch>.txt`: the prompt lands in that file and the returned command reads it with `--task-file`, so the prompt stays out of your context. The dispatcher may compose an Expertise section for the worker leader-style via `--expertise` (one entry per line, `<path> :: <purpose> :: <read-to>`), choosing from bee's own skill references and knowledge files; optional and judgment-driven, never auto-derived. A user-facing cell carries its mapped feature file that way — `.bee/verify/verify-app/features/<feature>.md` with its last-modified date, so the worker can judge a stale map. The cell already declares the job that
+   instead. On herding dispatches pass `--prompt-out .bee/tmp/prompts/<dispatch>.txt`: the prompt lands in that file and the returned command reads it with `--task-file`, so the prompt stays out of your context. The dispatcher may compose an Expertise section for the worker leader-style via `--expertise` (one entry per line, `<path> :: <purpose> :: <read-to>`), choosing from bee's own skill references and knowledge files; optional and judgment-driven, never auto-derived. The prompt of a code cell already names its behaviors (`Prove these behaviors:`) and the envelope returns `map_action`, so add the feature page (`.bee/verify/verify-app/features/<feature>.md`) only for its gotchas. The cell already declares the job that
    selects its model (`role`, required at `cells add`) — escalate onto the
    session model only where the work earns it
    (`bee cells escalate --id <id>`; rubric:
@@ -112,13 +112,23 @@ From two cells up, state the one-line concurrency plan before dispatching.
    with no valid proof is the remaining door. Doors are never waived. Before
    the merge the tester, or you, runs `bee verify affected --base <ref>` on
    the candidate; workers run only quick checks before it
-   (`.bee/expertise/behavior-acceptance.md`, "Three times to verify").
+   (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). At cap
+   and at close, read the verdict and the pending map work apart: a cap stays
+   good with `trace.map.pending`, and a green proof does not close that work.
 
 **`[BLOCKED]` rescue ladder:** (1) re-dispatch the same cell with the
 missing context; (2) `bee cells escalate --id <id>` and re-dispatch — the
 session model is this session, so that rung hands the blocker to you;
 (3) surface it to the user with the worker's diagnosis. If it invalidates the plan, return to bee-planning.
 A `[PARKED]` cell is never re-dispatched or escalated; it waits for the answer.
+A tester's `unverified` is a result, not a blocker to clear: report what is
+missing, and re-dispatch only for a required check that can now run.
+A reopen or a new repair cell names the broken criterion, the credible path with
+its effect, or the safety boundary in danger; a finding with none of them opens
+nothing (`.bee/expertise/behavior-acceptance.md`, "Which risks count"). It
+repairs that effect, not its variants, and adds no other check; checks that a
+worker added by itself are no model for the next cell
+(`bee-planning/references/cells.md`, "Orders for checks").
 
 **`[PARKED]`:** the lane keeps running — keep dispatching ready cells. Set
 `bee state waiting-on set --kind question --subject "<question>"` only when no ready cell remains

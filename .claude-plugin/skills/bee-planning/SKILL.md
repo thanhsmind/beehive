@@ -73,8 +73,12 @@ it first, and the plan's `## Discovery` extends it with what planning read.
 When `.bee/verify/verify-app/features/` maps the ask, read the ONE matching
 feature file: its "How to get to it" seeds the cell file lists, its
 "Gotchas" seed the risk map, and its `json bee-map` block names the behaviors,
-checks and costs. Note its last-modified date — a stale map is
-judged against the code, never trusted blind.
+checks and costs. `bee orient` names the stale behaviors; judge a stale page
+against the code. Use the feature map action that bee returns: `bee cells add`
+prints it for each cell. In a code cell, put `map` with the page, the behaviors,
+their entry lines and the cheapest check, when you know them. With no matching
+page, bee drafts one from the cell. Ask the user only for a real decision. A
+change that removes or weakens an expectation goes in `map.decided` of the cell.
 
 **One reality touch per novel surface, every lane, before the gate.** A
 surface the plan leans on and nobody here has opened yet gets touched once,
@@ -183,7 +187,7 @@ module to a source file it already touches (`docs/knowledge/areas/workflow-state
 Each feature with code gets one light tester cell: a `role: test` cell that
 depends on each code cell, dispatched after the implementers cap, to a worker
 that shares no context with them (the Tester contract in `bee-swarming`). It
-runs the affected duties on the committed candidate, tests the affected code only, does not break the code on purpose and never
+runs the affected duties on the committed candidate, tests the affected code only and never
 runs the full suite. The implementer owns only the existing test edits its
 change forces. The tester proves the result: it names the existing checks
 first, what each proves and what stays open, and adds only for a material
@@ -227,6 +231,6 @@ at the gate — never self-approved.
 | `references/cells.md` | every lane: playbooks, cell quality rules + example JSON, pre-flight, test scoping, greenfield init lane, tiny/small merged gate |
 | `references/plan-artifact.md` | standard/high-risk: plan.md/approach.md templates, claims table, phase vs epic, consolidation cell, hat-wave consumption |
 | `docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md` ("Principle homes") | The routed principles for this class, and what each one's spoken line is |
-| `references/edge-dimensions.md` | 12 edge-case dimensions — high-risk/hard-gate test matrix only; standard and below use the triad |
+| `references/edge-dimensions.md` | 12 edge-case dimensions — high-risk/hard-gate only |
 | `.bee/expertise/planning.md`, `.bee/expertise/tests.md` | Decomposition, walking skeleton, smaller path, cold pickup; coverage judgment, case selection, red-first |
 | `.bee/expertise/INDEX.md` | The work is domain-shaped — data and migrations, a contract callers depend on, a trust boundary, a rollout, a speed budget, a surface people use: route from the index for the ordering and reversibility constraints before slicing |

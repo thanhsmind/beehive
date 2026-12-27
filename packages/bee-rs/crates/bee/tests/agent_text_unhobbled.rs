@@ -32,10 +32,6 @@ const ALLOWLIST: &[(&str, &str)] = &[
         "MANDATE 2 **cold-pickup** — CRITICAL/MINOR — stays with the LEADER at cell",
     ),
     (
-        "skills/bee-writing-skills/references/pressure-test-template.md",
-        "IMPORTANT: This is a real scenario. You must choose and act.",
-    ),
-    (
         "skills/bee-comment-review/SKILL.md",
         "2. Inspect its report against the files. Reject application-code edits, scope escapes, deletions of text the rule protects, misstated `MUST KILL` reasons, and flags that treat kept intentional code as guilty. Reshape flags on our-code surprises stay actionable. Do not keep those comments. A keep survives only with proof it is about something we cannot change. Audit the scoped lint and type-checker suppressions the reviewer missed. Correctness or safety suppressions stay actionable `MUST KILL`s. Apply the accepted comment deletions yourself. Refuse a deletion only with the exact exception that protects the text and scoped proof that it holds. Before accepting thin `IMPORTANT` or `do not remove` kills or keeps, run `bee-how` or `bee-why` on their symbol. If a kill is ambiguous, do not apply it. If a keep is refuted or still ambiguous, delete it. Re-dispatch one rejected report with the failure named. Reject a second, report it open, and fail `bee-comment-review`.",
     ),

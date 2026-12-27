@@ -6281,8 +6281,7 @@ fn cell_settle_floor(main_root: &Path, cell_id: &str, proof_res: &str, reason: &
     let feature = cell.get("feature").and_then(Value::as_str).unwrap_or("");
     let class = crate::verbs::plan_group::route_class(main_root, feature);
     let floor = crate::verbs::cells::cell_proof_floor(&cell, class.as_deref())?;
-    let effective = if proof_res == "<green:unit>" { "green:unit" } else { proof_res };
-    if crate::verbs::cells::proof_clears_floor(main_root, Some(feature), floor, effective, reason) {
+    if crate::verbs::cells::proof_clears_floor(main_root, Some(feature), floor, proof_res, reason) {
         None
     } else {
         Some(floor)
@@ -6290,24 +6289,27 @@ fn cell_settle_floor(main_root: &Path, cell_id: &str, proof_res: &str, reason: &
 }
 
 fn settle_hint(main_root: &Path, cell_id: &str, job_id: &str, outcome: &RunOutcome, refusal: &str) -> String {
-    let (proof_res, reason) = outcome_proof(outcome);
-    let proof_res = proof_res.as_str();
-    match cell_settle_floor(main_root, cell_id, proof_res, &reason) {
+    let Some((proof_res, reason)) = green_proof(outcome) else {
+        let cmd = settle_command(cell_id, job_id, "<the result that the check showed>", refusal);
+        return format!("the job reports no green proof result: the cell stays open, and you may end with unverified and the list of what is missing\nonly after a check ran and passed: `{cmd}`");
+    };
+    match cell_settle_floor(main_root, cell_id, &proof_res, &reason) {
         Some(floor) => {
             let cmd = settle_command(cell_id, job_id, floor, refusal);
             let evidence = floor_evidence_label(floor);
-            format!("settle with `{cmd}`\npass {floor} only with {evidence}")
+            format!("the job proof is weaker than the floor {floor}: the cell stays open, and you may end with unverified and the list of what is missing\nonly with {evidence}: `{cmd}`")
         }
-        None => format!("settle with `{}`", settle_command(cell_id, job_id, proof_res, refusal)),
+        None => format!("settle with `{}`", settle_command(cell_id, job_id, &proof_res, refusal)),
     }
 }
 
-fn outcome_proof(outcome: &RunOutcome) -> (String, String) {
-    match outcome {
-        RunOutcome::Result(r) => crate::verbs::cells::parse_tests_proof(&r.proof).map(|(_, res, reason)| (res, reason)),
-        _ => None,
-    }
-    .unwrap_or_else(|| ("<green:unit>".to_string(), String::new()))
+fn green_proof(outcome: &RunOutcome) -> Option<(String, String)> {
+    let RunOutcome::Result(r) = outcome else {
+        return None;
+    };
+    crate::verbs::cells::parse_tests_proof(&r.proof)
+        .map(|(_, res, reason)| (res, reason))
+        .filter(|(res, _)| crate::verbs::cells::PROOF_RESULT_VALUES.contains(&res.as_str()))
 }
 
 fn try_cap_finished_cell(

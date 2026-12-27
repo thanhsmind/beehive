@@ -16,11 +16,10 @@ coordinated reshape of many subsystems, is not this playbook: it belongs to
 
 1. Pin the behavior contract first. Run `bee-how` over the affected subsystem
    as a gather (`bee dispatch prepare --kind gather`) to learn the contract,
-   then record existing behavior — a characterization test, a snapshot or an
-   equivalence harness — before any structure moves. The record makes "refactor" a checkable claim
+   then record existing behavior — the checks that exist, or the saved output of
+   a real command where none does — before any structure moves. The record makes "refactor" a checkable claim
    (`bee-principle-prove-it-works`), because without one nothing can say the
-   behavior held. If the area has no coverage, write the pin before touching
-   structure. A type check or a lint is not a record.
+   behavior held. A type check or a lint is not a record.
 2. Prove that record green on the UNCHANGED tree, because a red base hides new
    reds.
 3. Name the structure the code is missing: a state machine over scattered

@@ -419,6 +419,10 @@ fn run_validate(ctx: &GCtx) -> (Value, String) {
     }
     let (found, supplied) = check_layers(&raws, &layer_file(&ctx.root, Layer::Global));
     problems.extend(found);
+    let layered: LayerSet = raws.iter().map(|(l, m)| (*l, m.clone().map(|m| l.restrict(m)))).collect();
+    for (key, message) in crate::verbs::nav::config_problems(&raws, &crate::config_layers::merge_layers(&layered)) {
+        problems.push(json!({"code": "invalid_config", "runtime": null, "slot": null, "file": null, "key": key, "message": message}));
+    }
     if raws.iter().any(|(_, m)| m.is_some()) {
         let restricted: LayerSet = raws.iter().map(|(l, m)| (*l, m.clone().map(|m| l.restrict(m)))).collect();
         for p in validate_models_config(Some(&merged_value(&restricted))) {
@@ -426,6 +430,9 @@ fn run_validate(ctx: &GCtx) -> (Value, String) {
         }
         if let Some(message) = crate::verbs::verify::config_problem(&merged_value(&restricted)) {
             problems.push(json!({"code": "invalid_config", "runtime": null, "slot": null, "file": null, "key": "verify", "message": message}));
+        }
+        if let Some(message) = crate::verbs::verify::feature_map_problem(&merged_value(&restricted)) {
+            problems.push(json!({"code": "invalid_config", "runtime": null, "slot": null, "file": null, "key": "feature_map", "message": message}));
         }
     }
     let mut text = if problems.is_empty() {

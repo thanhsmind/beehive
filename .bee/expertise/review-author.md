@@ -27,8 +27,8 @@ narrative. **What is in scope**, so out-of-scope observations stay
 separate and the verdict stays meaningful. **Where you are least
 confident** — the concurrency, the migration, the edge you could not
 test — because directing attention at your own weak point buys more than
-any amount of polish elsewhere. And **how to run it**: the command, the
-fixture, the way to see it fail before your change.
+any amount of polish elsewhere. And **how to run it**: the command and
+the fixture.
 
 Then make the diff readable: separate a mechanical rename from a
 behavioral change rather than shipping both in one review, and say
@@ -69,11 +69,11 @@ surface that instead of trading fixes.
 ## Reviewing your own work
 
 Self-review is real review, but the checklist inverts. A fresh reviewer
-hunts your blind spots by accident; you have to hunt them on purpose,
+finds your blind spots by accident; you have to look for them,
 because your blind spots are precisely the assumptions you made while
 writing.
 
-**Attack the assumptions, not the code.** While building, you decided
+**Check the assumptions, not only the code.** While building, you decided
 the input is always sorted, the config is always present, the callback
 runs at most once. Those decisions are invisible in the diff and
 invisible to you — they feel like facts. Write down every "always" and

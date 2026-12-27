@@ -1,7 +1,8 @@
 use super::*;
+use crate::config_layers::Layer;
 use crate::verbs::reservations::js_trim;
 use crate::verbs::verdict::policy::{self, Mode};
-use crate::verbs::verdict::{open_duties, standing, Standing};
+use crate::verbs::verdict::{object as unclear_object, open_duties, standing, Standing};
 use std::path::Path;
 
 pub(crate) enum Sight {
@@ -70,6 +71,12 @@ pub(crate) fn decide(mode: Mode, id: &str, sight: &Sight, old: &Result<(), Strin
         return Decision::Passed(format!("acceptance enforce: {summary}"));
     }
     let fix = match sight {
+        Sight::Planned { standing, .. } if !standing.unclear.is_empty() => {
+            format!("{}; then run bee verdict decide --request-id {}", standing.unclear.join("; "), standing.request_id)
+        }
+        Sight::Planned { standing, .. } if standing.reasons.iter().any(|reason| reason == crate::verbs::verdict::fields::R_TARGET_UNREADABLE) => {
+            format!("see bee verdict report --request-id {}; a second submit of the same build stores nothing", standing.request_id)
+        }
         Sight::Planned { standing, .. } => {
             let request = &standing.request_id;
             format!("run bee verdict submit --request-id {request} --revision {head} --worker <name>, then bee verdict run --request-id {request} and bee verdict decide --request-id {request} (bee verdict report --request-id {request} says what is left)")
@@ -87,6 +94,11 @@ fn look(main_root: &Path, id: &str) -> (String, Sight) {
     let Some(worktree_root) = resolve_worktree_by_id(main_root, id).filter(|r| r.exists()) else {
         return (unresolved, Sight::Blind { head: None, why: format!("the worktree {id} cannot be read") });
     };
+    let identity = worktree_root.join(".bee").join("runtime").join("worktree-identity.json");
+    if let Err(why) = unclear_object(&identity) {
+        let why = format!("{} {why}; a person repairs or removes it", identity.display());
+        return (unresolved, Sight::Blind { head: head_of(&worktree_root), why });
+    }
     let feature = resolve_worktree_feature(&worktree_root).feature;
     let Some(head) = head_of(&worktree_root) else {
         return (feature.unwrap_or(unresolved), Sight::Blind { head: None, why: format!("the head of worktree {id} cannot be read") });
@@ -123,7 +135,20 @@ fn duty_line(main_root: &Path, id: &str) -> Option<String> {
     (!open.is_empty()).then(|| format!("worktree merge: {} open duty(ies) of the feature map: {} — bee verify affected --base {base}", open.len(), open.join(", ")))
 }
 
+fn config_is_clear(main_root: &Path) -> Result<(), String> {
+    let global = crate::config_layers::global_config_dir();
+    for layer in [Layer::Global, Layer::Tracked, Layer::Local] {
+        let Some(file) = layer.path(main_root, global.as_deref()) else { continue };
+        if let Err(why) = unclear_object(&file) {
+            let shown = crate::path_identity::strip_root_lexical(&file, main_root).map_or_else(|| file.display().to_string(), |inside| format!("{} of the main checkout", inside.display()));
+            return Err(format!("[WORKTREE_MERGE_ACCEPTANCE] bee cannot read {shown}, so it does not know the acceptance mode: it {why}. FIX: repair the file, then merge again"));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn check(main_root: &Path, id: &str, old: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    config_is_clear(main_root)?;
     let mode = policy::mode_from_config(&crate::state::read_config_value(main_root)).map_err(|why| format!("[WORKTREE_MERGE_ACCEPTANCE] {why}"))?;
     if mode == Mode::Off {
         if let Some(line) = duty_line(main_root, id) {

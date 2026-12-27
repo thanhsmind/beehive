@@ -2,12 +2,7 @@
 
 > Maintainer guide — bee development, not shipped product.
 
-Skills are code. They have bugs. Test them before deploying —
-TDD-for-skills. Quoted headings resolve in the named reference.
-
-**THE IRON LAW: NO SKILL WITHOUT A FAILING TEST FIRST.** Applies to edits
-too — no exceptions, not for "simple additions," "just a section," or
-"reference only."
+Quoted headings resolve in the named reference.
 
 ## The constitution (what a skill body may contain)
 
@@ -26,7 +21,7 @@ a body that breaks one is fixed by moving content, not by rewording it:
   otherwise and tells you how to fix it").
 - **Provenance exile.** No decision IDs, no deleted-rule changelogs, no
   bee-source `file:line` citations in a skill body or in CLI help. That map
-  lives in `docs/decisions/`; provenance and creation logs live in
+  lives in `docs/decisions/`; provenance and old creation logs live in
   `docs/decisions/skills/`.
 - **Portability litmus.** Every skill must make sense dropped into a foreign
   repo. A sentence that only means something to someone developing bee itself
@@ -36,21 +31,17 @@ a body that breaks one is fixed by moving content, not by rewording it:
   is craft rather than flow goes to `expertise/`, referenced as
   `.bee/expertise/<guide>.md`.
 
-## The Core Cycle
+## Write and check
 
-| Phase | Action | Gate |
-|---|---|---|
-| RED | 3-5 pressure scenarios, ≥3 combined pressures, run WITHOUT the skill; record exact verbatim rationalizations, not paraphrases | HARD-GATE: no skill content written before this completes |
-| GREEN | Minimal SKILL.md addressing only the RED rationalizations (hypothetical content bloats and gets skipped); re-run the same scenarios WITH the skill | Still failing → the skill is unclear; revise, do not proceed |
-| REFACTOR | Any new rationalization → explicit negation + a rationalization-table row + a red-flag entry; re-run ALL scenarios | An agent violating a rule with the skill present is a skill bug, not agent error |
-| VALIDATE | Manual checklist below, end to end; syntax-check any shipped script (`bash -n` for the cockpit's `.sh` helpers); write the creation log | No automated skill validator exists |
-
-Scenario templates, the 7 pressure types, and the meta-test:
-`writing-skills-references/pressure-test-template.md` ("The 7 Pressure Types").
-Creation-log template: `writing-skills-references/creation-log-template.md`.
-The log is a development record, not product: write it to
-`docs/decisions/skills/<skill-name>-creation-log.md`, never inside the
-skill directory.
+1. Name the behavior the edit changes. When it changes none (wording, a
+   deletion, a pointer), read the diff for consistency: each cited file and
+   heading exists, and no other text still states the old rule.
+2. Write the smallest text that gives the behavior. Text for a problem nobody
+   saw bloats the skill and gets skipped.
+3. When behavior changes, take the smallest check that shows the criterion of
+   the edit. A changed permission, data or safety rule also shows its refusal.
+4. Walk the checklist below; `bash -n` any shipped script. Report a part you
+   did not check as unverified.
 
 ## SKILL.md checklist (bee conventions)
 
@@ -69,25 +60,8 @@ Description-trap example: `writing-skills-references/checklist-examples.md` ("De
 
 ## Headless
 
-`mode:headless`: the Iron Law still binds — no skill content is written or
-deployed without a completed RED phase and a GREEN verification. Ambiguous
-design choices (scope, naming, which scenarios to run) are deferred to an
+`mode:headless`: ambiguous design choices (scope, naming) go to an
 `Outstanding Questions` section of the terminal report, never guessed.
-
-## Red Flags — STOP and Run Baseline Tests
-
-writing skill content before creating any pressure scenarios · "I already
-know what agents will do" · "it's just a small addition" · "academic
-questions passed, that's sufficient testing" · description contains
-workflow steps or a process summary · skill addresses hypothetical
-scenarios not observed in baseline · deploying without re-running scenarios
-WITH the skill (no green verification) · "the skill was good last month,
-edits don't need testing" · restating a rule the CLI already enforces ·
-citing a decision id or a bee source line in a body
-
-All of these mean: stop, run baseline tests first. Violating the letter of
-the rules is violating the spirit of the rules. Rationalizations already
-seen and their reality: `writing-skills-references/rationalization-table.md`.
 
 ## Shipping the edit
 
@@ -99,11 +73,8 @@ before the merge.
 
 ## Handoff
 
-Skill pressure-tested, validated, and logged. Invoke bee-hive skill.
+Skill written and checked. Invoke bee-hive skill.
 
 | Reference | When to Load |
 |---|---|
-| `writing-skills-references/pressure-test-template.md` | the 7 pressure types, ready-to-use scenario templates, the meta-test |
-| `writing-skills-references/creation-log-template.md` | Creation-log template documenting the TDD process (written to `docs/decisions/skills/`) |
-| `writing-skills-references/checklist-examples.md` | description trap, dependency-metadata YAML, persuasion-principle table |
-| `writing-skills-references/rationalization-table.md` | common violation excuses and their reality, extended during REFACTOR |
+| `writing-skills-references/checklist-examples.md` | description trap, dependency-metadata YAML, stating a rule |

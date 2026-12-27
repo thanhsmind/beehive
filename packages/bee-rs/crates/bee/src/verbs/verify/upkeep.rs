@@ -1,6 +1,7 @@
 use super::map::{Body, Page};
 use super::plan::{Gap, GapKind, Pages};
 use serde_json::Value;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(crate) struct FullRun {
@@ -17,7 +18,7 @@ fn failed(record: &Value) -> Vec<String> {
         .filter(|item| item["state"] == "failed")
         .map(|item| format!("{}/{}/{}", text(item, "feature"), text(item, "behavior"), text(item, "check")))
         .collect();
-    let conclusion = record["conclusion"].as_str().unwrap_or("");
+    let conclusion = super::conclusion_of(record).unwrap_or("");
     if out.is_empty() && matches!(conclusion, "rejected" | "local_fail" | "regression") {
         out.push(format!("conclusion {conclusion}"));
     }
@@ -30,7 +31,7 @@ pub(crate) fn newest_full(store: &Path) -> Option<FullRun> {
     names.sort_unstable_by(|a, b| b.cmp(a));
     names.into_iter().find_map(|run_id| {
         let raw = std::fs::read(store.join(".bee").join("verdict-runs").join(&run_id).join("record.json")).ok()?;
-        let record: Value = serde_json::from_slice(&raw).ok()?;
+        let record: Value = crate::verbs::verdict::value(&raw).ok()?;
         (record["schema"] == super::SCHEMA && record["stage"] == "full").then(|| FullRun { failed: failed(&record), run_id })
     })
 }
@@ -70,6 +71,35 @@ fn page_gaps(feature: &str, page: &Page) -> Vec<Gap> {
         }
     }
     out
+}
+
+pub(crate) fn steps(gaps: &[Gap], failed: &[String], due: bool) -> Vec<String> {
+    let pages: BTreeSet<&str> = gaps
+        .iter()
+        .filter_map(|gap| gap.feature.as_deref())
+        .chain(failed.iter().filter_map(|what| what.split_once('/').map(|(page, _)| page)))
+        .collect();
+    let scope = if pages.is_empty() { "<pages>".to_string() } else { pages.into_iter().collect::<Vec<_>>().join(",") };
+    let product = "if a check fails because the product is wrong, report that failure apart and leave the expected result".to_string();
+    if gaps.is_empty() && failed.is_empty() {
+        if !due {
+            return Vec::new();
+        }
+        return vec![
+            "run bee verify full, which proves the behaviors again and shows a driver that no longer works".to_string(),
+            "if the driver or a page is wrong, correct it below .bee/verify/verify-app/, keep each criterion and expected result, and run bee verify upkeep again".to_string(),
+            product,
+            "run bee upkeep record --kind verify --outcome <clean|changed|blocked>".to_string(),
+        ];
+    }
+    [
+        "correct the driver or the page below .bee/verify/verify-app/, and keep each criterion and expected result".to_string(),
+        "run bee verify map --apply, or bee verify map --proposal <file> --apply for a changed behavior, path or check".to_string(),
+        "commit the repair, then run bee verify full, which shows it".to_string(),
+        product,
+        format!("run bee upkeep record --kind verify --outcome <changed|blocked> --scope {scope}"),
+    ]
+    .into()
 }
 
 pub(crate) fn quality(pages: &Pages) -> Vec<Gap> {

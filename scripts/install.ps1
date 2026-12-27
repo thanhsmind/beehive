@@ -27,6 +27,8 @@
 #                   the worktree-tool allow either way.
 #   -ClaudeMd       Accepted for compatibility; a no-op alias of the default
 #                   (CLAUDE.md is written unless -NoClaudeMd is passed).
+#   -NoCodeNav      Accepted like --no-code-nav of install.sh. `bee nav` has no
+#                   support on Windows, so this script never sets up its backend.
 #
 # Examples:
 #   .\scripts\install.ps1                                   # this checkout -> current dir
@@ -56,6 +58,7 @@ param(
   [switch]$NoStatusline,
   [switch]$NoClaudeSettings,
   [switch]$NoGitInit,
+  [switch]$NoCodeNav,
   [switch]$Yes,
   [switch]$DryRun
 )
@@ -724,6 +727,9 @@ try {
 
   Write-Host ''
   Write-Host 'bee installed.'
+  if (-not $NoCodeNav) {
+    Write-Host 'code-nav skipped: `bee nav` has no support on Windows. In WSL, scripts/install.sh sets it up.'
+  }
   Write-Host "  next: open an agent session in $Directory"
   Write-Host '  - Claude Code: the session preamble appears via hooks; or say "Route this through bee: <task>"'
   Write-Host '  - Codex: the AGENTS.md BEE block bootstraps; first step is bee status'

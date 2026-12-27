@@ -441,7 +441,10 @@ fn a_cancel_passes_nothing_and_a_kill_leaves_nothing_after_reclaim() {
 }
 
 fn locked(checked: Value) -> (Project, PathBuf) {
-    let project = listed(vec![checked]);
+    locked_on(listed(vec![checked]))
+}
+
+fn locked_on(project: Project) -> (Project, PathBuf) {
     project.write(".bee/config.json", r#"{"acceptance":{"mode":"observe"}}"#);
     let lines = project.root.parent().unwrap().join("lines");
     git(&project.root, &["checkout", "-q", "main"]);
@@ -485,10 +488,10 @@ fn a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one() {
 }
 
 #[test]
-fn an_approved_map_change_reaches_the_verdict_unless_its_author_or_worker_approves_it() {
+fn no_name_and_no_stored_record_approves_a_map_change_for_the_verdict() {
     let shape = |word: &str| {
-        let mut one = check("list", "cat packages/ui/index.js");
-        one["expect"] = json!([{"contains": word}]);
+        let mut one = check("list", &format!("grep '{word}' packages/ui/index.js"));
+        one["expect"] = json!([{"contains": "default"}]);
         one
     };
     let (project, lines) = locked(shape("default 2"));
@@ -508,21 +511,70 @@ fn an_approved_map_change_reaches_the_verdict_unless_its_author_or_worker_approv
 
     let affected = ["affected", "--base", "main"];
     assert_eq!(project.verify(&affected).0["conclusion"], "rejected");
-    for name in ["Verifier", "builder"] {
-        project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", name]].concat());
+    let refused = |named: &str| {
         let refused = verdict(&["decide"]);
-        assert_eq!((refused["verification"].as_str(), &refused["reasons"]), (Some("rejected"), &json!(["duty_failed", "map_gap"])), "{name}: {refused}");
+        assert_eq!((refused["verification"].as_str(), &refused["reasons"]), (Some("rejected"), &json!(["duty_failed", "map_gap"])), "{named}: {refused}");
         assert!(refused.get("map_approval").is_none(), "{refused}");
+    };
+    for name in ["Verifier", "builder", "Nobody Atall", "owner"] {
+        let (report, _) = project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", name]].concat());
+        assert_ne!(report["conclusion"], "verified", "{report}");
+        refused(name);
     }
 
-    let (report, _) = project.verify(&[&affected[..], &["--accept-map-change", "the list shows 3", "--approved-by", "owner"]].concat());
-    let verified = verdict(&["decide"]);
-    assert_eq!((report["conclusion"].as_str(), verified["verification"].as_str()), (Some("verified"), Some("verified")), "{report}\n{verified}");
-    assert_eq!(
-        verified["map_approval"],
-        json!({"reason": "the list shows 3", "approved_by": "owner", "run_id": report["run_id"]}),
-        "{verified}"
-    );
+    let (report, _) = project.verify(&affected);
+    let record = project.root.join(".bee/verdict-runs").join(report["run_id"].as_str().unwrap()).join("record.json");
+    let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    stored["map_approval"] = json!({"reason": "made by hand", "approved_by": "owner"});
+    std::fs::write(&record, stored.to_string()).unwrap();
+    refused("a record in the old form");
+}
+
+#[test]
+fn a_pass_under_a_self_given_approval_never_clears_the_check_of_the_base() {
+    let rows = |word: &str| {
+        let mut one = check("rows", &format!("grep '{word}' packages/ui/index.js"));
+        one["expect"] = json!([{"contains": "default"}]);
+        let mut block = approve(vec![check("list", "echo ok")]);
+        let mut other = block["behaviors"][0].clone();
+        other["id"] = json!("rows");
+        other["line"] = json!("Rows button");
+        other["checks"] = json!([one]);
+        block["behaviors"].as_array_mut().unwrap().push(other);
+        block
+    };
+    let project = Project::new();
+    project.map(&rows("default 2"));
+    project.branch();
+    project.write("packages/ui/index.js", "export default 2\n");
+    let (project, lines) = locked_on(project);
+    let line = json!({"case": "one", "outcome": "pass", "expected": "a", "actual": "a", "evidence": ["note.txt"], "reproduce": "sh journeys/replay.sh"});
+    std::fs::write(lines, format!("{line}\n")).unwrap();
+    project.map(&rows("default 3"));
+    project.write("packages/ui/index.js", "export default 3\n");
+    project.commit();
+    project.write("packages/ui/index.js", "export default 3\nexport const more = 1\n");
+    project.commit();
+    let verdict = |args: &[&str]| -> Value {
+        let out = project.bee(&[&["verdict"], args, &["--request-id", "req-1", "--json"]].concat());
+        serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+    };
+    verdict(&["submit", "--revision", "HEAD", "--worker", "builder"]);
+    verdict(&["run"]);
+    let (report, _) = project.verify(&["affected", "--base", "HEAD~1"]);
+    assert_eq!(states(&report, "planned"), ["list passed -", "rows passed -", "rows@base failed expected_exit"], "{report}");
+    let duties = || -> Vec<String> {
+        let decided = verdict(&["decide"]);
+        assert_ne!(decided["verification"], "verified", "{decided}");
+        decided["duties"].as_array().unwrap().iter().map(|d| format!("{} {}", d["check"].as_str().unwrap(), d["state"].as_str().unwrap())).collect()
+    };
+    let before = duties();
+    assert_eq!(before, ["list cases", "rows passed", "rows@base failed"]);
+    let record = project.root.join(".bee/verdict-runs").join(report["run_id"].as_str().unwrap()).join("record.json");
+    let mut stored: Value = serde_json::from_slice(&std::fs::read(&record).unwrap()).unwrap();
+    stored["map_approval"] = json!({"reason": "made by hand", "approved_by": "owner"});
+    std::fs::write(&record, stored.to_string()).unwrap();
+    assert_eq!(duties(), before);
 }
 
 #[test]

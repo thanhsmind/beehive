@@ -26,6 +26,14 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 - A leader's own fix on a reopened cell still needs a registered worker to cap: claim through `bee dispatch prepare --claim` and instruct the worker to verify and cap the commit.
 - A semantic-judge dispatch (`--kind reviewer --role review`) emits fenced `json <cell-id>` blocks (`judge-verdict/1` with `checks[].id` and verdict `PASS` or `NEEDS_REVISION`); record them with `bee cells judge-record --from-text <path>`. After a minor fix on `NEEDS_REVISION`, cap with `--override-judge "<reason>"`.
 
+## Feature map
+
+- The `map` key of a cell or of a report takes `feature`, `title`, `summary`, `paths`, `depends_on` and `behaviors[]` with the keys of the map block, also `entry_points` (`file`, optional `symbol`). A cell also takes `decided[]` (`behavior`, `change` `retire` or `expectation`, `why`). An unknown key, a bad glob or a bad id is `invalid_proposal`. One `expect` object is a list of one here; a page keeps the list.
+- `bee verify map` reads only; `--apply` writes. It exits 3 on `needs_decision` or `blocked`. A weaker expectation is written only when a row of the decision log names the printed token. That row is a note and no approval: the gap and the duty stay, and only the owner confirms, for which bee has no channel now.
+- A good cap writes the map, in a commit of its own when the work is committed, or keeps the cause in `trace.map.pending`; the cap stays good. Repair with `bee verify map --apply`.
+- `bee worktree merge` merges map pages by ID. Two values for one business field stop the merge and print both.
+- `bee upkeep record --kind verify --outcome <clean|changed|blocked>` records a map upkeep run; `clean` with open gaps in its scope is refused.
+
 ## Leader-check
 
 - Run `bee cells leader-check --id <id> --verdict ok --file <path>` from the feature worktree when new artifact files do not exist in main yet.

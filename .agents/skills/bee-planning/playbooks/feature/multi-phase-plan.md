@@ -39,33 +39,27 @@ phases or stacked PRs. The plan is the deliverable. Do not implement.
    hemingway". Each heading states the task or the finding. No long dashes. No
    mid-sentence colons.
 7. Check the file against the skeleton by hand, heading by heading, in the order
-   shown, and fix every drift: the verification rule opens every verification
-   block, and the punctuation rules hold. A plan whose shape drifts cannot be
+   shown, and fix every drift. A plan whose shape drifts cannot be
    audited box by box, and a rule left to memory is skipped under load
    (`bee-principle-encode-lessons-in-structure`).
 8. Hand back. Post the plan path and the result of the shape check, then stop.
    Execution starts on the operator's explicit go, under the execution playbook
    the plan names, because a plan handed over is not a go.
 
-**Verification.** Tests alone are not sufficient verification. A PR is verified
-only when its unit, live and perf boxes are all checked
-(`bee-principle-prove-it-works`). That sentence is the
-verification rule. Every verification block opens with it. The live block is
-mandatory. Ten lanes at the PR head drive the real surface before the merge,
-never in an owner's own loop, fanned out per
-`bee-fanout`, each started through `bee dispatch prepare --kind reviewer` on
-the review role's configured model. Each lane is one box with a concrete scenario, the screenshot it saves,
-and its pass predicate. The perf block names the metric, the probe, the trunk
-baseline measured first, and the rule with the number that fails. A PR that
+**Verification.** A PR is verified when each of its criteria has a result from
+the real surface (`bee-principle-prove-it-works`). The verify block has one box
+for each criterion, with a concrete scenario, the evidence it saves and its pass
+predicate. One reviewer, started through `bee dispatch prepare --kind reviewer`
+on the review role's configured model, checks them at the PR head before the
+merge. A perf block exists only when a criterion names a number: the metric, the
+probe, the trunk baseline measured first, and the rule with the number that fails. A PR that
 changes an interaction is review-gated. The operator reviews it in chat with
 screenshots and a video before merge. A PR that changes no interaction writes
 `**Review gate.** None. <PR id> is not review-gated.` and no boxes under it.
 
 **Control skill.** Pick it by surface. Drive each surface through the project's
 `verify-app` skill, or through the real interface itself when the project has
-none. A PR that touches two surfaces gets lanes on both. A surface that nothing
-can drive is a risk in Appendix C, and its live block still names how each lane
-drives it.
+none. A surface that nothing can drive is a risk in Appendix C.
 
 ````markdown
 # <Program> plan
@@ -78,7 +72,7 @@ One box is one unit of work. Every box names the evidence that checks it. A nest
 
 The program runs `skills/bee-planning/playbooks/session/<execution playbook>.md`. <Who merges, and which PR ids are the operator's items that stop at merge-ready.>
 
-Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+A PR is verified when each of its criteria has a result from the real surface.
 
 ## Program checklist
 
@@ -114,18 +108,18 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ### Verdict and merge, for every PR
 
-- [ ] At the merge-ready head SHA, fan out the lanes per `bee-fanout`, each through `bee dispatch prepare --runtime claude --kind reviewer --json`. One gates lane. The ten live lanes from the PR's **Verify, live** block. The perf lane from its **Verify, perf** block. One audit lane that reads the diff and the receipts and distrusts the PR body.
-- [ ] Clean only when every lane is `PASS`. Findings go back to the owner. A new head gets fresh lanes and a fresh verdict.
+- [ ] At the merge-ready head SHA, start one reviewer through `bee dispatch prepare --runtime claude --kind reviewer --json`. It reads the diff and the recorded proof, distrusts the PR body, and runs the boxes of the PR's **Verify** blocks.
+- [ ] Clean only when every box is `PASS`. Findings go back to the owner. A new head gets a fresh verdict over what moved.
 - [ ] <The merge or append rule from the execution playbook, with the patch-id rule from `playbooks/session/shipping.md`.>
 
-### Boot recipe, for every live lane
+### Boot recipe
 
-Each live lane runs in its own worktree at the PR head. Drive through the `verify-app` skill, or the real interface when the project has none.
+The reviewer uses one worktree at the PR head. Drive through the `verify-app` skill, or the real interface when the project has none.
 
 - [ ] `git fetch origin <head-branch> && git checkout <head SHA>`.
 - [ ] <Start the backend and the surface. Wait for ready.>
 - [ ] <Deliver input only through the driving skill's commands. Name the read-only diagnostics.>
-- [ ] Save every screenshot to `/tmp/lanes-<pr-id>/worker-<n>/<slug>.png` and return the paths with the report.
+- [ ] Save every screenshot to `/tmp/verify-<pr-id>/<slug>.png` and return the paths with the report.
 
 ## <Task as a verb phrase> (<PR id>)
 
@@ -145,24 +139,11 @@ Each live lane runs in its own worktree at the PR head. Drive through the `verif
 
 - [ ] <One observable result, with the exact log line or screen state.>
 
-**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+**Verify.** One box for each criterion, at the PR head, per the boot recipe.
 
-- [ ] <Test file and the case it gains.> Run `<command>`.
+- [ ] <Criterion.> <Scenario, or the existing check and its command.> Save `<evidence>`. Pass when <predicate>.
 
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes at the PR head, per the boot recipe.
-
-- [ ] Lane 1. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 2. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 3. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 4. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 5. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 6. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 7. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 8. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 9. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-- [ ] Lane 10. <Scenario.> Save `<slug>.png`. Pass when <predicate>.
-
-**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
+**Verify, perf.** <Only when a criterion names a number. Else leave this block out.>
 
 - [ ] Metric. <What is measured.>
 - [ ] Probe. <The command or procedure, run at trunk and at the head, interleaved.>
@@ -171,7 +152,7 @@ Each live lane runs in its own worktree at the PR head. Drive through the `verif
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] Copy lane <n> screenshots into `<media path>/<pr-id>-review-<slug>.png`.
+- [ ] Copy the screenshots into `<media path>/<pr-id>-review-<slug>.png`.
 - [ ] Record a 30 to 60 second video of the change running on the real surface, when the host can capture one, and save it as `<media path>/<pr-id>-review.mp4`. When it cannot, say so and post the screenshots alone.
 - [ ] Post the screenshots and the video in chat. Stop at merge-ready. Wait for the operator's click.
 

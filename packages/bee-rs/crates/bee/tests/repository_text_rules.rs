@@ -248,3 +248,62 @@ fn invocations(line: &str) -> Vec<String> {
     }
     out
 }
+
+fn files_below(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            files_below(&path, out);
+        } else {
+            out.push(path);
+        }
+    }
+}
+
+fn sentences(path: &Path, text: &str) -> Vec<String> {
+    let blocks: Vec<String> = if path.extension().is_some_and(|x| x == "md") {
+        let marked = text.replace("\n- ", "\n\n- ").replace("\n|", "\n\n|");
+        marked.split("\n\n").map(|b| b.split_whitespace().collect::<Vec<_>>().join(" ")).collect()
+    } else {
+        text.lines().map(str::to_string).collect()
+    };
+    blocks.iter().flat_map(|b| b.split(". ")).map(str::to_string).collect()
+}
+
+fn asks_an_agent_to_approve(sentence: &str) -> bool {
+    let flag = "--approved-by";
+    let low = sentence.to_lowercase();
+    sentence.match_indices(flag).any(|(at, _)| {
+        let before = &sentence[..at];
+        let usage = before.matches('[').count() > before.matches(']').count();
+        let literal = before.ends_with('"') && sentence[at + flag.len()..].starts_with('"');
+        let after = sentence[at + flag.len()..].trim_start_matches(['`', ',', ' ']);
+        let says_the_value = low.contains("name of the owner") || ["<", "the name", "carries", "takes"].iter().any(|form| after.starts_with(form));
+        !usage && !literal && (says_the_value || !low.contains("owner"))
+    })
+}
+
+#[test]
+fn no_text_for_an_agent_asks_it_to_approve_or_to_close_every_gap() {
+    let root = repo_root();
+    let mut files = Vec::new();
+    for sub in ["skills", "expertise", "packages/bee", "docs/handbook", ".claude/skills", ".agents/skills", ".bee/expertise", "packages/bee-rs/crates/bee/src"] {
+        files_below(&root.join(sub), &mut files);
+    }
+    files.push(root.join("docs/config-reference.md"));
+    let mut read = 0usize;
+    let mut wrong = Vec::new();
+    for file in &files {
+        let Ok(text) = std::fs::read_to_string(file) else { continue };
+        read += 1;
+        for sentence in sentences(file, &text) {
+            let low = sentence.to_lowercase();
+            if asks_an_agent_to_approve(&sentence) || low.contains("close each open gap") || low.contains("close each gap") {
+                wrong.push(format!("{}: {}", file.display(), sentence.chars().take(200).collect::<String>()));
+            }
+        }
+    }
+    assert!(read > 200, "only {read} shipped texts read");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

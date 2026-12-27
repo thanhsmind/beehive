@@ -1,4 +1,5 @@
 use super::fields as f;
+use super::trusted::Trusted;
 use super::request::{CiBlock, Criterion, Request};
 use crate::fsutil::append_jsonl;
 use crate::lock::{acquire_store_lock, LockGuard, MAX_ATTEMPTS};
@@ -7,8 +8,8 @@ use serde_json::{json, Value};
 use std::path::Path;
 
 pub fn read_rows(root: &Path, file: &str) -> Vec<Value> {
-    let Ok(raw) = std::fs::read_to_string(root.join(".bee").join(file)) else { return Vec::new() };
-    raw.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()).collect()
+    let Ok(raw) = std::fs::read(root.join(".bee").join(file)) else { return Vec::new() };
+    super::unclear::rows(&raw).filter_map(Result::ok).collect()
 }
 
 pub const EVENT_FILE: &str = "verdict-events.jsonl";
@@ -17,11 +18,11 @@ pub fn readable(root: &Path, file: &str) -> Result<(), String> {
     let raw = match std::fs::read_to_string(root.join(".bee").join(file)) {
         Ok(raw) => raw,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => return Err(format!("cannot read .bee/{file}: {e}")),
+        Err(e) => return Err(format!("cannot read .bee/{file}: {e}; a person repairs or removes it")),
     };
-    match raw.lines().filter(|l| !l.trim().is_empty()).all(|l| serde_json::from_str::<Value>(l).is_ok()) {
+    match super::unclear::rows(raw.as_bytes()).all(|row| row.is_ok()) {
         true => Ok(()),
-        false => Err(format!(".bee/{file} holds a line that cannot be read")),
+        false => Err(format!(".bee/{file} holds a line that cannot be read; a person repairs or removes that line")),
     }
 }
 
@@ -202,12 +203,12 @@ pub fn is_late(root: &Path, req: &Request) -> bool {
 
 pub fn append_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value) -> Result<(), String> {
     let _guard = lock_store(root)?;
-    push_verdict(root, req, stale, verdict)
+    push_verdict(root, req, stale, verdict, None)
 }
 
-pub fn push_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value) -> Result<(), String> {
+pub(super) fn push_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value, trusted: Option<&Trusted>) -> Result<(), String> {
     let seq = read_rows(root, f::VERDICT_FILE).len() as u64 + 1;
-    let row = json!({
+    let mut row = json!({
         (f::REQUEST_ID): req.request_id,
         (f::EVENT_ID): req.event_id,
         (f::TASK_ID): opt(&req.task_id),
@@ -216,6 +217,9 @@ pub fn push_verdict(root: &Path, req: &Request, stale: bool, verdict: &Value) ->
         (f::STALE): stale,
         (f::VERDICT): verdict,
     });
+    if let Some(trusted) = trusted {
+        trusted.stamp(&mut row);
+    }
     append_jsonl(&root.join(".bee").join(f::VERDICT_FILE), &row).map_err(|e| format!("cannot append to .bee/{}: {e}", f::VERDICT_FILE))
 }
 

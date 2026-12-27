@@ -1,8 +1,6 @@
 # Checklist examples — bee-writing-skills
 
-Worked examples for the SKILL.md checklist items in the body. Full
-persuasion-principle catalog lives in `pressure-test-template.md`'s
-neighbor table below.
+Worked examples for the SKILL.md checklist items in the body.
 
 ## Description trap
 
@@ -11,7 +9,7 @@ and skip the skill body. Every time.
 
 ```yaml
 # ❌ BAD
-description: Use when creating skills — run baseline test, write minimal skill, run tests
+description: Use when creating skills — read the guide, write the skill, walk the checklist
 
 # ✅ GOOD
 description: Use when creating a new bee skill or editing an existing one

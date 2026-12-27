@@ -17,9 +17,9 @@ discipline holds for a perf defect, where the evidence is the trace
    protocol that says to ask the user does not override this; you drive the
    instrumented runtime. Ask the user only with a stated, specific reason the
    surface cannot reach the target, and only after driving it as far as it
-   goes. A bug that will not reproduce directly is forced: synthesize the
-   trigger, tighten the conditions, or instrument until it fires. A bug you
-   cannot reproduce, you cannot prove fixed.
+   goes. A bug that will not reproduce directly: synthesize the trigger or
+   instrument the path. When it still does not fire, record that limit and
+   what the fix does not prove.
 2. Watch that reproduction FAIL before the fix (`bee-principle-red-before-green`).
 3. Binary-search the cause, and find the mechanism, not the symptom — trace
    the bad value back to where it was made

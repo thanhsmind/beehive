@@ -175,8 +175,7 @@ A second worker runs the parity and pointer checks of a docs-only cell. The
 owner prefers team delegation because each role runs its own configured model.
 
 **One light tester for each feature.** When existing evidence is sufficient,
-the tester finishes with no new file. It does not break the code on purpose,
-because that belongs to the deep run and to the red-first proof of a bug fix.
+the tester finishes with no new file.
 
 ## agents-capture-line-at-close
 
@@ -185,11 +184,17 @@ Read when: a task closes, or the verify-app feature map is read at shaping or pl
 Bookkeeping means gate audit, close, merge, release, scribing, promote, handoff
 and door deferrals. `.bee/verify/verify-app/features/` is the second state
 layer — a README index plus one file per user-facing feature: what it is, how a
-user reaches it, how to drive it, its gotchas. Read the index at shaping, the
-ONE matching feature file at planning, and carry that file into the execution
-worker's brief with its last-modified date — a stale map is judged, never
-trusted blind. Absent or empty path is the environment-fact check of
-§ Judgment and deviation: proceed silently, treating the ask as new.
+user reaches it, how to drive it, its gotchas. Read the index at shaping and the
+ONE matching feature file at planning. `dispatch prepare` gives the worker the
+behaviors of the cell, so add the page to the brief only for its gotchas.
+
+Use the map action that bee returns: `bee orient` names the gaps and the stale
+behaviors, `bee cells add` prints the action of the cell, and `dispatch prepare`
+returns `map_action`. When a page or a fact is missing, put `map` in the code
+cell with what you know: the page, the behaviors, their entry lines and the
+cheapest check. Bee writes the page at the cap. Ask the user only for a real
+decision. Judge a stale page against the code. At cap and close, read the
+verdict and the pending map work (`trace.map.pending`) apart.
 
 ## agents-feedback-changes-framework
 

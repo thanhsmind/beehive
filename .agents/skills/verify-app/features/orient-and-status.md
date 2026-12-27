@@ -65,6 +65,12 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "\"skill\": \"bee-hive\""}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+     "symbol": "build_orient"
+    }
    ]
   },
   {
@@ -76,6 +82,12 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "flow", "method": "command", "run": "bash .bee/verify/verify-app/map-check orient-and-status", "expect": [{"contains": "\"skill\": \"bee-shaping\""}], "observe": "a sandbox project answers orient, status and version before and after a feature start", "cost": {"secs": 50, "starts": ["build", "install"]}, "timeout_secs": 900}
+   ],
+   "entry_points": [
+    {
+     "file": "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+     "symbol": "build_orient"
+    }
    ]
   },
   {

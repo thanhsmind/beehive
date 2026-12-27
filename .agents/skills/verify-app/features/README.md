@@ -80,14 +80,22 @@ The third section can end with one fence with the info string `json bee-map`.
 `bee verify` reads it to select checks for a change: the source `paths` of the
 page and, for each behavior, its `line` (text of an entry point of section 2),
 `criteria`, `result`, `risk` and `checks`. A check states its `run`, its
-`expect` and its declared `cost`. Write only expectations that you saw on the
-built program. Run `bee verify upkeep` after an edit: a page with a block has no
-gap. A page without a block stays a `no_data` gap.
+`expect` and its declared `cost`.
+
+Bee writes the block from the approved work: at the cap, at the merge and with
+`bee verify map`. An edit by hand is the exception, for what bee cannot write,
+such as a drive recipe or a gotcha. Put only expectations that you saw on the
+built program into a block. After an edit, `bee verify upkeep` names each gap
+that stays. A page without a block is a `no_data` gap.
 
 ## Features
 
 - [Verify a change](./verify.md) covers `bee verify impact`, `quick`,
   `affected`, `full` and `upkeep`.
+- [Read code with bee nav](./code-navigation.md) covers `bee nav`, its hint
+  hook, its link to the feature map and its setup in the install command.
+- [Storage limits](./storage.md) covers `bee storage`, the turn of event logs and
+  the limit in `bee test`, the write guard and a session start.
 - [Onboard a project](./onboard.md) covers the read-only plan, apply, idempotent
   re-run, and what lands on disk.
 - [Orient and status](./orient-and-status.md) covers the two "where am I" verbs
@@ -166,8 +174,8 @@ and put the plan again.
 
 ## Not yet mapped
 
-Real user surfaces with no feature file yet. Add one before claiming coverage of
-them: `decisions` (log, search, supersede), `capture` and `knowledge`,
+Real user surfaces with no feature file yet. Bee adds a page from the work that
+touches one; until then, claim no coverage of them: `decisions` (log, search, supersede), `capture` and `knowledge`,
 `backlog` / `pbi`, `reservations`, `reviews`, `staging`, `dispatch prepare`,
 `mailbox` (reflect and the run digests — used by the close recipe but not mapped
 on its own), the `hook` handlers, and the `herding` cockpit (which needs live

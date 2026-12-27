@@ -36,6 +36,15 @@ If onboarding is not complete, do not continue into the rest of the bee workflow
 
 When the onboarding result carries the init-lane notice (first onboard, no detectable build), offer it before any feature work: the first planning slice is **one init cell** whose `must_haves` are exactly the initialization checklist — setup succeeds from scratch, one passing test exists, standard commands recorded in `.bee/config.json`, clean first commit. The user may decline; a declined offer is recorded as a deferred idea, never silently dropped.
 
+### Feature map
+
+The preview lists `seed_feature_map`. The apply makes, when absent,
+`.bee/verify/verify-app/SKILL.md` and `features/README.md`. The scaffold
+`SKILL.md` says that the project has no driver. The index lists the areas that
+the manifests show. A verify-app of the project stays as it is; bee adds only a
+missing index. Bee fills the map from the approved work, so a missing page needs
+no skill.
+
 ## Workspace protocol
 
 A host project may keep one root file, `WORKSPACE_PROTOCOL.md`. It names the
