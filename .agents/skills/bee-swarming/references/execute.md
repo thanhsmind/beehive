@@ -114,7 +114,7 @@ works from the plan locked before the code (`.bee/expertise/behavior-acceptance.
 - The tester works before the merge. It derives the expected behavior from
   the approved criteria, runs `bee verify affected --base <ref>` on the
   committed candidate, compares the planned list with what ran, and runs each
-  open duty of the implementers, also an end-to-end one. Missing proof is
+  open duty of the implementers that a criterion needs. Missing proof is
   `unverified`; a confirmed failure is `rejected` and `[BLOCKED]`. `unverified`
   with the list of what is missing is a full result: when the cell cannot cap,
   return it with `[BLOCKED]`. Never write an approval or a decision for the owner.
