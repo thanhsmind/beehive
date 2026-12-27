@@ -720,6 +720,9 @@ impl Input<'_> {
             let why = "the e2e rule is absent or different".to_string();
             out.push(if when_texts(was.behavior) == when_texts(now.behavior) { technical(why) } else { business(why) });
         }
+        if out.is_empty() && deprecated(now.behavior) && !deprecated(was.behavior) {
+            out.push(business("the end mark is not in the base".to_string()));
+        }
         out
     }
 
@@ -804,9 +807,11 @@ impl Input<'_> {
             covered.extend(hits.iter().filter(|why| !gone || why.hit == Hit::Direct).filter_map(|why| why.file.clone()));
             let hit = hits.into_iter().min_by_key(|why| why.hit);
             let touched = hit.is_some();
+            let marked = now.is_some_and(deprecated) && find(base, id).is_some_and(|was| !deprecated(was));
             let why = match (self.stage, hit) {
                 (Stage::Full, hit) => hit.unwrap_or(Why { hit: Hit::Full, file: None, packages: Vec::new(), reference: None }),
                 (_, Some(hit)) => hit,
+                (_, None) if marked => Why { hit: Hit::Direct, file: None, packages: Vec::new(), reference: None },
                 (_, None) => continue,
             };
             if ended {

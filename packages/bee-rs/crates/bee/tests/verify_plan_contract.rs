@@ -750,6 +750,35 @@ fn a_deprecated_mark_of_the_candidate_keeps_the_duty_and_a_live_one_with_no_file
 }
 
 #[test]
+fn an_end_mark_of_the_candidate_alone_is_an_open_gap_until_main_holds_it() {
+    let live = json!({"id": "send", "line": "Send button", "risk": "low", "criteria": ["one mail leaves"], "checks": [check("value", "echo ok")]});
+    let mut marked = live.clone();
+    marked["criteria"] = json!(["one mail leaves", "deprecated: nobody uses it"]);
+    for harmless_code in [true, false] {
+        let project = Project::new();
+        page(&project, "api", "packages/api", live.clone());
+        project.branch();
+        page(&project, "api", "packages/api", marked.clone());
+        if harmless_code {
+            project.write("packages/api/send.js", "export default 1\nexport const two = 2\n");
+        }
+        project.commit();
+
+        for run in [project.verify("affected", &CLAIMED), project.verify("full", &["--base", "main"])] {
+            assert_eq!(gaps(&run), ["map_weakened"], "code {harmless_code}: {run}");
+            assert!(names(&run, "planned").contains(&"value -".to_string()), "code {harmless_code}: {run}");
+            assert_ne!(run["conclusion"], "verified", "code {harmless_code}: {run}");
+        }
+
+        project.git(&["branch", "-f", "main", "HEAD"]);
+        project.write("packages/api/send.js", "export default 3\n");
+        project.commit();
+        let ended = project.verify("affected", &CLAIMED);
+        assert!(gaps(&ended).is_empty() && names(&ended, "planned").is_empty() && names(&ended, "deferred").is_empty(), "code {harmless_code}: {ended}");
+    }
+}
+
+#[test]
 fn a_new_check_that_pushes_never_starts_and_a_check_of_the_base_runs_as_before() {
     let project = Project::new();
     let pushes = |file: &str| format!("echo ran >> ../{file}; git push nowhere; echo ok");
