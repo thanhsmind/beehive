@@ -12,6 +12,7 @@ pub(crate) const GIT_LIMIT: Duration = Duration::from_secs(10);
 
 pub(crate) const INPUT_SILENCE: Duration = Duration::from_secs(10);
 
+#[cfg(unix)]
 pub(crate) fn input(limit: u64, silence: Duration) -> (Vec<u8>, bool) {
     let mut held = Vec::new();
     let mut chunk = [0u8; 16 * 1024];
