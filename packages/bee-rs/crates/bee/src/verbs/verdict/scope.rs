@@ -339,11 +339,6 @@ pub(crate) fn git(dir: &Path, history: History, args: &[&str]) -> Option<Vec<u8>
     out.status.success().then_some(out.stdout)
 }
 
-pub(super) fn git_code(dir: &Path, history: History, args: &[&str]) -> Option<i32> {
-    let mut command = crate::verbs::worktree::git_in(dir);
-    command.args(args).envs(history.env().iter().copied()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status().ok()?.code()
-}
-
 pub(super) fn exists_at(project: &Path, base: &str, path: &str) -> bool {
     !crate::verbs::verify::absent_at(project, base, path)
 }

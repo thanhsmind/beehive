@@ -147,6 +147,7 @@ reason_codes! {
     R_MAP_GAP => MapGap "map_gap",
     R_TARGET_UNREADABLE => TargetUnreadable "target_unreadable",
     R_COMMIT_UNREADABLE => CommitUnreadable "commit_unreadable",
+    R_STORE_UNREADABLE => StoreUnreadable "store_unreadable",
 }
 
 pub const REF_RUN: &str = "acceptance-run:";

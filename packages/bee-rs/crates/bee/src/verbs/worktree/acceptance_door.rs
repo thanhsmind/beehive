@@ -1,7 +1,8 @@
 use super::*;
+use crate::config_layers::Layer;
 use crate::verbs::reservations::js_trim;
 use crate::verbs::verdict::policy::{self, Mode};
-use crate::verbs::verdict::{open_duties, standing, Standing};
+use crate::verbs::verdict::{object as unclear_object, open_duties, standing, Standing};
 use std::path::Path;
 
 pub(crate) enum Sight {
@@ -70,6 +71,9 @@ pub(crate) fn decide(mode: Mode, id: &str, sight: &Sight, old: &Result<(), Strin
         return Decision::Passed(format!("acceptance enforce: {summary}"));
     }
     let fix = match sight {
+        Sight::Planned { standing, .. } if !standing.unclear.is_empty() => {
+            format!("{}; then run bee verdict decide --request-id {}", standing.unclear.join("; "), standing.request_id)
+        }
         Sight::Planned { standing, .. } if standing.reasons.iter().any(|reason| reason == crate::verbs::verdict::fields::R_TARGET_UNREADABLE) => {
             format!("see bee verdict report --request-id {}; a second submit of the same build stores nothing", standing.request_id)
         }
@@ -90,6 +94,11 @@ fn look(main_root: &Path, id: &str) -> (String, Sight) {
     let Some(worktree_root) = resolve_worktree_by_id(main_root, id).filter(|r| r.exists()) else {
         return (unresolved, Sight::Blind { head: None, why: format!("the worktree {id} cannot be read") });
     };
+    let identity = worktree_root.join(".bee").join("runtime").join("worktree-identity.json");
+    if let Err(why) = unclear_object(&identity) {
+        let why = format!("{} {why}; a person repairs or removes it", identity.display());
+        return (unresolved, Sight::Blind { head: head_of(&worktree_root), why });
+    }
     let feature = resolve_worktree_feature(&worktree_root).feature;
     let Some(head) = head_of(&worktree_root) else {
         return (feature.unwrap_or(unresolved), Sight::Blind { head: None, why: format!("the head of worktree {id} cannot be read") });
@@ -127,17 +136,15 @@ fn duty_line(main_root: &Path, id: &str) -> Option<String> {
 }
 
 fn config_is_clear(main_root: &Path) -> Result<(), String> {
-    let why = match std::fs::read(main_root.join(".bee").join("config.json")) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-        Err(e) => e.to_string(),
-        Ok(bytes) => match std::str::from_utf8(&bytes).map(|text| serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}'))) {
-            Ok(Ok(value)) if value.is_object() => return Ok(()),
-            Ok(Ok(_)) => "it is no JSON object".to_string(),
-            Ok(Err(e)) => e.to_string(),
-            Err(e) => e.to_string(),
-        },
-    };
-    Err(format!("[WORKTREE_MERGE_ACCEPTANCE] bee cannot read .bee/config.json of the main checkout, so it does not know the acceptance mode: {why}. FIX: repair the file, then merge again"))
+    let global = crate::config_layers::global_config_dir();
+    for layer in [Layer::Global, Layer::Tracked, Layer::Local] {
+        let Some(file) = layer.path(main_root, global.as_deref()) else { continue };
+        if let Err(why) = unclear_object(&file) {
+            let shown = crate::path_identity::strip_root_lexical(&file, main_root).map_or_else(|| file.display().to_string(), |inside| format!("{} of the main checkout", inside.display()));
+            return Err(format!("[WORKTREE_MERGE_ACCEPTANCE] bee cannot read {shown}, so it does not know the acceptance mode: it {why}. FIX: repair the file, then merge again"));
+        }
+    }
+    Ok(())
 }
 
 pub(crate) fn check(main_root: &Path, id: &str, old: impl FnOnce() -> Result<(), String>) -> Result<(), String> {

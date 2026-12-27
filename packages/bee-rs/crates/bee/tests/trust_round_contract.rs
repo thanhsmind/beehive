@@ -1131,12 +1131,51 @@ fn orphan(p: &Lab, name: &str) {
 }
 
 #[test]
-fn an_old_branch_with_no_common_history_refuses_no_right_build() {
+fn an_old_branch_with_no_common_history_leaves_the_build_unverified_until_a_person_removes_it() {
     for (default, other) in [("main", "master"), ("master", "main")] {
         let p = Lab::at("enforce", default);
         map(&p.root, "seed");
         orphan(&p, other);
-        flows_to_the_merge(&p, default, "seed and more", default);
+        let tree = p.tree();
+        p.lock();
+        let right = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&right);
+        let seen = p.see(&tree, default, &[]);
+        assert_eq!(seen.words(), ["unverified"; 3], "{default}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("target_unreadable"), "{:#}", seen.verdict);
+        for way_out in ["git remote set-head origin --auto", "remove or rename the branch that is not used"] {
+            assert!(seen.said()[0].contains(way_out), "{default}: {}", seen.said()[0]);
+        }
+        p.refused(&[]);
+        git(&p.root, &["branch", "-q", "-D", other]);
+        assert_eq!(p.see(&tree, default, &[]).words(), ["verified"; 3], "{default}");
+        let (code, text) = p.merge(&[]);
+        assert_eq!(code, 0, "{default}: {text}");
+    }
+}
+
+#[test]
+fn a_main_started_anew_keeps_its_duty_while_the_main_checkout_stands_on_the_old_history() {
+    for pushed in [false, true] {
+        let p = Lab::at("enforce", "master");
+        map(&p.root, "bro");
+        git(&p.root, &["checkout", "-q", "--orphan", "main"]);
+        map(&p.root, "seed");
+        if pushed {
+            let bare = p.base.join("origin.git");
+            git(&p.base, &["init", "-q", "--bare", bare.to_str().unwrap()]);
+            git(&p.root, &["remote", "add", "origin", bare.to_str().unwrap()]);
+            git(&p.root, &["push", "-q", "origin", "main", "master"]);
+        }
+        git(&p.root, &["checkout", "-q", "-b", "x", "master"]);
+        p.lock();
+        let broken = build(&p.root, "broken");
+        p.submit(&broken);
+        let verdict = p.decide(&[]);
+        assert_eq!(verdict["verification"], "unverified", "{pushed}: {verdict:#}");
+        assert_eq!(verdict["release"]["state"], "blocked", "{pushed}: {verdict:#}");
+        assert!(reasons(&verdict).contains("target_unreadable"), "{pushed}: {verdict:#}");
     }
 }
 
@@ -1355,10 +1394,10 @@ fn each_unclear_part_of_main_or_of_the_candidate_is_named_and_merges_nothing() {
         cases.extend(["package.json", "Cargo.toml"].map(|what| (false, what, how)));
     }
     cases.extend(["page", "config"].map(|what| (true, what, "not text")));
-    cases.extend(["page", "config", "script"].map(|what| (false, what, "not text")));
+    cases.extend(["page", "config"].map(|what| (false, what, "not text")));
     cases.extend(["config", "package.json"].map(|what| (true, what, "not JSON")));
     cases.extend(["config", "package.json"].map(|what| (false, what, "not JSON")));
-    cases.extend(["a link", "lost"].map(|how| (false, "script", how)));
+    cases.push((false, "script", "lost"));
     side_by_side(&cases, |(at_main, what, how)| unclear_part(*at_main, what, how));
 }
 
@@ -1644,4 +1683,234 @@ fn a_main_that_was_started_anew_takes_no_build_of_the_old_history() {
     assert!(!seen.words().contains(&"verified"), "{:?}", seen.said());
     assert!(reasons(&seen.verdict).contains("target_unreadable"), "{:#}", seen.verdict);
     p.refused(&[]);
+}
+
+#[test]
+fn two_page_names_that_are_no_text_never_become_one_page() {
+    for at_main in [true, false] {
+        let p = Lab::at("enforce", "main");
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+        commit(&p.root, "a page");
+        let odd = |dir: &Path, byte: u8, word: &str| {
+            let name = [format!("{PAGES}/caf").as_bytes(), &[byte], b".md"].concat();
+            std::fs::write(dir.join(raw_path(&name)), page(&[value(word)])).unwrap();
+        };
+        if at_main {
+            odd(&p.root, 0xe8, "seed");
+            odd(&p.root, 0xe9, "bro");
+            commit(&p.root, "two odd pages");
+        }
+        let tree = p.tree();
+        p.lock();
+        if !at_main {
+            odd(&tree, 0xe8, "bro");
+        }
+        let sha = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let seen = narrow(&p, &tree);
+        assert!(!seen.words().contains(&"verified"), "at main {at_main}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("commit_unreadable"), "at main {at_main}: {:#}", seen.verdict);
+        assert!(seen.said()[0].contains("has a file name that is no text"), "at main {at_main}: {}", seen.said()[0]);
+        if at_main {
+            assert!(seen.said()[0].contains("a person repairs it on the default branch itself"), "{}", seen.said()[0]);
+        }
+        p.refused(&[]);
+    }
+}
+
+fn closed(path: &Path, shut: bool) {
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(if shut { 0o000 } else { 0o644 })).unwrap();
+}
+
+fn record_of(p: &Lab, stage: &str, sha: &str) -> String {
+    let runs = std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().flatten();
+    let found = runs.map(|run| run.path().join("record.json")).find(|path| {
+        let record: Value = std::fs::read(path).ok().and_then(|raw| serde_json::from_slice(&raw).ok()).unwrap_or_default();
+        record["stage"] == stage && record["commit"] == sha
+    });
+    found.unwrap().strip_prefix(&p.root).unwrap().to_str().unwrap().to_string()
+}
+
+#[test]
+fn a_store_file_that_is_there_and_unclear_gives_no_verified_and_opens_no_door() {
+    let p = Lab::new("enforce");
+    let tree = p.tree();
+    p.lock();
+    let right = build(&tree, "seed and more");
+    p.tested(&tree);
+    p.submit(&right);
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["verified"; 3]);
+    let record = record_of(&p, "affected", &right);
+    let elsewhere = json!({"schema": "bee-verify/1", "commit": "0".repeat(40)}).to_string();
+    let unclear: [(&str, &str); 9] = [
+        (".bee/cells/one.json", "{\"id\": \"one\", \"feature\": \"demo\","),
+        (".bee/cells/foreign-1.json", "[]"),
+        (".bee/state.json", "{\"feature\":"),
+        (".bee/runtime/workflows/other/state.json", "{\"feature\":"),
+        (&record, "{\"schema\": \"bee-verify/1\","),
+        (".bee/verdict-runs/zz/record.json", "[]"),
+        (".bee/reviews/one.json", "{\"id\":"),
+        (".bee/verdict-events.jsonl", "{\"kind\": \"revoke\","),
+        (".bee/verdicts.jsonl", "{\"request_id\":"),
+    ];
+    let door_says = |file: &str, shut: bool| {
+        let verdict = p.decide(&[]);
+        assert_eq!(verdict["verification"], "unverified", "{file} {shut}: {verdict:#}");
+        assert!(reasons(&verdict).contains("store_unreadable"), "{file} {shut}: {verdict:#}");
+        assert!(verdict["map_gaps"].to_string().contains(file), "{file} {shut}: {verdict:#}");
+        let text = p.refused(&[]);
+        assert!(text.contains(file), "{file} {shut}: {text}");
+    };
+    for (file, bytes) in unclear {
+        let at = p.root.join(file);
+        let was = std::fs::read(&at).ok();
+        let spoiled = if file.ends_with(".jsonl") { [was.clone().unwrap_or_default(), format!("{bytes}\n").into_bytes()].concat() } else { bytes.as_bytes().to_vec() };
+        save(&p.root, file, spoiled);
+        door_says(file, false);
+        match was {
+            Some(was) => std::fs::write(&at, was).unwrap(),
+            None => std::fs::remove_file(&at).unwrap(),
+        }
+    }
+    closed(&p.root.join(&record), true);
+    door_says(&record, true);
+    closed(&p.root.join(&record), false);
+    let events = ".bee/verdict-events.jsonl";
+    closed(&p.root.join(events), true);
+    let (code, text) = p.text(&p.root, &["verdict", "decide", "--request-id", "req-1", "--json"], &[]);
+    assert!(code != 0 && text.contains(events) && !text.contains("no_plan"), "{code}: {text}");
+    assert!(p.refused(&[]).contains(events));
+    closed(&p.root.join(events), false);
+
+    save(&p.root, ".bee/verdict-runs/zz/record.json", &elsewhere);
+    save(&p.root, ".bee/verdict-runs/unfinished/check.log", "half");
+    save(&p.root, ".bee/cells/other-2.json", r#"{"id": "other-2", "feature": "other", "status": "capped"}"#);
+    save(&p.root, ".bee/runtime/workflows/other/state.json", r#"{"id": "other", "feature": "other", "status": "closed"}"#);
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "verified", "{verdict:#}");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn a_failed_check_still_rejects_beside_an_unclear_store_file_and_a_broken_record_hides_nothing() {
+    let p = Lab::new("enforce");
+    let tree = p.tree();
+    p.lock();
+    let broken = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&broken);
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["rejected"; 3]);
+    save(&p.root, ".bee/cells/foreign-1.json", "[]");
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+    assert!(reasons(&verdict).contains("store_unreadable"), "{verdict:#}");
+    std::fs::remove_file(p.root.join(".bee/cells/foreign-1.json")).unwrap();
+    let records = ["affected", "full"].map(|stage| record_of(&p, stage, &broken));
+    records.iter().for_each(|record| save(&p.root, record, "{\"schema\":"));
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "unverified", "{verdict:#}");
+    assert!(reasons(&verdict).contains("store_unreadable"), "{verdict:#}");
+    p.refused(&[]);
+}
+
+#[test]
+fn the_door_refuses_a_config_layer_that_is_there_and_unclear() {
+    let layers = ["repo/.bee/config.local.json", "global/config.json"];
+    let unclear = ["not JSON", "no object", "not text", "a folder"];
+    let cases: Vec<(&str, &str, &str)> = layers.iter().flat_map(|layer| unclear.iter().chain(&["good"]).flat_map(|what| ["enforce", "off"].map(|mode| (*layer, *what, mode)))).collect();
+    side_by_side(&cases, |(layer, what, mode)| {
+        let p = Lab::new("enforce");
+        let tree = p.tree();
+        p.lock();
+        let broken = build(&tree, "broken");
+        p.tested(&tree);
+        p.submit(&broken);
+        save(&p.root, ".bee/config.json", config(mode, json!({})));
+        git(&p.root, &["commit", "-q", "--allow-empty", "-am", "the mode"]);
+        match *what {
+            "not JSON" => save(&p.base, layer, "{\"acceptance\": {\"mode\": \"enforce\"},}"),
+            "no object" => save(&p.base, layer, "[]"),
+            "not text" => save(&p.base, layer, b"{\"note\": \"caf\xe9\"}"),
+            "a folder" => save(&p.base, &format!("{layer}/inner.txt"), "x"),
+            _ => save(&p.base, layer, "{}"),
+        }
+        let before = head(&p.root);
+        let (code, text) = p.merge(&[]);
+        let merges = *what == "good" && *mode == "off";
+        assert_eq!((code == 0, head(&p.root) != before), (merges, merges), "{layer} {what} {mode}: {text}");
+        assert_eq!(text.contains("does not know the acceptance mode"), *what != "good", "{layer} {what} {mode}: {text}");
+        if *what != "good" {
+            assert!(text.contains(layer.rsplit('/').next().unwrap()), "{layer} {what}: {text}");
+        }
+    });
+}
+
+fn linked(dir: &Path, at: &str, to: &str) {
+    std::fs::create_dir_all(dir.join(at).parent().unwrap()).unwrap();
+    std::os::unix::fs::symlink(to, dir.join(at)).unwrap();
+}
+
+fn scripted(what: &str, body: &[u8]) -> Lab {
+    let p = Lab::at("enforce", "main");
+    let run = match what {
+        "a linked script" => {
+            save(&p.root, "tools/real.sh", body);
+            linked(&p.root, "tool.sh", "tools/real.sh");
+            "sh tool.sh"
+        }
+        "a linked folder" => {
+            save(&p.root, "tools/real.sh", body);
+            linked(&p.root, "scripts", "tools");
+            "sh scripts/real.sh"
+        }
+        "a linked Makefile" => {
+            save(&p.root, "tools/real.mk", [b"run:\n\t@".as_slice(), body].concat());
+            linked(&p.root, "Makefile", "tools/real.mk");
+            "make -s run"
+        }
+        _ => {
+            save(&p.root, "tool.sh", [b"# caf\xe9\n".as_slice(), body].concat());
+            "sh tool.sh"
+        }
+    };
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+    commit(&p.root, what);
+    p
+}
+
+const SCRIPTED: [&str; 4] = ["a linked script", "a linked folder", "a linked Makefile", "a byte that is no text"];
+
+#[test]
+fn a_right_build_is_verified_when_its_check_runs_an_odd_script() {
+    side_by_side(&SCRIPTED, |what| {
+        let p = scripted(what, b"cat app.txt\n");
+        flows_to_the_merge(&p, "main", "seed and more", what);
+    });
+}
+
+#[test]
+fn a_command_that_goes_outward_is_seen_inside_an_odd_script() {
+    side_by_side(&SCRIPTED, |what| {
+        let p = scripted(what, b"cat app.txt\n");
+        let tree = p.tree();
+        p.lock();
+        let script = if *what == "a byte that is no text" { "tool.sh" } else if *what == "a linked Makefile" { "tools/real.mk" } else { "tools/real.sh" };
+        let body = if *what == "a linked Makefile" { b"run:\n\t@cat app.txt\n\t@false && terraform apply\n".to_vec() } else { b"cat app.txt\n# caf\xe9\nfalse && terraform apply\n".to_vec() };
+        save(&tree, script, body);
+        let run = match *what {
+            "a linked script" => "sh tool.sh",
+            "a linked folder" => "sh scripts/real.sh",
+            "a linked Makefile" => "make -s run",
+            _ => "sh tool.sh",
+        };
+        save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed"), runs("again", run, "seed")]));
+        let sha = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let affected = p.affected(&tree, "main", &[]);
+        let refused: Vec<&str> = affected["planned"].as_array().into_iter().flatten().filter(|item| item.to_string().contains("run_refused")).filter_map(|item| item["check"].as_str()).collect();
+        assert_eq!(refused, ["again"], "{what}: {affected:#}");
+    });
 }

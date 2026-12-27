@@ -489,16 +489,18 @@ unchanged stays `unchanged`.
   out: commit a new change on a branch that is not the default one and submit
   that commit; a second submit of the same build stores nothing. With no
   `origin/HEAD` and both main and master, the one that `origin` tracks alone is
-  the default; else bee holds both, and leaves out a name that shares no history
-  with the build when the other one gives a base. For an old unused branch that
-  still counts, and for a default branch with another name, run
-  `git remote set-head origin --auto`.
+  the default; else bee holds both and needs a base of
+  each, so a name that gives none leaves `unverified`. For an unused branch or a
+  default branch with another name, run `git remote set-head origin --auto`, or
+  remove or rename the unused branch.
 - A part of a commit that is there and unclear is never read as absent: a file
   list, a page, the config, an expected file, a manifest or the changed files
   that git cannot read, that is no UTF-8, that does not parse, or that is a link
   or a folder where a file belongs. So is a project whose place git cannot say
   (`core.bare`, `core.worktree`). The answer is `unverified` with
-  `commit_unreadable`, the commit, the path and why. In a partial clone, bring
+  `commit_unreadable`, the commit, the path and why. An unclear part of the
+  default branch is repaired by a person on that branch. A store file that is
+  there and unclear gives `store_unreadable` with its name. In a partial clone, bring
   the remote in reach and run again.
 - A merge is judged by the same rule: the branch it goes to, HEAD of the main
   checkout, and the default branch. What that branch has ahead of the default

@@ -461,16 +461,23 @@ stands on. `--base` only adds to it. Without a base of the default branch the
 conclusion is `unverified` with `target_unreadable`; `full` on a commit that
 the default branch already holds is the exception, because it accepts nothing.
 With no `origin/HEAD` and both main and master, the one that `origin` tracks
-alone is the default; else bee holds both, and leaves out a name that shares no
-history with the build when the other one gives a base. An old unused branch
-that still counts has this way out: `git remote set-head origin --auto`, which
-also records a default branch with another name. `bee verify full` and each
+alone is the default; else bee holds both and needs a base of each, so a name
+that gives none leaves the conclusion `unverified` with `target_unreadable`.
+For an unused branch a person records the default with `git remote set-head
+origin --auto`, which also records a default branch with another name, or
+removes or renames that branch. `bee verify full` and each
 other run without `--base` compare with the same default branch. When a part of
 a commit is there and unclear (git cannot read it, it is no UTF-8, it does not
-parse, it is a link or a folder where a file belongs), or git cannot say where
-the project stands, the conclusion is `unverified` with `commit_unreadable`, the
-commit, the path and why. The `enforce` door and the other modes refuse a merge
-while `.bee/config.json` of the main checkout is no JSON object.
+parse, it is a link or a folder where a file belongs, or a page has a file name
+that is no text), or git cannot say where the project stands, the conclusion is
+`unverified` with `commit_unreadable`, the commit, the path and why. A script
+that the cost scan opens is followed through a link inside the commit and read
+also when it is no UTF-8. An unclear part of the default branch blocks each
+branch until a person repairs it on the default branch. The `enforce` door and
+the other modes refuse a merge while the global config, `.bee/config.json` or
+`.bee/config.local.json` of the main checkout is there and is no JSON object.
+A verdict is `unverified` with `store_unreadable` while a store file that it
+rests on is there and cannot be read or parsed; the map gaps name the file.
 `--accept-map-change` of `bee verify affected`, with the `--approved-by` name
 that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command

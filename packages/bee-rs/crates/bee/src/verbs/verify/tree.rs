@@ -5,6 +5,7 @@ use std::path::Path;
 pub(super) struct Entry {
     link: bool,
     module: bool,
+    text: bool,
     pub(super) oid: String,
 }
 
@@ -27,14 +28,27 @@ impl Listing {
             let about = std::str::from_utf8(&row[..tab]).ok()?;
             let mut words = about.split(' ');
             let (mode, kind, oid) = (words.next()?, words.next()?, words.next()?);
-            let entry = Entry { link: mode == "120000", module: kind == "commit", oid: oid.to_string() };
-            entries.entry(String::from_utf8_lossy(&row[tab + 1..]).into_owned()).or_default().push(entry);
+            let name = &row[tab + 1..];
+            let entry = Entry { link: mode == "120000", module: kind == "commit", text: std::str::from_utf8(name).is_ok(), oid: oid.to_string() };
+            entries.entry(String::from_utf8_lossy(name).into_owned()).or_default().push(entry);
         }
         Some(Listing(entries))
     }
 
     pub(super) fn paths(&self) -> impl Iterator<Item = &String> {
         self.0.keys()
+    }
+
+    pub(super) fn odd_names(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().filter(|(_, found)| found.iter().any(|entry| !entry.text)).map(|(path, _)| path)
+    }
+
+    pub(super) fn first_link(&self, full: &str) -> Option<(usize, &str)> {
+        let ends = full.match_indices('/').map(|(end, _)| end).chain([full.len()]);
+        ends.into_iter().find_map(|end| match self.0.get(&full[..end])?.as_slice() {
+            [entry] if entry.link => Some((end, entry.oid.as_str())),
+            _ => None,
+        })
     }
 
     pub(super) fn locate(&self, full: &str) -> Located<'_> {

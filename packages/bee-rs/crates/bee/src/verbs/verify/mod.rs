@@ -34,7 +34,7 @@ use crate::jsjson;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::test_impact;
 use crate::verbs::test_runner;
-use crate::verbs::verdict::{git, History, PAGE_DIR};
+use crate::verbs::verdict::{self, git, History, PAGE_DIR};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::cell::{OnceCell, RefCell};
@@ -54,6 +54,7 @@ const EXIT_REGRESSION: u8 = 1;
 const EXIT_CHANGES_NEEDED: u8 = 3;
 const READ_LIMIT: u64 = 1024 * 1024;
 const CONFIG: &str = ".bee/config.json";
+const LINK_HOPS: usize = 8;
 const LIMITS: [&str; 5] = [
     "Bee and the worker are one system user. A worker can write past each record.",
     "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux. A process that leaves the group of the check under another name is not seen and can stay.",
@@ -209,6 +210,7 @@ enum Tree {
 struct Checkout<'a> {
     root: &'a Path,
     unread: RefCell<BTreeSet<String>>,
+    doubts: RefCell<BTreeSet<String>>,
     listed: RefCell<BTreeMap<String, Option<Rc<Listing>>>>,
     place: OnceCell<(String, Option<String>)>,
 }
@@ -228,7 +230,7 @@ pub(crate) fn absent_at(root: &Path, rev: &str, path: &str) -> bool {
 
 impl<'a> Checkout<'a> {
     fn new(root: &'a Path) -> Checkout<'a> {
-        Checkout { root, unread: RefCell::default(), listed: RefCell::default(), place: OnceCell::new() }
+        Checkout { root, unread: RefCell::default(), doubts: RefCell::default(), listed: RefCell::default(), place: OnceCell::new() }
     }
 
     fn unread(&self) -> Vec<String> {
@@ -328,15 +330,45 @@ impl<'a> Checkout<'a> {
     }
 
     fn script(&self, tree: &Tree, path: &str) -> Option<String> {
-        let bytes = self.found(tree, path, false)?;
+        let bytes = match tree {
+            Tree::Worktree => self.found(tree, path, false)?,
+            Tree::Commit(rev) => {
+                let full = self.followed(tree, rev, path)?;
+                self.at_commit(tree, rev, path, &full, false)?
+            }
+        };
         match String::from_utf8(bytes) {
             Ok(text) => Some(text),
             Err(e) if e.as_bytes().contains(&0) => None,
-            Err(_) => {
-                self.unclear(tree, path, "is not UTF-8 text");
-                None
-            }
+            Err(e) => Some(String::from_utf8_lossy(e.as_bytes()).into_owned()),
         }
+    }
+
+    fn followed(&self, tree: &Tree, rev: &str, path: &str) -> Option<String> {
+        let mut full = self.in_tree(path)?;
+        let Some(listing) = self.listing(rev) else {
+            self.lost(rev, path);
+            return None;
+        };
+        for hop in 0..=LINK_HOPS {
+            let Some((end, oid)) = listing.first_link(&full) else {
+                if hop > 0 && matches!(listing.locate(&full), Located::Absent) {
+                    self.unclear(tree, path, "is a link to a file that the commit does not hold");
+                }
+                return Some(full);
+            };
+            let Some(target) = git(self.root, History::AsCommitted, &["cat-file", "blob", oid]) else {
+                self.lost(rev, path);
+                return None;
+            };
+            let Some(next) = String::from_utf8(target).ok().and_then(|target| linked(&full[..end], &target)) else {
+                self.unclear(tree, path, "is a link that leads out of the repository");
+                return None;
+            };
+            full = format!("{next}{}", &full[end..]);
+        }
+        self.unclear(tree, path, "is a loop of links");
+        None
     }
 
     fn bytes(&self, tree: &Tree, path: &str) -> Option<Vec<u8>> {
@@ -367,39 +399,40 @@ impl<'a> Checkout<'a> {
                 }
                 std::fs::read(full).map_err(|_| self.unclear(tree, path, "cannot be read")).ok()
             }
-            Tree::Commit(rev) => {
-                let full = self.in_tree(path)?;
-                let Some(listing) = self.listing(rev) else {
+            Tree::Commit(rev) => self.at_commit(tree, rev, path, &self.in_tree(path)?, named),
+        }
+    }
+
+    fn at_commit(&self, tree: &Tree, rev: &str, path: &str, full: &str, named: bool) -> Option<Vec<u8>> {
+        let Some(listing) = self.listing(rev) else {
+            self.lost(rev, path);
+            return None;
+        };
+        match listing.locate(full) {
+            Located::Absent => None,
+            Located::Files(oids) if oids.len() == 1 => {
+                let found = git(self.root, History::AsCommitted, &["cat-file", "blob", oids[0]]);
+                if found.is_none() {
                     self.lost(rev, path);
-                    return None;
-                };
-                match listing.locate(&full) {
-                    Located::Absent => None,
-                    Located::Files(oids) if oids.len() == 1 => {
-                        let found = git(self.root, History::AsCommitted, &["cat-file", "blob", oids[0]]);
-                        if found.is_none() {
-                            self.lost(rev, path);
-                        }
-                        found
-                    }
-                    Located::Files(_) => {
-                        self.unclear(tree, path, "stands for two names that are no text");
-                        None
-                    }
-                    Located::Folder | Located::Module if !named => None,
-                    Located::Folder => {
-                        self.unclear(tree, path, "is a folder, no file");
-                        None
-                    }
-                    Located::Module => {
-                        self.unclear(tree, path, "is in a submodule");
-                        None
-                    }
-                    Located::Unclear(why) => {
-                        self.unclear(tree, path, why);
-                        None
-                    }
                 }
+                found
+            }
+            Located::Files(_) => {
+                self.unclear(tree, path, "stands for two names that are no text");
+                None
+            }
+            Located::Folder | Located::Module if !named => None,
+            Located::Folder => {
+                self.unclear(tree, path, "is a folder, no file");
+                None
+            }
+            Located::Module => {
+                self.unclear(tree, path, "is in a submodule");
+                None
+            }
+            Located::Unclear(why) => {
+                self.unclear(tree, path, why);
+                None
             }
         }
     }
@@ -487,6 +520,24 @@ impl<'a> Checkout<'a> {
         paths.into_iter().collect()
     }
 
+    fn odd_pages(&self, tree: &Tree) {
+        let is_page = |name: &str| name.strip_prefix(PAGE_DIR).and_then(|rest| rest.strip_prefix('/')).is_some_and(|name| !name.contains('/') && name.ends_with(".md"));
+        let odd: Vec<String> = match tree {
+            Tree::Commit(rev) => {
+                let prefix = self.prefix();
+                let listing = self.listing(rev);
+                listing.iter().flat_map(|listing| listing.odd_names()).filter_map(|path| path.strip_prefix(prefix.as_str())).map(str::to_string).collect()
+            }
+            Tree::Worktree => {
+                let entries = std::fs::read_dir(self.root.join(PAGE_DIR)).into_iter().flatten().flatten();
+                entries.map(|entry| entry.file_name()).filter(|name| name.to_str().is_none()).map(|name| format!("{PAGE_DIR}/{}", name.to_string_lossy())).collect()
+            }
+        };
+        for path in odd.iter().filter(|path| is_page(path)) {
+            self.unclear(tree, path, "has a file name that is no text");
+        }
+    }
+
     fn page_folder(&self, tree: &Tree, files: &BTreeSet<String>) {
         if let Tree::Commit(rev) = tree
             && let Some(listing) = self.listing(rev)
@@ -528,6 +579,7 @@ impl<'a> Checkout<'a> {
 
     fn pages(&self, tree: &Tree, files: &BTreeSet<String>) -> Pages {
         self.page_folder(tree, files);
+        self.odd_pages(tree);
         let paths = self.page_paths(tree, files).into_iter().filter(|path| page_name(path).is_some()).collect();
         let mut pages: Pages = self.texts(tree, paths).into_iter().filter_map(|(path, text)| Some((page_name(&path)?.to_string(), map::parse(&text)))).collect();
         if matches!(tree, Tree::Worktree) {
@@ -594,6 +646,30 @@ impl<'a> Checkout<'a> {
             (None, None) => Err(Refusal::usage("no main branch to compare with: give --base <ref> or --files <a,b>".to_string())),
         }
     }
+}
+
+fn linked(link: &str, target: &str) -> Option<String> {
+    if target.is_empty() || target.starts_with('/') {
+        return None;
+    }
+    let mut parts: Vec<&str> = link.split('/').collect();
+    parts.pop();
+    for part in target.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop()?;
+            }
+            name => parts.push(name),
+        }
+    }
+    Some(parts.join("/"))
+}
+
+pub(crate) fn way_out(why: &str, bases: &[String]) -> String {
+    let at_base = bases.iter().any(|base| why.contains(&format!("at {base}")));
+    let way = if at_base { "; it is a part of the default branch, so it blocks each branch: a person repairs it on the default branch itself" } else { "" };
+    format!("{why}{way}")
 }
 
 fn over_read_limit(size: u64) -> Option<String> {
@@ -881,7 +957,31 @@ fn feature_cells(checkout: &Checkout, base: &str, tree: &Tree) -> Vec<Value> {
     let named = log.lines().filter_map(|line| line.strip_prefix("cell: ").or_else(|| line.strip_prefix("bee-map: ")));
     let mut features: BTreeSet<String> = named.filter_map(|id| crate::verbs::cells::read_cell(&main, id.trim()).ok().flatten()).filter_map(|cell| cell["feature"].as_str().map(str::to_string)).collect();
     features.extend(crate::state::read_state_brief(&main).feature.as_str().map(str::to_string));
+    unclear_cells(checkout, &main, log.lines().filter_map(|line| line.strip_prefix("cell: ").or_else(|| line.strip_prefix("bee-map: "))));
     features.iter().flat_map(|feature| crate::verbs::cells::list_cells(&main, Some(feature), Some("capped")).unwrap_or_default()).collect()
+}
+
+fn unclear_cells<'a>(checkout: &Checkout, main: &Path, named: impl Iterator<Item = &'a str>) {
+    let cells = main.join(".bee").join("cells");
+    let listed = |dir: &Path| match std::fs::read_dir(dir) {
+        Ok(entries) => entries.flatten().map(|entry| entry.path()).collect(),
+        Err(e) => {
+            if !matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) {
+                checkout.doubts.borrow_mut().insert(verdict::line(main, dir, &format!("cannot be listed: {e}")));
+            }
+            Vec::new()
+        }
+    };
+    let mut files: Vec<PathBuf> = listed(&cells).into_iter().filter(|path| path.extension().is_some_and(|kind| kind == "json") && !path.is_dir()).collect();
+    let archives = listed(&cells.join("archive"));
+    for id in named {
+        files.extend(archives.iter().map(|archive| archive.join(format!("{}.json", id.trim()))));
+    }
+    for file in files {
+        if let Err(why) = verdict::object(&file) {
+            checkout.doubts.borrow_mut().insert(verdict::line(main, &file, &why));
+        }
+    }
 }
 
 #[allow(dead_code)]
@@ -932,6 +1032,7 @@ pub(crate) struct Duties {
     pub(crate) gaps: Vec<Gap>,
     pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
     pub(crate) unread: Vec<String>,
+    pub(crate) doubts: Vec<String>,
 }
 
 pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
@@ -943,7 +1044,7 @@ pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: 
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;
     let at = At { tree: Tree::Commit(commit.to_string()), base, drafted: None };
     let planned = assemble(&checkout, &at, Stage::Affected, changed, &config).planned;
-    Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base, unread: checkout.unread() })
+    Ok(Duties { items: planned.planned, gaps: planned.gaps, from_base: planned.from_base, unread: checkout.unread(), doubts: checkout.doubts.borrow().iter().cloned().collect() })
 }
 
 fn plan_in(root: &Path, request: &Request, candidate: Option<Tree>) -> Result<Report, Refusal> {

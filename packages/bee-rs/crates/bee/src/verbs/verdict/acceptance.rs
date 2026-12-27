@@ -5,7 +5,7 @@ use super::policy::{Mode, Refusal, ACCEPTANCE_POLICY};
 use super::request::{self, same_sha, Approval, Criterion, Decision, Evidence, Executor, Profile, Request, Scope};
 use super::runner::{self, Commit, RUN_DIR};
 use super::trusted::{self, Trusted};
-use super::{evidence, review, scope, store, Decided};
+use super::{evidence, review, scope, store, unclear, Decided};
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::ci_group;
 use crate::verbs::verify::{self, Gap, GapKind};
@@ -206,7 +206,12 @@ pub(super) struct Ledger<'a> {
 
 impl<'a> Ledger<'a> {
     pub fn open(root: &'a Path, request_id: &str) -> Result<Option<Ledger<'a>>, Refusal> {
-        let Some(locked) = plan::latest(root, request_id)? else { return Ok(None) };
+        let Some(locked) = plan::latest(root, request_id)? else {
+            return match std::fs::read(root.join(".bee").join(store::EVENT_FILE)) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(Refusal::store(format!("cannot read .bee/{}: {e}; a person repairs or removes it", store::EVENT_FILE))),
+                Err(_) | Ok(_) => Ok(None),
+            };
+        };
         let rows = |kind: &str| store::events(root, request_id, kind);
         let text = |row: &Value, key: &str| row.get(key).and_then(Value::as_str).map(str::to_string);
         let number = |row: &Value, key: &str| row.get(key).and_then(Value::as_u64);
@@ -661,6 +666,7 @@ struct Held {
     from: BTreeMap<String, BTreeSet<String>>,
     gaps: Vec<Gap>,
     unread: BTreeSet<String>,
+    doubts: BTreeSet<String>,
 }
 
 impl Held {
@@ -673,6 +679,7 @@ impl Held {
         }
         verify::add_items(&mut self.items, found.items);
         self.unread.extend(found.unread);
+        self.doubts.extend(found.doubts);
         for gap in found.gaps {
             if !self.gaps.contains(&gap) {
                 self.gaps.push(gap);
@@ -728,6 +735,7 @@ struct MapHold {
     reasons: BTreeSet<&'static str>,
     duties: Vec<Duty>,
     gaps: Vec<Value>,
+    doubts: BTreeSet<String>,
 }
 
 fn gap_row(gap: &Gap) -> Value {
@@ -774,13 +782,29 @@ fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold>
     gaps.extend(broken);
     if !held.unread.is_empty() {
         reasons.insert(f::R_COMMIT_UNREADABLE);
-        gaps.extend(held.unread.iter().map(|why| json!({(f::KIND): f::R_COMMIT_UNREADABLE, (f::DETAIL): why})));
+        gaps.extend(held.unread.iter().map(|why| json!({(f::KIND): f::R_COMMIT_UNREADABLE, (f::DETAIL): verify::way_out(why, &bases)})));
     }
     reasons.extend(duties.iter().filter_map(|d| d.state.reason()));
     if gaps.iter().any(|gap| gap[f::KIND] != f::R_COMMIT_UNREADABLE) {
         reasons.insert(f::R_MAP_GAP);
     }
-    Some(MapHold { reasons, duties, gaps })
+    Some(MapHold { reasons, duties, gaps, doubts: held.doubts })
+}
+
+fn hold_to_store(verdict: &mut Value, doubts: &BTreeSet<String>) {
+    if doubts.is_empty() {
+        return;
+    }
+    add_reason(verdict, f::R_STORE_UNREADABLE);
+    lower_verified(verdict);
+    let mut gaps = verdict[f::MAP_GAPS].as_array().cloned().unwrap_or_default();
+    for why in doubts {
+        let row = json!({(f::KIND): f::R_STORE_UNREADABLE, (f::DETAIL): why});
+        if !gaps.contains(&row) {
+            gaps.push(row);
+        }
+    }
+    verdict[f::MAP_GAPS] = json!(gaps);
 }
 
 fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
@@ -798,7 +822,10 @@ fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
         files.extend(unplanned);
         verdict[f::UNPLANNED_FILES] = json!(files);
     }
-    let Some(found) = map_hold(ledger, &commit, &trusted) else { return };
+    let runs = ledger.runs.iter().filter(|run| run.revision == commit).map(|run| run.id.as_str());
+    let mut doubts = unclear::of(ledger.root, ledger.locked.plan.feature.as_deref(), Some(&commit), runs);
+    let Some(found) = map_hold(ledger, &commit, &trusted) else { return hold_to_store(verdict, &doubts) };
+    doubts.extend(found.doubts.iter().cloned());
     let mut reasons: BTreeSet<String> = strings(&verdict[f::REASONS]).into_iter().collect();
     let newly_failed = found.reasons.contains(f::R_DUTY_FAILED) && !reasons.contains(f::R_DUTY_FAILED);
     reasons.extend(found.reasons.iter().map(|r| r.to_string()));
@@ -813,6 +840,7 @@ fn hold_to_map(ledger: &Ledger, verdict: &mut Value, gated: bool) {
     if let Some(fields) = verdict.as_object_mut() {
         fields.remove(f::MAP_APPROVAL);
     }
+    hold_to_store(verdict, &doubts);
 }
 
 fn lower_verified(verdict: &mut Value) {
@@ -1241,6 +1269,7 @@ pub(crate) struct Standing {
     pub verification: String,
     pub revision: Option<String>,
     pub reasons: Vec<String>,
+    pub unclear: Vec<String>,
 }
 
 pub(crate) fn standing(root: &Path, feature: &str) -> Result<Option<Standing>, String> {
@@ -1258,6 +1287,7 @@ pub(crate) fn standing(root: &Path, feature: &str) -> Result<Option<Standing>, S
         verification: verdict[f::VERIFICATION].as_str().unwrap_or("unverified").to_string(),
         revision: verdict[f::EXPECTED_REVISION].as_str().map(str::to_string),
         reasons: strings(&verdict[f::REASONS]),
+        unclear: verdict[f::MAP_GAPS].as_array().into_iter().flatten().filter(|gap| gap[f::KIND] == f::R_STORE_UNREADABLE).filter_map(|gap| gap[f::DETAIL].as_str().map(str::to_string)).collect(),
     }))
 }
 
