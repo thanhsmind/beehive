@@ -92,7 +92,10 @@
         "alternative": "Name .bee/bin/bee nav in verbs/nav/agent.md, allow bee nav in the brief when the mode is auto, build, then start the pairs with AB_PROGRAM and AB_PROGRAM_SHA.",
         "severity": "blocker",
         "worker": "snav-test-7",
-        "recorded_at": "2026-12-26T20:12:12.705Z"
+        "recorded_at": "2026-12-26T20:12:12.705Z",
+        "verdict": "accept",
+        "verdict_reason": "The alternative was taken in 7a60ff1a1: verbs/nav/agent.md names .bee/bin/bee nav, and the brief of a herded worker allows it for reading in auto mode, which the test a_herded_brief_allows_bee_nav_only_in_auto checks in CI run 52098954084. The twelve A/B pairs still did not run; they stay an open release row.",
+        "answered_at": "2026-12-27T11:19:59.392Z"
       }
     ],
     "attempts": [
