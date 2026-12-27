@@ -26,7 +26,7 @@
     },
     {
       "path": ".bee/expertise/behavior-acceptance.md",
-      "sha256": "990eb2984616119a8564e1fb8b34b53bb9a428b5fcb6c52f08ed5d97c9e6f1fc",
+      "sha256": "9e5724dff8b52a8f40fbe7fc6097b92c6a7875ad0a554a7ba92d3a8f8d24e1ec",
       "mode": "644",
       "role": "runtime_expertise"
     },
@@ -3736,7 +3736,7 @@
     },
     {
       "path": "expertise/behavior-acceptance.md",
-      "sha256": "990eb2984616119a8564e1fb8b34b53bb9a428b5fcb6c52f08ed5d97c9e6f1fc",
+      "sha256": "9e5724dff8b52a8f40fbe7fc6097b92c6a7875ad0a554a7ba92d3a8f8d24e1ec",
       "mode": "644",
       "role": "expertise_guide"
     },
