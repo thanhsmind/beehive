@@ -1,0 +1,441 @@
+{
+  "id": "lps-1",
+  "feature": "lean-like-pstack",
+  "title": "Remove bee nav and its installer step",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D3",
+    "D4",
+    "D6",
+    "D7",
+    "d7632329-d761-447b-bf4a-93f0f3fa55af"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/**",
+    "packages/bee-rs/crates/bee/tests/**",
+    "packages/bee/**",
+    "scripts/**",
+    ".github/workflows/ci.yml",
+    "docs/handbook/**",
+    "docs/knowledge/**",
+    "docs/*.md",
+    "README.md",
+    "INSTALL.md",
+    "skills/**",
+    "expertise/**",
+    ".bee/config.json",
+    ".bee/onboarding.json",
+    ".bee/comment-baseline.json",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/expertise/**",
+    ".bee/bin/prompts/**",
+    ".bee/verify/verify-app/**",
+    ".agents/**",
+    ".claude/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".codex/**",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/lean-like-pstack/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-subtract-before-you-add",
+    "bee-principle-migrate-callers-then-delete"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Remove bee nav: src/verbs/nav, hooks/nav_annotate.rs and its hook registration in packages/bee/hooks and each generated hook manifest, the agent text in hooks/session_init.rs and herding/mailbox.rs, the config checks and the code_nav keys, the router and registry entries, the use in drivers/verify_brief.rs, scripts/code-nav, the code-nav step and flags of scripts/install.sh and install.ps1, the step in ci.yml, the tests nav_contract, nav_go, nav_map and nav_rust with their test_impact rows, docs/handbook/code-navigation.md, the knowledge area code-navigation and the patterns that only describe a backend of bee nav, the page code-navigation.md of verify-app, and each other mention. An installer of 2.140.0 has no code-nav step: compare with `git show v2.140.0:scripts/install.sh`, and keep each later change that is not nav. A host settings file that holds the nav-annotate hook must not fail: an upgrade drops the entry, and `bee hook nav-annotate` of an old settings file must exit 0 with no output: today hooks/mod.rs:203 fails on an unknown name, so let this one retired name pass before that check. .codex/hooks.json also names the hook. Keep verify and verdict: lps-2 removes them. At the end `git grep -E 'bee nav|code_nav|code-nav|nav_annotate|nav-annotate|swelsp'` outside history, decisions and .bee state gives only what the compatibility needs; list those lines in the report. Write no code comment. Work offline. Follow the root LEADER.md for cargo and `bee dev regen` (run it with the program of this checkout; restore .claude/skills changes that are not yours). MACHINE POLICY: remove files by explicit path with git rm or rm, never `rm -rf` or a script that deletes folders, and clean up nothing. Never touch docs/history except this feature and the release manifest, docs/decisions, .bee/cells, .bee/lanes, .bee/*.jsonl. Commit one time on wt/lean-like-pstack with the trailer `cell: lps-1`.",
+  "must_haves": {
+    "why": "The owner wants bee light like pstack.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer"
+    ],
+    "truths": [
+      "bee nav is an unknown command and no help, hook, session text or installer names it",
+      "A config with code_nav still loads",
+      "An old settings file with the nav-annotate hook does not break a session"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D8"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map",
+  "tester_rule": true,
+  "trace": {
+    "worker": "lps-w1",
+    "outcome": "bee nav and its installer step are removed; the old nav-annotate hook exits 0 silently; commit 8a92acc93",
+    "files_changed": [
+      ".agents/skills/verify-app/features/README.md",
+      ".agents/skills/verify-app/features/code-navigation.md",
+      ".agents/skills/verify-app/features/onboard.md",
+      ".bee/comment-baseline.json",
+      ".bee/config.json",
+      ".bee/onboarding.json",
+      ".bee/verify/verify-app/features/README.md",
+      ".bee/verify/verify-app/features/code-navigation.md",
+      ".bee/verify/verify-app/features/onboard.md",
+      ".claude/settings.json",
+      ".claude/skills/verify-app/features/README.md",
+      ".claude/skills/verify-app/features/code-navigation.md",
+      ".claude/skills/verify-app/features/onboard.md",
+      ".codex/hooks.json",
+      ".github/workflows/ci.yml",
+      "INSTALL.md",
+      "docs/config-reference.md",
+      "docs/handbook/code-navigation.md",
+      "docs/handbook/index.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/code-navigation/index.md",
+      "docs/knowledge/areas/code-navigation/overview.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/patterns/20261226-a-connect-to-a-unix-socket-waits-for-ever-on-a-frozen-server.md",
+      "docs/knowledge/patterns/20261226-a-loading-typescript-server-answers-references-from-the-open-files-only.md",
+      "docs/knowledge/patterns/20261226-rg-without-a-path-reads-its-stdin.md",
+      "docs/knowledge/patterns/20261226-swelsp-writes-in-the-project-and-hides-the-bytes-it-read.md",
+      "docs/knowledge/patterns/20261226-tsserver-answers-an-import-use-with-the-import-line.md",
+      "docs/knowledge/patterns/index.md",
+      "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+      "packages/bee-rs/crates/bee/src/devtools/release_manifest.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/verbs/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/agent.md",
+      "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/cursor.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/definition.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/impact.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/log.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/model.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/paths.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/process.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+      "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/report.rs",
+      "packages/bee-rs/crates/bee/src/verbs/nav/text.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+      "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+      "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+      "packages/bee-rs/crates/bee/tests/nav_go.rs",
+      "packages/bee-rs/crates/bee/tests/nav_map.rs",
+      "packages/bee-rs/crates/bee/tests/nav_rust.rs",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "packages/bee/hooks/claude-hooks.json",
+      "packages/bee/hooks/hooks.json",
+      "scripts/code-nav/build.txt",
+      "scripts/code-nav/gopls-modules.txt",
+      "scripts/code-nav/package-lock.json",
+      "scripts/code-nav/package.json",
+      "scripts/code-nav/requirements.txt",
+      "scripts/code-nav/rust-analyzer.txt",
+      "scripts/code-nav/setup.py",
+      "scripts/install.ps1",
+      "scripts/install.sh"
+    ],
+    "deviations": [
+      "sync-ack: The docs of bee nav went in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-27T15:58:13.792Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map — green:unit — 28 passed; full -p bee suite 490 passed, 0 failed, 2 ignored",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dee971b3-3bf8-414f-9d17-6437153871b6",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map",
+    "claimed_at": "2026-12-27T15:46:16.765Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/code-navigation/index.md",
+      "docs/knowledge/areas/code-navigation/overview.md",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md",
+      "docs/knowledge/index.md",
+      "docs/knowledge/patterns/20261226-a-connect-to-a-unix-socket-waits-for-ever-on-a-frozen-server.md",
+      "docs/knowledge/patterns/20261226-a-loading-typescript-server-answers-references-from-the-open-files-only.md",
+      "docs/knowledge/patterns/20261226-rg-without-a-path-reads-its-stdin.md",
+      "docs/knowledge/patterns/20261226-swelsp-writes-in-the-project-and-hides-the-bytes-it-read.md",
+      "docs/knowledge/patterns/20261226-tsserver-answers-an-import-use-with-the-import-line.md",
+      "docs/knowledge/patterns/index.md"
+    ],
+    "sync_ack": "The docs of bee nav went in the same commit",
+    "mistakes": [
+      {
+        "wrong": "The worker edited .bee/config.json with a script through Bash",
+        "better": "edit the file with the Edit tool",
+        "fix_at": "none"
+      }
+    ],
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-subtract-before-you-add",
+        "changed": "removed verify/reference.rs with its types instead of a stub"
+      },
+      {
+        "slug": "bee-principle-subtract-before-you-add",
+        "changed": "removed verify/reference.rs and its types instead of stubbing the nav call"
+      },
+      {
+        "slug": "bee-principle-migrate-callers-then-delete",
+        "changed": "removed all callers in one commit; only the retired hook name stays as a bridge"
+      }
+    ],
+    "changed_lines": 17173,
+    "report": {
+      "outcome": "bee nav and its installer step are removed; the old nav-annotate hook exits 0 silently; commit 8a92acc93",
+      "commit": "8a92acc936e279c0a92ab3170152239cb34a183d",
+      "files": [
+        ".agents/skills/verify-app/features/README.md",
+        ".agents/skills/verify-app/features/code-navigation.md",
+        ".agents/skills/verify-app/features/onboard.md",
+        ".bee/comment-baseline.json",
+        ".bee/config.json",
+        ".bee/onboarding.json",
+        ".bee/verify/verify-app/features/README.md",
+        ".bee/verify/verify-app/features/code-navigation.md",
+        ".bee/verify/verify-app/features/onboard.md",
+        ".claude/settings.json",
+        ".claude/skills/verify-app/features/README.md",
+        ".claude/skills/verify-app/features/code-navigation.md",
+        ".claude/skills/verify-app/features/onboard.md",
+        ".codex/hooks.json",
+        ".github/workflows/ci.yml",
+        "INSTALL.md",
+        "docs/config-reference.md",
+        "docs/handbook/code-navigation.md",
+        "docs/handbook/index.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/code-navigation/index.md",
+        "docs/knowledge/areas/code-navigation/overview.md",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/areas/onboarding/installer-entrypoints-and-source-staging.md",
+        "docs/knowledge/index.md",
+        "docs/knowledge/patterns/20261226-a-connect-to-a-unix-socket-waits-for-ever-on-a-frozen-server.md",
+        "docs/knowledge/patterns/20261226-a-loading-typescript-server-answers-references-from-the-open-files-only.md",
+        "docs/knowledge/patterns/20261226-rg-without-a-path-reads-its-stdin.md",
+        "docs/knowledge/patterns/20261226-swelsp-writes-in-the-project-and-hides-the-bytes-it-read.md",
+        "docs/knowledge/patterns/20261226-tsserver-answers-an-import-use-with-the-import-line.md",
+        "docs/knowledge/patterns/index.md",
+        "packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs",
+        "packages/bee-rs/crates/bee/src/devtools/release_manifest.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/hooks/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/verbs/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/agent.md",
+        "packages/bee-rs/crates/bee/src/verbs/nav/annotate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/backend.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/config.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/cursor.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/definition.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/impact.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/go.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/go/reading.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/python.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/python/reading.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/rust/reading.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/lang/script.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/log.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/model.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/overview.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/paths.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/process.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/program.py",
+        "packages/bee-rs/crates/bee/src/verbs/nav/references.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/report.rs",
+        "packages/bee-rs/crates/bee/src/verbs/nav/text.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/plan.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/reference.rs",
+        "packages/bee-rs/crates/bee/src/verbs/verify/run.rs",
+        "packages/bee-rs/crates/bee/tests/nav_contract.rs",
+        "packages/bee-rs/crates/bee/tests/nav_go.rs",
+        "packages/bee-rs/crates/bee/tests/nav_map.rs",
+        "packages/bee-rs/crates/bee/tests/nav_rust.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "packages/bee/hooks/claude-hooks.json",
+        "packages/bee/hooks/hooks.json",
+        "scripts/code-nav/build.txt",
+        "scripts/code-nav/gopls-modules.txt",
+        "scripts/code-nav/package-lock.json",
+        "scripts/code-nav/package.json",
+        "scripts/code-nav/requirements.txt",
+        "scripts/code-nav/rust-analyzer.txt",
+        "scripts/code-nav/setup.py",
+        "scripts/install.ps1",
+        "scripts/install.sh"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map — green:unit — 28 passed; full -p bee suite 490 passed, 0 failed, 2 ignored",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-subtract-before-you-add — removed verify/reference.rs and its types instead of stubbing the nav call",
+        "bee-principle-migrate-callers-then-delete — removed all callers in one commit; only the retired hook name stays as a bridge"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "real install.sh install and Windows install.ps1 run — not run",
+        "GitHub CI — not run"
+      ],
+      "unknowns": [
+        "whether a CI test needs ripgrep after the CI install step is gone"
+      ],
+      "found": [
+        ".bee/onboarding.json still lists hashes of K5-code-nav*.py files that no longer exist",
+        "one .bee/config.json edit was made by a script through Bash, not Edit/Write; see report"
+      ],
+      "patch_id": "c2ddad27bec8c0b609258d2077e549e6a5b4d76f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "real install.sh install and Windows install.ps1 run — not run",
+      "GitHub CI — not run"
+    ],
+    "unknowns": [
+      "whether a CI test needs ripgrep after the CI install step is gone"
+    ],
+    "found": [
+      ".bee/onboarding.json still lists hashes of K5-code-nav*.py files that no longer exist",
+      "one .bee/config.json edit was made by a script through Bash, not Edit/Write; see report"
+    ],
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-hint",
+          "check": "nav-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-hint",
+          "check": "text-rules",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "code-navigation",
+          "behavior": "nav-map",
+          "check": "nav-map",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "onboard",
+          "behavior": "onboard-plan",
+          "check": "lint",
+          "reason": "not_run"
+        },
+        {
+          "feature": "onboard",
+          "behavior": "onboard-plan",
+          "check": "map-contract",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "onboard",
+          "behavior": "onboard-plan",
+          "check": "own-plan",
+          "reason": "cost_high"
+        },
+        {
+          "feature": "onboard",
+          "behavior": "onboard-install",
+          "check": "release-manifest",
+          "reason": "cost_high"
+        }
+      ],
+      "quick": null
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee nav is an unknown command and no help, hook, session text or installer names it",
+            "artifact": "packages/bee-rs/crates/bee/src/router.rs"
+          },
+          {
+            "requirement": "A config with code_nav still loads",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/config.rs"
+          },
+          {
+            "requirement": "An old settings file with the nav-annotate hook does not break a session",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/mod.rs"
+          }
+        ],
+        "recorded_at": "2026-12-27T16:25:26.658Z",
+        "recorded_by": "dee971b3-3bf8-414f-9d17-6437153871b6",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 152060,
+    "cached": 3326364,
+    "total": 3478424,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 152060,
+        "cached": 3326364,
+        "total": 3478424
+      }
+    },
+    "jobs": [
+      "job-1798386380777-2870-1"
+    ]
+  }
+}

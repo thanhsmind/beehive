@@ -1217,6 +1217,8 @@
     "contract:map-approval",
     "contract:trusted-target",
     "overtest",
-    "contract:undo-storage-budget"
+    "contract:undo-storage-budget",
+    "lean-like-pstack",
+    "contract:lean-like-pstack"
   ]
 }

@@ -1,0 +1,159 @@
+{
+  "id": "lps-4",
+  "feature": "lean-like-pstack",
+  "title": "Prove that the parts are gone and the rest holds",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "lps-1",
+    "lps-2",
+    "lps-3"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D5",
+    "D6",
+    "D7",
+    "d7632329-d761-447b-bf4a-93f0f3fa55af"
+  ],
+  "files": [
+    "docs/history/lean-like-pstack/CONTEXT.md"
+  ],
+  "read_first": [
+    "docs/history/lean-like-pstack/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-subtract-before-you-add",
+    "bee-principle-migrate-callers-then-delete"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. On the committed candidate run `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main` one time. Then, with the program of this checkout in ONE throwaway repo: `bee nav`, `bee verify` and `bee verdict` are unknown; onboard an old project whose config holds acceptance.mode enforce, verify, feature_map and code_nav, whose settings hold the nav-annotate hook and whose page holds a json bee-map block: it loads and the page keeps its bytes; add, claim and cap one cell that holds a `map` key; with commands.test in the config and a changed code file the first merge is refused with WORKTREE_MERGE_FULL_SUITE_MISSING, and after a green `bee test --affected` it passes; a read of .env and a push of a worker are refused. Read the diff against main and name each removed line that belongs to a guard or a door that must stay. Report counts of tests and lines before and after, the seconds of the affected run, and each entry point as passed, failed, missing or skipped. Change no product code and write no test. If a test is red, say if it is red on main too. MACHINE POLICY: remove no folder and clean up nothing.",
+  "must_haves": {
+    "why": "The owner wants bee light like pstack.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer"
+    ],
+    "truths": [
+      "The three commands are unknown",
+      "An old project upgrades with no error and no edited page",
+      "A merge still needs a green record of bee test",
+      "The secret and push guards still refuse"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/lean-like-pstack/CONTEXT.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D8"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+  "tester_rule": true,
+  "trace": {
+    "worker": "lps-t1",
+    "outcome": "Verified on 6364bb0ee: nav, verify and verdict are unknown, an old project upgrades with its pages unchanged, the merge still needs a green bee test record, the secret and push guards refuse; affected run green in 56.4 s; commit none",
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-27T16:24:39.841Z",
+    "behavior_change": false,
+    "verification_evidence": "clippy and the full suite (145 tests) on the committed candidate 6364bb0ee",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "dee971b3-3bf8-414f-9d17-6437153871b6",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+    "claimed_at": "2026-12-27T16:20:55.765Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "report": {
+      "outcome": "Verified on 6364bb0ee: nav, verify and verdict are unknown, an old project upgrades with its pages unchanged, the merge still needs a green bee test record, the secret and push guards refuse; affected run green in 56.4 s; commit none",
+      "commit": "none",
+      "files": [],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main — green:unit — clippy and the full suite (145 tests) on the committed candidate 6364bb0ee",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "unknowns": [
+        "The old project was a fixture made with this program plus old data of main, not one made by a real older bee program"
+      ],
+      "found": [
+        "map_missing: the project has no feature map data",
+        ".bee/verify/verify-app/features/worktree-and-close.md:24 still says that worktree-merge-recovery undoes a killed merge; dead_merge.rs is gone by the lps-2 order, so the line is false",
+        "The plan says 317 tests go; 447 went and 19 came back in kept files; trust_round_contract (108), verify_cap_contract (19) and verify/packages.rs (3) are the difference",
+        "A review file with a byte order mark still blocks a cap by the code, but no test covers it now",
+        "cat .env through the Bash tool passes the write guard; the branch does not touch that logic",
+        "control-bee launch cannot run on this machine: the delete guard refuses its rm -rf of the new run folder; the repo was made with git init instead and nothing was deleted"
+      ]
+    },
+    "reaction": "confirm",
+    "unknowns": [
+      "The old project was a fixture made with this program plus old data of main, not one made by a real older bee program"
+    ],
+    "found": [
+      "map_missing: the project has no feature map data",
+      ".bee/verify/verify-app/features/worktree-and-close.md:24 still says that worktree-merge-recovery undoes a killed merge; dead_merge.rs is gone by the lps-2 order, so the line is false",
+      "The plan says 317 tests go; 447 went and 19 came back in kept files; trust_round_contract (108), verify_cap_contract (19) and verify/packages.rs (3) are the difference",
+      "A review file with a byte order mark still blocks a cap by the code, but no test covers it now",
+      "cat .env through the Bash tool passes the write guard; the branch does not touch that logic",
+      "control-bee launch cannot run on this machine: the delete guard refuses its rm -rf of the new run folder; the repo was made with git init instead and nothing was deleted"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The three commands are unknown",
+            "artifact": "docs/history/lean-like-pstack/CONTEXT.md"
+          },
+          {
+            "requirement": "An old project upgrades with no error and no edited page",
+            "artifact": "docs/history/lean-like-pstack/CONTEXT.md"
+          },
+          {
+            "requirement": "A merge still needs a green record of bee test",
+            "artifact": "docs/history/lean-like-pstack/CONTEXT.md"
+          },
+          {
+            "requirement": "The secret and push guards still refuse",
+            "artifact": "docs/history/lean-like-pstack/CONTEXT.md"
+          }
+        ],
+        "recorded_at": "2026-12-27T16:25:26.763Z",
+        "recorded_by": "dee971b3-3bf8-414f-9d17-6437153871b6"
+      }
+    ]
+  },
+  "usage": {
+    "new": 205362,
+    "cached": 2892113,
+    "total": 3097475,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 205362,
+        "cached": 2892113,
+        "total": 3097475
+      }
+    },
+    "jobs": [
+      "job-1798388457386-8478-1"
+    ]
+  }
+}

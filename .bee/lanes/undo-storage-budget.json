@@ -13,13 +13,8 @@
   "summary": "Feature \"undo-storage-budget\" started at phase \"exploring\" (lane).",
   "next_action": "bee close finished \"undo-storage-budget\" — feature is closed.",
   "created_at": "2026-12-27T13:57:29.101Z",
-  "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "gate",
-    "subject": "Owner acceptance of undo-storage-budget (mail 006)",
-    "asked_at": "2026-12-27T15:03:17.358Z",
-    "session": "a0bb1695-064d-4331-a187-c6f2946b913a"
-  },
+  "run_state": null,
+  "waiting_on": null,
   "route": {
     "class": "refactor",
     "lane": "high-risk",
