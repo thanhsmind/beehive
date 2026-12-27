@@ -1729,7 +1729,8 @@ fn record_of(p: &Lab, stage: &str, sha: &str) -> String {
         let record: Value = std::fs::read(path).ok().and_then(|raw| serde_json::from_slice(&raw).ok()).unwrap_or_default();
         record["stage"] == stage && record["commit"] == sha
     });
-    found.unwrap().strip_prefix(&p.root).unwrap().to_str().unwrap().to_string()
+    let run = found.unwrap().parent().unwrap().file_name().unwrap().to_str().unwrap().to_string();
+    format!(".bee/verdict-runs/{run}/record.json")
 }
 
 #[test]
@@ -1913,4 +1914,301 @@ fn a_command_that_goes_outward_is_seen_inside_an_odd_script() {
         let refused: Vec<&str> = affected["planned"].as_array().into_iter().flatten().filter(|item| item.to_string().contains("run_refused")).filter_map(|item| item["check"].as_str()).collect();
         assert_eq!(refused, ["again"], "{what}: {affected:#}");
     });
+}
+
+fn ready(p: &Lab, text: &str) -> (PathBuf, String) {
+    let tree = p.tree();
+    p.lock();
+    let sha = build(&tree, text);
+    p.tested(&tree);
+    p.submit(&sha);
+    (tree, sha)
+}
+
+#[test]
+fn the_ways_out_for_main_and_master_work_when_a_person_follows_them() {
+    for (hosted, text, wanted) in [(true, "seed and more", "verified"), (true, "broken", "rejected"), (false, "seed and more", "verified"), (false, "broken", "rejected")] {
+        let p = Lab::at("enforce", "master");
+        map(&p.root, "bro");
+        git(&p.root, &["checkout", "-q", "--orphan", "main"]);
+        map(&p.root, "seed");
+        if hosted {
+            let bare = p.base.join("origin.git");
+            git(&p.base, &["init", "-q", "--bare", "-b", "main", bare.to_str().unwrap()]);
+            git(&p.root, &["remote", "add", "origin", bare.to_str().unwrap()]);
+            git(&p.root, &["push", "-q", "origin", "main", "master"]);
+            git(&p.root, &["remote", "set-head", "origin", "-d"]);
+        }
+        let (tree, _) = ready(&p, text);
+        let before = p.see(&tree, "main", &[]);
+        assert!(!before.words().contains(&"verified"), "{hosted} {text}: {:?}", before.said());
+        assert!(before.said()[0].contains("git remote set-head origin --auto"), "{}", before.said()[0]);
+        if hosted {
+            git(&p.root, &["remote", "set-head", "origin", "--auto"]);
+        } else {
+            git(&p.root, &["branch", "-m", "master", "old-master"]);
+        }
+        let after = p.see(&tree, "main", &[]);
+        assert_eq!(after.words(), [wanted; 3], "{hosted} {text}: {:?}", after.said());
+        assert_eq!(p.merge(&[]).0 == 0, wanted == "verified", "{hosted} {text}");
+    }
+}
+
+#[test]
+fn a_build_of_the_old_history_is_never_verified_or_merged_beside_a_new_main() {
+    for how in ["no remote", "both pushed", "origin names main", "a new history of an agent"] {
+        let p = Lab::at("enforce", if how == "a new history of an agent" { "main" } else { "master" });
+        if how == "a new history of an agent" {
+            map(&p.root, "seed");
+            git(&p.root, &["checkout", "-q", "--orphan", "x"]);
+            map(&p.root, "bro");
+            git(&p.root, &["branch", "master"]);
+        } else {
+            map(&p.root, "bro");
+            git(&p.root, &["checkout", "-q", "--orphan", "main"]);
+            map(&p.root, "seed");
+            if how != "no remote" {
+                let bare = p.base.join("origin.git");
+                git(&p.base, &["init", "-q", "--bare", "-b", "main", bare.to_str().unwrap()]);
+                git(&p.root, &["remote", "add", "origin", bare.to_str().unwrap()]);
+                git(&p.root, &["push", "-q", "origin", "main", "master"]);
+                git(&p.root, &["remote", "set-head", "origin", if how == "both pushed" { "-d" } else { "--auto" }]);
+            }
+            git(&p.root, &["checkout", "-q", "-b", "x", "master"]);
+        }
+        let (tree, _) = ready(&p, "broken");
+        let seen = p.see(&tree, "x", &[]);
+        assert_eq!(seen.words(), ["unverified"; 3], "{how}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("target_unreadable"), "{how}: {:#}", seen.verdict);
+        p.refused(&[]);
+    }
+}
+
+#[test]
+fn a_normal_or_an_old_store_refuses_no_right_build() {
+    let p = Lab::new("enforce");
+    let (tree, _) = ready(&p, "seed and more");
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["verified"; 3]);
+    let files = [
+        (".bee/cells/old-1.json", r#"{"id": "old-1", "feature": "past", "status": "capped"}"#),
+        (".bee/cells/old-2.json", r#"{"id": "old-2", "title": "no feature", "status": "done", "verify": null}"#),
+        (".bee/cells/.gitkeep", ""),
+        (".bee/cells/README.md", "words"),
+        (".bee/cells/one.json.tmp-1-0-00000000", "{\"id\":"),
+        (".bee/cells/archive/past/old-3.json", r#"{"id": "old-3", "feature": "past", "status": "capped"}"#),
+        (".bee/reviews/notes.md", "words"),
+        (".bee/reviews/past.json", r#"{"id": "past", "status": "closed", "findings": []}"#),
+        (".bee/runtime/workflows/past/state.json", r#"{"id": "past", "feature": "past", "status": "closed", "gates": {"context": true, "shape": false}}"#),
+        (".bee/runtime/workflows/lone/state.json", r#"{"id": "lone"}"#),
+        (".bee/runtime/workflows/empty/notes.txt", "x"),
+        (".bee/runtime/workflows/.DS_Store", "x"),
+        (".bee/verdict-runs/.DS_Store", "x"),
+        (".bee/verdict-runs/run-old/record.json", r#"{"schema": "bee-verify/1", "stage": "full", "conclusion": "rejected"}"#),
+        (".bee/verdict-runs/run-half/owner.json", "{"),
+        (".bee/verdict-runs/run-half/record.json.tmp-1", "{"),
+        (".bee/state.json", r#"{"schema_version": "1.0", "phase": "idle", "approved_gates": {"context": false}, "workers": []}"#),
+    ];
+    for (file, body) in files {
+        save(&p.root, file, body);
+        let verdict = p.decide(&[]);
+        assert_eq!(verdict["verification"], "verified", "{file}: {verdict:#}");
+    }
+    assert_eq!(p.json(&tree, &["verdict", "show", "--request-id", "req-1", "--json"], &[])["verification"], "verified");
+    save(&tree, "app.txt", "seed not committed");
+    assert_ne!(p.affected(&tree, "main", &[])["conclusion"], "verified");
+    git(&tree, &["checkout", "-q", "app.txt"]);
+    assert_eq!(p.decide(&[])["verification"], "verified");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+fn started(p: &Lab, dir: &Path, args: &[&str]) -> std::process::Child {
+    let null = std::process::Stdio::null;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
+    command.args(args).current_dir(dir).env_clear().env("PATH", std::env::var("PATH").unwrap()).env("HOME", &p.base).env("BEEHIVE_CONFIG_DIR", p.base.join("global"));
+    command.stdout(null()).stderr(null()).spawn().unwrap()
+}
+
+#[test]
+fn a_run_that_was_killed_in_the_middle_blocks_nothing_and_a_half_row_is_named() {
+    let p = Lab::at("enforce", "main");
+    let mut slow = runs("slow", "sleep 2; cat app.txt", "seed");
+    slow["cost"]["secs"] = json!(5);
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), slow]));
+    commit(&p.root, "a slow check");
+    let (tree, _) = ready(&p, "seed and more");
+    let held = || std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().flatten().filter(|run| !run.path().join("run.json").exists()).count();
+    let mut child = started(&p, &tree, &["verify", "affected", "--json", "--fresh", "--base", "main", "--with-full-tests", "no test map"]);
+    for _ in 0..200 {
+        if held() > 0 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let unfinished = std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().flatten().filter(|run| !run.path().join("run.json").exists() && !run.path().join("record.json").exists()).count();
+    assert_eq!(unfinished, 1);
+    let seen = p.see(&tree, "main", &[]);
+    assert_eq!(seen.words(), ["verified"; 3], "{:?}", seen.said());
+    let events = p.root.join(".bee/verdict-events.jsonl");
+    let was = std::fs::read(&events).unwrap();
+    std::fs::write(&events, [&was[..], b"{\"request_id\": \"req-9\", \"ki"].concat()).unwrap();
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "unverified", "{verdict:#}");
+    assert!(verdict["map_gaps"].to_string().contains("verdict-events.jsonl holds a line that cannot be read"), "{verdict:#}");
+    std::fs::write(&events, was).unwrap();
+    assert_eq!(p.decide(&[])["verification"], "verified");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn a_verdict_stays_while_other_commands_write_the_store() {
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+    let p = Lab::new("enforce");
+    let (tree, _) = ready(&p, "seed and more");
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["verified"; 3]);
+    let (code, text) = p.text(&p.root, &["worktree", "new", "--feature", "side"], &[]);
+    assert_eq!(code, 0, "{text}");
+    let side = p.base.join("repo--wt--side");
+    build(&side, "seed aside");
+    save(&p.root, ".bee/state.json", r#"{"phase": "swarming", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}"#);
+    let plan = std::fs::read_to_string(p.base.join("plan.json")).unwrap().replace("\"feature\":\"demo\"", "\"feature\":\"side\"");
+    let done = AtomicBool::new(false);
+    let seen = std::thread::scope(|scope| {
+        let cells = scope.spawn(|| {
+            for n in 0..12 {
+                let id = format!("side-{n}");
+                let cell = json!({"id": id, "feature": "side", "title": "t", "lane": "tiny", "role": "code", "action": "x ".repeat(20000), "verify": "true", "files": ["other.txt"], "must_haves": {"truths": ["t"]}, "deps": [], "affects_skills": [], "affects_specs": []});
+                save(&p.base, "cell.json", cell.to_string());
+                let report = r#"{"outcome":"done","commit":"none","files":["other.txt"],"tests":"true — green:unit — x","deviations":[]}"#;
+                for args in [&["cells", "add", "--file", p.base.join("cell.json").to_str().unwrap()][..], &["cells", "claim", "--id", &id, "--worker", "w1"], &["cells", "cap", "--id", &id, "--report", report, "--files", "other.txt", "--outcome", "done"]] {
+                    let (code, text) = p.text(&p.root, args, &[]);
+                    if code != 0 {
+                        done.store(true, SeqCst);
+                        panic!("{args:?}: {text}");
+                    }
+                }
+            }
+            done.store(true, SeqCst);
+        });
+        scope.spawn(|| {
+            while !done.load(SeqCst) {
+                p.affected(&side, "main", &[]);
+            }
+        });
+        scope.spawn(|| {
+            for n in 0.. {
+                if done.load(SeqCst) {
+                    break;
+                }
+                save(&p.base, "other.json", plan.replace("req-1", &format!("other-{n}")));
+                p.text(&p.root, &["verdict", "plan", "lock", "--file", p.base.join("other.json").to_str().unwrap(), "--json"], &[]);
+            }
+        });
+        let mut seen = Vec::new();
+        while !done.load(SeqCst) {
+            seen.push(p.show());
+        }
+        cells.join().unwrap();
+        seen
+    });
+    assert!(!seen.is_empty());
+    for verdict in seen {
+        assert_eq!(verdict["verification"], "verified", "{verdict:#}");
+    }
+}
+
+#[test]
+fn the_door_treats_each_form_of_each_config_layer_the_same_in_each_mode() {
+    let layers = ["repo/.bee/config.json", "repo/.bee/config.local.json", "global/config.json", "repo/.bee/team.json"];
+    let forms = ["absent", "right", "", "{\"acceptance\": {\"mo", "[]", "null"];
+    let cases: Vec<(&str, &str, &str)> = layers.iter().flat_map(|layer| forms.iter().flat_map(|form| ["off", "observe", "enforce"].map(|mode| (*layer, *form, mode)))).collect();
+    side_by_side(&cases, |(layer, form, mode)| {
+        let p = Lab::new("enforce");
+        ready(&p, "broken");
+        save(&p.root, ".bee/config.json", config(mode, json!({})));
+        let project = *layer == "repo/.bee/config.json";
+        match *form {
+            "absent" if project => std::fs::remove_file(p.base.join(layer)).unwrap(),
+            "right" if !project => save(&p.base, layer, "{}"),
+            "absent" | "right" => {}
+            _ => save(&p.base, layer, form),
+        }
+        commit(&p.root, "the layer");
+        let (code, text) = p.merge(&[]);
+        let unclear = !["absent", "right"].contains(form) && *layer != "repo/.bee/team.json";
+        let enforced = *mode == "enforce" && !(project && *form == "absent");
+        assert_eq!(code == 0, !unclear && !enforced, "{layer} {form:?} {mode}: {text}");
+        assert_eq!(text.contains("does not know the acceptance mode"), unclear, "{layer} {form:?} {mode}: {text}");
+    });
+}
+
+#[test]
+fn a_chain_of_links_is_followed_and_an_outward_command_behind_a_link_is_never_verified() {
+    side_by_side(&["a chain", "a loop", "out of the repository"], |what| {
+        let p = Lab::at("enforce", "main");
+        let at = match *what {
+            "a chain" => {
+                linked(&p.root, "tool.sh", "links/two.sh");
+                linked(&p.root, "links/two.sh", "../three.sh");
+                linked(&p.root, "three.sh", "tools/real.sh");
+                "repo/tools/real.sh"
+            }
+            "a loop" => {
+                linked(&p.root, "tool.sh", "two.sh");
+                linked(&p.root, "two.sh", "tool.sh");
+                "repo/tools/real.sh"
+            }
+            _ => {
+                linked(&p.root, "tool.sh", p.base.join("outside/real.sh").to_str().unwrap());
+                "outside/real.sh"
+            }
+        };
+        save(&p.base, at, "cat app.txt\n");
+        let run = if *what == "a loop" { "sh tool.sh; cat app.txt" } else { "sh tool.sh" };
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, what);
+        if *what == "a chain" {
+            let (tree, _) = ready(&p, "seed and more");
+            let seen = p.see(&tree, "main", &[]);
+            assert_eq!(seen.words(), ["verified"; 3], "{:?}", seen.said());
+        }
+        let tree = if *what == "a chain" { p.base.join("repo--wt--demo") } else { ready(&p, "seed").0 };
+        save(&p.base, &at.replace("repo/", "repo--wt--demo/"), "cat app.txt\nfalse && terraform apply\ntrue\n");
+        save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed"), runs("again", run, "seed")]));
+        let sha = build(&tree, "seed and even more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let seen = p.see(&tree, "main", &[]);
+        assert_eq!(seen.words(), ["unverified"; 3], "{what}: {:?}", seen.said());
+        assert_eq!(seen.affected.to_string().contains("run_refused"), *what == "a chain", "{what}: {:#}", seen.affected);
+        p.refused(&[]);
+    });
+}
+
+#[test]
+fn a_plan_locked_while_main_was_unclear_gives_way_to_a_new_plan_after_the_repair() {
+    let p = Lab::new("enforce");
+    save(&p.root, &format!("{PAGES}/api.md"), not_text("seed"));
+    commit(&p.root, "an unclear page");
+    let (tree, _) = ready(&p, "seed and more");
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["unverified"; 3]);
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+    commit(&p.root, "a person repairs the page");
+    git(&tree, &["merge", "-q", "--no-edit", "main"]);
+    let sha = head(&tree);
+    p.tested(&tree);
+    p.affected(&tree, "main", &[]);
+    save(&p.base, "next.json", std::fs::read_to_string(p.base.join("plan.json")).unwrap().replace("req-1", "req-2"));
+    for args in [&["plan", "lock", "--file", p.base.join("next.json").to_str().unwrap()][..], &["submit", "--request-id", "req-2", "--revision", &sha, "--worker", "worker-1"], &["run", "--request-id", "req-2", "--revision", &sha]] {
+        let (code, text) = p.text(&p.root, &[&["verdict"], args, &["--json"]].concat(), &[]);
+        assert_eq!(code, 0, "{text}");
+    }
+    let verdict = p.json(&p.root, &["verdict", "decide", "--request-id", "req-2", "--json"], &[]);
+    assert_eq!(verdict["verification"], "verified", "{verdict:#}");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
 }

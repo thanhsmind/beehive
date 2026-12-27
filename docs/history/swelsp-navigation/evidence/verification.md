@@ -1,11 +1,12 @@
 # Verification of bee nav: matrix N01 to N11, language cases L01 to L11, and numbers
 
-**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to fab91142f, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
+**State of the merged branch: `unverified`.** N01 to N09, N11 and L01 to L11 were proven on 2820bfa76 only. For each later commit, up to 52c912a6e, those results are kept, not proven. N10 did not run in full on any commit. No full suite and no `bee verify affected` ran on a commit after 2820bfa76. v3.4, commit 7cb99efae, is `unverified` too.
 
-**The newest round judges the one reader of a commit, snav-23, on fab91142f.** snav-21 and snav-22 are accepted. snav-18, snav-20 and snav-23 are rejected. The three faults of the second round are repaired. The heaviest fault now is new: when main was started anew with no history and the old `master` is still there, a broken build on a branch of `master` is `verified`, and no duty of main counts.
+**The newest round judges the repair of the third round, snav-24, on 52c912a6e.** snav-18, snav-20, snav-21, snav-22 and snav-23 are accepted. snav-24 is rejected for two faults. A byte order mark at the start of a review or a run record hides an open P1 or a failed check, and the build is `verified` and merged. A right build is still refused when its check runs through a linked folder. The faults 1, 2 and 4 of the third round are repaired, and fault 3 is repaired except for the byte order mark.
 
 | Round | Commit | Program, SHA-256 | Result |
 |---|---|---|---|
+| trust 4 | 52c912a6e, the repair of the third trust round | `36eac351…6929` | snav-18, 20, 21, 22 and 23 accepted, snav-24 rejected; the branch is `unverified` |
 | trust 3 | fab91142f, one reader for each part of a commit | `cbe9c3ef…3c51` | snav-21 and snav-22 accepted, snav-18, snav-20 and snav-23 rejected; the branch is `unverified` |
 | trust 2 | f1be3f969, the repair of the trusted base | `48a90a86…92ef` | snav-20 and snav-21 accepted, snav-18 and snav-22 rejected; the branch is `unverified` |
 | trust | 3889b2ab1, the trusted base, the named records, the texts and the decisions | `24cbf272…c3cb` | 3 changes accepted, snav-18 and snav-20 rejected; the branch is `unverified` |
@@ -20,6 +21,202 @@
 | 1 | e7770d5f6 | `fd6ef1a2…eeb1` | rejected, faults 1 to 6 |
 
 All rounds: Linux, the real SWELSP, built with `bash scripts/own-profile.sh cargo build --release --manifest-path packages/bee-rs/Cargo.toml`. Rounds 1 to 3 are of 2026-12-26, the later rounds are of 2026-12-27. The writer of this page did not write the product code. Each part names the commit that its numbers come from.
+
+## Fourth trust round, commit 52c912a6e
+
+Program: SHA-256 `36eac351009fdcda08dc8846f3947b91a066e28f9c75f219da0aeb2a3a306929`, the release build of 52c912a6efc127a6dea2d887f8914f3bdab17fa7 that cargo makes for the tests. A plain release build of the same code is `3c5867ca…839f`; no case ran on it. The contract is the decision `9ecd3b2f` and the text of the cell snav-24 in plan.md. The writer of this round wrote none of the changes. The cases are real commands of the program, each in a temporary folder of the test library.
+
+"Old" is `bee.7a60ff1a1`, which ran the same case in this round. "Round 3" is a result on fab91142f, taken from the section below.
+
+### Result
+
+| Change | Result on 52c912a6e | Why |
+|---|---|---|
+| snav-18, each acceptance and merge holds the trusted base | **accepted** | faults 1 and 2 of round 3 no longer repeat |
+| snav-20, the default branch always counts | **accepted** | no default name is left out, unless origin says which one is the default |
+| snav-21, a decision row is a note | **accepted** | nothing in it changed, and its tests pass |
+| snav-22, the repair of round 1 | **accepted** | its three repairs hold |
+| snav-23, no unclear part of a commit reads as absent | **accepted** | its reader holds; the rule that round 3 rejected is gone |
+| snav-24, the repair of round 3 | **rejected** | faults 1 and 2 below |
+
+### Fault 1: a byte order mark hides a store file, so a false `verified` is merged
+
+The new check of the store takes the mark away before it parses, so it calls the file clear. The readers behind the verdict do not take it away, so they skip the file. No reason and no gap names it.
+
+| File | Good | Cut in half | With a byte order mark | Old, with the mark |
+|---|---|---|---|---|
+| a review with an open P1 on the task | `rejected`: `open_p1_review` | `unverified`: `store_unreadable` | **`verified`, merged** | the same |
+| the run record of a check that failed first and passed later | `rejected`: `duty_failed` | `unverified`: `store_unreadable` | **`verified`, merged** | the same |
+| a cell file with an open request | `unverified`: `request_missing` | `unverified`: `store_unreadable` | right: `request_missing` | the same |
+| the event rows | does not apply | `unverified`, refused | right: refused with the file name | not run |
+
+- Bee never writes such a mark. An editor or a shell on Windows does, and the text of bee asks a person to repair a store file.
+- The fault is older than snav-24. It rejects because the contract says that a store file that is there and cannot be parsed gives no `verified`.
+- **To repeat:** take `Lab::new("enforce")` and a right build. Save `.bee/reviews/r1.json` with the mark and `{"id": "r1", "findings": [{"id": "f1", "severity": "P1", "status": "open", "cell": "task-1"}]}`. Then run `verdict decide` and the merge.
+- **Cause:** `object` in `verbs/verdict/unclear.rs` strips the mark. `read_review_sessions` in `verbs/cells/finish_support.rs` and `wider_records` in `verbs/verify/record.rs` do not. The workflow reader does not either, but there a skipped file only takes a gate of the user away.
+
+### Fault 2: a right build is still refused when its check runs through a linked folder
+
+The cell says that a script behind a linked folder refuses no right build. This holds only when the first place where bee looks for a file is the right one. Bee looks in more than one place, and each miss behind a link counts as an unclear part.
+
+| Check of a right build, `scripts` is a link to `tools` | Plain folder | Linked folder | Old, linked |
+|---|---|---|---|
+| `make -s -C scripts run`, the folder holds `Makefile` | `verified`, merged | **`unverified`**: `commit_unreadable` for `GNUmakefile` and `makefile`, refused | `verified`, merged |
+| `sh scripts/real.sh`, which sources a generated file when it is there | `verified`, merged | **`unverified`**, refused | `verified`, merged |
+| `sh scripts/real.sh`, which runs `python3 -c 'print(1)'` | not run | **`unverified`** for the file `scripts/1`, refused | `verified`, merged |
+| a link to the top of the repository, `src/example` to `..` | does not apply | **`unverified`**, refused | `verified`, merged |
+| `sh scripts/real.sh` with only `cat`; `cd scripts && sh real.sh`; a chain of three links | does not apply | `verified`, merged | the same |
+
+- **To repeat:** save `tools/Makefile` with a target `run`, link `scripts` to `tools`, give a page the check `make -s -C scripts run`, commit it on main, then take a right build through the usual flow.
+- **Cause:** `followed` in `verbs/verify/mod.rs` reports "a link to a file that the commit does not hold" for each place where the scan only tries a name. For a link to the top it builds a path that starts with `/`.
+- On fab91142f each script behind a link was refused, so this is a repair that is not complete, not a new loss.
+
+### Small faults, listed only
+
+1. **`affected` and `full` say `verified` beside an unclear store file.** With a cell file that is cut or an array, a second file `[]`, or a broken `state.json`, both say `verified`, where the good file gives `unverified`. The verdict and the door hold, and the text of the cell names only these two. Question for the leader: must `affected` and `full` hold too, yes or no?
+2. **The text for an unclear part of main names too little.** See case 6.
+3. **The text blames the default branch for the base of a caller.** With `--base` on a commit of another branch, an unclear page there is called "a part of the default branch".
+4. **To rename the local branch is no way out when origin tracks both names.** The remote-tracking name still counts. The other way in the same text, `git remote set-head origin --auto`, works.
+5. **A link target with `..` behind a linked folder is resolved as text.** A new check with an outward command there was run and not refused, and the verdict was `verified`. The old program does the same. It needs a target such as `sub/../real.sh` where `sub` is a link.
+6. **A chain of nine or more links is called a loop.** The old program followed it.
+7. **`.bee/cells` or `.bee/reviews` that is a file, not a folder, counts as absent.** This is the known limit of a deleted store file.
+8. **Clippy was not clean on the test file of snav-24.** One line used a method that the project does not allow. This round repaired the line. `--all-targets` still stops on lines of other test files, which are older.
+
+### Question for the leader: a link out of the commit
+
+The rule calls a script unclear when git cannot give the object. So these right builds are `unverified` and refused, and the old program merged them. This follows the written rule, so it does not reject.
+
+| Link | Now | Old |
+|---|---|---|
+| `tool.sh` to a script outside the repository | `unverified`: "leads out of the repository" | `verified`, merged |
+| `bin/show` to `/bin/cat` | the same | `verified`, merged |
+| `tool.sh` to a generated file that git ignores | `unverified`: "a file that the commit does not hold" | `verified`, merged |
+| no link, `sh gen/tool.sh` on the same generated file | `verified`, merged | the same |
+
+Yes or no: does a link out of the commit refuse a right build, when the same file by its plain path does not?
+
+### 1. The five faults of round 3
+
+| Fault, broken or open build | Round 3 | Now |
+|---|---|---|
+| 1, main started anew beside the old `master`; no remote, or both names pushed | `verified`, eligible | `affected`, `full` and verdict `unverified`: `target_unreadable`; refused |
+| 1, the same with `origin/HEAD` on main | `unverified` | the same; refused |
+| 1, a new history and a new `master` made by an agent | `verified`, merged | `unverified`: `target_unreadable`; refused |
+| 2, two pages whose names are no text, at main or at the build | `verified`, merged | `unverified`: `commit_unreadable`; refused; the present test takes a right build |
+| 3, a cell file cut or an array, another cell file `[]`, `state.json` cut | `verified`, merged | verdict `unverified`: `store_unreadable` with the file; refused. `affected` and `full` say `verified` |
+| 3, the record of a first failed check, cut or closed to the reader | `verified`, merged | cut: `unverified`: `store_unreadable`, refused. Closed: the same, seen on a right build |
+| 3, the row of `verdict revoke`, cut | `show` said `verified` | `show` and `decide` `unverified`; refused |
+| 4, a local or global config layer that does not parse | merged | refused, see case 4 |
+| 5, a `Cargo.toml` that does not parse | `verified`, merged | not repaired; `verdict-protocol.md` names it as an open limit |
+
+### 2. main and master
+
+| Case | Right build | Broken build |
+|---|---|---|
+| main anew beside the old `master`, before a person acts | `unverified`, the text names both ways out | `rejected`, with `target_unreadable` |
+| then `git remote set-head origin --auto` | `verified`, merged | `rejected`, refused |
+| no remote, then `git branch -m master old-master` | `verified`, merged | `rejected`, refused |
+| `origin/HEAD`, one tracked name, both, none | present tests, all pass | present tests, all pass |
+| an old `master` that asks for a word that main changed | `rejected`; known price of the rule since round 2 | not run |
+
+### 3. The store
+
+| Files that a normal project has | Verdict of a right build |
+|---|---|
+| old cells with few fields or no feature, an archive, a note, a temporary file | `verified` |
+| old and closed workflows, one with no feature, a folder with no state, a `.DS_Store` | `verified` |
+| an old record with no commit, a run folder with no record or a half `owner.json` | `verified` |
+| an old `state.json`, a closed review, a store with no reviews and no workflows | `verified` |
+| after a run on a dirty work tree; `verdict show` called from the worktree | `verified` |
+| after `verify affected` and `verify full` were killed in the middle | `verified`, merged |
+| 40 cells added, claimed and capped, 568 plans locked and `affected` running in another worktree, at the same moment | 46 of 46 prints `verified` |
+
+A half row that a crash leaves in the event file gives `unverified` with the file name. After a person removes it, the verdict is `verified` again. The next row of bee is written onto the same line, so removing the line removes that row too. snav-24 did not change how rows are written.
+
+Each kind of file that the report names, broken, ran in the present test `a_store_file_that_is_there_and_unclear_gives_no_verified_and_opens_no_door`. An unclear `worktree-identity.json` shuts the door, and so does a broken `state.json` of the worktree when the identity is gone.
+
+### 4. The config layers at the door
+
+72 cases: four layers, six forms, three modes, each with a broken build.
+
+| Layer | Absent or right | Empty, cut, `[]`, `null` |
+|---|---|---|
+| `.bee/config.json` | the door follows the mode; absent means no `enforce` | refused in each mode |
+| `.bee/config.local.json`, the global config | the door follows the mode | refused in each mode |
+| `.bee/team.json`, which holds no mode | the door follows the mode | the door follows the mode |
+
+An empty or commented global config now refuses each merge of each project of that user, also with the mode `off`. The text names the file. This is the written rule.
+
+### 5. Scripts
+
+| Case, a new check with an outward command | Now | Old |
+|---|---|---|
+| a chain of three links | refused: `run_refused` | the same |
+| a link out of the repository, a link to the top, nine links | the command runs; the result is `unverified`, not merged | runs; `verified`, merged |
+| a link target with `..` behind a linked folder | runs; `verified`, merged | the same |
+| a zero byte and bytes that are no text | runs; `verified`, merged | the same; departure 3 of round 3 |
+
+A loop is `unverified` with "is a loop of links", and the old program said `verified`. The four forms of snav-24 are in its own tests, which pass.
+
+### 6. The doubt of the writer
+
+The doubt is right. A page of main was unclear when the plan was locked, and then a person repaired main.
+
+| Step | Verdict of a right build |
+|---|---|
+| repair on main, the step that the text names | `unverified`: `commit_unreadable` |
+| then merge main into the branch and submit the new commit | `affected` and `full` `verified`, the verdict stays `unverified` |
+| then `plan lock --base <new commit>` for the same request | refused: `base_exists` |
+| then a new plan with a new request id, submit, run, decide | `verified`, merged |
+
+So the branch can reach `verified`, but not by the steps that the text names. A person must also bring main into the branch and lock a new plan. The text says neither. Nothing is lost, so this is small fault 2.
+
+### 7. What snav-24 could have broken
+
+The table of case 7 in the third round names the present test for the usual flow, main ahead, the weak X case, the merge flows, the full run on main, a decision row and a dropped criterion. All of them are in this commit and pass.
+
+Time of `bee verdict show`, nine runs each, with cells, archive, workflows, reviews and records in the number and about the size of the store of this repository:
+
+| Store | Old, median | Now, median |
+|---|---|---|
+| small, one feature | 24.0 ms | 46.8 ms |
+| 232 cells, 1,821 archived cells, 141 workflows, 21 reviews, 39 records | 26.4 ms | 52.9 ms |
+
+The large store adds about 6 ms now and 2 ms before. The rest of the difference belongs to snav-18 to snav-24 together. No memory was measured.
+
+### 8. The tests
+
+| Whole file | Result |
+|---|---|
+| `trust_round_contract`, 57 present tests and 8 new ones | 65 passed |
+| `verdict_acceptance_contract` | 59 passed |
+| `verify_contract` | 17 passed |
+| `verify_plan_contract` | 28 passed |
+| `verify_cap_contract` | 17 passed |
+| `feature_map_contract` | 124 passed |
+| `verdict_protocol` | 10 passed |
+| `verification_contract_parity` | 2 passed |
+| `integration_queue_contract` | 10 passed |
+| `repository_text_rules`, with this page in place | 21 passed |
+| Clippy with `-D warnings`, the program and `trust_round_contract` | clean, after the repair of small fault 8 |
+
+The faults and the questions have no test in the file, because such a test would fail or would hold a wrong result. `trust_round_contract` ran twice as a whole, the second time after the Clippy repair.
+
+### Not run: missing, not passed
+
+- N01 to N11: `not_run` on 52c912a6e, each of them. L01 to L11 and the numbers for start, query time and memory: the same.
+- H54, H58, H59 and H60. The full suite, `bee test`, `bee verify affected` and `bee verify quick` on this repository.
+- The faults on the program of fab91142f: none was at hand. A byte order mark in `run.json`. Whether a cap takes an `affected` record that small fault 1 describes.
+- Kept from round 1, on 3889b2ab1 and not on this commit: the names at the cap, the texts, the live session h64-4. Later commits changed only the texts on the default branch, on unclear parts and on the store.
+
+### Known limits
+
+- Those of the third round below, without its fault 1. A `Cargo.toml` that does not parse, `core.preferSymlinkRefs` with packed refs and a deleted store file belong to them now.
+- Open with the owner: whether a token also names the new check command.
+
+### Storage
+
+No new data below `.bee/tmp` or `.bee/test-runs`, no copy of a program or a sample, no folder and no log of this round in `/tmp`. Each test folder vanished. Left and not removed: `/tmp` 1,562,565 bytes in all, 105,085 more than at the start, mostly links with no target that tests leave; `/dev/shm` 0 bytes.
 
 ## Third trust round, commit fab91142f
 
