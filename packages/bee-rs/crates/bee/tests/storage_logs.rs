@@ -1,7 +1,7 @@
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::io::IsTerminal;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
 struct Fixture {
@@ -22,13 +22,8 @@ impl Fixture {
     }
 
     fn command(&self, args: &[&str]) -> Command {
-        let mut command = self.isolated(env!("CARGO_BIN_EXE_bee"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_bee"));
         command.args(args).stdin(Stdio::null());
-        command
-    }
-
-    fn isolated(&self, program: &str) -> Command {
-        let mut command = Command::new(program);
         command.current_dir(&self.repo).env("BEEHIVE_CONFIG_DIR", self.repo.with_file_name("config"));
         for var in ["CLAUDE_PROJECT_DIR", "BEE_HERDING_WORKER", "BEE_HERDING_JOB_ID"] {
             command.env_remove(var);
@@ -64,9 +59,11 @@ impl Fixture {
 
     fn tool_call(&self, tool: &str) -> Command {
         let payload = json!({"cwd": self.repo, "tool_name": tool}).to_string();
-        let mut sh = self.isolated("sh");
-        sh.args(["-c", "printf %s \"$1\" | \"$2\" hook tools-logger", "sh", &payload, env!("CARGO_BIN_EXE_bee")]);
-        sh
+        let input = self.repo.with_file_name(format!("{tool}.json"));
+        std::fs::write(&input, payload).unwrap();
+        let mut command = self.command(&["hook", "tools-logger"]);
+        command.stdin(std::fs::File::open(input).unwrap());
+        command
     }
 
     fn log_tool(&self, tool: &str) {
@@ -80,13 +77,7 @@ fn filler(tag: &str, bytes: usize) -> String {
 }
 
 fn host_permits_agents() -> bool {
-    match std::fs::read("/etc/beehive/storage.json") {
-        Ok(raw) => serde_json::from_slice::<Value>(&raw).is_ok_and(|v| v["agent_reclaim"] == true),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            !Path::new("/etc/claude-code/CLAUDE.md").exists() && !Path::new("/etc/claude-code/managed-settings.json").exists()
-        }
-        Err(_) => false,
-    }
+    std::fs::read("/etc/beehive/storage.json").is_ok_and(|raw| serde_json::from_slice::<Value>(&raw).is_ok_and(|v| v["agent_reclaim"] == true))
 }
 
 fn require_permission_to_remove() {
