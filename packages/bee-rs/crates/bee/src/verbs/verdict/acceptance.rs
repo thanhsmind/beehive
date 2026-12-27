@@ -651,14 +651,13 @@ impl Duty {
 
 type DutyKey = (Option<String>, String, String);
 
-fn taken_out(store: &Path, base: &str, commit: &str, changed: &[String], found: &[verify::Item]) -> Result<BTreeSet<DutyKey>, String> {
-    let planned: BTreeSet<DutyKey> = found.iter().map(key_of).collect();
+fn taken_out(store: &Path, commit: &str, found: &verify::Duties) -> BTreeSet<DutyKey> {
+    let planned: BTreeSet<DutyKey> = found.items.iter().map(key_of).collect();
     let stray = |s: verify::Seen| s.outcome == verify::Outcome::Failed && !planned.contains(&(s.feature, s.behavior, s.check));
     if !verify::affected_outcomes(store, commit).into_iter().any(stray) {
-        return Ok(BTreeSet::new());
+        return BTreeSet::new();
     }
-    let unaware = verify::duties_at(store, Some(base), commit, changed, verify::Knowledge::Nothing)?;
-    Ok(unaware.from_base.difference(&planned).cloned().collect())
+    found.from_base.difference(&planned).cloned().collect()
 }
 
 fn key_of(item: &verify::Item) -> DutyKey {
@@ -676,8 +675,8 @@ struct Held {
 
 impl Held {
     fn add(&mut self, store: &Path, base: &str, commit: &str, changed: &[String]) -> Result<(), String> {
-        let found = verify::duties_at(store, Some(base), commit, changed, verify::Knowledge::Decisions)?;
-        self.dropped.extend(taken_out(store, base, commit, changed, &found.items)?);
+        let found = verify::duties_at(store, Some(base), commit, changed)?;
+        self.dropped.extend(taken_out(store, commit, &found));
         for item in &found.items {
             let key = key_of(item);
             if found.from_base.contains(&key) {

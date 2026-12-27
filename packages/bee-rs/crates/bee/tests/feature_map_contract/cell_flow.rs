@@ -616,6 +616,70 @@ fn a_token_that_the_cap_wrote_writes_the_page_and_ends_no_duty_before_main_holds
     assert!(!open_kinds(&gone).iter().any(|k| k == "map_weakened" || k == "request_missing") && !owed(&gone), "{gone}");
 }
 
+fn dropped_send(project: &Project) {
+    claim(project, &sending("one"));
+    work(project, "one", "src/send.js");
+    cap(project, "one", "src/send.js", json!({}));
+}
+
+fn drop_the_criterion(project: &Project) {
+    let page = project.read(PAGE);
+    assert!(page.contains("fx/one#1: a mail leaves"), "{page}");
+    project.write(PAGE, &page.replace("fx/one#1: a mail leaves", "a mail may leave"));
+    project.commit();
+}
+
+fn move_on(project: &Project) {
+    project.write("src/next.js", "next\n");
+    project.commit();
+}
+
+fn asks(project: &Project) -> (bool, bool) {
+    let report = affected(project);
+    (open_kinds(&report).contains(&"request_missing".to_string()), ok(project, &["orient"]).contains("bee verify map --cell one --apply"))
+}
+
+#[test]
+fn a_criterion_that_the_default_branch_held_and_dropped_asks_for_nothing() {
+    let held = project("{}");
+    dropped_send(&held);
+    held.git(&["branch", "-f", "main", "HEAD"]);
+    drop_the_criterion(&held);
+    assert_eq!(asks(&held), (true, true), "a commit of the branch alone");
+    held.git(&["branch", "-f", "main", "HEAD"]);
+    move_on(&held);
+    assert_eq!(asks(&held), (false, false), "main dropped it");
+
+    let root = git_out(&held, &["rev-list", "--max-parents=0", "HEAD"]);
+    held.write(".git/shallow", &format!("{root}\n"));
+    assert_eq!(asks(&held), (true, true), "a history that cannot be read");
+
+    let never = project("{}");
+    never.git(&["branch", "-f", "main", "HEAD"]);
+    dropped_send(&never);
+    drop_the_criterion(&never);
+    assert_eq!(asks(&never), (true, true), "main never held it");
+    never.git(&["branch", "-f", "side", "HEAD"]);
+    never.git(&["checkout", "-q", "main"]);
+    never.git(&["merge", "-q", "--no-ff", "--no-edit", "side"]);
+    never.git(&["checkout", "-q", "-b", "after"]);
+    move_on(&never);
+    assert_eq!(asks(&never), (true, true), "no tip of main ever held it");
+}
+
+#[test]
+fn the_default_branch_that_origin_names_ends_the_behavior() {
+    let project = project("{}");
+    dropped_send(&project);
+    project.git(&["branch", "-f", "main", "HEAD"]);
+    drop_the_criterion(&project);
+    project.git(&["branch", "-f", "trunk", "HEAD"]);
+    project.git(&["update-ref", "refs/remotes/origin/trunk", "HEAD"]);
+    project.git(&["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk"]);
+    move_on(&project);
+    assert_eq!(asks(&project), (false, false));
+}
+
 fn retiring(project: &Project, why: &str) -> String {
     claim(project, &cell("one", "code", &["src/send.js"], "a mail leaves"));
     work(project, "one", "src/send.js");

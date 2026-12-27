@@ -396,15 +396,40 @@ fn mapped_keys(cell: &Value) -> Vec<String> {
     }
 }
 
-fn once_held(root: &Path, key: &str) -> Option<(String, map::Behavior)> {
+fn once_held(root: &Path, history: History, from: &[&str], key: &str) -> Option<(String, map::Behavior)> {
     let needle = format!("-S{key}:");
-    let log = git(root, History::AsShown, &["log", "-n", "20", "--format=%H", &needle, "--", PAGE_DIR])?;
+    let mut args = vec!["log", "-n", "20", "--format=%H", needle.as_str()];
+    args.extend(from);
+    args.extend(["--", PAGE_DIR]);
+    let log = git(root, history, &args)?;
     let checkout = super::Checkout { root };
     String::from_utf8_lossy(&log).lines().find_map(|commit| {
         let tree = super::Tree::Commit(commit.to_string());
         let pages = checkout.pages(&tree, &checkout.files(&tree));
         blocks_of(&pages).find_map(|(name, block)| Some((name.clone(), block.behaviors.iter().find(|b| keyed(b, key))?.clone())))
     })
+}
+
+fn default_states(root: &Path, committed: Option<&str>) -> Vec<String> {
+    let Some(commit) = committed else { return crate::verbs::verdict::default_tip(root).into_iter().collect() };
+    let trusted = crate::verbs::verdict::trusted_base(root, commit);
+    if trusted.missing.is_some() {
+        return Vec::new();
+    }
+    trusted.bases
+}
+
+fn dropped_at(root: &Path, state: &str, key: &str) -> bool {
+    let checkout = super::Checkout { root };
+    let tree = super::Tree::Commit(state.to_string());
+    let pages = checkout.pages(&tree, &checkout.files(&tree));
+    let unreadable = pages.values().any(|page| matches!(page.body, Body::Invalid(_)));
+    let holds = blocks_of(&pages).any(|(_, block)| block.behaviors.iter().any(|b| keyed(b, key)));
+    !unreadable && !holds && once_held(root, History::AsCommitted, &["--first-parent", state], key).is_some()
+}
+
+fn whole_history(root: &Path) -> bool {
+    git(root, History::AsCommitted, &["rev-parse", "--is-shallow-repository"]).is_some_and(|out| String::from_utf8_lossy(&out).trim() == "false")
 }
 
 fn unwritten(pages: &Pages, cells: &[Value]) -> Vec<(String, String)> {
@@ -424,7 +449,7 @@ fn open_in(root: &Path, pages: &Pages, cells: &[Value]) -> Vec<(String, String)>
     if unwritten(pages, cells).is_empty() {
         return Vec::new();
     }
-    unproven_requests(root, cells, pages, &super::main_pages(root)).into_iter().map(|u| (u.cell, u.detail)).collect()
+    unproven_requests(root, cells, pages, &super::main_pages(root), None).into_iter().map(|u| (u.cell, u.detail)).collect()
 }
 
 pub(crate) fn open_requests(root: &Path, cells: &[Value]) -> Vec<(String, String)> {
@@ -441,10 +466,15 @@ pub(crate) struct Unproven {
     pub(crate) detail: String,
 }
 
-pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, base: &Pages) -> Vec<Unproven> {
+pub(crate) fn unproven_requests(root: &Path, cells: &[Value], candidate: &Pages, base: &Pages, committed: Option<&str>) -> Vec<Unproven> {
     let mut out = Vec::new();
-    for (cell, key) in unwritten(candidate, cells) {
-        let Some((page, was)) = once_held(root, &key) else {
+    let open = unwritten(candidate, cells);
+    let states = if open.is_empty() || !whole_history(root) { Vec::new() } else { default_states(root, committed) };
+    for (cell, key) in open {
+        if !states.is_empty() && states.iter().all(|state| dropped_at(root, state, &key)) {
+            continue;
+        }
+        let Some((page, was)) = once_held(root, History::AsShown, &[], &key) else {
             out.push(Unproven { feature: None, behavior: None, detail: format!("no behavior holds the criterion {key} of the capped cell {cell}; run `{}`", repair_command(&cell)), cell });
             continue;
         };

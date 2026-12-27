@@ -147,7 +147,7 @@ A leader can shorten a prompt, so the cap of a test cell is the place that a tes
 
 ### Affected
 
-- A code cell of the feature with `trace.map` whose criterion key is in no behavior of the candidate gives the open gap `request_missing`. A covering decision closes it. New reading (snav-21): no row of the decision log closes it. A criterion of a behavior that the base already holds as `deprecated:` asks for nothing.
+- A code cell of the feature with `trace.map` whose criterion key is in no behavior of the candidate gives the open gap `request_missing`. A covering decision closes it. New reading (snav-21): no row of the decision log closes it. A criterion of a behavior that the base already holds as `deprecated:` asks for nothing. A criterion that the default branch held in its own history and holds no more asks for nothing either (snav-21).
 - D6 and D7: without a covering decision the base checks of a lost or weaker behavior stay planned, and the gap `map_weakened` stays open, also with `--accept-map-change`. The base checks come from the given base and from the trusted base of the target (contract:trusted-target); the given base only adds.
 - A live behavior that the change hits, with no file at the candidate and no end of life, gives an open `stale_path`.
 - An edited or deleted `same_as` file that a base check reads is a changed expectation, so it is a business difference. Its token is `<feature>/<behavior>@<content of the base>><content of the candidate>`, each the first 12 hex digits of the digest of the file; a deleted file has the digest of no bytes. A move with the same content stays technical.

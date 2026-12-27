@@ -509,7 +509,7 @@ fn driver(candidate: &Pages, files: &BTreeSet<String>, ended: &BTreeSet<(String,
 
 fn main_pages(root: &Path) -> Pages {
     let checkout = Checkout { root };
-    let Some(rev) = DEFAULT_BASES.iter().find_map(|name| checkout.commit(name)) else { return Pages::new() };
+    let Some(rev) = crate::verbs::verdict::default_tip(root) else { return Pages::new() };
     let tree = Tree::Commit(rev);
     checkout.pages(&tree, &checkout.files(&tree))
 }
@@ -524,12 +524,6 @@ struct At<'a> {
     tree: Tree,
     base: Option<&'a str>,
     drafted: Option<&'a Pages>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Knowledge {
-    Nothing,
-    Decisions,
 }
 
 struct Assembled {
@@ -573,7 +567,11 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
         (Stage::Quick, _) | (_, None) => Vec::new(),
         (_, Some(base)) => feature_cells(checkout.root, base, &at.tree),
     };
-    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &base_pages);
+    let committed = match &at.tree {
+        Tree::Commit(rev) => Some(rev.as_str()),
+        Tree::Worktree => None,
+    };
+    let requested = lifecycle::unproven_requests(checkout.root, &cells, &candidate, &base_pages, committed);
     let few_checks = lifecycle::few_checks(&candidate, &cells.iter().filter_map(|cell| cell["feature"].as_str()).collect());
     let outward = |command: &str| lifecycle::outward(command, &Project { read: &read, package_dir: &package_dir, matching: &|glob| matching(&candidate_files, glob) }).is_some();
     let renames = at.base.map(|rev| checkout.renames(rev, &at.tree)).unwrap_or_default();
@@ -689,7 +687,7 @@ pub(crate) struct Duties {
     pub(crate) from_base: BTreeSet<(Option<String>, String, String)>,
 }
 
-pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String], _: Knowledge) -> Result<Duties, String> {
+pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
     let checkout = Checkout { root };
     let mut settings = crate::state::read_config_value(root);
     let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");

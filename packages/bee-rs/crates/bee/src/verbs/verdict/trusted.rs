@@ -69,8 +69,16 @@ fn default_branch(main: &Path) -> Option<String> {
     })
 }
 
+fn local_then_origin(name: &str) -> [String; 2] {
+    [format!("refs/heads/{name}"), format!("refs/remotes/origin/{name}")]
+}
+
 fn from_default(main: &Path, candidate: &str, name: &str) -> Option<Vec<String>> {
-    [format!("refs/heads/{name}"), format!("refs/remotes/origin/{name}")].iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
+    local_then_origin(name).iter().find_map(|full| outside(main, &commit_of(main, full)?, candidate))
+}
+
+pub(crate) fn default_tip(root: &Path) -> Option<String> {
+    local_then_origin(&default_branch(root)?).iter().find_map(|full| commit_of(root, full))
 }
 
 fn lacking(holder: Option<&str>, default: Option<&str>) -> String {

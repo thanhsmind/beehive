@@ -109,7 +109,7 @@ A branch can choose the base of its plan: `--base` at a lock, or a late lock whi
 - A project that works directly on main with no remote gets `unverified`. The owner chose this. The way out is to commit on a branch that is not the default one.
 - Open limit: `refs/remotes/origin/HEAD` and the branches it names are refs of the local repository, so a person or agent that rewrites them chooses the base. Bee reads no other proof of which branch is the default.
 - A passed record counts for a duty only when it ran the same check: the record stores the identity of each check, without the `@base` or `@trusted` suffix. A record from before this counts for a duty of a base only when it names that base. Rejected: match by name, because a weaker check of another base then proved the check of main.
-- Where main and the branch merged each other there are several merge bases and bee holds them all. A check that main changed after one of them then reads as `map_weakened` of the branch; a decision with its token closes it.
+- Where main and the branch merged each other there are several merge bases and bee holds them all. A check that main changed after one of them then reads as `map_weakened` of the branch; a logged decision does not close it, and the build stays unverified.
 
 ## Scratch folder, reclaim and limits
 
