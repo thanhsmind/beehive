@@ -2478,3 +2478,258 @@ fn an_unclear_base_of_a_caller_is_named_as_that_base() {
     assert!(said.contains("it is a part of the base ") && !said.contains("part of the default branch"), "{said}");
     assert!(said.contains("new request id"), "{said}");
 }
+
+#[test]
+fn a_review_with_a_byte_order_mark_still_blocks_a_cap() {
+    side_by_side(&["no review", "plain", "marked"], |what| {
+        let p = Lab::at("off", "main");
+        save(&p.root, ".bee/config.json", config("off", json!({"cells": {"cap_proof_mode": "enforce"}})));
+        save(&p.root, ".bee/state.json", r#"{"phase": "swarming", "approved_gates": {"context": true, "shape": true, "execution": true, "review": false}}"#);
+        save(&p.root, "other.txt", "x");
+        let cell = json!({"id": "side-1", "feature": "side", "title": "t", "lane": "tiny", "role": "code", "action": "x", "verify": "true", "files": ["other.txt"], "must_haves": {"truths": ["t"]}, "deps": [], "affects_skills": [], "affects_specs": []});
+        save(&p.base, "cell.json", cell.to_string());
+        for args in [&["cells", "add", "--file", p.base.join("cell.json").to_str().unwrap()][..], &["cells", "claim", "--id", "side-1", "--worker", "w1"]] {
+            let (code, text) = p.text(&p.root, args, &[]);
+            assert_eq!(code, 0, "{text}");
+        }
+        let review = ".bee/reviews/r1.json";
+        if *what != "no review" {
+            save(&p.root, review, json!({"id": "r1", "findings": [{"id": "f1", "severity": "P1", "status": "open", "cell": "side-1"}]}).to_string());
+        }
+        if *what == "marked" {
+            marked(&p.root, review);
+        }
+        let report = r#"{"outcome":"done","commit":"none","files":["other.txt"],"tests":"true — green:unit — x","deviations":[]}"#;
+        let (code, text) = p.text(&p.root, &["cells", "cap", "--id", "side-1", "--report", report, "--files", "other.txt", "--outcome", "done"], &[]);
+        assert_eq!((code == 0, text.contains("open P1 review finding")), (*what == "no review", *what != "no review"), "{what}: {text}");
+    });
+}
+
+#[test]
+fn a_byte_order_mark_on_any_other_store_file_or_config_layer_hides_nothing_and_refuses_no_right_build() {
+    let files = [
+        (".bee/state.json", "{\"feature\": \"demo\"}"),
+        (".bee/runtime/workflows/demo-flow/state.json", "{\"id\": \"demo-flow\", \"feature\": \"demo\", \"status\": \"active\"}"),
+        (".bee/runtime/workflows/other/state.json", "{\"id\": \"other\", \"feature\": \"other\", \"status\": \"closed\"}"),
+        (".bee/cells/other-2.json", "{\"id\": \"other-2\", \"feature\": \"other\", \"status\": \"capped\"}"),
+        (".bee/config.json", ""),
+        (".bee/config.local.json", "{}"),
+        ("../global/config.json", "{}"),
+        (".bee/team.json", "{}"),
+        ("../repo--wt--demo/.bee/runtime/worktree-identity.json", ""),
+        ("run.json", ""),
+    ];
+    let cases: Vec<(&str, &str, &str)> = files.iter().flat_map(|(file, body)| ["seed and more", "broken"].map(|text| (*file, *body, text))).collect();
+    side_by_side(&cases, |(file, body, text)| {
+        let p = Lab::new("enforce");
+        let (tree, _) = ready(&p, text);
+        let right = *text == "seed and more";
+        assert_eq!(p.see(&tree, "main", &[]).words(), [if right { "verified" } else { "rejected" }; 3], "{file}");
+        let at = if *file == "run.json" {
+            let run = std::fs::read_dir(p.root.join(".bee/verdict-runs")).unwrap().flatten().find(|run| run.path().join("run.json").is_file()).unwrap();
+            format!(".bee/verdict-runs/{}/run.json", run.file_name().to_str().unwrap())
+        } else {
+            file.to_string()
+        };
+        if !p.root.join(&at).exists() {
+            save(&p.root, &at, body);
+        }
+        marked(&p.root, &at);
+        let verdict = p.decide(&[]);
+        if *file == "run.json" {
+            assert_eq!(verdict["verification"], "unverified", "{text}: {verdict:#}");
+            assert!(reasons(&verdict).contains("run_record_changed"), "{text}: {verdict:#}");
+            p.refused(&[]);
+            return;
+        }
+        assert_eq!(verdict["verification"], if right { "verified" } else { "rejected" }, "{file}: {verdict:#}");
+        git(&p.root, &["commit", "-q", "--allow-empty", "-am", "a mark"]);
+        if right {
+            let (code, text) = p.merge(&[]);
+            assert_eq!(code, 0, "{file}: {text}");
+        } else {
+            p.refused(&[]);
+        }
+    });
+}
+
+#[test]
+fn a_broken_entry_beside_a_user_gate_gives_no_gate_that_no_user_gave() {
+    let gate = |approved: Value, actor: Value, at: &str| json!({"approved": approved, "actor": actor, "at": at});
+    let (later, earlier) = ("2099-01-01T00:00:00.000Z", "2001-01-01T00:00:00.000Z");
+    let cases = [
+        ("the user", "uat", gate(json!(true), json!("user"), later), "f1", "active", true),
+        ("bee itself", "uat", gate(json!(true), json!("auto"), later), "f1", "active", false),
+        ("nobody", "uat", gate(json!(true), Value::Null, later), "f1", "active", false),
+        ("no approval", "uat", gate(json!(false), json!("user"), later), "f1", "active", false),
+        ("a text for the approval", "uat", gate(json!("true"), json!("user"), later), "f1", "active", false),
+        ("before the build", "uat", gate(json!(true), json!("user"), earlier), "f1", "active", false),
+        ("another gate", "execution", gate(json!(true), json!("user"), later), "f1", "active", false),
+        ("a closed workflow", "uat", gate(json!(true), json!("user"), later), "f1", "closed", false),
+        ("another name", "uat", gate(json!(true), json!("user"), later), "f2", "active", false),
+    ];
+    side_by_side(&cases, |(what, name, entry, id, status, counts)| {
+        let p = Lab::new("enforce");
+        let tree = p.tree();
+        p.lock();
+        let right = build(&tree, "seed and more");
+        p.tested(&tree);
+        let plan = std::fs::read_to_string(p.base.join("plan.json")).unwrap().replace("req-1", "req-2").replace("\"uat_required\":false", "\"uat_required\":true");
+        save(&p.base, "uat.json", plan);
+        let line = json!({"case": "one", "outcome": "pass", "expected": "right", "actual": "right", "evidence": ["note.txt"], "reproduce": "sh journeys/replay.sh"});
+        save(&p.base, "lines.jsonl", format!("{line}\n"));
+        let file = p.base.join("uat.json");
+        for args in [&["plan", "lock", "--file", file.to_str().unwrap()][..], &["submit", "--request-id", "req-2", "--revision", &right, "--worker", "worker-1"], &["run", "--request-id", "req-2", "--revision", &right]] {
+            let (code, text) = p.text(&p.root, &[&["verdict"], args, &["--json"]].concat(), &[]);
+            assert_eq!(code, 0, "{text}");
+        }
+        p.affected(&tree, "main", &[]);
+        let mut gates = json!({"shape": {"state": "no such state"}});
+        gates[*name] = entry.clone();
+        save(&p.root, ".bee/runtime/workflows/f1/state.json", json!({"id": id, "feature": "demo", "status": status, "gates": gates}).to_string());
+        let verdict = p.json(&p.root, &["verdict", "decide", "--request-id", "req-2", "--json"], &[]);
+        assert_eq!(verdict["acceptance"]["state"], if *counts { "accepted" } else { "pending_human" }, "{what}: {verdict:#}");
+    });
+}
+
+fn through_a_link(p: &Lab, what: &str) -> (&'static str, &'static str, &'static str, &'static str) {
+    let (body, bad) = ("cat app.txt\n", "cat app.txt\nfalse && terraform apply\ntrue\n");
+    save(&p.root, "tools/real.sh", body);
+    linked(&p.root, "scripts", if what == "a chain of folders" { "mid" } else { "tools" });
+    match what {
+        "make" => {
+            save(&p.root, "tools/Makefile", "run:\n\t@cat ../app.txt\n");
+            ("make -s -C scripts run", "tools/Makefile", "run:\n\t@cat ../app.txt\n\t@true || terraform apply\n", "")
+        }
+        "the top" => {
+            linked(&p.root, "src/example", "..");
+            ("sh src/example/tools/real.sh", "tools/real.sh", bad, "src/example")
+        }
+        "a chain of folders" => {
+            linked(&p.root, "mid", "tools");
+            ("sh scripts/real.sh", "tools/real.sh", bad, "mid")
+        }
+        "a change of folder" => {
+            save(&p.root, "tools/real.sh", "cat ../app.txt\n");
+            ("cd scripts && sh real.sh", "tools/real.sh", "cat ../app.txt\ntrue || terraform apply\n", "scripts")
+        }
+        "a script beside it" => {
+            save(&p.root, "tools/main.sh", "HERE=$(dirname \"$0\")\n. $HERE/real.sh\n");
+            ("sh scripts/main.sh", "tools/real.sh", bad, "scripts")
+        }
+        _ => {
+            linked(&p.root, "tool.sh", "links/2.sh");
+            (2..40).for_each(|step| linked(&p.root, &format!("links/{step}.sh"), &format!("{}.sh", step + 1)));
+            linked(&p.root, "links/40.sh", "../tools/real.sh");
+            ("sh tool.sh", "tools/real.sh", bad, "links/20.sh")
+        }
+    }
+}
+
+#[test]
+fn an_outward_command_is_seen_through_each_form_of_a_link_and_a_lost_link_is_unclear() {
+    side_by_side(&["make", "the top", "a chain of folders", "a change of folder", "a script beside it", "forty links"], |what| {
+        let p = Lab::at("enforce", "main");
+        let (run, script, bad, link) = through_a_link(&p, what);
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, what);
+        let (tree, _) = ready(&p, "seed and more");
+        let seen = p.see(&tree, "main", &[]);
+        assert_eq!(seen.words(), ["verified"; 3], "{what}: {:?}", seen.said());
+        save(&tree, script, bad);
+        save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed"), runs("again", run, "seed")]));
+        let sha = build(&tree, "seed and even more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let affected = p.affected(&tree, "main", &[]);
+        assert!(affected.to_string().contains("run_refused"), "{what}: {affected:#}");
+        assert_eq!(p.decide(&[])["verification"], "unverified", "{what}");
+        p.refused(&[]);
+        if !link.is_empty() {
+            lose(&p.root, &format!("{sha}:{link}"));
+            let verdict = p.decide(&[]);
+            assert!(reasons(&verdict).contains("commit_unreadable"), "{what}: {verdict:#}");
+            p.refused(&[]);
+        }
+    });
+}
+
+fn shared(root: &str, member: &str, at_main: bool) -> Seen {
+    let p = Lab::at("enforce", "main");
+    let good = "[package]\nname = \"b\"\n\n[dependencies]\na = { path = \"../a\" }\n";
+    save(&p.root, "app.txt", "bro seed");
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("bro")]));
+    save(&p.root, "a/Cargo.toml", "[package]\nname = \"a\"\n");
+    save(&p.root, "a/app.txt", "seed");
+    save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+    save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
+    let put = |dir: &Path| {
+        save(dir, "b/Cargo.toml", member);
+        if !root.is_empty() {
+            save(dir, "Cargo.toml", root);
+        }
+    };
+    if at_main { put(&p.root) } else { save(&p.root, "b/Cargo.toml", good) }
+    commit(&p.root, "main");
+    let tree = p.tree();
+    p.lock();
+    if !at_main {
+        put(&tree);
+    }
+    save(&tree, "a/app.txt", "broken");
+    let sha = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&sha);
+    let seen = narrow(&p, &tree);
+    p.refused(&[]);
+    seen
+}
+
+#[test]
+fn each_way_to_name_a_cargo_dependency_keeps_it_and_a_doubled_part_is_unclear() {
+    let head = "[package]\nname = \"b\"\n\n";
+    let of = |root: &'static str, tail: &str| (root, format!("{head}{tail}"));
+    let right = [
+        of("", "[dependencies]\na.path = \"../a\"\n"),
+        of("", "[dependencies.a]\npath = \"../a\"\n"),
+        of("", "[target.'cfg(unix)'.dev-dependencies]\na = { path = \"../a\" }\n"),
+        of("", "[target]\n'cfg(unix)'.build-dependencies.a.path = \"../a\"\n"),
+        of("", "[build-dependencies]\na = { path = \".././b/../a/\" }\n"),
+        of("", "[dependencies]\nother = { package = \"a\", path = \"..\\u002F\\U00000061\", version = \"1\" }\n"),
+        ("", format!("{head}[dependencies]\na = {{ path = \"../a\" }}\n").replace('\n', "\r\n")),
+        of("[workspace]\nmembers = [\"b\"]\n[workspace.dependencies]\na = { path = \"a\" }\n", "[dependencies]\na.workspace = true\n"),
+        of("[workspace]\nmembers = [\"./*\"]\nexclude = [\"old\"]\n[workspace.dependencies.other]\npackage = \"a\"\npath = \"./a\"\n", "[dev-dependencies]\nother = { workspace = true, features = [\"x\"] }\n"),
+    ];
+    let unclear = [
+        of("", "[dependencies]\na = \"1\"\na = { path = \"../a\" }\n"),
+        of("", "[dependencies]\na = { path = \"../a\" }\n[dependencies]\nc = \"1\"\n"),
+        ("", "\0\0\0\0".to_string()),
+        of("[workspace\n[workspace.dependencies]\na = { path = \"a\" }\n", "[dependencies]\na.workspace = true\n"),
+    ];
+    let cases: Vec<(&str, &str, bool, bool)> = right.iter().map(|(root, member)| (*root, member.as_str(), true)).chain(unclear.iter().map(|(root, member)| (*root, member.as_str(), false))).flat_map(|(root, member, clear)| [true, false].map(|at_main| (root, member, clear, at_main))).collect();
+    side_by_side(&cases, |(root, member, clear, at_main)| {
+        let seen = shared(root, member, *at_main);
+        let what = format!("{root}{member} at main {at_main}: {:?}", seen.said());
+        assert_eq!(reasons(&seen.verdict).contains("commit_unreadable"), !clear, "{what}");
+        assert_eq!(seen.words()[2], if *clear || !at_main { "rejected" } else { "unverified" }, "{what}");
+    });
+}
+
+#[test]
+fn a_cargo_manifest_that_is_unclear_at_the_base_of_a_caller_is_named_there() {
+    let p = Lab::new("enforce");
+    save(&p.root, "b/Cargo.toml", "[package]\nname = \"b\"\n");
+    commit(&p.root, "a crate");
+    let tree = p.tree();
+    p.lock();
+    save(&tree, "b/Cargo.toml", "[package]\nname = \"b\n");
+    let odd = commit(&tree, "an open string");
+    save(&tree, "b/Cargo.toml", "[package]\nname = \"b\"\n");
+    let sha = build(&tree, "seed and more");
+    p.tested(&tree);
+    p.submit(&sha);
+    let affected = p.affected(&tree, &odd, &[]);
+    assert_eq!(affected["conclusion"], "unverified", "{affected:#}");
+    let said = affected["reasons"].to_string();
+    assert!(said.contains(&format!("b/Cargo.toml at {odd}")) && said.contains("it is a part of the base "), "{said}");
+}
