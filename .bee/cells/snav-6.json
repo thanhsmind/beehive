@@ -4,7 +4,7 @@
   "title": "Verify the final merged bee nav against the matrix and the language cases",
   "lane": "high-risk",
   "role": "test",
-  "status": "open",
+  "status": "capped",
   "deps": [
     "snav-1",
     "snav-2",
@@ -50,7 +50,7 @@
   "affects_skills": [],
   "affects_specs": [],
   "skills": [],
-  "action": "Eighth independent check, for one effect, on the exact commit 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28. You did not write the code. The seventh round (newest section of docs/history/swelsp-navigation/evidence/verification.md, on f93a0c8cb) accepted every effect of snav-26 but one: a plain npm name of a package that lies beside a bee project in a subfolder. 8ce6e3702 repairs it; the report of its writer is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798345289105-870350-1/report-1.md. The contract is the decision 9ecd3b2f-acdb-42a2-b23a-46555bcc5054 and the rule of the cell snav-26 in docs/history/swelsp-navigation/plan.md.\nCheck limits (order of the owner, PRD v3.2 6.1): check only the effects below, one plain check each, use the evidence that holds again, then stop. A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for variants or rare cases; leave a rare, small, reversible one out of the result. A proposal is not a gate.\nThe effect: \"The fault\" of the seventh round, repeated as its page says: a broken package beside the project is not verified, a right build is; the same with `workspace:*`; a name that is found nowhere behaves as in the seventh round (plain: not refused, `workspace:`: unverified). Read the diff f93a0c8cb..8ce6e3702 one time for a safety or duty loss in what it touches.\nA test in the tree that asserts an effect counts: read the assert and name it, write no twin. Write a case only for an effect that has none, in packages/bee-rs/crates/bee/tests/trust_round_contract.rs, with a temporary folder of the test library.\nRun one time: trust_round_contract, verdict_acceptance_contract, verify_cap_contract, feature_map_contract (the last three did not run on this code), repository_text_rules with the page in place, and clippy -D warnings as CI runs it. The rest of the evidence is used again: say on the page on which commit it ran.\nSTORAGE: no new test data: no scratch project, no copy of a program, a sample or an environment, no run-matrix, no log or folder of your own in /tmp, /dev/shm, .bee/tmp, .bee/test-runs or the mailbox. Report the bytes left in /tmp. Remove nothing.\nNot allowed: full suite, `bee test`, `bee verify affected` on this repository, N and L cases. Do not touch q-52, scripts/release-blocks.txt, config, gates, hooks, product code. Write no approval, gate or decision for the owner.\nPut this round first on the page, short: accepted or rejected for snav-26 on 05b1fcbb8c3bf8a0ea48ef9f406a838e1b446b28, one small table with before and after, what did not run, and correct the state line and the table of rounds. The accepted cells of round 6 and the accepted effects of round 7 keep their result unless you saw one break. The merged branch stays `unverified`. Commit the page and the test file, path-scoped, in one commit with the trailer `cell: snav-6`. No code comment. When a guard refuses, follow its remedy or stop that part and report.",
+  "action": "Final independent check of the joined branch wt/swelsp-navigation on the exact commit 47f8042f196cdc727abac876f063682c5e6d4ab2, before the merge that the owner ordered on 2026-12-27 (run-a6d724acccab7545). You did not write the code. Work only in the worktree .claude/worktrees/swelsp-navigation.\nCheck limits (order of the owner): the smallest check that proves the point, use evidence that still holds again, then stop. Do not search for variants or rare cases. A proposal is no gate. Say `fail` when a point fails and `not_run` when it has no evidence; you are free to reject.\nCheck: (1) Read the diff de0e79348..47f8042f1 of the product code one time (packages/bee-rs/crates/bee/src): snav-28 in handlers_write.rs, verify_brief.rs and lifecycle/mod.rs, and one cfg(unix) line in verbs/nav/paths.rs. Any loss of a safety rule or a duty? (2) Read the diff of the tests and .github/workflows/ci.yml in ced03e7dd..47f8042f1 (storage_logs.rs, nav_contract.rs, trust_round_contract.rs). Does any changed test assert less than before about the product? Compare the host rule in storage_logs.rs with src/storage/reclaim.rs answer_of. (3) CI evidence: gh run view 52098954084 (CI, Linux) and 52098953997 (Windows): right commit, conclusion, passed, failed and ignored counts from the log. (4) N01 to N11 and L01 to L11: the evidence is in the main store, .bee/mailbox/job-1798354648148-893673-1/report-1.md (on de0e79348) and the reader job-1798363070750-934565-1 (it says which evidence holds for ced03e7dd); N10 is not_run in the matrix, and its live record is run-e480b441900d0d85, see .bee/tmp/nav-plan/criteria-three-runs-4.md. Say if that evidence still holds for 47f8042f1. (5) bee nav stays opt-in: read the default of code_nav.mode in src/verbs/nav/config.rs. (6) Run one time from the worktree: bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules --test knowledge_ratchet, after the page is written.\nSTORAGE: no new test data, no scratch project, no copy, no log. Remove nothing.\nNot allowed: the full suite, bee test, bee verify affected, the N or L matrix, live agents, product code, config, gates, hooks, scripts/release-blocks.txt, push, merge. Write no approval or decision for the owner.\nWrite a short new round first in docs/history/swelsp-navigation/evidence/verification.md in Simplified Technical English: the commit, accepted or rejected for the merge, one small table of the six points, and what did not run. Correct the state line and the table of rounds. Name the open release rows as open: P01, P05, P06, H48, P14, the A/B test, bee verify affected on this commit. Commit only that page, path-scoped, on wt/swelsp-navigation with the trailer `cell: snav-6` and the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. When a guard refuses, follow its remedy or stop that part and report.",
   "must_haves": {
     "why": "A claim of the writer is not a proof.",
     "out_of_scope": [
@@ -77,27 +77,38 @@
   },
   "verify": "bash .bee/tmp/nav/matrix/run-matrix --help",
   "trace": {
-    "worker": null,
-    "outcome": "snav-26 accepted on 05b1fcbb8: a package beside a bee project in a subfolder keeps its duty by plain and workspace name; branch stays unverified, matrix not run; bd31e91a56663bc23af89c6406d564140ac796f7",
+    "worker": "snav-final6",
+    "outcome": "47f8042f1 accepted for the merge, no point failed; release stays unverified with open rows; 5212490442bb536d7b123ebd009ee4a96876a756",
     "files_changed": [
       "docs/history/swelsp-navigation/evidence/verification.md"
     ],
     "deviations": [],
     "friction": null,
-    "capped_at": "2026-12-27T04:31:07.254Z",
+    "capped_at": "2026-12-27T11:19:38.461Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null,
-    "claimed_at": null,
+    "verification_evidence": "exit 0, prints help only and proves no matrix case; the round rests on repository_text_rules 21 and knowledge_ratchet 2 passed here, CI runs 52098954084 and 52098953997 green on 47f8042f1, and the de0e79348 matrix evidence that still holds",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "26022ee9-405d-41ec-9c1a-f36b52f9f397",
+    "verify_command": "bash .bee/tmp/nav/matrix/run-matrix --help",
+    "claimed_at": "2026-12-27T11:16:18.729Z",
     "verified_at": null,
     "baseline": null,
-    "reaction": null,
-    "skipped": null,
-    "unknowns": null,
-    "found": null,
+    "reaction": "confirm",
+    "skipped": [
+      "N01 to N11 and L01 to L11 on 47f8042f1 — not allowed; the evidence of de0e79348 holds",
+      "full suite on this machine, bee test, bee verify affected — not allowed in this round",
+      "P01, P05, P06, H47, H48, P14, A/B — open release rows, no run on this commit"
+    ],
+    "unknowns": [
+      "N10 live is a pass by record only: its raw evidence was not seen",
+      "points 1, 2 and 5 are by reading"
+    ],
+    "found": [
+      ".bee/logs/test-results.json names de0e79348, so the merge gate can refuse until a full run writes a new record; not tested",
+      "H47 live is also open in criteria-three-runs-4.md but was not in the list of the brief",
+      "when REMOVAL_PROVED becomes true, host_permits_agents in storage_logs.rs no longer matches answer_of"
+    ],
     "stopped": null,
     "knowledge_delta": [],
     "no_mistakes": true,
@@ -108,30 +119,33 @@
         "changed": "the asserts in the tree cover the effect, so no twin case was written"
       }
     ],
-    "changed_lines": 45,
+    "changed_lines": 41,
     "report": {
-      "outcome": "snav-26 accepted on 05b1fcbb8: a package beside a bee project in a subfolder keeps its duty by plain and workspace name; branch stays unverified, matrix not run; bd31e91a56663bc23af89c6406d564140ac796f7",
-      "commit": "bd31e91a56663bc23af89c6406d564140ac796f7",
+      "outcome": "47f8042f1 accepted for the merge, no point failed; release stays unverified with open rows; 5212490442bb536d7b123ebd009ee4a96876a756",
+      "commit": "5212490442bb536d7b123ebd009ee4a96876a756",
       "files": [
         "docs/history/swelsp-navigation/evidence/verification.md"
       ],
-      "tests": "bash .bee/tmp/nav/matrix/run-matrix --help — green:unit — exit 0, prints help only and proves no matrix case; the round rests on trust_round_contract 108, verdict_acceptance_contract 59, verify_cap_contract 17, feature_map_contract 124 and repository_text_rules 21, all passed on 05b1fcbb8",
+      "tests": "bash .bee/tmp/nav/matrix/run-matrix --help — green:unit — exit 0, prints help only and proves no matrix case; the round rests on repository_text_rules 21 and knowledge_ratchet 2 passed here, CI runs 52098954084 and 52098953997 green on 47f8042f1, and the de0e79348 matrix evidence that still holds",
       "deviations": [],
       "knowledge_used": [],
-      "principles_used": [
-        "bee-principle-test-behavior-not-structure — the asserts in the tree cover the effect, so no twin case was written"
-      ],
+      "principles_used": [],
       "reaction": "confirm",
       "skipped": [
-        "N01 to N11, L01 to L11, the numbers, full suite, bee test, bee verify affected and quick — not allowed in this round",
-        "merge for a project in a subfolder — bee worktree new refuses such a project",
-        "npm, Yarn and pnpm themselves — outside the check limits"
+        "N01 to N11 and L01 to L11 on 47f8042f1 — not allowed; the evidence of de0e79348 holds",
+        "full suite on this machine, bee test, bee verify affected — not allowed in this round",
+        "P01, P05, P06, H47, H48, P14, A/B — open release rows, no run on this commit"
       ],
       "unknowns": [
-        "a workspace: name found nowhere is tested for a project at the top; for a subfolder it is by reading",
-        "clippy was answered from the cargo cache for the same code"
+        "N10 live is a pass by record only: its raw evidence was not seen",
+        "points 1, 2 and 5 are by reading"
       ],
-      "patch_id": "88b54c3142b66fa9a4319cd39a056424fc431412"
+      "found": [
+        ".bee/logs/test-results.json names de0e79348, so the merge gate can refuse until a full run writes a new record; not tested",
+        "H47 live is also open in criteria-three-runs-4.md but was not in the list of the brief",
+        "when REMOVAL_PROVED becomes true, host_permits_agents in storage_logs.rs no longer matches answer_of"
+      ],
+      "patch_id": "b7cdc4e3e69199c179b080580526283507c25714"
     },
     "warnings": [],
     "tests": "boundary",
@@ -181,14 +195,14 @@
   },
   "tester_rule": true,
   "usage": {
-    "new": 4692948,
-    "cached": 62968215,
-    "total": 67661163,
+    "new": 4809583,
+    "cached": 63777448,
+    "total": 68587031,
     "models": {
       "claude-opus-5-6": {
-        "new": 4692948,
-        "cached": 62968215,
-        "total": 67661163
+        "new": 4809583,
+        "cached": 63777448,
+        "total": 68587031
       }
     },
     "jobs": [
@@ -208,7 +222,8 @@
       "job-1798340124396-848214-1",
       "job-1798342642437-852875-1",
       "job-1798344844418-869628-1",
-      "job-1798345643018-873444-1"
+      "job-1798345643018-873444-1",
+      "job-1798370182296-14347-1"
     ]
   }
 }

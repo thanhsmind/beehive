@@ -4864,5 +4864,12 @@
   },
   "gate_revoked_at": {
     "execution": "2026-12-27T09:03:07.561Z"
+  },
+  "merge_ready": {
+    "since": "2026-12-27T11:19:39.599Z",
+    "branch": "wt/swelsp-navigation",
+    "worktree_id": "swelsp-navigation",
+    "uat": "pending",
+    "blocked_by": []
   }
 }

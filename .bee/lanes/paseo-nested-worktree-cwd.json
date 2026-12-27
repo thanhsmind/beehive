@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "[3] `cargo test --release` in the worktree: the hook and link tests pass, `repository_text_rules` 21 passed; `storage_logs` 7 passed",
-    "asked_at": "2026-12-27T11:04:26.085Z",
+    "subject": "[2] `gh run view 52098954084 --log` and `gh run view 52098953997 --log`",
+    "asked_at": "2026-12-27T11:16:26.063Z",
     "session": "26022ee9-405d-41ec-9c1a-f36b52f9f397"
   },
   "route": {
