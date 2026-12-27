@@ -14,8 +14,6 @@ idempotent, and without `--apply` it is a read-only plan that changes nothing.
 - `onboard-skillstation` `--skillstation` also publishes `bee-deploying` to the
   skillstation hub, or reports one skipped entry with target `skillstation`.
 - `onboard-install` `scripts/install.sh` installs bee into a project.
-- `shipped-agent-texts` the texts that onboard installs for an agent ask for no
-  approval, order no call that the Skill tool refuses and carry no booster phrase.
 
 ## How to get to it (user POV)
 
@@ -179,17 +177,6 @@ Preconditions:
    "checks": [
     {"id": "installer-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-installer --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-installer  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "the script installs into a temporary project from a stubbed release and stops on a bad file", "cost": {"secs": 57, "starts": ["build", "install"]}, "timeout_secs": 900},
     {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh, the pins of the code navigation setup and both plugin skill trees have the bytes that the release manifest names; a hash proves the bytes, not what a tool does with them", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
-   ]
-  },
-  {
-   "id": "shipped-agent-texts",
-   "line": "bee onboard --repo-root <path> --apply --json",
-   "result": "a shipped text for an agent asks it for no approval, orders no refused call and carries no booster phrase",
-   "risk": "medium",
-   "paths": ["packages/bee-rs/crates/bee/tests/repository_text_rules.rs", "packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs", "packages/bee-rs/crates/bee/tests/agent_text_unhobbled.rs"],
-   "checks": [
-    {"id": "text-rules", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules", "expect": [{"contains": "test no_text_for_an_agent_asks_it_to_approve_or_to_close_every_gap ... ok"}, {"contains": "test agent_context_surface::every_named_skill_that_the_skill_tool_refuses_is_a_listed_pair ... ok"}], "observe": "the shipped texts of this repository are read; a list entry that no text needs also fails", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900},
-    {"id": "agent-text", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agent_text_unhobbled", "expect": [{"contains": "test agent_text_has_no_boosters_scaffolds_or_rerun_rituals ... ok"}, {"contains": "test allowlist_has_no_stale_entries ... ok"}], "observe": "the shipped texts of this repository are read; an allowed line that is gone also fails", "cost": {"secs": 60, "starts": ["build"]}, "timeout_secs": 900}
    ]
   }
  ]
