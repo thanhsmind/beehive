@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-26 closes the two faults of the fifth one: a dependency that a manifest loses in silence. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25, snav-26 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -240,6 +240,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-23 | Read no part of a commit that is unclear as absent | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-22 | A part of a commit that is there and cannot be read or parsed gives unverified with its name, never a result as if it were absent, also at the merge door | contract cases and matrix run |
 | snav-24 | Close the five faults of the third trust round | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-23 | No default branch is left out unless origin says which one is the default | contract cases and matrix run |
 | snav-25 | Close the rests of the fourth trust round and an unreadable Cargo.toml | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-24 | What bee calls a clear store file is what its readers see | contract cases and matrix run |
+| snav-26 | Lose no dependency of a Cargo.toml in silence | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-25 | Each dependency that a manifest names is resolved, outside the commit for sure, or unclear | contract cases and matrix run |
 
 ```json
 [
@@ -682,7 +683,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-22",
    "snav-23",
    "snav-24",
-   "snav-25"
+   "snav-25",
+   "snav-26"
   ],
   "decisions": [
    "D12"
@@ -2258,6 +2260,101 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
     "What bee calls a clear store file is what its readers see",
     "A Cargo.toml that bee cannot read reliably gives unverified and no merge in enforce, and a valid one is not refused",
     "A right build is not refused for a name that a scan only tries, nor for a link that leaves the commit"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+     "substantive": "the behavior of the truths, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md contract code-nav-v35"
+   ],
+   "prohibitions": [
+    "No duty of main is lost",
+    "No failure becomes a pass",
+    "No code comment"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract",
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
+  },
+  "regen_obligation_ack": "wave-barrier"
+ },
+ {
+  "id": "snav-26",
+  "feature": "swelsp-navigation",
+  "title": "Lose no dependency of a Cargo.toml in silence",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-25"
+  ],
+  "decisions": [
+   "9ecd3b2f-acdb-42a2-b23a-46555bcc5054",
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/verdict/*",
+   "packages/bee-rs/crates/bee/src/verbs/verify/*",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/*",
+   "packages/bee-rs/crates/bee/src/verbs/uat.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/*",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/trust_round_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_contract.rs",
+   "packages/bee-rs/crates/bee/tests/verify_plan_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/*",
+   "packages/bee-rs/crates/bee/tests/repository_text_rules.rs",
+   "docs/config-reference.md",
+   "docs/history/harness-v32/CONTEXT.md",
+   "docs/knowledge/areas/verify-pipeline/*",
+   "docs/knowledge/areas/workflow-state/*",
+   "expertise/*",
+   ".bee/expertise/*"
+  ],
+  "read_first": [
+   "docs/history/swelsp-navigation/CONTEXT.md",
+   "docs/history/swelsp-navigation/survey.md",
+   "docs/history/swelsp-navigation/evidence/verification.md",
+   "packages/bee-rs/crates/bee/src/verbs/verify/packages.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/toml.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/tree.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs",
+   "packages/bee-rs/crates/bee/src/verbs/uat.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/rigor_floor.rs",
+   "packages/bee-rs/crates/bee/tests/trust_round_contract.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "action": "The newest section of evidence/verification.md, the fifth trust round on 6de5e17e5, accepts snav-18, 20, 21, 22, 23 and 24 and rejects snav-25 for two faults in verify/packages.rs; it says how to repeat them. The report of the checker is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798340124396-848214-1/report-1.md. Rule of the owner: when bee cannot read the dependencies of a Cargo.toml reliably, the result is `unverified` and enforce refuses the merge; no duty is lost in silence. Repair, test red first. FAULT 1: a Cargo.toml with no package and no workspace (empty, only a comment, only features), one with a workspace and dependency tables but no package, and one with a lone CR as line end are unclear, never `no dependency`; the unit test that expects the empty text to be read changes. FAULT 2: each dependency that the file names ends in one of three states, with one function that gives it and no fourth, silent one: RESOLVED to a package folder of the commit; OUTSIDE the commit for sure (registry or git source, a path outside the repository, a folder with no tracked file such as an ignored or generated one or a submodule), which is no duty and refuses no right build; else UNCLEAR. (a) `a.workspace = true`: the workspace root is the folder that `package.workspace` names, else the nearest parent folder with a workspace table, also above the bee project when the git repository holds it (read it from the same commit). An entry with a path resolves, an entry without a path is outside, no root or no entry is unclear. Follow the `exclude` rule of Cargo only when it is simple, else unclear. (b) A `path` goes through links in the commit as snav-25 does for scripts. A path to a folder with tracked files and no package that bee reads is unclear. (c) `[patch.*]` and `[replace]` with a path: each package of that workspace needs the patched folder. This plans a check too much at times and loses none, also when the crate comes in through a registry crate. (d) package.json, the same loss: optionalDependencies count, and a `file:`, `link:` or `portal:` source is a path with the same three states; a workspace name stays as it is. A manifest at the trusted base, a caller base and the candidate, as before. Outside this cell, named in the docs as not read: .cargo/config.toml, a source file of another folder that a target, a build script or an include names. WAY OUT, answer yes to the question of the checker: the text for an unclear Cargo.toml also says that a file which must stay broken, such as a template or a fixture, needs another name on the default branch, for example `Cargo.toml.in`. SMALL FAULTS of the same section: 1, a `..` in a command behind a linked folder resolves as the system does, so an outward command there is seen and refused; 2 and 3, uat.rs and cells/rigor_floor.rs read the workflow record with the one reader of snav-25: a mark is read, a record they cannot read is no approval and no free pass. Prove that valid files are not refused: the ignored unit test over the manifests of this repository and of the cargo registry, extended to `build` where that is simple, one run, count and name the refused ones; and one usual workspace (members with a glob, shared dependencies with and without a path, a renamed crate, a registry patch by git) whose right build is verified. Tests: one for each fault and row of the two tables of the page, red before; no expectation softer. STORAGE: at most 1,000,000,000 bytes of test data for the whole feature, all rounds, with /tmp, /dev/shm and TMPDIR; it is over it, so make no scratch project, no copy of a sample, of the program or of an environment, no run-matrix; only contract tests whose folders vanish; report what is left in bytes. Scratch only in one new folder of /tmp, small. No `bee test`, no `bee verify affected` on this repository, no full suite, no matrix. Then one run each of the test files that you changed, repository_text_rules, clippy with -D warnings, release build; repeat only what failed. What did not run is missing, not passed. Another cell changes other files of this worktree at the same time: stay in your files, commit path-scoped, and when the build breaks in a file of the other cell, wait a minute and build again. Do not touch: whether a token names the new check command (open with the owner, do not infer an answer), old decision or verdict rows, hooks, guards, UAT, gates, config, scripts/release-blocks.txt, q-52, the worktree of v3.4. No code comment. Build and test only through `bash scripts/own-profile.sh cargo ...`; never set CARGO_TARGET_DIR. Write no comment in code. Never delete a folder tree in a script or a shell command; leave scratch files in place. Do not touch the worktree of auto-feature-map. Where the contract and the code cannot agree, stop and report; do not choose a weaker rule.",
+  "must_haves": {
+   "why": "A Cargo.toml with no package header, or a valid one with a patch or a workspace in another place, still loses a dependency, and a broken build is verified and merged.",
+   "out_of_scope": [
+    "question B on tokens",
+    "the odd record names at the cap",
+    "a renamed default branch",
+    "a new dependency",
+    "a change of a mode, config or right",
+    ".cargo/config.toml"
+   ],
+   "truths": [
+    "Each dependency that a manifest names is resolved, outside the commit for sure, or unclear",
+    "An unclear one gives unverified and no merge in enforce, and a valid project is not refused",
+    "The text names another file name as the way out for a file that must stay broken"
    ],
    "artifacts": [
     {
