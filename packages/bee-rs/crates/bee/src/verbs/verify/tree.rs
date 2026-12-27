@@ -43,12 +43,11 @@ impl Listing {
         self.0.iter().filter(|(_, found)| found.iter().any(|entry| !entry.text)).map(|(path, _)| path)
     }
 
-    pub(super) fn first_link(&self, full: &str) -> Option<(usize, &str)> {
-        let ends = full.match_indices('/').map(|(end, _)| end).chain([full.len()]);
-        ends.into_iter().find_map(|end| match self.0.get(&full[..end])?.as_slice() {
-            [entry] if entry.link => Some((end, entry.oid.as_str())),
+    pub(super) fn link(&self, full: &str) -> Option<&str> {
+        match self.0.get(full)?.as_slice() {
+            [entry] if entry.link => Some(entry.oid.as_str()),
             _ => None,
-        })
+        }
     }
 
     pub(super) fn locate(&self, full: &str) -> Located<'_> {

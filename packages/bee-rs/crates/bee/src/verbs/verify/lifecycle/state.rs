@@ -52,7 +52,7 @@ fn records(store: &Path) -> Vec<Value> {
     names.sort_unstable_by(|a, b| b.cmp(a));
     names
         .into_iter()
-        .filter_map(|run| serde_json::from_slice::<Value>(&std::fs::read(store.join(".bee").join(RUN_DIR).join(run).join("record.json")).ok()?).ok())
+        .filter_map(|run| crate::verbs::verdict::value(&std::fs::read(store.join(".bee").join(RUN_DIR).join(run).join("record.json")).ok()?).ok())
         .filter(|r| r["schema"] == super::super::SCHEMA && matches!(r["stage"].as_str(), Some("affected" | "full")))
         .collect()
 }

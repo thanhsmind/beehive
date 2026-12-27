@@ -10,6 +10,7 @@ mod record;
 mod reference;
 mod run;
 mod snapshot;
+mod toml;
 mod tree;
 mod trust;
 mod upkeep;
@@ -38,7 +39,7 @@ use crate::verbs::verdict::{self, git, History, PAGE_DIR};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::cell::{OnceCell, RefCell};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -54,7 +55,7 @@ const EXIT_REGRESSION: u8 = 1;
 const EXIT_CHANGES_NEEDED: u8 = 3;
 const READ_LIMIT: u64 = 1024 * 1024;
 const CONFIG: &str = ".bee/config.json";
-const LINK_HOPS: usize = 8;
+const LINK_HOPS: usize = 40;
 const LIMITS: [&str; 5] = [
     "Bee and the worker are one system user. A worker can write past each record.",
     "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux. A process that leaves the group of the check under another name is not seen and can stay.",
@@ -176,6 +177,8 @@ pub(crate) struct Report {
     pub(crate) base: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) trusted_base: Vec<String>,
+    #[serde(skip)]
+    pub(crate) default_bases: BTreeSet<String>,
     pub(crate) commit: Option<String>,
     pub(crate) snapshot: Option<String>,
     pub(crate) files: Vec<String>,
@@ -205,6 +208,11 @@ pub(crate) struct Report {
 enum Tree {
     Worktree,
     Commit(String),
+}
+
+enum Followed {
+    At(String),
+    Loop,
 }
 
 struct Checkout<'a> {
@@ -332,10 +340,13 @@ impl<'a> Checkout<'a> {
     fn script(&self, tree: &Tree, path: &str) -> Option<String> {
         let bytes = match tree {
             Tree::Worktree => self.found(tree, path, false)?,
-            Tree::Commit(rev) => {
-                let full = self.followed(tree, rev, path)?;
-                self.at_commit(tree, rev, path, &full, false)?
-            }
+            Tree::Commit(rev) => match self.followed(rev, path)? {
+                Followed::At(full) => self.at_commit(tree, rev, path, &full, false)?,
+                Followed::Loop => {
+                    self.unclear(tree, path, "is a loop of links");
+                    return None;
+                }
+            },
         };
         match String::from_utf8(bytes) {
             Ok(text) => Some(text),
@@ -344,31 +355,45 @@ impl<'a> Checkout<'a> {
         }
     }
 
-    fn followed(&self, tree: &Tree, rev: &str, path: &str) -> Option<String> {
-        let mut full = self.in_tree(path)?;
+    fn followed(&self, rev: &str, path: &str) -> Option<Followed> {
+        if path.starts_with('/') {
+            return None;
+        }
+        let prefix = self.prefix();
         let Some(listing) = self.listing(rev) else {
             self.lost(rev, path);
             return None;
         };
-        for hop in 0..=LINK_HOPS {
-            let Some((end, oid)) = listing.first_link(&full) else {
-                if hop > 0 && matches!(listing.locate(&full), Located::Absent) {
-                    self.unclear(tree, path, "is a link to a file that the commit does not hold");
+        let mut rest: VecDeque<String> = prefix.split('/').chain(path.split('/')).map(str::to_string).collect();
+        let mut at: Vec<String> = Vec::new();
+        let mut hops = 0;
+        while let Some(part) = rest.pop_front() {
+            match part.as_str() {
+                "" | "." => {}
+                ".." => {
+                    at.pop()?;
                 }
-                return Some(full);
-            };
-            let Some(target) = git(self.root, History::AsCommitted, &["cat-file", "blob", oid]) else {
-                self.lost(rev, path);
-                return None;
-            };
-            let Some(next) = String::from_utf8(target).ok().and_then(|target| linked(&full[..end], &target)) else {
-                self.unclear(tree, path, "is a link that leads out of the repository");
-                return None;
-            };
-            full = format!("{next}{}", &full[end..]);
+                _ => {
+                    at.push(part);
+                    let Some(oid) = listing.link(&at.join("/")) else { continue };
+                    if hops == LINK_HOPS {
+                        return Some(Followed::Loop);
+                    }
+                    hops += 1;
+                    let Some(target) = git(self.root, History::AsCommitted, &["cat-file", "blob", oid]) else {
+                        self.lost(rev, path);
+                        return None;
+                    };
+                    let target = String::from_utf8_lossy(&target);
+                    if target.starts_with('/') {
+                        return None;
+                    }
+                    at.pop();
+                    target.split('/').rev().for_each(|part| rest.push_front(part.to_string()));
+                }
+            }
         }
-        self.unclear(tree, path, "is a loop of links");
-        None
+        Some(Followed::At(at.join("/")))
     }
 
     fn bytes(&self, tree: &Tree, path: &str) -> Option<Vec<u8>> {
@@ -605,7 +630,10 @@ impl<'a> Checkout<'a> {
         manifests.sort_unstable();
         let (graph, unreadable) = packages::build(&manifests);
         if matches!(tree, Tree::Commit(_)) {
-            unreadable.iter().for_each(|path| self.unclear(tree, path, "is not a JSON object"));
+            unreadable.iter().for_each(|path| {
+                let why = if path.ends_with("package.json") { "is not a JSON object" } else { "is a Cargo.toml that bee cannot read reliably" };
+                self.unclear(tree, path, why);
+            });
         }
         (graph, unreadable)
     }
@@ -648,28 +676,16 @@ impl<'a> Checkout<'a> {
     }
 }
 
-fn linked(link: &str, target: &str) -> Option<String> {
-    if target.is_empty() || target.starts_with('/') {
-        return None;
-    }
-    let mut parts: Vec<&str> = link.split('/').collect();
-    parts.pop();
-    for part in target.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            name => parts.push(name),
-        }
-    }
-    Some(parts.join("/"))
-}
-
-pub(crate) fn way_out(why: &str, bases: &[String]) -> String {
-    let at_base = bases.iter().any(|base| why.contains(&format!("at {base}")));
-    let way = if at_base { "; it is a part of the default branch, so it blocks each branch: a person repairs it on the default branch itself" } else { "" };
-    format!("{why}{way}")
+pub(crate) fn way_out(why: &str, defaults: &BTreeSet<String>, bases: &[String]) -> String {
+    let at = |base: &&String| why.contains(&format!("at {base}"));
+    let way = if defaults.iter().any(|base| at(&base)) {
+        "; it is a part of the default branch, so it blocks each branch: a person repairs it on the default branch itself".to_string()
+    } else if let Some(base) = bases.iter().find(at) {
+        format!("; it is a part of the base {base}, so it blocks each build that is measured against that base: a person repairs it on the branch that holds that commit")
+    } else {
+        return why.to_string();
+    };
+    format!("{why}{way}; a plan that was locked before the repair stays unverified, so then make a new plan with a new request id (bee verdict plan lock)")
 }
 
 fn over_read_limit(size: u64) -> Option<String> {
@@ -1084,6 +1100,7 @@ fn plan_drafted(root: &Path, request: &Request, candidate: Option<Tree>, drafted
         project: root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         base,
         trusted_base: Vec::new(),
+        default_bases: BTreeSet::new(),
         commit,
         snapshot: None,
         files: planned.files,

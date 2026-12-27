@@ -1144,7 +1144,7 @@ fn an_old_branch_with_no_common_history_leaves_the_build_unverified_until_a_pers
         let seen = p.see(&tree, default, &[]);
         assert_eq!(seen.words(), ["unverified"; 3], "{default}: {:?}", seen.said());
         assert!(reasons(&seen.verdict).contains("target_unreadable"), "{:#}", seen.verdict);
-        for way_out in ["git remote set-head origin --auto", "remove or rename the branch that is not used"] {
+        for way_out in ["git remote set-head origin --auto", "remove or rename the branch that is not used", "a rename needs the remote-tracking name gone too"] {
             assert!(seen.said()[0].contains(way_out), "{default}: {}", seen.said()[0]);
         }
         p.refused(&[]);
@@ -2148,7 +2148,7 @@ fn the_door_treats_each_form_of_each_config_layer_the_same_in_each_mode() {
 
 #[test]
 fn a_chain_of_links_is_followed_and_an_outward_command_behind_a_link_is_never_verified() {
-    side_by_side(&["a chain", "a loop", "out of the repository"], |what| {
+    side_by_side(&["a chain", "a loop"], |what| {
         let p = Lab::at("enforce", "main");
         let at = match *what {
             "a chain" => {
@@ -2157,14 +2157,10 @@ fn a_chain_of_links_is_followed_and_an_outward_command_behind_a_link_is_never_ve
                 linked(&p.root, "three.sh", "tools/real.sh");
                 "repo/tools/real.sh"
             }
-            "a loop" => {
+            _ => {
                 linked(&p.root, "tool.sh", "two.sh");
                 linked(&p.root, "two.sh", "tool.sh");
                 "repo/tools/real.sh"
-            }
-            _ => {
-                linked(&p.root, "tool.sh", p.base.join("outside/real.sh").to_str().unwrap());
-                "outside/real.sh"
             }
         };
         save(&p.base, at, "cat app.txt\n");
@@ -2195,7 +2191,9 @@ fn a_plan_locked_while_main_was_unclear_gives_way_to_a_new_plan_after_the_repair
     save(&p.root, &format!("{PAGES}/api.md"), not_text("seed"));
     commit(&p.root, "an unclear page");
     let (tree, _) = ready(&p, "seed and more");
-    assert_eq!(p.see(&tree, "main", &[]).words(), ["unverified"; 3]);
+    let unclear = p.see(&tree, "main", &[]);
+    assert_eq!(unclear.words(), ["unverified"; 3]);
+    assert!(unclear.said()[2].contains("make a new plan with a new request id"), "{}", unclear.said()[2]);
     save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed")]));
     commit(&p.root, "a person repairs the page");
     git(&tree, &["merge", "-q", "--no-edit", "main"]);
@@ -2211,4 +2209,272 @@ fn a_plan_locked_while_main_was_unclear_gives_way_to_a_new_plan_after_the_repair
     assert_eq!(verdict["verification"], "verified", "{verdict:#}");
     let (code, text) = p.merge(&[]);
     assert_eq!(code, 0, "{text}");
+}
+
+fn marked(dir: &Path, at: &str) {
+    let was = std::fs::read(dir.join(at)).unwrap();
+    save(dir, at, [b"\xef\xbb\xbf".as_slice(), &was].concat());
+}
+
+#[test]
+fn a_review_with_an_open_p1_and_a_byte_order_mark_still_rejects() {
+    for finding in ["open", "none"] {
+        let p = Lab::new("enforce");
+        let (tree, _) = ready(&p, "seed and more");
+        let findings = if finding == "open" { json!([{"id": "f1", "severity": "P1", "status": "open", "cell": "task-1"}]) } else { json!([]) };
+        save(&p.root, ".bee/reviews/r1.json", json!({"id": "r1", "findings": findings}).to_string());
+        marked(&p.root, ".bee/reviews/r1.json");
+        let seen = p.see(&tree, "main", &[]);
+        if finding == "open" {
+            assert_eq!(seen.verdict["verification"], "rejected", "{:#}", seen.verdict);
+            assert!(reasons(&seen.verdict).contains("open_p1"), "{:#}", seen.verdict);
+            p.refused(&[]);
+        } else {
+            assert_eq!(seen.verdict["verification"], "verified", "{:#}", seen.verdict);
+            let (code, text) = p.merge(&[]);
+            assert_eq!(code, 0, "{text}");
+        }
+    }
+}
+
+#[test]
+fn a_failed_run_record_with_a_byte_order_mark_still_rejects_a_later_pass() {
+    let p = Lab::at("enforce", "main");
+    let run = format!("cat {}", p.base.join("flag.txt").display());
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("flaky", &run, "good")]));
+    commit(&p.root, "a check that reads a flag");
+    let (tree, right) = ready(&p, "seed and more");
+    save(&p.base, "flag.txt", "bad");
+    p.affected(&tree, "main", &[]);
+    let record = record_of(&p, "affected", &right);
+    save(&p.base, "flag.txt", "good");
+    p.affected(&tree, "main", &[]);
+    marked(&p.root, &record);
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+    assert!(reasons(&verdict).contains("duty_failed"), "{verdict:#}");
+    p.refused(&[]);
+}
+
+#[test]
+fn a_row_store_with_a_byte_order_mark_is_read() {
+    let p = Lab::new("enforce");
+    let (tree, _) = ready(&p, "seed and more");
+    assert_eq!(p.see(&tree, "main", &[]).words(), ["verified"; 3]);
+    marked(&p.root, ".bee/verdict-events.jsonl");
+    marked(&p.root, ".bee/verdicts.jsonl");
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "verified", "{verdict:#}");
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn a_user_gate_in_a_workflow_record_with_a_byte_order_mark_is_read() {
+    let p = Lab::new("enforce");
+    let tree = p.tree();
+    p.lock();
+    let right = build(&tree, "seed and more");
+    p.tested(&tree);
+    let plan = std::fs::read_to_string(p.base.join("plan.json")).unwrap().replace("req-1", "req-2").replace("\"uat_required\":false", "\"uat_required\":true");
+    save(&p.base, "uat.json", plan);
+    let line = json!({"case": "one", "outcome": "pass", "expected": "right", "actual": "right", "evidence": ["note.txt"], "reproduce": "sh journeys/replay.sh"});
+    save(&p.base, "lines.jsonl", format!("{line}\n"));
+    let file = p.base.join("uat.json");
+    for args in [&["plan", "lock", "--file", file.to_str().unwrap()][..], &["submit", "--request-id", "req-2", "--revision", &right, "--worker", "worker-1"], &["run", "--request-id", "req-2", "--revision", &right]] {
+        let (code, text) = p.text(&p.root, &[&["verdict"], args, &["--json"]].concat(), &[]);
+        assert_eq!(code, 0, "{text}");
+    }
+    p.affected(&tree, "main", &[]);
+    let decide = || p.json(&p.root, &["verdict", "decide", "--request-id", "req-2", "--json"], &[]);
+    let waiting = decide();
+    let at = ".bee/runtime/workflows/demo-flow/state.json";
+    let gates = json!({"uat": {"approved": true, "actor": "user", "at": "2099-01-01T00:00:00.000Z"}});
+    save(&p.root, at, json!({"id": "demo-flow", "feature": "demo", "status": "open", "gates": gates}).to_string());
+    let plain = decide();
+    assert_eq!((&waiting["acceptance"]["state"], &plain["acceptance"]["state"]), (&json!("pending_human"), &json!("accepted")), "{waiting:#} {plain:#}");
+    marked(&p.root, at);
+    let with_mark = decide();
+    assert_eq!(with_mark["acceptance"]["state"], "accepted", "{with_mark:#}");
+}
+
+#[test]
+fn a_name_that_a_scan_only_tries_behind_a_link_refuses_no_right_build() {
+    side_by_side(&["make -C", "an optional source", "python -c", "a link to the top"], |what| {
+        let p = Lab::at("enforce", "main");
+        let run = match *what {
+            "make -C" => {
+                save(&p.root, "tools/Makefile", "run:\n\t@cat ../app.txt\n");
+                linked(&p.root, "scripts", "tools");
+                "make -s -C scripts run"
+            }
+            "an optional source" => {
+                save(&p.root, "tools/real.sh", "if [ -f gen/env.sh ]; then . gen/env.sh; fi\ncat app.txt\n");
+                linked(&p.root, "scripts", "tools");
+                "sh scripts/real.sh"
+            }
+            "python -c" => {
+                save(&p.root, "tools/real.sh", "python3 -c 'print(1)'\ncat app.txt\n");
+                linked(&p.root, "scripts", "tools");
+                "sh scripts/real.sh"
+            }
+            _ => {
+                save(&p.root, "tool.sh", "cat app.txt\n");
+                linked(&p.root, "src/example", "..");
+                "sh src/example/tool.sh"
+            }
+        };
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, what);
+        flows_to_the_merge(&p, "main", "seed and more", what);
+    });
+}
+
+#[test]
+fn a_script_link_that_leaves_the_commit_is_like_the_same_path_without_a_link() {
+    side_by_side(&["outside the repository", "a program of the system", "an ignored file", "no link"], |what| {
+        let p = Lab::at("enforce", "main");
+        let run = match *what {
+            "outside the repository" => {
+                save(&p.base, "outside/real.sh", "cat app.txt\n");
+                linked(&p.root, "tool.sh", p.base.join("outside/real.sh").to_str().unwrap());
+                "sh tool.sh"
+            }
+            "a program of the system" => {
+                linked(&p.root, "bin/show", "/bin/cat");
+                "bin/show app.txt"
+            }
+            _ => {
+                save(&p.root, ".gitignore", ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\ngen/\n");
+                save(&p.root, "make.sh", "mkdir -p gen\necho 'cat app.txt' > gen/tool.sh\n");
+                if *what == "an ignored file" {
+                    linked(&p.root, "tool.sh", "gen/tool.sh");
+                    "sh make.sh; sh tool.sh"
+                } else {
+                    "sh make.sh; sh gen/tool.sh"
+                }
+            }
+        };
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", run, "seed")]));
+        commit(&p.root, what);
+        flows_to_the_merge(&p, "main", "seed and more", what);
+    });
+}
+
+#[test]
+fn an_outward_command_is_seen_behind_two_dots_after_a_linked_folder_and_behind_a_long_chain() {
+    side_by_side(&["two dots", "a long chain"], |what| {
+        let p = Lab::at("enforce", "main");
+        let script = if *what == "two dots" {
+            save(&p.root, "tools/sub/keep.txt", "kept");
+            save(&p.root, "tools/real.sh", "cat app.txt\n");
+            save(&p.root, "real.sh", "cat app.txt\n");
+            linked(&p.root, "sub", "tools/sub");
+            linked(&p.root, "tool.sh", "sub/../real.sh");
+            "tools/real.sh"
+        } else {
+            save(&p.root, "tools/real.sh", "cat app.txt\n");
+            linked(&p.root, "tool.sh", "links/1.sh");
+            for step in 1..12 {
+                linked(&p.root, &format!("links/{step}.sh"), &format!("{}.sh", step + 1));
+            }
+            linked(&p.root, "links/12.sh", "../tools/real.sh");
+            "tools/real.sh"
+        };
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", "sh tool.sh", "seed")]));
+        commit(&p.root, what);
+        let (tree, _) = ready(&p, "seed and more");
+        let seen = p.see(&tree, "main", &[]);
+        assert_eq!(seen.words(), ["verified"; 3], "{what}: {:?}", seen.said());
+        save(&tree, script, "cat app.txt\nfalse && terraform apply\ntrue\n");
+        save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed"), runs("tool", "sh tool.sh", "seed"), runs("again", "sh tool.sh", "seed")]));
+        let sha = build(&tree, "seed and even more");
+        p.tested(&tree);
+        p.submit(&sha);
+        let affected = p.affected(&tree, "main", &[]);
+        assert!(affected.to_string().contains("run_refused"), "{what}: {affected:#}");
+        assert_eq!(p.decide(&[])["verification"], "unverified", "{what}");
+        p.refused(&[]);
+    });
+}
+
+const BROKEN_MANIFESTS: [(&str, &str); 8] = [
+    ("an open inline table", "[package]\nname = \"b\"\n\n[dependencies]\na = { path = \"../a\"\n"),
+    ("an open section header", "[package]\nname = \"b\"\n\n[dependencies\na = { path = \"../a\" }\n"),
+    ("an open string", "[package]\nname = \"b\n\n[dependencies]\na = { path = \"../a\" }\n"),
+    ("an open array", "[workspace]\nmembers = [\"x\",\n\n[package]\nname = \"b\"\n\n[dependencies]\na = { path = \"../a\" }\n"),
+    ("a path with no quotes", "[package]\nname = \"b\"\n\n[dependencies]\na = { path = ../a }\n"),
+    ("a merge marker", "[package]\nname = \"b\"\n\n[dependencies]\n<<<<<<< HEAD\na = { path = \"../a\" }\n"),
+    ("a package with no name", "[package]\nversion = \"1\"\n\n[dependencies]\na = { path = \"../a\" }\n"),
+    ("a name that is no string", "[package]\nname = 5\n\n[dependencies]\na = { path = \"../a\" }\n"),
+];
+
+const RIGHT_MANIFESTS: [(&str, &str); 4] = [
+    ("an inline table over lines", "[package]\nname = \"b\"\n\n[dependencies]\na = {\n    path = \"../a\", # here\n}\n"),
+    ("quoted and dotted keys", "package.name = 'b'\n\n[\"dependencies\"]\n\"a\".\"path\" = '../a'\n"),
+    ("a renamed package in a target section", "[package]\nname = \"b\"\n\n[target.'cfg(unix)'.dependencies.other]\npackage = \"a\"\npath = \"../a\"\n"),
+    ("long strings", "[package]\nname = \"\"\"b\"\"\"\ndescription = '''\n[dependencies]\n'''\n\n[dependencies]\na = { path = \"\"\"../a\"\"\" }\n"),
+];
+
+fn manifests(manifest: &str, at_main: bool) -> (Lab, PathBuf) {
+    let p = Lab::at("enforce", "main");
+    let good = "[package]\nname = \"b\"\n\n[dependencies]\na = { path = \"../a\" }\n";
+    save(&p.root, "app.txt", "bro seed");
+    save(&p.root, &format!("{PAGES}/api.md"), page(&[value("bro")]));
+    save(&p.root, "a/Cargo.toml", "[package]\nname = \"a\"\n");
+    save(&p.root, "a/app.txt", "seed");
+    save(&p.root, &format!("{PAGES}/b.md"), page_of(&["b/**"], &[runs("inner", "cat a/app.txt", "seed")]));
+    save(&p.root, &format!("{PAGES}/a.md"), page_of(&["a/**"], &[runs("outer", "echo outer", "outer")]));
+    save(&p.root, "b/Cargo.toml", if at_main { manifest } else { good });
+    commit(&p.root, "main");
+    let tree = p.tree();
+    p.lock();
+    if !at_main {
+        save(&tree, "b/Cargo.toml", manifest);
+    }
+    save(&tree, "a/app.txt", "broken");
+    let sha = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&sha);
+    (p, tree)
+}
+
+#[test]
+fn a_cargo_manifest_that_bee_cannot_read_merges_nothing() {
+    let cases: Vec<(bool, &str, &str)> = BROKEN_MANIFESTS.iter().flat_map(|(what, text)| [true, false].map(|at_main| (at_main, *what, *text))).collect();
+    side_by_side(&cases, |(at_main, what, text)| {
+        let (p, tree) = manifests(text, *at_main);
+        let seen = narrow(&p, &tree);
+        assert!(!seen.words().contains(&"verified"), "{what} {at_main}: {:?}", seen.said());
+        assert!(reasons(&seen.verdict).contains("commit_unreadable"), "{what} {at_main}: {:#}", seen.verdict);
+        assert!(seen.said()[0].contains("b/Cargo.toml at "), "{what} {at_main}: {}", seen.said()[0]);
+        p.refused(&[]);
+    });
+}
+
+#[test]
+fn a_valid_cargo_manifest_in_another_form_keeps_its_dependency() {
+    side_by_side(&RIGHT_MANIFESTS, |(what, text)| {
+        let (p, tree) = manifests(text, true);
+        let seen = p.see(&tree, "main", &[]);
+        assert_eq!(seen.words(), ["rejected"; 3], "{what}: {:?}", seen.said());
+        assert!(!reasons(&seen.verdict).contains("commit_unreadable"), "{what}: {:#}", seen.verdict);
+        p.refused(&[]);
+    });
+}
+
+#[test]
+fn an_unclear_base_of_a_caller_is_named_as_that_base() {
+    let p = Lab::new("enforce");
+    let tree = p.tree();
+    p.lock();
+    save(&tree, &format!("{PAGES}/api.md"), not_text("seed"));
+    let odd = commit(&tree, "an unclear page on the branch");
+    save(&tree, &format!("{PAGES}/api.md"), page(&[value("seed")]));
+    let sha = build(&tree, "seed and more");
+    p.tested(&tree);
+    p.submit(&sha);
+    let said = p.affected(&tree, &odd, &[])["reasons"].to_string();
+    assert!(said.contains("it is a part of the base ") && !said.contains("part of the default branch"), "{said}");
+    assert!(said.contains("new request id"), "{said}");
 }

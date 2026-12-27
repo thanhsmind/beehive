@@ -31,7 +31,7 @@ pub(crate) fn newest_full(store: &Path) -> Option<FullRun> {
     names.sort_unstable_by(|a, b| b.cmp(a));
     names.into_iter().find_map(|run_id| {
         let raw = std::fs::read(store.join(".bee").join("verdict-runs").join(&run_id).join("record.json")).ok()?;
-        let record: Value = serde_json::from_slice(&raw).ok()?;
+        let record: Value = crate::verbs::verdict::value(&raw).ok()?;
         (record["schema"] == super::SCHEMA && record["stage"] == "full").then(|| FullRun { failed: failed(&record), run_id })
     })
 }

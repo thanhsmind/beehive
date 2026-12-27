@@ -189,8 +189,12 @@ fn load_record(root: &Path, run_id: &str, expected: &str) -> Result<Record, Brok
 }
 
 fn user_gate(root: &Path, feature: &str, gate: &str) -> Option<DateTime<Utc>> {
-    let workflows = crate::verbs::workflow_store::list_workflows(root).unwrap_or_default();
-    let record = crate::verbs::workflow_store::find_live_workflow(&workflows, feature)?;
+    let workflows = std::fs::read_dir(root.join(".bee").join("runtime").join("workflows")).ok()?;
+    let record = workflows.flatten().filter_map(|dir| Some((dir.file_name(), unclear::object(&dir.path().join("state.json")).ok().flatten()?))).find_map(|(name, record)| {
+        let own = record.get("id").and_then(Value::as_str) == name.to_str();
+        let live = record.get("feature").and_then(Value::as_str) == Some(feature) && record.get("status").and_then(Value::as_str) != Some("closed");
+        (own && live).then_some(record)
+    })?;
     let entry = record.get("gates")?.get(gate)?;
     let by_user = entry.get("approved") == Some(&Value::Bool(true)) && entry.get(f::ACTOR).and_then(Value::as_str) == Some("user");
     by_user.then(|| time_of(entry)).flatten()
@@ -782,7 +786,7 @@ fn map_hold(ledger: &Ledger, commit: &str, trusted: &Trusted) -> Option<MapHold>
     gaps.extend(broken);
     if !held.unread.is_empty() {
         reasons.insert(f::R_COMMIT_UNREADABLE);
-        gaps.extend(held.unread.iter().map(|why| json!({(f::KIND): f::R_COMMIT_UNREADABLE, (f::DETAIL): verify::way_out(why, &bases)})));
+        gaps.extend(held.unread.iter().map(|why| json!({(f::KIND): f::R_COMMIT_UNREADABLE, (f::DETAIL): verify::way_out(why, &trusted.default_bases(), &bases)})));
     }
     reasons.extend(duties.iter().filter_map(|d| d.state.reason()));
     if gaps.iter().any(|gap| gap[f::KIND] != f::R_COMMIT_UNREADABLE) {

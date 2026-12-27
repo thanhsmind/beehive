@@ -17,6 +17,10 @@ pub(crate) struct Trusted {
 }
 
 impl Trusted {
+    pub(crate) fn default_bases(&self) -> BTreeSet<String> {
+        self.defaults.values().flatten().cloned().collect()
+    }
+
     pub(super) fn stamp(&self, row: &mut Value) {
         row[f::TARGET_BRANCH] = json!(self.branch);
         row[f::TARGET_COMMIT] = json!(self.commit);
@@ -145,7 +149,7 @@ fn lacking(holder: Option<&str>, defaults: &[String]) -> String {
         return format!("{held}the base of the default branch is missing: bee finds no refs/remotes/origin/HEAD and no branch main or master; a person can record the default branch of a remote with git remote set-head origin --auto; without one the build stays unverified");
     }
     let name = defaults.join(" and ");
-    let way_out = if defaults.len() > 1 { "; when one of these names is not used, a person records the default branch with git remote set-head origin --auto, or can remove or rename the branch that is not used" } else { "" };
+    let way_out = if defaults.len() > 1 { "; when one of these names is not used, a person records the default branch with git remote set-head origin --auto, or can remove or rename the branch that is not used; a rename needs the remote-tracking name gone too" } else { "" };
     format!("{held}the base of the default branch is missing: {name}, local or remote-tracking, has no commit that lacks the build and shares history with it, and no submit or decide recorded a base of {name}; a person can make a new change on a branch that is not {name}, or in a worktree, commit it, and submit that new commit; a second submit of the same build stores nothing{way_out}")
 }
 

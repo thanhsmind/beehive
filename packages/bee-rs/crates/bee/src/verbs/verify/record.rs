@@ -93,7 +93,7 @@ impl Past {
         names.sort_unstable_by(|a, b| b.cmp(a));
         let found = names.iter().filter_map(|name| {
             let raw = std::fs::read(run_dir(store, name).join(RECORD)).ok()?;
-            let mut record: Value = serde_json::from_slice(&raw).ok()?;
+            let mut record: Value = crate::verbs::verdict::value(&raw).ok()?;
             (record["schema"] == super::SCHEMA).then(|| serde_json::from_value::<Vec<Passed>>(record["proofs"].take()).ok())?
         });
         Past(found.flatten().collect())
@@ -148,7 +148,7 @@ fn seen(store: &Path, item: &Value, reclaimed: bool, base: &Value) -> Option<See
 
 fn wider_records(store: &Path, commit: &str) -> Vec<Value> {
     let runs = std::fs::read_dir(store.join(".bee").join(RUN_DIR)).into_iter().flatten().flatten();
-    let records = runs.filter_map(|run| serde_json::from_slice::<Value>(&std::fs::read(run.path().join(RECORD)).ok()?).ok());
+    let records = runs.filter_map(|run| crate::verbs::verdict::value(&std::fs::read(run.path().join(RECORD)).ok()?).ok());
     records.filter(|r| r["schema"] == super::SCHEMA && (r["stage"] == Stage::Affected.word() || r["stage"] == Stage::Full.word()) && r["commit"] == commit).collect()
 }
 

@@ -9,7 +9,7 @@ use std::path::Path;
 
 pub fn read_rows(root: &Path, file: &str) -> Vec<Value> {
     let Ok(raw) = std::fs::read(root.join(".bee").join(file)) else { return Vec::new() };
-    raw.split(|b| *b == b'\n').filter_map(|row| serde_json::from_slice::<Value>(row).ok()).collect()
+    super::unclear::rows(&raw).filter_map(Result::ok).collect()
 }
 
 pub const EVENT_FILE: &str = "verdict-events.jsonl";
@@ -20,7 +20,7 @@ pub fn readable(root: &Path, file: &str) -> Result<(), String> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(e) => return Err(format!("cannot read .bee/{file}: {e}; a person repairs or removes it")),
     };
-    match raw.lines().filter(|l| !l.trim().is_empty()).all(|l| serde_json::from_str::<Value>(l).is_ok()) {
+    match super::unclear::rows(raw.as_bytes()).all(|row| row.is_ok()) {
         true => Ok(()),
         false => Err(format!(".bee/{file} holds a line that cannot be read; a person repairs or removes that line")),
     }

@@ -88,7 +88,7 @@ fn file_fault(path: &Path) -> Option<Fault> {
         return looks.then(|| Fault::Broken("is over the size limit of a record (8 MiB)".to_string()));
     }
     let Ok(bytes) = std::fs::read(path) else { return own.then(|| Fault::Broken("cannot be read".to_string())) };
-    let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
+    let Ok(value) = crate::verbs::verdict::value(&bytes) else {
         let looks = own || starts_as_record(path);
         return looks.then(|| Fault::Broken(format!("does not parse, so it is not a {SCHEMA} record that can be read")));
     };

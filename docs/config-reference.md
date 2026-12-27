@@ -465,19 +465,25 @@ alone is the default; else bee holds both and needs a base of each, so a name
 that gives none leaves the conclusion `unverified` with `target_unreadable`.
 For an unused branch a person records the default with `git remote set-head
 origin --auto`, which also records a default branch with another name, or
-removes or renames that branch. `bee verify full` and each
+removes or renames that branch; a rename needs the remote-tracking name gone
+too. `bee verify full` and each
 other run without `--base` compare with the same default branch. When a part of
 a commit is there and unclear (git cannot read it, it is no UTF-8, it does not
 parse, it is a link or a folder where a file belongs, or a page has a file name
-that is no text), or git cannot say where the project stands, the conclusion is
+that is no text, or a `Cargo.toml` whose name or dependencies bee cannot read
+reliably), or git cannot say where the project stands, the conclusion is
 `unverified` with `commit_unreadable`, the commit, the path and why. A script
 that the cost scan opens is followed through a link inside the commit and read
-also when it is no UTF-8. An unclear part of the default branch blocks each
-branch until a person repairs it on the default branch. The `enforce` door and
+also when it is no UTF-8; a name that is not there, or a link that leaves the
+commit, is not scanned and refuses nothing. An unclear part of the default branch blocks each
+branch until a person repairs it on the default branch; a plan locked before the
+repair stays `unverified`, so then make a new plan with a new request id. The `enforce` door and
 the other modes refuse a merge while the global config, `.bee/config.json` or
 `.bee/config.local.json` of the main checkout is there and is no JSON object.
 A verdict is `unverified` with `store_unreadable` while a store file that it
-rests on is there and cannot be read or parsed; the map gaps name the file.
+rests on is there and cannot be read or parsed; the map gaps name the file. A
+byte order mark is not a fault. `bee verify affected` and `full` do not judge
+the store.
 `--accept-map-change` of `bee verify affected`, with the `--approved-by` name
 that only the owner gives, records a claim in the reasons of the report and approves nothing, because a
 name from a caller proves no person. So also a right change of a check command

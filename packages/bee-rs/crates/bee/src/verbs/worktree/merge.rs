@@ -654,7 +654,7 @@ pub(crate) fn current_branch(cwd: &Path) -> Option<String> {
 /// warning `readJson`), so a parse failure needs no delegation here.
 pub(crate) fn read_json_feature(file: &Path) -> Option<String> {
     let raw = std::fs::read(file).ok()?;
-    let parsed: Value = serde_json::from_slice(&raw).ok()?;
+    let parsed: Value = crate::verbs::verdict::value(&raw).ok()?;
     match parsed.get("feature") {
         Some(Value::String(s)) if !s.is_empty() => Some(s.clone()),
         _ => None,

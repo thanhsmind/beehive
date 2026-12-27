@@ -7,6 +7,7 @@ use std::path::Path;
 pub(super) fn add(work: &Path, store: &Path, report: &mut Report) -> Result<Option<String>, String> {
     let Some(commit) = report.commit.clone() else { return Ok(Some("the checkout has no commit".to_string())) };
     let trusted = verdict::trusted_base(store, &commit);
+    report.default_bases = trusted.default_bases();
     let bases = trusted.bases;
     let checkout = Checkout::new(work);
     let config = config_of(work).map_err(|refusal| refusal.message)?;

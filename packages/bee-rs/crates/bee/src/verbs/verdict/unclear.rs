@@ -10,6 +10,18 @@ fn absent(e: &std::io::Error) -> bool {
     matches!(e.kind(), ErrorKind::NotFound | ErrorKind::NotADirectory)
 }
 
+fn unmarked(bytes: &[u8]) -> &[u8] {
+    bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes)
+}
+
+pub(crate) fn value(bytes: &[u8]) -> serde_json::Result<Value> {
+    serde_json::from_slice(unmarked(bytes))
+}
+
+pub(crate) fn rows(bytes: &[u8]) -> impl Iterator<Item = serde_json::Result<Value>> + '_ {
+    unmarked(bytes).split(|b| *b == b'\n').filter(|row| !row.trim_ascii().is_empty()).map(serde_json::from_slice)
+}
+
 pub(crate) fn object(path: &Path) -> Result<Option<Map<String, Value>>, String> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
@@ -17,7 +29,7 @@ pub(crate) fn object(path: &Path) -> Result<Option<Map<String, Value>>, String> 
         Err(e) => return Err(format!("cannot be read: {e}")),
     };
     let text = std::str::from_utf8(&bytes).map_err(|e| format!("is no text: {e}"))?;
-    match serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) {
+    match value(text.as_bytes()) {
         Ok(Value::Object(map)) => Ok(Some(map)),
         Ok(_) => Err("is no JSON object".to_string()),
         Err(e) => Err(format!("is not JSON: {e}")),
@@ -42,7 +54,7 @@ fn listed(root: &Path, dir: &Path, found: &mut BTreeSet<String>) -> Vec<PathBuf>
     entries.flatten().map(|entry| entry.path()).collect()
 }
 
-fn rows(root: &Path, file: &str, found: &mut BTreeSet<String>) {
+fn row_store(root: &Path, file: &str, found: &mut BTreeSet<String>) {
     let path = root.join(".bee").join(file);
     let bytes = match std::fs::read(&path) {
         Ok(bytes) => bytes,
@@ -53,7 +65,7 @@ fn rows(root: &Path, file: &str, found: &mut BTreeSet<String>) {
             return;
         }
     };
-    let whole = bytes.split(|b| *b == b'\n').filter(|row| !row.trim_ascii().is_empty()).all(|row| serde_json::from_slice::<Value>(row).is_ok_and(|row| row.is_object()));
+    let whole = rows(&bytes).all(|row| row.is_ok_and(|row| row.is_object()));
     if !whole {
         found.insert(line(root, &path, "holds a line that cannot be read"));
     }
@@ -99,8 +111,8 @@ fn records(root: &Path, commit: Option<&str>, found: &mut BTreeSet<String>) {
 pub(super) fn of<'a>(root: &Path, feature: Option<&str>, commit: Option<&str>, runs: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     let bee = root.join(".bee");
-    rows(root, store::EVENT_FILE, &mut found);
-    rows(root, f::VERDICT_FILE, &mut found);
+    row_store(root, store::EVENT_FILE, &mut found);
+    row_store(root, f::VERDICT_FILE, &mut found);
     let reviews = listed(root, &bee.join("reviews"), &mut found).into_iter().filter(|path| path.extension().is_some_and(|kind| kind == "json"));
     let runs = runs.map(|id| bee.join(RUN_DIR).join(id).join("run.json"));
     for path in reviews.chain(runs).chain([bee.join("state.json")]) {

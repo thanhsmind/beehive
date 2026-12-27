@@ -1176,7 +1176,7 @@ fn passed_full(store: &std::path::Path) -> bool {
     std::fs::read_dir(runs).into_iter().flatten().flatten().any(|run| {
         std::fs::read(run.path().join("record.json"))
             .ok()
-            .and_then(|raw| serde_json::from_slice::<Value>(&raw).ok())
+            .and_then(|raw| crate::verbs::verdict::value(&raw).ok())
             .is_some_and(|r| r["stage"] == "full" && matches!(super::super::conclusion_of(&r), Some("local_pass" | "verified")))
     })
 }

@@ -293,8 +293,8 @@ pub(crate) fn read_review_sessions(root: &Path) -> Vec<Value> {
     paths.sort();
     paths
         .iter()
-        .filter_map(|p| std::fs::read_to_string(p).ok())
-        .filter_map(|t| serde_json::from_str::<Value>(&t).ok())
+        .filter_map(|p| std::fs::read(p).ok())
+        .filter_map(|bytes| crate::verbs::verdict::value(&bytes).ok())
         .collect()
 }
 

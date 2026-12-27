@@ -426,7 +426,7 @@ fn settle(report: &mut Report, proven: &Proven) {
     if !report.unread.is_empty() {
         report.conclusion = report.conclusion.map(|ours| ours.lower("unverified"));
         let bases: Vec<String> = report.base.iter().chain(&report.trusted_base).cloned().collect();
-        report.reasons.extend(report.unread.iter().map(|why| format!("commit_unreadable: {}", super::way_out(why, &bases))));
+        report.reasons.extend(report.unread.iter().map(|why| format!("commit_unreadable: {}", super::way_out(why, &report.default_bases, &bases))));
     }
     if let Some(why) = &proven.untrusted {
         report.conclusion = report.conclusion.map(|ours| ours.lower("unverified"));
