@@ -452,6 +452,8 @@ lps-1, lps-2, lps-3, then lps-4. All of them share the config, the manifests and
   "role": "test",
   "status": "open",
   "deps": [
+   "lps-1",
+   "lps-2",
    "lps-3"
   ],
   "decisions": [
@@ -513,7 +515,7 @@ lps-1, lps-2, lps-3, then lps-4. All of them share the config, the manifests and
 | lps-1 | Remove bee nav and its installer step | see the JSON | — | bee nav is an unknown command and no help, hook, session text or installer names it | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_command_refs --test verb_doctrine_home --test knowledge_ratchet --test pointer_integrity --test test_impact_map` |
 | lps-2 | Remove bee verify, bee verdict and their doors | see the JSON | lps-1 | bee verify and bee verdict are unknown commands | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract --test critical_signatures --test test_impact_map --test skill_command_refs --test verb_doctrine_home && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` |
 | lps-3 | Make the map a prose page in each skill, prompt and document | see the JSON | lps-2 | No live text orders bee verify, bee verdict, a map block or a check for each behavior | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test skill_command_refs --test skill_triggers --test pointer_integrity --test knowledge_ratchet --test agents_block_render_parity --test repository_text_rules --test rule_index_parity --test verb_doctrine_home` |
-| lps-4 | Prove that the parts are gone and the rest holds | see the JSON | lps-3 | The three commands are unknown | `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main` |
+| lps-4 | Prove that the parts are gone and the rest holds | see the JSON | lps-1, lps-2, lps-3 | The three commands are unknown | `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main` |
 
 ## Test matrix
 
