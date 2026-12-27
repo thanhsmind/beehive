@@ -56,7 +56,7 @@ One Python program asks SWELSP for raw answers, and Rust decides. Rejected: a ca
 
 ## Waves
 
-snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-26 closes the two faults of the fifth one: a dependency that a manifest loses in silence. snav-27 covers the 49 changed files that no page of the feature map names. snav-6 then judges again.
+snav-1 and snav-4 together. Then snav-2. Then snav-3 and snav-5 together. The languages follow: snav-8 with snav-11, then snav-9, snav-10, snav-12 and snav-13 in this order. snav-6 judges the final commit. snav-7 comes after it and makes the A/B test. snav-14 repairs the storage guard and two small faults that snav-6 found; snav-15 takes the power from a self-given name in --approved-by. snav-16 takes it also from older records and calls the name a claim in each text. snav-17 reads each record that a proof names, at the cap and at the close. snav-18 compares each acceptance and merge with the trusted base of main. snav-19 takes the pressure to reach verified out of the texts. snav-20 compares with the default branch also when the main checkout stands elsewhere. snav-21 lets no decision that an agent can write close a gap. snav-22 repairs the three faults of the trust round. snav-23 reads no part of a commit that is unclear as absent. snav-24 closes the five faults of the third trust round. snav-25 closes the rests of the fourth one and an unreadable Cargo.toml. snav-26 closes the two faults of the fifth one: a dependency that a manifest loses in silence. snav-27 covers the 49 changed files that no page of the feature map names. snav-28 repairs the two product causes of the failed live rows P01, P05 and H48. snav-6 then judges again.
 
 ## Role assignments
 
@@ -220,7 +220,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-3 | Name the symbol around each search hit for the agent without a change of the shell output | packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs | snav-2 | With auto and a live backend, a Bash or Grep result with path:line: adds the innermost symbol and its range as context | contract cases and matrix run |
 | snav-4 | Write the N01 to N11 matrix from the contract before the code is seen | .bee/tmp/nav/matrix/* | — | run-matrix prints one result line for each case N01 to N11 and a missing part is not_run, never pass | contract cases and matrix run |
 | snav-5 | Tell each role when a code question fits bee nav and how an owner turns it on | docs/config-reference.md, docs/handbook/*, docs/knowledge/* | snav-2 | An owner who follows the handbook page gets a real answer from bee nav overview and can turn it off again | contract cases and matrix run |
-| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25, snav-26, snav-27 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
+| snav-6 | Verify the built bee nav against the matrix and the changed code | .bee/tmp/nav/matrix/*, .bee/tmp/nav/live/* | snav-1, snav-2, snav-3, snav-4, snav-5, snav-8, snav-9, snav-10, snav-11, snav-12, snav-13, snav-14, snav-15, snav-16, snav-17, snav-18, snav-19, snav-20, snav-21, snav-22, snav-23, snav-24, snav-25, snav-26, snav-27, snav-28 | Each case N01 to N11 has pass, fail or not_run with evidence on the built program | contract cases and matrix run |
 | snav-8 | Answer questions on Python files with bee nav through its own backend | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/src/hooks/nav_annotate.rs | snav-2 | overview, definition and references on a Python project with several files give the exact places through the real SWELSP and Pyright, with a use under another name found | contract cases and matrix run |
 | snav-9 | Answer questions on Rust files with bee nav without running code of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_rust.rs | snav-8 | overview, definition and references on a Cargo workspace two folders below the root give the exact places through the real SWELSP and rust-analyzer, with a use in another crate and under another name | contract cases and matrix run |
 | snav-10 | Answer questions on Go files with bee nav without a download or a change of the project | packages/bee-rs/crates/bee/src/verbs/nav/*, packages/bee-rs/crates/bee/src/verbs/nav/lang/*, packages/bee-rs/crates/bee/tests/nav_go.rs | snav-9 | overview, definition and references on two Go modules below the root give the exact places through the real SWELSP and gopls, with a test file and a use in another package | contract cases and matrix run |
@@ -242,6 +242,7 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
 | snav-25 | Close the rests of the fourth trust round and an unreadable Cargo.toml | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-24 | What bee calls a clear store file is what its readers see | contract cases and matrix run |
 | snav-26 | Lose no dependency of a Cargo.toml in silence | packages/bee-rs/crates/bee/src/verbs/verdict/*, packages/bee-rs/crates/bee/src/verbs/verify/*, packages/bee-rs/crates/bee/src/verbs/worktree/* | snav-25 | Each dependency that a manifest names is resolved, outside the commit for sure, or unclear | contract cases and matrix run |
 | snav-27 | Cover the changed files of the feature map with checks that reach them, and name the rest | .bee/verify/verify-app/features/*, .bee/verify/verify-app/SKILL.md | — | Each of the 49 files is covered by a behavior whose check reaches its change, or stays an open gap with a reason | contract cases and matrix run |
+| snav-28 | Let a worker prove a cell whose own verify command is a control drive, and make the hint to reuse an ID work on a claimed cell | packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs, packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs | snav-27 | A worker can close a cell whose approved verify command is a control drive by running that command, and only then | contract cases and matrix run |
 
 ```json
 [
@@ -686,7 +687,8 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "snav-24",
    "snav-25",
    "snav-26",
-   "snav-27"
+   "snav-27",
+   "snav-28"
   ],
   "decisions": [
    "D12"
@@ -2445,6 +2447,76 @@ Two slices. This one is the adapter for TypeScript, JavaScript, Python, Rust and
    "friction": null,
    "capped_at": null,
    "behavior_change": false
+  }
+ },
+ {
+  "feature": "swelsp-navigation",
+  "lane": "high-risk",
+  "decisions": [
+   "c587d602-3ba4-4225-a3c9-59d9b899d33e"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "id": "snav-28",
+  "title": "Let a worker prove a cell whose own verify command is a control drive, and make the hint to reuse an ID work on a claimed cell",
+  "role": "code",
+  "status": "open",
+  "deps": [
+   "snav-27"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+   "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
+  ],
+  "read_first": [
+   "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+   "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+   "packages/bee-rs/crates/bee/tests/verify_cap_contract.rs",
+   "packages/bee-rs/crates/bee/tests/feature_map_contract/cell_flow.rs"
+  ],
+  "action": "Two small repairs before the joint release, ordered in run-08751ec8e0fa08e7. Four live rows failed on de0e79348; these are the two product causes. Smallest change, red test first, no comment in code.\nA (P01, P05). The worker prompt says that a `control-* drive` \"waits for the tester before the merge\" (CHEAP_PROOF, src/verbs/drivers/verify_brief.rs:9, also in the form for a project without map data). The cap takes only the approved verify command of the cell as proof (src/verbs/cells/handlers_close.rs, \"does not match approved cell verify command\"). When that approved command IS a control drive, a worker that obeys the prompt can never close its cell. Repair the TEXT, not the cap: when the verify command of the cell is itself a `control-* drive`, the prompt says that this one command is the approved proof of the cell and the worker runs it here; every other drive, install, clone, stack or worker still waits for the tester. When it is not a control drive, the text stays byte for byte as it is now. The cap, its refusal and all its rules do not change: a cell must not cap as proven while its drive has not run. Traces: .bee/tmp/nav/kept/live-leader-v33-de0e79348/P01-de0e and P05-de0e.\nB (H48). `cells add` and `dispatch prepare` give the hint `bee cells update --id <cell> --stdin, with {...}` (reuse_of in src/verbs/verify/lifecycle/mod.rs). `cells update` refuses a claimed cell (src/verbs/cells/handlers_write.rs, \"only open or blocked cells are updatable\"), and prepare prints the same command again for the claimed cell. Repair: a hint that bee prints can be followed as it is printed. For a claimed cell it names the whole way: `bee cells unclaim --id <cell>`, then the update, then prepare and claim again, before a worker starts. The refusal of `cells update` on a claimed cell also names `bee cells unclaim --id <cell>` as its FIX, for the case that no worker works on it. The refusal itself stays: a claimed cell is not updated. For an open cell the hint stays as it is. Trace: .bee/tmp/nav/kept/live-leader-v34-de0e79348/h47-de0e/round2.jsonl lines 60 to 72.\nTESTS, red first, in the present test files: (1) a cell with a control drive as verify: the prompt names it as the proof to run and still leaves other drives to the tester; the cap without the run of that command stays refused; the cap with it passes. (2) a cell with a usual verify: the text is as before. (3) a claimed cell with a new ID on a page with a present behavior: run the printed way exactly as printed, and the cell then has the present ID and the entry point; update on the claimed cell stays refused and names the way.\nCheck that the skills, prompts and docs do not say the opposite (search `control-* drive`, `cells update`); change a text only where it is now false, and report it before you touch a file outside the list of this cell. If the page of the feature map names one of these behaviors, its check already runs both test files; do not change the pages.\nRUN one time each at the end: `bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings`, and with cargo test --release the programs verify_cap_contract, feature_map_contract, repository_text_rules, knowledge_ratchet. Show the red run of the new tests before the repair.\nNot allowed: other known findings, a changed criterion, a weaker cap, a new flag or verb, the config, a baseline, a guard, release-blocks.txt, q-52; `bee test`, `bee verify affected` or full, the full suite, N, L, H or P cases; any agent, directly or through a script; push or merge.\nThe old program /mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b56ea48e/bee must not be written by you: never set CARGO_TARGET_DIR. Give its SHA-256 before and after (181bfdc2fe1f982e1c2fae7ccfeaa8b8b5daa526876d30fa36d688af531739a7).\nSTORAGE: about 980,000,000 of 990,000,000 bytes are in use, /tmp included. No scratch project, no copy, no log folder; run one test program after another. Report the bytes in /tmp before and after. Remove nothing.\nOne commit, path-scoped, on wt/swelsp-navigation, trailer `cell: snav-28` and the line `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. Do not end your turn before the report is written. Report short: commit, `git show --stat`, the red and the green runs with counts, the new texts word for word, hash, /tmp.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_cap_contract --test feature_map_contract",
+  "must_haves": {
+   "why": "A right fix stays blocked, and an agent that follows a hint of bee is refused by bee.",
+   "out_of_scope": [
+    "the cap rules",
+    "the judge record fields",
+    "the worker guard",
+    "other known findings"
+   ],
+   "truths": [
+    "A worker can close a cell whose approved verify command is a control drive by running that command, and only then",
+    "The hint to reuse a present ID can be followed exactly as it is printed, also on a claimed cell"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/drivers/verify_brief.rs",
+     "substantive": "the prompt names the approved drive as the proof of the cell"
+    },
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/verify/lifecycle/mod.rs",
+     "substantive": "the hint fits the status of the cell"
+    }
+   ],
+   "key_links": [],
+   "prohibitions": [
+    "No cell caps as proven while its approved command has not run",
+    "No claimed cell is updated in place"
+   ]
+  },
+  "trace": {
+   "worker": null,
+   "outcome": null,
+   "files_changed": [],
+   "deviations": [],
+   "friction": null,
+   "capped_at": null,
+   "behavior_change": true
   }
  }
 ]
