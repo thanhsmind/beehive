@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: "the test of a stale host binary was removed, and no core case checks that onboard plans a new binary copy"
+  unguarded_reason: "the test of a stale host binary was removed, and no automatic check checks that onboard plans a new binary copy"
 ---
 
 # A vendored binary is a second place the feature must land

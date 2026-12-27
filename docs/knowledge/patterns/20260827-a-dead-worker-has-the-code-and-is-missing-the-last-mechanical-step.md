@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: "before re-dispatching a dead worker's cell, run the cell's own verify against the working tree; then diff the cell's new surface against every declaration file it must appear in (for a new bee verb: the registry payload) — the registry contract tests were removed on 2026-12-25, so an undeclared verb is green"
   signature_kind: unguarded
-  unguarded_reason: "the test that compared dispatcher namespaces with the registry was removed, and no core case lists them"
+  unguarded_reason: "the test that compared dispatcher namespaces with the registry was removed, and no automatic check lists them"
 ---
 
 # A dead worker has the code and is missing the last mechanical step

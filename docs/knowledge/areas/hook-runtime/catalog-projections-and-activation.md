@@ -239,8 +239,7 @@ recovery.
   that goes green having proved nothing is worse than no proof at all. A
   named, explicit opt-out may still choose to degrade to a visible skip
   that states its own reason; the default is fail (opencode-support oc-9).
-  The rule now holds for core `K1-pi-and-agy`, which needs a `node` that runs
-  TypeScript and reports that it did not run when there is none.
+  No automatic check covers this rule now.
 
 - R46 — When a runtime leaves bee, a test that also proves a rule for another
   runtime stays and runs (remove-opencode D2). The parity test lives in
@@ -248,7 +247,7 @@ recovery.
   and Pi. The reason: while the OpenCode suite was parked, the parity test
   inside it was parked too, so it hid the other three runtimes. The owner removed
   that test on 2026-12-25 (remove-old-tests D2). No automatic check compares the
-  runtimes now; core `K1-pi-and-agy` covers only the Pi and agy refusals.
+  runtimes now, and none covers the Pi and agy refusals.
 
 ## Edge Cases Settled
 
@@ -332,7 +331,7 @@ recovery.
   lifecycle parity test `pi_lifecycle_end_to_end_onboarded_repo_parity` covering session
   identity, early write denial, gate packet preview, intent anchor and purpose retention,
   replayable proof, and concurrent herding allocations; all removed 2026-12-25,
-  and only the refusals have a check now, in core `K1-pi-and-agy`). Onboarding ships the
+  and no automatic check covers them now). Onboarding ships the
   belt from this checkout's own tree via the `copy_pi_extension` step
   (`onboard/apply.rs`, `onboard/plan.rs`).
   The belt file grew a FOURTH capability with pi-worker-surface (`6b7e8f49`,
@@ -378,5 +377,6 @@ recovery.
   opt-out (R28) was `BEE_PI_SUITE_ALLOW_SKIP`.
   the removed `belt_parity_contracts.rs` held the parity
   run and the advisory-gap gate (R46). Both suites were removed on 2026-12-25.
-  Core `K1-pi-and-agy` covers the deny and missing-binary cases; no automatic
-  check covers the routing table, the parity run or the advisory-gap gate.
+  No automatic
+  check covers the deny and missing-binary cases, the routing table, the parity
+  run or the advisory-gap gate.

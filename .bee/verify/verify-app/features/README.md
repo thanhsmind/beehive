@@ -94,8 +94,6 @@ that stays. A page without a block is a `no_data` gap.
   `affected`, `full` and `upkeep`.
 - [Read code with bee nav](./code-navigation.md) covers `bee nav`, its hint
   hook, its link to the feature map and its setup in the install command.
-- [Storage limits](./storage.md) covers `bee storage`, the turn of event logs and
-  the limit in `bee test`, the write guard and a session start.
 - [Onboard a project](./onboard.md) covers the read-only plan, apply, idempotent
   re-run, and what lands on disk.
 - [Orient and status](./orient-and-status.md) covers the two "where am I" verbs
@@ -131,10 +129,8 @@ that stays. A page without a block is a `no_data` gap.
   records the advisor synthesis.
 
 Runtime parity across supported runtimes (Claude, Codex, Pi, and agy) is
-exercised through CLI driving recipes and the core journeys. `K1-pi-and-agy`
-checks the refusals of the Pi extension and the agy adapter
-(`bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`).
-No automatic check drives the Pi lifecycle, the Pi gate preview, Pi proof lines
+exercised through CLI driving recipes. No automatic check covers the refusals
+of the Pi extension and the agy adapter, or drives the Pi lifecycle, the Pi gate preview, Pi proof lines
 or concurrent herding allocations.
 
 ## Fixtures

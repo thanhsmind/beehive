@@ -15,7 +15,7 @@ bee:
   evidence: present
   evidence_ref: "before deciding a red test is noise, ask what it asserted and whether the product could actually produce that value — a hermetic test that fails is reporting something real until proven otherwise"
   signature_kind: unguarded
-  unguarded_reason: "the binary freshness test that this pattern named was removed, and no core case compares the program version with its source"
+  unguarded_reason: "the binary freshness test that this pattern named was removed, and no automatic check compares the program version with its source"
 ---
 
 # A flake is a defect in the test's mechanism, not noise to retry past

@@ -213,8 +213,18 @@ pub fn now_iso() -> String {
 /// Append to .bee/logs/hooks.jsonl; failures swallowed — logging never
 /// changes a hook's decision or exit code.
 pub fn append_hook_log(root: &Path, entry: &Value) {
-    let log = root.join(".bee").join("logs").join("hooks.jsonl");
-    let _ = crate::fsutil::append_line(&log, &jsjson::stringify(entry));
+    let logs_dir = root.join(".bee").join("logs");
+    if std::fs::create_dir_all(&logs_dir).is_err() {
+        return;
+    }
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(logs_dir.join("hooks.jsonl"))
+    {
+        let _ = f.write_all(format!("{}\n", jsjson::stringify(entry)).as_bytes());
+    }
 }
 
 pub fn log_crash(root: Option<&Path>, hook_name: &str, error: &str, source: Option<&str>) {

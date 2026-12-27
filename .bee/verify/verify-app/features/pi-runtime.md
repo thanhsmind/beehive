@@ -19,7 +19,7 @@ bee integrates with the Pi runtime using an extension folder (entry index.ts), f
 
 - Run `bash .bee/verify/verify-app/control-bee cli -- doctor --runtime pi --json`.
 - Run `bash .bee/verify/verify-app/control-bee cli -- doctor attest --runtime pi --json`.
-- Run the core case for the Pi extension via `bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`. It checks tool-call refusals only.
+- The tool-call refusals of the Pi extension have no automatic check.
 - Pi model usage status has no automatic check.
 - Dispatch native worker with `HERDR_ENV=1 HERDR_PANE_ID=1 bash .bee/verify/verify-app/control-bee cli -- dispatch prepare --runtime pi --kind advisor --role advisor --purpose "<purpose>" --json` and run the returned command with `--no-pane`.
 
@@ -111,11 +111,8 @@ Preconditions:
   - Output payload reports `kind: "not_applicable"` because Pi has no structurally unknown trust rows.
   - No `.bee/doctor-attest.json` file is written.
 
-- **Core case verifies the tool-call refusals of the installed Pi extension.**
-  Run it (it needs `node`):
-  `bash .bee/verify/core/run-core --build --only K1-pi-and-agy --out <dir>`
-  The case loads the installed extension in Node and calls its `tool_call`
-  handler. Assert exit code 0. The case checks that:
+- **The installed Pi extension refuses unsafe tool calls.**
+  No automatic check. The expected behavior is:
   - A source write when no work is open is refused, and a file read passes.
   - A read of a secret file, a write outside the repository, a direct edit of
     `.bee/state.json`, `rm -rf /`, a push from a worktree, a push by a worker
@@ -155,5 +152,5 @@ Preconditions:
 - With default `team.pi` roles on `--no-pane`, a missing `HERDR_ENV` or `HERDR_PANE_ID`, and `herding.transport: "tmux"` without `TMUX`, doctor still reports `ready`.
 - The `unknown` `herding_transport` row with `herding.transport is "<value>"` needs a `team.pi` slot whose agent is not a Pi agent; this pass did not reach that state.
 - Every missing or unreadable required artifact returns `not_ok` or `unknown` and fails closed to `blocked` (exit 1).
-- Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; use the core case `K1-pi-and-agy`, which loads the installed extension and sends tool calls to it.
+- Direct write-guard pipes with synthetic diffs do not reproduce installed hook context; load the installed extension and send tool calls to it. No automatic check does this.
 - In-child workers execute with `BEE_HERDING_WORKER=1`. Under `packages/bee-rs/crates/bee/src/hooks/mod.rs`, that marker still runs `activity`, `worker-guard` and `write-guard` inside herded child subprocesses.

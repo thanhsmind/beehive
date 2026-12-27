@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: "the schedule test for cells sharing a regeneration root was removed, and no core case computes a schedule"
+  unguarded_reason: "the schedule test for cells sharing a regeneration root was removed, and no automatic check computes a schedule"
 ---
 
 # A cell scheduler that serializes on declared files alone misses shared regen side-effects

@@ -138,7 +138,7 @@ pub(crate) fn fold(events: &[ProposalEvent]) -> BTreeMap<String, ProposalState> 
 }
 
 fn timing_rows(root: &Path, from: Stamp, to: Stamp) -> usize {
-    let text = crate::fsutil::read_log_text(&root.join(".bee").join("logs").join("timings.jsonl")).unwrap_or_default();
+    let text = std::fs::read_to_string(root.join(".bee").join("logs").join("timings.jsonl")).unwrap_or_default();
     text.lines()
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .filter_map(|row| row.get("ts").and_then(Value::as_str).and_then(parse_stamp))

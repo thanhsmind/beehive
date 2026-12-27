@@ -1076,6 +1076,5 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
 - Durable store writes: `write_text_atomic`/`write_json_atomic`/`append_jsonl`
   and the private `write_synced`/`sync_parent_dir` helpers in
   `packages/bee-rs/crates/bee/src/fsutil.rs`; the fsutil unit tests, removed on
-  2026-12-25, proved bytes unchanged and no tmp left. Core `K4-claims-and-caps` covers only a write that
-  stops in the middle.
+  2026-12-25, proved bytes unchanged and no tmp left. No automatic check covers this now.
   Evidence: cell `dsw-1`, commit 0b60c9b87.

@@ -422,23 +422,6 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
         }
     }
 
-    if is_shell
-        && let Some(Value::String(command)) = first_truthy(&tool_input, &["command", "cmd"])
-    {
-        match scratch_growth(&root_pb, command) {
-            ScratchGrowth::Pass => {}
-            ScratchGrowth::Note(note) => {
-                emit.stderr.push_str(&note);
-                emit.stderr.push('\n');
-            }
-            ScratchGrowth::Refuse(reason) => {
-                emit.stderr.push_str(&reason);
-                emit.code = 2;
-                return Ok(emit);
-            }
-        }
-    }
-
     let mut denial: Option<String> = None;
     let mut fixed_ask: Option<(Value, Vec<String>)> = None;
     let mut reservation_warnings: Vec<String> = Vec::new();

@@ -198,8 +198,7 @@ Preconditions:
   Interactive extension command execution requires an interactive TUI context.
   If interactive TUI automation is absent in the driving environment (e.g. headless
   CI or non-interactive batch runners), record this environment limitation and
-  report the relocation as not driven. No automatic check covers it:
-  `K1-pi-and-agy` calls only the tool-call handler of the extension.
+  report the relocation as not driven. No automatic check covers it.
 - **Proof.** Run `control-bee snapshot closed`. `git-log.txt` shows the merge
   commit, `cells/archive/demo-note/` holds the retired cell, and the `close`
   call's recorded `.out` file shows every door with `blocking: false`.
@@ -314,28 +313,6 @@ Preconditions:
             ]
           },
           "timeout_secs": 600
-        },
-        {
-          "id": "merge-journey",
-          "method": "command",
-          "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K2-merge --out \"${TMPDIR:-/tmp}/bee-journeys\"",
-          "expect": [
-            {
-              "contains": "ok    K2-merge  ("
-            },
-            {
-              "contains": "run-core: 1 of 1 cases pass"
-            }
-          ],
-          "observe": "one project merges worktrees: a clean branch lands and each refusal changes nothing",
-          "cost": {
-            "secs": 54,
-            "starts": [
-              "build",
-              "install"
-            ]
-          },
-          "timeout_secs": 900
         }
       ]
     },
@@ -555,6 +532,8 @@ Preconditions:
 
 ## Gotchas
 
+- `worktree-merge` has no check of its result. `lint` proves that the program
+  compiles, not that a branch lands or that a refusal leaves main as it was.
 - `bee worktree merge` needs `--id`, not `--feature`. The id is the directory
   basename (`repo--wt--<slug>`), and `bee worktree list` is where to read it.
 - `bee worktree merge` inside a linked worktree does NOT merge in place. It

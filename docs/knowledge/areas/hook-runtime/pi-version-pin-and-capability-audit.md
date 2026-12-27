@@ -224,7 +224,7 @@ Nothing in the range earns `delete`.
   has since been proven three times: 1.0.0, 1.4.0 (pi-1-4-capability-audit D2),
   and 1.6.0 (pi-1-6-upgrade D3). The header carries the current one. The same
   note rode both contract tests, which were removed on 2026-12-25. A new ceiling
-  now needs a live probe: core `K1-pi-and-agy` runs no real Pi. The `0.84.3` provenance citations in
+  now needs a live probe: no automatic check runs a real Pi. The `0.84.3` provenance citations in
   `.pi/extensions/bee-guard/` (`index.ts` header comments and `tool-map.ts`)
   were deliberately left as written, per
   `docs/history/pi-stage-dispatch/plan.md:207` ("leave comments that name which

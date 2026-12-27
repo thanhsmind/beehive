@@ -157,4 +157,4 @@ Degradation ladder, complete: **skills** (Claude Code/Codex with plugin, Pi and 
 ## Testing the skeleton
 
 - The fixture test of each hook was removed on 2026-12-25 (remove-old-tests D2).
-- The core cases check the refusals: `K1-write-guard` and `K1-role-guards` through the hooks that Claude Code and Codex call, and `K1-pi-and-agy` through the Pi extension and the agy adapter (`bash .bee/verify/core/run-core --build --out <dir>`). No automatic check proves that each blocking rule and verdict shape reaches each belt. Without `node`, `K1-pi-and-agy` does not run and the whole run fails.
+- No automatic check covers the refusals through the hooks that Claude Code and Codex call, or through the Pi extension and the agy adapter, and none proves that each blocking rule and verdict shape reaches each belt.

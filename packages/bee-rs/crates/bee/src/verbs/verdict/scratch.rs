@@ -1,8 +1,6 @@
 use super::policy::Refusal;
 use super::runner::RUN_DIR;
 use super::{fields as f, store};
-use crate::storage::shared::{lock, Pace};
-pub(crate) use crate::storage::shared::kill_group;
 use serde_json::{json, Value};
 use std::fs::File;
 use std::io::ErrorKind;
@@ -15,6 +13,7 @@ const OWNER_FILE: &str = "owner.json";
 const MARKER: &str = "bee-owner.json";
 const LOCK_FILE: &str = "alive.lock";
 const PREFIX: &str = "bee-acceptance-";
+const SAMPLE_GAP: Duration = Duration::from_millis(100);
 
 #[cfg(target_os = "linux")]
 fn seen(pid: u32) -> Option<(char, String)> {
@@ -81,6 +80,15 @@ impl Process {
     }
 }
 
+#[cfg(unix)]
+pub(crate) fn kill_group(pid: u32) {
+    // SAFETY: kill takes plain integers; a negative pid names the process group that the runner made for its journey.
+    unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
+}
+
+#[cfg(not(unix))]
+pub(crate) fn kill_group(_pid: u32) {}
+
 pub(super) fn remove_any(path: &Path) -> std::io::Result<()> {
     let done = match std::fs::symlink_metadata(path) {
         Ok(m) if m.is_dir() => std::fs::remove_dir_all(path),
@@ -139,18 +147,18 @@ pub(crate) struct Meter {
     pub(crate) entries_peak: u64,
     pub(crate) bytes_peak: u64,
     pub(crate) hit: Option<Value>,
-    pace: Pace,
+    next: Instant,
 }
 
 impl Meter {
     pub(crate) fn new(max_entries: Option<u64>, max_bytes: Option<u64>) -> Meter {
-        Meter { max_entries, max_bytes, entries_peak: 0, bytes_peak: 0, hit: None, pace: Pace::new() }
+        Meter { max_entries, max_bytes, entries_peak: 0, bytes_peak: 0, hit: None, next: Instant::now() }
     }
 
     pub(crate) fn sample(&mut self, dir: &Path) -> bool {
         let began = Instant::now();
         let (entries, bytes) = measure(dir);
-        self.pace.ran(began);
+        self.next = Instant::now() + SAMPLE_GAP.max(began.elapsed() * 10);
         self.entries_peak = self.entries_peak.max(entries);
         self.bytes_peak = self.bytes_peak.max(bytes);
         let passed = [("max_entries", self.max_entries, entries), ("max_bytes", self.max_bytes, bytes)]
@@ -163,7 +171,7 @@ impl Meter {
     }
 
     pub fn sample_when_due(&mut self, dir: &Path) -> bool {
-        if self.pace.due() { self.sample(dir) } else { self.hit.is_some() }
+        if Instant::now() < self.next { self.hit.is_some() } else { self.sample(dir) }
     }
 }
 
@@ -253,6 +261,12 @@ fn owner_file(root: &Path, run_id: &str) -> PathBuf {
 
 fn lock_file(root: &Path, run_id: &str) -> PathBuf {
     root.join(".bee").join(RUN_DIR).join(run_id).join(LOCK_FILE)
+}
+
+fn lock(path: &Path, create: bool) -> std::io::Result<File> {
+    let file = File::options().write(true).create(create).truncate(false).open(path)?;
+    file.try_lock()?;
+    Ok(file)
 }
 
 fn claim(root: &Path, owner: &Owner) -> Result<File, String> {

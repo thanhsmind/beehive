@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: "the sample cap test of the deferral door, with a literal fixture, was removed on 2026-12-25"
   signature_kind: unguarded
-  unguarded_reason: "the sample cap test of the deferral door was removed, and no core case reads the detail of that door"
+  unguarded_reason: "the sample cap test of the deferral door was removed, and no automatic check reads the detail of that door"
 ---
 
 # A test that derives its fixture from the constant under test only proves the code agrees with itself

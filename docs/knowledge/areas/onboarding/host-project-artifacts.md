@@ -289,8 +289,8 @@ not thereby agreed that every future commit should become slower.
   `no_claude_settings_on_a_fresh_repo_writes_only_the_two_allow_names`,
   `an_already_onboarded_host_gains_the_baseline_and_keeps_its_hooks_and_statusline`
   and `the_baseline_notice_names_a_kept_default_mode_and_an_allowed_then_denied_tool`
-  in the removed `onboard` unit tests. Core `K5-onboard` keeps the settings of the user;
-  no automatic check covers the baseline rows. Provenance: cells `oawt-1` (decision 5fd24d1b), `csb-1`,
+  in the removed `onboard` unit tests. No automatic check covers
+  that the settings of the user are kept, or the baseline rows. Provenance: cells `oawt-1` (decision 5fd24d1b), `csb-1`,
   and `csb-2` (feature claude-settings-baseline).
 
 - Windows shell section: template `packages/bee/AGENTS.windows.md`, appended by

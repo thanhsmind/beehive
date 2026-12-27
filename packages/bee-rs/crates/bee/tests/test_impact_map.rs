@@ -222,7 +222,7 @@ fn the_binary_reads_the_map_and_selects_from_it() {
     let map = config();
     let product = selection_for(&map, "packages/bee-rs/crates/bee/src/verbs/cells/sample.rs");
     assert_eq!(product["scope"], "affected", "{product}");
-    assert!(runs(&product, "core_journeys"), "{product}");
+    assert!(runs(&product, "integration_queue_contract"), "{product}");
     let distinct: std::collections::BTreeSet<String> = commands(&map["test_impact"]).into_iter().collect();
     assert_eq!(strings(&product["commands"]).len(), distinct.len(), "{product}");
 
@@ -238,12 +238,12 @@ fn a_change_of_documents_alone_selects_the_text_rules() {
         assert_eq!(selected["scope"], "affected", "{page}: {selected}");
         assert!(runs(&selected, "repository_text_rules"), "{page}: {selected}");
         assert!(runs(&selected, "instruction_laws"), "{page}: {selected}");
-        assert!(!runs(&selected, "core_journeys"), "{page}: {selected}");
+        assert!(!runs(&selected, "integration_queue_contract"), "{page}: {selected}");
     }
     let compiled = selection_for(
         &map,
         "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
     );
     assert!(runs(&compiled, "repository_text_rules"), "{compiled}");
-    assert!(runs(&compiled, "core_journeys"), "{compiled}");
+    assert!(runs(&compiled, "integration_queue_contract"), "{compiled}");
 }

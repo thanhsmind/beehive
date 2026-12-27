@@ -188,7 +188,7 @@ each call site.
   changing the production entrypoint.
 - packages/bee/scripts/test_onboard_bee.mjs — the complete onboarding suite of the
   Node runtime, gone since 2026-08-02. The Rust onboarding tests that followed it
-  were removed on 2026-12-25; the core `K5` cases cover the critical part now.
+  were removed on 2026-12-25; no automatic check covers onboarding from end to end now.
 - `scripts/install.sh`, `scripts/install.ps1`, `.codex-plugin/plugin.json`,
   `.claude-plugin/marketplace.json`, and the release inventory/tuple tests —
   package wiring, cross-platform entrypoints, metadata, inventory, and staged

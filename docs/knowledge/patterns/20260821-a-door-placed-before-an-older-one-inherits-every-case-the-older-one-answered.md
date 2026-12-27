@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: the test that asserted the absence of the shadowed sentence was removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the test of the featureless default record was removed, and no core case drives that record through both doors"
+  unguarded_reason: "the test of the featureless default record was removed, and no automatic check drives that record through both doors"
 ---
 
 # A door placed before an older one inherits every case the older one answered

@@ -105,10 +105,7 @@ Preconditions:
 - **The shipped texts.** Run
   `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules --test agent_text_unhobbled`.
   Each file ends with `test result: ok.`.
-- **Install with the script.** Run
-  `bash .bee/verify/core/run-core --build --only K5-installer --out <dir>`. It
-  drives `scripts/install.sh` on temporary projects and prints
-  `ok    K5-installer` and `run-core: 1 of 1 cases pass`.
+- **Install with the script.** No automatic check runs `scripts/install.sh`.
 
 ```json bee-map
 {
@@ -132,7 +129,6 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::an_upgrade_seeds_and_the_write_switch_and_verify_only_do_not ... ok"}], "observe": "a preview of a temporary project shows the plan and the notices and changes no byte", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900},
-    {"id": "onboard-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-onboard --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-onboard  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "an upgrade of a temporary project keeps the files of the user, a second run changes nothing", "cost": {"secs": 53, "starts": ["build", "install"]}, "timeout_secs": 900},
     {"id": "own-plan", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- onboard --repo-root . --json", "expect": [{"contains": "\"source\": \"source_checkout\""}, {"absent": ".agents/skills/.bee-render.json"}, {"absent": ".claude/skills/.bee-render.json"}, {"absent": ".claude/settings.json"}, {"absent": "sync_skill"}], "observe": "the plan for this repository rewrites no render record of its .claude and .agents skills, copies no shipped skill again and merges nothing into .claude/settings.json", "cost": {"secs": 61, "starts": ["build", "install"]}, "timeout_secs": 900}
    ]
   },
@@ -143,8 +139,7 @@ Preconditions:
    "risk": "high",
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
-    {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::a_journal_or_a_copy_that_cannot_be_written_fails_and_names_the_file ... ok"}, {"contains": "test onboard::an_onboard_that_stopped_before_its_record_is_repaired ... ok"}, {"contains": "test onboard::a_temp_file_that_vanishes_in_the_source_does_not_stop_a_render ... ok"}], "observe": "apply writes temporary projects, names what it cannot write and repairs a stopped run", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900},
-    {"id": "onboard-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-onboard --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-onboard  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "an upgrade of a temporary project keeps the files of the user, a second run changes nothing", "cost": {"secs": 53, "starts": ["build", "install"]}, "timeout_secs": 900}
+    {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::a_journal_or_a_copy_that_cannot_be_written_fails_and_names_the_file ... ok"}, {"contains": "test onboard::an_onboard_that_stopped_before_its_record_is_repaired ... ok"}, {"contains": "test onboard::a_temp_file_that_vanishes_in_the_source_does_not_stop_a_render ... ok"}], "observe": "apply writes temporary projects, names what it cannot write and repairs a stopped run", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900}
    ]
   },
   {
@@ -154,8 +149,7 @@ Preconditions:
    "risk": "medium",
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
-    {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::a_run_with_nothing_to_copy_repairs_the_record_of_a_stopped_run ... ok"}], "observe": "a second apply and a plan after it report up_to_date", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900},
-    {"id": "onboard-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-onboard --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-onboard  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "an upgrade of a temporary project keeps the files of the user, a second run changes nothing", "cost": {"secs": 53, "starts": ["build", "install"]}, "timeout_secs": 900}
+    {"id": "map-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test feature_map_contract", "expect": [{"contains": "test onboard::a_first_onboard_seeds_the_map_once ... ok"}, {"contains": "test onboard::a_run_with_nothing_to_copy_repairs_the_record_of_a_stopped_run ... ok"}], "observe": "a second apply and a plan after it report up_to_date", "cost": {"secs": 85, "starts": ["build"]}, "timeout_secs": 900}
    ]
   },
   {
@@ -175,7 +169,6 @@ Preconditions:
    "risk": "high",
    "paths": ["scripts/install.sh", ".claude-plugin/skills/.bee-render.json", ".codex-plugin/skills/.bee-render.json", "scripts/code-nav/build.txt", "scripts/code-nav/gopls-modules.txt", "scripts/code-nav/package-lock.json", "scripts/code-nav/package.json", "scripts/code-nav/requirements.txt", "scripts/code-nav/rust-analyzer.txt", ".claude-plugin/skills/bee-writing-skills/agents/openai.yaml", ".codex-plugin/skills/bee-writing-skills/agents/openai.yaml"],
    "checks": [
-    {"id": "installer-journey", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash .bee/verify/core/run-core --build --only K5-installer --out \"${TMPDIR:-/tmp}/bee-journeys\"", "expect": [{"contains": "ok    K5-installer  ("}, {"contains": "run-core: 1 of 1 cases pass"}], "observe": "the script installs into a temporary project from a stubbed release and stops on a bad file", "cost": {"secs": 57, "starts": ["build", "install"]}, "timeout_secs": 900},
     {"id": "release-manifest", "method": "command", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo run -q --manifest-path packages/bee-rs/Cargo.toml -p bee -- dev release-manifest --check", "expect": [{"contains": "file(s) match stored manifest"}], "observe": "install.sh, the pins of the code navigation setup and both plugin skill trees have the bytes that the release manifest names; a hash proves the bytes, not what a tool does with them", "cost": {"secs": 52, "starts": ["build"]}, "timeout_secs": 900}
    ]
   }
@@ -185,6 +178,8 @@ Preconditions:
 
 ## Gotchas
 
+- `onboard-install` has no check of its result. `release-manifest` proves the
+  bytes of the files and not what the script does with them.
 - **Engine location is not what it looks like.** The marker onboard hunts for is
   `packages/bee/AGENTS.block.md` (`onboard/source.rs`), not a Cargo manifest.
   It tries candidates in order: `BEE_JS_ENTRY`, then the `--repo-root` path

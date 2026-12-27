@@ -321,7 +321,7 @@ fence as the bin unit test
 `devtools::comment_baseline::tests::every_code_file_is_at_or_below_its_comment_baseline`,
 and the end-to-end refusal as
 `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-(the removed `hook_contracts.rs`; core `K1-write-guard` covers the refusal now). The baseline and its test are this repository's own
+(the removed `hook_contracts.rs`; no automatic check covers the refusal now). The baseline and its test are this repository's own
 and never ship to a host.
 
 <!-- bee:not-a-deferral: D6 records the batched cleanup as separate grooming work; nothing here promises a date -->
@@ -364,8 +364,8 @@ lowers the baseline (69326d15).
   `find_git_invocations` (`paths.rs`), `checks.rs`, and `detectors.rs`. Tests:
   the removed `write_guard` unit tests (`sh_bash_eval_wrapper_around_a_git_verb_is_now_refused`,
   `nested_wrapper_still_refuses`, `tokenize_deep_never_expands_a_quoted_span_that_is_not_a_wrapper_payload`,
-  `tokenize_deep_bounds_recursion_and_flags_truncation`; core `K1-write-guard` covers the
-  refused wrapper forms, and no automatic check covers the recursion bound). Provenance:
+  `tokenize_deep_bounds_recursion_and_flags_truncation`; no automatic check covers the
+  refused wrapper forms or the recursion bound). Provenance:
   `.bee/cells/archive/guard-parser-depth/gpd-1.json`, commit 98888896. HEREDOC bodies are fenced BEFORE
   that deep read (`fence_heredocs`, ahead of `tokenize_deep` in
   `extract_bash_targets`): `<<`/`<<-` with quoted, unquoted, and dash
@@ -408,7 +408,7 @@ lowers the baseline (69326d15).
   (`write_guard/guards.rs`) and `apply_patch_added_lines`
   (`write_guard/detectors.rs`). Tests: the `comment_guard_*` cases in
   the removed `write_guard` unit tests, `a_comment_guard_deny_reaches_the_host_as_exit_two_on_stderr`
-  (the removed `hook_contracts.rs`; core `K1-write-guard` covers the refusal now), and the ratchet in `comment_baseline.rs`'s own
+  (the removed `hook_contracts.rs`; no automatic check covers the refusal now), and the ratchet in `comment_baseline.rs`'s own
   test module. Provenance: feature `no-code-comments`, cells ncc-1 through ncc-4
   (`docs/history/no-code-comments/CONTEXT.md`).
 
@@ -486,7 +486,7 @@ containment.
   pinned by `cross_project_allow_honors_native_absolute_entry`,
   `cross_project_allow_filters_out_relative_entries` and
   `cross_project_denial_for_absolute_path_never_carries_verbatim_prefix`.
-  All were removed. Core `K1-write-guard` refuses another project; no automatic check covers the allow list.
+  All were removed. No automatic check covers the refusal of another project or the allow list.
 
 ### Supervisor grant — a supervising repo reads a managed project's bee store
 

@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: the test that ran the vendored statusline script was removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the test that ran the vendored statusline script was removed, and no core case executes that script"
+  unguarded_reason: "the test that ran the vendored statusline script was removed, and no automatic check executes that script"
 ---
 
 # A guard deleted with its runtime is a guard removed

@@ -810,8 +810,8 @@ the silent cells.
   `testCellCount += 1` increment; the debt doors table is `DEBT_DOORS` in the
   same module. Evidence: traces cell wc-1 (trace purged from .bee/cells/), cell wc-2 (trace purged from .bee/cells/),
   cell wc-2c (trace purged from .bee/cells/), cell wc-4 (trace purged from .bee/cells/); reports
-  `docs/history/worker-conformance/reports/`. Those tests are removed; core `K4-claims-and-caps` covers only the
-  refusal of a bad proof at cap.
+  `docs/history/worker-conformance/reports/`. Those tests are removed; no automatic check covers
+  them now.
 - Tests for all of the above: the removed `cells` unit tests (formerly packages/bee/tests/test_cells.mjs) (marker
   table rows) and packages/bee/tests/test_bee_cli.mjs (retired with the Node runtime, 2026-08-02) (end-to-end door rows
   driving real add/claim/verify/cap without hand-writing the marker, plus the
@@ -876,7 +876,7 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 - Guess: a docs-only cell with an empty declared file list gets no docs-only floor, since vacuous truth would grant it the weakest one.
 - A `green:live` line of the form `<feature>@<entry> — <path>` caps only when a non-URL path exists, in the feature's worktree or the main checkout: a worker could name evidence that was never made and the cap accepted it. Other `green:live` lines keep the locator-form check only. Decision D11, `docs/history/harness-v32/CONTEXT.md`. The content of the evidence is not judged, with one exception below.
 - A verify record that a `green:live` line names is found by what stands at the path, not by the file name or the label, and only a passing conclusion counts, at the cap, `bee close` and `bee worktree merge`. Rejected: read only a labelled path and names that end in `record.json`, because a proof with no label passed with a `rejected` record when it named the run folder or a copy. A file that is not the record of a run itself counts as a broken or too large record only when it starts as a JSON object and its first 64 KiB hold the `schema` key with the value `bee-verify/1`, the form of a record that bee wrote and that was cut or made larger. Rejected: refuse each unreadable file that holds that text, and each large file in a run folder, because a note, a log, a source file or a large picture named as evidence was refused and a cell capped with one blocked the close. What still passes: a path with spaces that no label names, and a changed copy that does not start in that form.
-- At the close a record that is gone only warns, because the owner removes old runs with `bee storage clean`; a record that stands and does not pass blocks, also for a cell that was capped before. The close changes no cell and no record.
+- At the close a record that is gone only warns, because the owner removes old runs by hand; a record that stands and does not pass blocks, also for a cell that was capped before. The close changes no cell and no record.
 - The form is searched in every segment of the scope reason, because `--from-job` wraps the worker's whole proof line into the reason, and a first-segment test would let a missing path through on that route.
 - A test-role cell whose floor is red-first also caps on `green:live` of that form with a non-empty file, never a URL or a folder: a tester of a bug fix has live proof but no build on which to show red. Decision D13.
 - A test-role cell caps with an empty file list and no commit, in every lane, because a tester whose proof suffices has nothing to write and had to make a file to finish. When a commit carries the cell's trailer, the empty list is refused and the commit is named. Every other role still needs a file from lane `small` up. Decision D14.

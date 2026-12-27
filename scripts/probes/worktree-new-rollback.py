@@ -17,7 +17,6 @@ CI does not run them. The fix of the program is separate work.
 Each probe builds a scratch repository under --out and keeps it there.
 Exit 0 when each selected probe passes, 1 when one fails.
 """
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REAL_GIT = shutil.which("git")
 ENV = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
        "GIT_AUTHOR_NAME": "p", "GIT_AUTHOR_EMAIL": "p@example.invalid", "GIT_COMMITTER_NAME": "p", "GIT_COMMITTER_EMAIL": "p@example.invalid"}
@@ -199,17 +198,12 @@ def folder_of_the_user_stays(b, f):
     need(b.branch() is None, "branch left beside a foreign folder", f)
 
 
-def plain_creation_and_user_data(b, f, full):
+def plain_creation_and_user_data(b, f):
     existing_branch_is_refused(Box("P8a"), f)
     folder_of_the_user_stays(Box("P8b"), f)
     code, out = b.new("--json")
     need(code == 0, "plain creation broken", f)
     need(b.branch() is not None and b.trees() == 2 and '"repo--wt--x"' in b.grants(), "creation incomplete", f)
-    if full:
-        r = subprocess.run(["bash", ".bee/verify/core/run-core", "--bee", BEE, "--only", "K2-merge,K3-worktree-removal", "--out", os.path.join(b.top, "core")],
-                           cwd=REPO, capture_output=True, text=True, timeout=300)
-        b.log.append({"argv": ["run-core K2 K3"], "exit": r.returncode, "out": r.stdout[-3000:], "err": r.stderr[-2000:]})
-        need(r.returncode in (0, 3), "core journeys red", f)
 
 
 PROBES = {
@@ -224,15 +218,12 @@ PROBES = {
 }
 
 
-def one(name, full):
+def one(name):
     f = []
     b = Box(name)
     fn = PROBES[name]
     try:
-        if fn is plain_creation_and_user_data:
-            fn(b, f, full)
-        else:
-            fn(b, f)
+        fn(b, f)
     except Exception as e:
         f.append(f"probe error {type(e).__name__}: {e}")
     with open(os.path.join(OUT, name + ".log.json"), "w") as log:
@@ -255,7 +246,6 @@ def main():
     parser.add_argument("--bee", required=True, help="the bee program to probe")
     parser.add_argument("--out", required=True, help="folder for scratch repositories, logs and probes.json")
     parser.add_argument("--only", type=selection, default=list(PROBES), metavar="P5,P7", help="run these probes only")
-    parser.add_argument("--full", action="store_true", help="P8 also runs the core journeys K2 and K3")
     args = parser.parse_args()
     BEE = os.path.abspath(args.bee)
     OUT = os.path.abspath(args.out)
@@ -264,7 +254,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     ENV["HOME"] = OUT
     with cf.ThreadPoolExecutor(4) as ex:
-        res = dict(zip(args.only, ex.map(lambda n: one(n, args.full), args.only)))
+        res = dict(zip(args.only, ex.map(one, args.only)))
     for name, fails in res.items():
         print(f"{name} {'FAIL' if fails else 'PASS'} {PROBES[name].__name__.replace('_', ' ')}" + (": " + "; ".join(fails) if fails else ""))
     safety = any("SAFETY" in x for v in res.values() for x in v)

@@ -101,4 +101,4 @@ against the pre-change catalog until the worker pointed it at the new build.
   the removed `concurrency.rs` (formerly scripts/tests/test_worktree_holds.mjs) (seam), the removed `concurrency.rs` (formerly scripts/tests/test_worktree_holds_race.mjs)
   (concurrency), claim-next foreign-skip rows in `test_cli_cells.mjs`, guard net + foreign
   rows in `templates/tests/test_guards.mjs` (all discovered by the verify pipeline then). All are removed;
-  core `K4-claims-and-caps` covers one holder for each file, and no automatic check covers holds across worktrees.
+  no automatic check covers one holder for each file or holds across worktrees.

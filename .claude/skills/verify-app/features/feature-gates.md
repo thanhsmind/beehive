@@ -59,12 +59,8 @@ Preconditions:
   `.bee/state.json`; `approved_cell_packet` is copied from that preview at
   shape or merged approval. Shape approval strictly
   refuses if preview is absent or stale, and `cells add` validates cell packet
-  hashes against this preview. The core case `K6-gates` runs the preview before
-  its approvals, and checks at the command line that `cells add` refuses a cell
-  with a weaker check than the approved plan, or a cell of a plan that changed
-  after the approval. It does not assert the preview fields or the refusals for a
-  missing or old preview, and it does not go through Pi: no automatic check for
-  those.
+  hashes against this preview. No automatic check covers these refusals, the preview fields or the path
+  through Pi.
 - **The merged gate refuses in a fixed order.** Before the context is put it
   refuses for the missing CONTEXT. With the context but no `plan.md` it refuses
   `plan.md does not exist`. With `plan.md` but no preview it refuses

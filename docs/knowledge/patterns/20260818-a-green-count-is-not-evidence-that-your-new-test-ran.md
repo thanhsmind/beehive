@@ -32,8 +32,7 @@ They were found only by running one of them by name and reading `0 passed,
 
 In this repository, since 2026-12-25, the `bee` binary holds one unit test, the
 comment baseline. So `cargo test --bin bee -- <filter>` prints `0 passed` for
-each other filter, and it exits 0. Name a test file with `--test <name>`, or a
-core case with `bash .bee/verify/core/run-core --build --only <id> --out <dir>`.
+each other filter, and it exits 0. Name a test file with `--test <name>`.
 
 **The rule:** after adding tests — especially after a merge, a file split, or
 any move that re-anchors them — prove the *new* ones ran, by name or by a

@@ -104,7 +104,7 @@ Columns: before and after the verb's first side effect.
 
 **Claims, holds, and reservations.** Not the dispatcher's concern; the store lock is the only lock this layer touches.
 
-**Sibling sessions.** Two binaries can run at once from anywhere; the store lock and the append-only logs make that safe. Core `K4-claims-and-caps` runs the cross-process races of claims and reservations.
+**Sibling sessions.** Two binaries can run at once from anywhere; the store lock and the append-only logs make that safe. No automatic check runs the cross-process races of claims and reservations.
 
 **What the human sees.** Nothing directly; the human meets the binary's output only when the agent quotes it. The wording contract exists so the agent's quote is stable.
 

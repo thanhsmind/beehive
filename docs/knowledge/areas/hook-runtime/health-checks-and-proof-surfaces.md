@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Hook Runtime — how the guardrails are inspected and proven
-description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the real-CLI canary and core journeys that prove the guard chain now that the old suites are gone."
+description: "The read-only doctor command's evidence-carrying rows and three-state verdict, the host-topology and deep-inventory checks behind them, and the real-CLI canary that proves the guard chain now that the old suites are gone."
 timestamp: 2026-07-22
 bee:
   id: hook-runtime-health-checks-and-proof-surfaces
@@ -158,7 +158,7 @@ against isolated fixtures, asserting that a denied action changed nothing.
 - A scripted conformance suite drove the guard and CLI programs as
   subprocesses against isolated fixtures with negative-state assertions
   (denied action changed nothing). It went with the Node runtime on 2026-08-02;
-  the core `K1` cases drive the guards now. Agent-behavior scenarios live in a
+  no automatic check drives the guards this way now. Agent-behavior scenarios live in a
   manual checklist with named metrics and are never auto-asserted
   (codex-native-runtime-v2, cnr2-14).
 
@@ -201,8 +201,8 @@ Pointers: `packages/bee-rs/crates/bee/src/doctor.rs` (`runtime_checks_with_env`,
 - Suites: the removed `hook_contracts.rs` (formerly hooks/test_hook_contracts.mjs) (modes: default, `--baseline`,
   `--catalog-only`, `--repo-route-only`), the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs),
   `packages/bee-rs/crates/bee/src/hooks/model_guard.rs` (formerly hooks/test_model_guard.mjs); parity check in the onboarding tests (formerly packages/bee/scripts/test_onboard_bee.mjs).
-  These suites were removed on 2026-12-25. Core `K1-write-guard`, `K1-role-guards` and `K5-onboard` cover
-  parts of them; no automatic check runs the hook contract modes.
+  These suites were removed on 2026-12-25. No automatic check covers
+  what they held, and none runs the hook contract modes.
 
 ## Open Gaps
 

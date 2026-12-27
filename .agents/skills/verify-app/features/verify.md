@@ -15,6 +15,9 @@ says what was not run. A check that did not run is never a pass.
 - `verify-map` bee verify map
 - `upkeep-record` bee upkeep record --kind verify
 - `verify-request` runs affected and the verdict of one request.
+- `verdict-decide` decides one request against the duties of the default branch.
+  A part of a commit or of the store that cannot be read is never read as
+  absent, and the report shows the name of a changed lock as a claim.
 
 ## How to get to it (user POV)
 
@@ -26,6 +29,8 @@ says what was not run. A check that did not run is never a pass.
   decide the locked plan of a request.
 - Run `bee verify full` before a release.
 - Run `bee verify upkeep` to see what the map still misses.
+- Run `bee verdict decide --request-id <id>`, then `bee verdict report
+  --request-id <id>`.
 - bee verify map
 - bee upkeep record --kind verify
 
@@ -54,9 +59,13 @@ Preconditions:
   It runs `quick`, `affected`, `full` and `upkeep` on temporary projects and ends
   with `test result: ok.`.
 
+- **The verdict of a request.** Run
+  `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract --test verdict_acceptance_contract`.
+  Each file ends with `test result: ok.`.
+
 ```json bee-map
 {
- "paths": ["packages/bee-rs/crates/bee/src/verbs/verify/**"],
+ "paths": ["packages/bee-rs/crates/bee/src/verbs/verify/**", "packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs", "packages/bee-rs/crates/bee/tests/trust_round_contract.rs", "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"],
  "depends_on": ["packages/bee-rs/crates/bee/src/verbs/verdict/runner.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/scratch.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/scope.rs", "packages/bee-rs/crates/bee/src/verbs/test_impact.rs", "packages/bee-rs/crates/bee/src/verbs/test_runner.rs"],
  "behaviors": [
   {
@@ -106,7 +115,7 @@ Preconditions:
    "checks": [
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 20, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test affected_names_what_did_not_run_and_does_not_start_a_fallback_suite ... ok"}, {"contains": "test a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one ... ok"}], "observe": "the program plans, runs and reads verification of temporary projects", "cost": {"secs": 50, "starts": ["build"]}, "timeout_secs": 900},
-    {"id": "plan-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract", "expect": [{"contains": "test a_moved_behavior_that_keeps_its_id_keeps_its_expectations ... ok"}, {"contains": "test a_removed_permission_check_stays_until_a_decision_names_its_exact_token ... ok"}, {"contains": "test an_approval_after_a_move_leaves_no_old_path_unmapped ... ok"}], "observe": "affected keeps the duty of the base when a change of a temporary project weakens its map", "cost": {"secs": 53, "starts": ["build"]}, "timeout_secs": 900}
+    {"id": "plan-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_plan_contract", "expect": [{"contains": "test a_moved_behavior_that_keeps_its_id_keeps_its_expectations ... ok"}, {"contains": "test a_removed_permission_check_stays_also_after_a_decision_names_its_exact_token ... ok"}, {"contains": "test an_approval_after_a_move_leaves_no_old_path_unmapped ... ok"}], "observe": "affected keeps the duty of the base when a change of a temporary project weakens its map", "cost": {"secs": 53, "starts": ["build"]}, "timeout_secs": 900}
    ],
    "entry_points": [
     {
@@ -276,6 +285,18 @@ Preconditions:
     {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
     {"id": "verify-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verify_contract", "expect": [{"contains": "test a_duty_with_verdict_cases_runs_once_and_the_conclusion_is_the_lower_one ... ok"}, {"contains": "test no_name_and_no_stored_record_approves_a_map_change_for_the_verdict ... ok"}], "observe": "affected with a request runs the verdict one time and takes the lower conclusion", "cost": {"secs": 53, "starts": ["build"]}, "timeout_secs": 900},
     {"id": "verdict-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract", "expect": [{"contains": "test enforce_merges_only_a_head_that_has_its_own_verified_verdict ... ok"}, {"contains": "test a_failure_beside_a_gap_is_rejected_and_lists_both ... ok"}, {"contains": "test a_gap_with_no_failure_beside_it_is_unverified ... ok"}], "observe": "the program locks, runs and decides acceptance plans of temporary projects", "cost": {"secs": 57, "starts": ["build"]}, "timeout_secs": 900}
+   ]
+  },
+  {
+   "id": "verdict-decide",
+   "line": "bee verdict decide --request-id <id>",
+   "result": "a verdict holds the duties of the default branch, reads no unclear part as absent and shows the name of a changed lock as a claim",
+   "risk": "high",
+   "paths": ["packages/bee-rs/crates/bee/src/verbs/verdict/fields.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/mod.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/plan.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/policy.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/report.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/store.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/trusted.rs", "packages/bee-rs/crates/bee/src/verbs/verdict/unclear.rs", "packages/bee-rs/crates/bee/tests/trust_round_contract.rs", "packages/bee-rs/crates/bee/tests/verdict_acceptance_contract.rs"],
+   "checks": [
+    {"id": "lint", "method": "static", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings", "observe": "clippy ends with no warning; it proves the program compiles, not what it does", "cost": {"secs": 15, "starts": ["build"]}, "timeout_secs": 600},
+    {"id": "trust-round", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test trust_round_contract", "expect": [{"contains": "test a_weak_x_in_the_main_checkout_gives_a_rejected_build_and_a_shut_door ... ok"}, {"contains": "test the_one_name_that_origin_tracks_is_the_default ... ok"}, {"contains": "test a_main_that_was_started_anew_takes_no_build_of_the_old_history ... ok"}, {"contains": "test a_store_file_that_is_there_and_unclear_gives_no_verified_and_opens_no_door ... ok"}, {"contains": "test a_row_store_with_a_byte_order_mark_is_read ... ok"}], "observe": "the program decides requests of temporary repositories with a weak, lost, new or unreadable default branch and store", "cost": {"secs": 90, "starts": ["build"]}, "timeout_secs": 900},
+    {"id": "verdict-contract", "method": "contract", "run": "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --manifest-path packages/bee-rs/Cargo.toml -p bee --test verdict_acceptance_contract", "expect": [{"contains": "test a_lock_that_only_adds_needs_no_approval_and_keeps_the_history_of_the_build ... ok"}, {"contains": "test the_report_shows_the_name_of_each_changed_lock_as_a_claim ... ok"}, {"contains": "test the_git_variables_of_the_caller_and_a_bare_setting_take_no_duty_away ... ok"}], "observe": "the program locks, runs and decides acceptance plans of temporary projects", "cost": {"secs": 57, "starts": ["build"]}, "timeout_secs": 900}
    ]
   }
  ]

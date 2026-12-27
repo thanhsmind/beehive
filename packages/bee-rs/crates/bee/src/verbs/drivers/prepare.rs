@@ -5322,20 +5322,24 @@ pub(crate) fn authorize_dispatch_permit(
     }
 
     let log_path = root.join(".bee").join("logs").join("dispatch.jsonl");
-    let content = match crate::fsutil::read_log_text(&log_path) {
+    if !log_path.exists() {
+        let mut r = Map::new();
+        r.insert("ok".into(), Value::Bool(false));
+        r.insert("type".into(), Value::String("refused".into()));
+        r.insert("reason".into(), Value::String("deploy_authorization_unknown".into()));
+        r.insert("dispatch_id".into(), Value::String(dispatch_id.to_string()));
+        r.insert("fix".into(), Value::String("no dispatch log found; dispatch with deployment stage and deploy role first.".into()));
+        return Err(Value::Object(r));
+    }
+
+    let content = match std::fs::read_to_string(&log_path) {
         Ok(c) => c,
         Err(e) => {
             let mut r = Map::new();
             r.insert("ok".into(), Value::Bool(false));
             r.insert("type".into(), Value::String("refused".into()));
             r.insert("reason".into(), Value::String("deploy_authorization_unknown".into()));
-            let fix = if e.kind() == std::io::ErrorKind::NotFound {
-                r.insert("dispatch_id".into(), Value::String(dispatch_id.to_string()));
-                "no dispatch log found; dispatch with deployment stage and deploy role first.".into()
-            } else {
-                format!("failed to read dispatch log: {e}")
-            };
-            r.insert("fix".into(), Value::String(fix));
+            r.insert("fix".into(), Value::String(format!("failed to read dispatch log: {e}")));
             return Err(Value::Object(r));
         }
     };
@@ -5726,7 +5730,7 @@ pub(crate) fn verify_dispatch(root: &Path, dispatch_id: &str, prompt_file: Optio
         r.insert("fix".into(), Value::String(fix));
         (Value::Object(r), 1u8)
     };
-    let log = crate::fsutil::read_log_text(&root.join(".bee").join("logs").join("dispatch.jsonl")).unwrap_or_default();
+    let log = std::fs::read_to_string(root.join(".bee").join("logs").join("dispatch.jsonl")).unwrap_or_default();
     let record = log
         .lines()
         .rev()
