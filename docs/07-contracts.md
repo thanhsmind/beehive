@@ -187,7 +187,7 @@ bee feedback digest [--out PATH] [--json]     (P18, evolving loop; decision 8cd4
     foundation-add without demonstrated need.
 ```
 
-## Evolving contract (P18, self-improvement loop — [handbook/evolving.md](handbook/evolving.md); decisions D1–D5, `8cd4c84e`, `ff26725d`)
+## Evolving contract (P18, self-improvement loop — [handbook/evolving.md](handbook/evolving.md); decisions D1–D5, `8cd4c84e`)
 
 Enforced invariants only — this section states no promise the code above does not already make:
 
@@ -202,12 +202,11 @@ Enforced invariants only — this section states no promise the code above does 
   never a foreign digest file directly.
 - **Bee-repo-only (D3).** [handbook/evolving.md](handbook/evolving.md) step 0 is a hard guard
   (`test -f packages/bee/AGENTS.block.md && test -f packages/bee-rs/crates/bee/Cargo.toml && test -f skills/bee-writing-skills/SKILL.md`)
-  that refuses to proceed anywhere the bee-repo-only files are absent; pressure-tested RED-first
-  under the full Iron Law (decision `ff26725d`) — see
+  that refuses to proceed anywhere the bee-repo-only files are absent; first proof:
   `docs/history/evolving-loop/reports/evolving-10-pressure.md`.
 - **Two human gates (D5).** The skill stops for an explicit human choice before any implementation
   (Gate A) and an explicit human approval of the complete diff before any push (Gate B); push is a
-  named manual step, never automatic. Both gates are pressure-tested RED-first (same report).
+  named manual step, never automatic. Same report.
 
 ## Hook contracts (`packages/bee/hooks/`)
 
@@ -240,7 +239,6 @@ Common prologue for every hook: read stdin fully (may be empty), `findRepoRoot(c
 - Body < 200 lines; one `references/` level; end with handoff sentence `[Outcome]. Invoke bee-<next> skill.`
 - Every skill documents `mode:headless` behavior in one short section.
 - Commands quoted in skills MUST match the CLI surface above verbatim.
-- Each skill keeps a creation log in `docs/decisions/skills/<skill>-creation-log.md`: provenance (which upstream skill it adapts), what changed, and an honest `Pressure testing: PENDING (scheduled per Iron Law before 1.0)` note with the 3 scenarios from 04-skills-spec listed as the planned RED set.
 
 ### OpenAI skill metadata projection
 

@@ -168,7 +168,7 @@ declared `--relation`); **guard the state layer** — verify the Scribe sync ran
 
 ### Writing bee skills (comb building — maintainer guide)
 
-Carried from khuym/superpowers nearly verbatim, and re-homed out of the product into [handbook/writing-skills.md](handbook/writing-skills.md) — see also [04-skills-spec.md](04-skills-spec.md#skill-writing-discipline). The Iron Law: **no skill (or skill edit) without a failing pressure test first.**
+Carried from khuym/superpowers, and re-homed out of the product into [handbook/writing-skills.md](handbook/writing-skills.md) — see also [04-skills-spec.md](04-skills-spec.md#skill-writing-discipline).
 
 ## Red flags (chain-wide)
 

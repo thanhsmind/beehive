@@ -43,7 +43,7 @@ bee follows the khuym method: read each upstream system, keep what holds up in p
 | Learnings searched structurally by planning and review (precedent injection), not just stored | compound-engineering / gstack | `bee-planning` bootstrap + reviewing roster |
 | Residual findings: durable file fallback when tracker filing fails | compound-engineering | `bee-reviewing` finishing step |
 | Surface scope earlier: skip exploration when acceptance criteria + pattern refs already given | compound-engineering | `bee-hive` routing check |
-| Iron Law: no skill without a failing pressure test | superpowers / khuym | [docs/handbook/writing-skills.md](handbook/writing-skills.md) |
+| Iron Law: no skill without a failing pressure test (dropped by the owner on 2026-12-27) | superpowers / khuym | [docs/handbook/writing-skills.md](handbook/writing-skills.md) |
 | Description = trigger conditions only, never workflow summary | superpowers | Skill-writing checklist |
 | Evidence-before-claims verification gate | superpowers | `bee-swarming` ("Execute") + `bee-reviewing` |
 | Model selection per task complexity ("turn count beats token price") | superpowers | `bee-swarming` spawn guidance |
@@ -86,7 +86,7 @@ bee follows the khuym method: read each upstream system, keep what holds up in p
 ### superpowers (the discipline)
 
 **Keep:**
-- **TDD-for-skills** (khuym already carries this; bee keeps khuym's version): RED (baseline pressure scenarios without the skill, capture rationalizations verbatim) → GREEN (minimal skill addressing observed failures only) → REFACTOR (close loopholes, rationalization table, red flags) → validate & CREATION-LOG.
+- **TDD-for-skills**, dropped by the owner on 2026-12-27 (khuym already carries this; bee keeps khuym's version): RED (baseline pressure scenarios without the skill, capture rationalizations verbatim) → GREEN (minimal skill addressing observed failures only) → REFACTOR (close loopholes, rationalization table, red flags) → validate & CREATION-LOG.
 - **Skill Discovery Optimization:** description = triggering conditions only. A workflow summary in the description makes agents follow the description and skip the body. Every time.
 - "Violating the letter of the rules is violating the spirit of the rules" as standard anti-loophole text.
 - Evidence-first completion: identify the proving command, run it fresh, read the full output, only then claim. Red-flag words: "should", "probably", "seems to".

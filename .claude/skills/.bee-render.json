@@ -36,7 +36,7 @@
     },
     {
       "name": "bee-evolving",
-      "sha256": "97964b83480eae692bc032bed8323f17573d58431a1106b1ce47390940dc2654"
+      "sha256": "f275e76f396967d4c72100b27f0f616c27b8d91cb6ce606d80f9a3b0b423dd7e"
     },
     {
       "name": "bee-fanout",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "6e9d15f6420a2ae23cce25f371bdb02e7831df99e67debb23c732a67d8bbc5ef"
+      "sha256": "a6a689cc7578c3c19dae17299010bfd4097aacfe98c1192da042ce872b4c3577"
     },
     {
       "name": "bee-recall",
@@ -80,7 +80,7 @@
     },
     {
       "name": "bee-reflect",
-      "sha256": "2f864f532d0cc28020e7f4b952e97992f22ade1c1d4cf9f43115474233d82401"
+      "sha256": "24acc366ce16ffa9569f579a58c2b54e09a7018a057876cc9c6e23f262d4b20e"
     },
     {
       "name": "bee-reviewing",
@@ -170,7 +170,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "f848c07a0d6c1e9b44aeb029c2773658e36e7c64ddc7ae4bfb9d0f263daed2b2"
+      "sha256": "ba50b29164bcc7bd1845fc478275a157707a1d7e727bf90016cd0e4ac5faa351"
     },
     {
       "name": "create-formal-verification-skill",

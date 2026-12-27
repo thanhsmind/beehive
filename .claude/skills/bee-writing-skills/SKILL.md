@@ -1,6 +1,6 @@
 ---
 name: bee-writing-skills
-description: "Build and pressure-test bee skills with the TDD-for-skills discipline. Use when creating a new bee skill, editing an existing one, or verifying a skill holds up under pressure. Do NOT use for project-specific AGENTS.md conventions or one-off instructions."
+description: "Write and edit bee skills to one standard. Use when creating a new bee skill, editing an existing one, or fixing the triggers of a skill. Do NOT use for project-specific AGENTS.md conventions or one-off instructions."
 metadata:
   skillstation_alias: bee-writing-skills
 ---

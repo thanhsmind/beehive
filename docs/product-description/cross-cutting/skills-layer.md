@@ -83,7 +83,7 @@ Which skill drives which command family. Command groups are named as the registr
 | `bee-evolving` | bee's own gated self-improvement loop, in the bee repo only | `feedback collect`/`digest`/`rank` |
 | `bee-grooming` | Project debt hunting, plus bee's entropy side-note | `cells list`, `decisions active`, `knowledge check`, `status`, `backlog add` |
 | `bee-researching` | Evidence-labeled research into unfamiliar territory | `decisions log`; otherwise capability-driven (documentation search, upstream reading), not command-driven |
-| `bee-writing-skills` | Building and pressure-testing skills themselves | None — it declares no dependencies and drives no command family |
+| `bee-writing-skills` | Writing and checking the skills themselves | None — it declares no dependencies and drives no command family |
 
 Two of the twelve — `bee-researching` and `bee-writing-skills` — barely touch the CLI at all. They are craft, not pipeline, which is why the catalog is not a partition of the command tree.
 
