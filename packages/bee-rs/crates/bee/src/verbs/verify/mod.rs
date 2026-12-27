@@ -10,6 +10,7 @@ mod record;
 mod reference;
 mod run;
 mod snapshot;
+mod tree;
 mod trust;
 mod upkeep;
 
@@ -23,6 +24,7 @@ pub(crate) use plan::{Gap, GapKind, Item, NO_CHECK};
 pub(crate) use record::{commit_outcomes, conclusion_of, duty_identity, self_approved, Outcome, Seen};
 
 use self::cost::Project;
+use self::tree::{Listing, Located};
 use self::lifecycle::symbols;
 pub(crate) use self::map::{Body, Risk};
 use self::map::Start;
@@ -35,12 +37,13 @@ use crate::verbs::test_runner;
 use crate::verbs::verdict::{git, History, PAGE_DIR};
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{ExitCode, Stdio};
+use std::rc::Rc;
 use std::time::Instant;
 
 pub(crate) const SCHEMA: &str = "bee-verify/1";
@@ -50,7 +53,7 @@ const EXIT_USAGE: u8 = 2;
 const EXIT_REGRESSION: u8 = 1;
 const EXIT_CHANGES_NEEDED: u8 = 3;
 const READ_LIMIT: u64 = 1024 * 1024;
-const DEFAULT_BASES: [&str; 3] = ["main", "origin/HEAD", "master"];
+const CONFIG: &str = ".bee/config.json";
 const LIMITS: [&str; 5] = [
     "Bee and the worker are one system user. A worker can write past each record.",
     "The cost scan knows the signs of a list. A program that starts a stack in compiled code is seen only while it runs, and only on Linux. A process that leaves the group of the check under another name is not seen and can stay.",
@@ -206,7 +209,17 @@ enum Tree {
 struct Checkout<'a> {
     root: &'a Path,
     unread: RefCell<BTreeSet<String>>,
-    listed: RefCell<BTreeMap<String, Option<BTreeSet<String>>>>,
+    listed: RefCell<BTreeMap<String, Option<Rc<Listing>>>>,
+    place: OnceCell<(String, Option<String>)>,
+}
+
+impl Tree {
+    fn whence(&self) -> String {
+        match self {
+            Tree::Worktree => "in the work tree".to_string(),
+            Tree::Commit(rev) => format!("at {rev}"),
+        }
+    }
 }
 
 pub(crate) fn absent_at(root: &Path, rev: &str, path: &str) -> bool {
@@ -215,7 +228,7 @@ pub(crate) fn absent_at(root: &Path, rev: &str, path: &str) -> bool {
 
 impl<'a> Checkout<'a> {
     fn new(root: &'a Path) -> Checkout<'a> {
-        Checkout { root, unread: RefCell::default(), listed: RefCell::default() }
+        Checkout { root, unread: RefCell::default(), listed: RefCell::default(), place: OnceCell::new() }
     }
 
     fn unread(&self) -> Vec<String> {
@@ -248,27 +261,21 @@ impl<'a> Checkout<'a> {
         Some(parts.join("/"))
     }
 
-    fn blobs_of(&self, rev: &str) -> Option<BTreeSet<String>> {
-        let out = git(self.root, History::AsCommitted, &["ls-tree", "-r", "-z", "--full-tree", rev])?;
-        let entries = out.split(|b| *b == 0).filter_map(|row| {
-            let row = String::from_utf8_lossy(row);
-            let (about, path) = row.split_once('\t')?;
-            (about.split(' ').nth(1) == Some("blob")).then(|| path.to_string())
-        });
-        Some(entries.collect())
+    fn listing(&self, rev: &str) -> Option<Rc<Listing>> {
+        self.listed.borrow_mut().entry(rev.to_string()).or_insert_with(|| Listing::of(self.root, rev).map(Rc::new)).clone()
     }
 
     fn absent(&self, rev: &str, path: &str) -> bool {
         let Some(full) = self.in_tree(path) else { return true };
-        let mut listed = self.listed.borrow_mut();
-        let blobs = listed.entry(rev.to_string()).or_insert_with(|| self.blobs_of(rev));
-        blobs.as_ref().is_some_and(|blobs| !blobs.contains(&full))
+        self.listing(rev).is_some_and(|listing| matches!(listing.locate(&full), Located::Absent))
     }
 
-    fn missed(&self, rev: &str, path: &str) {
-        if !self.absent(rev, path) {
-            self.cannot_read(format!("git cannot read {path} at {rev}"));
-        }
+    fn lost(&self, rev: &str, path: &str) {
+        self.cannot_read(format!("git cannot read {path} at {rev}"));
+    }
+
+    fn unclear(&self, tree: &Tree, path: &str, why: &str) {
+        self.cannot_read(format!("{path} {} {why}", tree.whence()));
     }
 
     fn committed(&self, rev: &str, path: &str) -> symbols::Text {
@@ -289,48 +296,110 @@ impl<'a> Checkout<'a> {
     }
 
     fn files(&self, tree: &Tree) -> BTreeSet<String> {
-        let args: Vec<&str> = match tree {
-            Tree::Worktree => vec!["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-            Tree::Commit(rev) => vec!["ls-tree", "-r", "-z", "--name-only", rev],
-        };
-        let history = match tree {
-            Tree::Worktree => History::AsShown,
-            Tree::Commit(_) => History::AsCommitted,
-        };
-        let out = git(self.root, history, &args).unwrap_or_else(|| {
-            self.cannot_read(match tree {
-                Tree::Worktree => "git cannot list the files of the work tree".to_string(),
-                Tree::Commit(rev) => format!("git cannot list the files at {rev}"),
-            });
-            Vec::new()
-        });
-        out.split(|b| *b == 0)
-            .filter(|p| !p.is_empty())
-            .map(|p| String::from_utf8_lossy(p).into_owned())
-            .filter(|p| matches!(tree, Tree::Commit(_)) || self.root.join(p).symlink_metadata().is_ok())
-            .collect()
+        let prefix = self.prefix();
+        match tree {
+            Tree::Worktree => {
+                let out = git(self.root, History::AsShown, &["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).unwrap_or_else(|| {
+                    self.cannot_read("git cannot list the files of the work tree".to_string());
+                    Vec::new()
+                });
+                out.split(|b| *b == 0)
+                    .filter(|p| !p.is_empty())
+                    .map(|p| String::from_utf8_lossy(p).into_owned())
+                    .filter(|p| self.root.join(p).symlink_metadata().is_ok())
+                    .collect()
+            }
+            Tree::Commit(rev) => {
+                let Some(listing) = self.listing(rev) else {
+                    self.cannot_read(format!("git cannot list the files at {rev}"));
+                    return BTreeSet::new();
+                };
+                listing.paths().filter_map(|path| path.strip_prefix(prefix.as_str())).map(str::to_string).collect()
+            }
+        }
+    }
+
+    fn text_of(&self, tree: &Tree, path: &str, bytes: Vec<u8>) -> Option<String> {
+        String::from_utf8(bytes).map_err(|_| self.unclear(tree, path, "is not UTF-8 text")).ok()
     }
 
     fn read(&self, tree: &Tree, path: &str) -> Option<String> {
-        String::from_utf8(self.bytes(tree, path)?).ok()
+        self.text_of(tree, path, self.bytes(tree, path)?)
+    }
+
+    fn script(&self, tree: &Tree, path: &str) -> Option<String> {
+        let bytes = self.found(tree, path, false)?;
+        match String::from_utf8(bytes) {
+            Ok(text) => Some(text),
+            Err(e) if e.as_bytes().contains(&0) => None,
+            Err(_) => {
+                self.unclear(tree, path, "is not UTF-8 text");
+                None
+            }
+        }
     }
 
     fn bytes(&self, tree: &Tree, path: &str) -> Option<Vec<u8>> {
+        self.found(tree, path, true)
+    }
+
+    fn found(&self, tree: &Tree, path: &str, named: bool) -> Option<Vec<u8>> {
         match tree {
             Tree::Worktree => {
                 let full = self.root.join(path);
-                let meta = std::fs::metadata(&full).ok()?;
-                if !meta.is_file() || over_read_limit(meta.len()).is_some() {
+                let meta = match std::fs::metadata(&full) {
+                    Ok(meta) => meta,
+                    Err(e) => {
+                        if !matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory) {
+                            self.unclear(tree, path, "cannot be read");
+                        }
+                        return None;
+                    }
+                };
+                if !meta.is_file() {
+                    if named {
+                        self.unclear(tree, path, "is a folder, no file");
+                    }
                     return None;
                 }
-                std::fs::read(full).ok()
+                if over_read_limit(meta.len()).is_some() {
+                    return None;
+                }
+                std::fs::read(full).map_err(|_| self.unclear(tree, path, "cannot be read")).ok()
             }
             Tree::Commit(rev) => {
-                let found = git(self.root, History::AsCommitted, &["cat-file", "blob", &format!("{rev}:./{path}")]);
-                if found.is_none() {
-                    self.missed(rev, path);
+                let full = self.in_tree(path)?;
+                let Some(listing) = self.listing(rev) else {
+                    self.lost(rev, path);
+                    return None;
+                };
+                match listing.locate(&full) {
+                    Located::Absent => None,
+                    Located::Files(oids) if oids.len() == 1 => {
+                        let found = git(self.root, History::AsCommitted, &["cat-file", "blob", oids[0]]);
+                        if found.is_none() {
+                            self.lost(rev, path);
+                        }
+                        found
+                    }
+                    Located::Files(_) => {
+                        self.unclear(tree, path, "stands for two names that are no text");
+                        None
+                    }
+                    Located::Folder | Located::Module if !named => None,
+                    Located::Folder => {
+                        self.unclear(tree, path, "is a folder, no file");
+                        None
+                    }
+                    Located::Module => {
+                        self.unclear(tree, path, "is in a submodule");
+                        None
+                    }
+                    Located::Unclear(why) => {
+                        self.unclear(tree, path, why);
+                        None
+                    }
                 }
-                found
             }
         }
     }
@@ -339,37 +408,46 @@ impl<'a> Checkout<'a> {
         let Tree::Commit(rev) = tree else {
             return paths.into_iter().filter_map(|path| self.read(tree, &path).map(|text| (path, text))).collect();
         };
-        let (batched, alone): (Vec<String>, Vec<String>) = paths.into_iter().partition(|path| !path.contains('\n'));
-        let mut found: Vec<(String, Option<Vec<u8>>)> = self.blobs(rev, batched);
-        found.extend(alone.into_iter().map(|path| {
-            let bytes = self.bytes(tree, &path);
-            (path, bytes)
-        }));
-        found.into_iter().filter_map(|(path, bytes)| Some((path, String::from_utf8(bytes?).ok()?))).collect()
+        let Some(listing) = self.listing(rev) else {
+            paths.iter().for_each(|path| self.lost(rev, path));
+            return Vec::new();
+        };
+        let mut asked: Vec<(String, String)> = Vec::new();
+        for path in paths {
+            let Some(full) = self.in_tree(&path) else { continue };
+            match listing.locate(&full) {
+                Located::Absent => {}
+                Located::Files(oids) => asked.extend(oids.into_iter().map(|oid| (path.clone(), oid.to_string()))),
+                Located::Folder => self.unclear(tree, &path, "is a folder, no file"),
+                Located::Module => self.unclear(tree, &path, "is in a submodule"),
+                Located::Unclear(why) => self.unclear(tree, &path, why),
+            }
+        }
+        self.blobs(rev, asked).into_iter().filter_map(|(path, bytes)| Some((path.clone(), self.text_of(tree, &path, bytes)?))).collect()
     }
 
-    fn blobs(&self, rev: &str, paths: Vec<String>) -> Vec<(String, Option<Vec<u8>>)> {
-        if paths.is_empty() {
+    fn blobs(&self, rev: &str, asked: Vec<(String, String)>) -> Vec<(String, Vec<u8>)> {
+        if asked.is_empty() {
             return Vec::new();
         }
-        let asked: String = paths.iter().map(|path| format!("{rev}:./{path}\n")).collect();
+        let lines: String = asked.iter().map(|(_, oid)| format!("{oid}\n")).collect();
         let out = crate::verbs::worktree::git_in(self.root).args(["--no-replace-objects", "cat-file", "--batch"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok().and_then(|mut child| {
             let mut stdin = child.stdin.take()?;
-            let writer = std::thread::spawn(move || stdin.write_all(asked.as_bytes()));
+            let writer = std::thread::spawn(move || stdin.write_all(lines.as_bytes()));
             let out = child.wait_with_output().ok()?;
             writer.join().ok()?.ok()?;
             out.status.success().then_some(out.stdout)
         });
         let out = out.unwrap_or_default();
         let mut rest = out.as_slice();
-        paths
+        asked
             .into_iter()
-            .map(|path| {
+            .filter_map(|(path, _)| {
                 let found = next_blob(&mut rest);
                 if found.is_none() {
-                    self.missed(rev, &path);
+                    self.lost(rev, &path);
                 }
-                (path, found)
+                Some((path, found?))
             })
             .collect()
     }
@@ -393,7 +471,11 @@ impl<'a> Checkout<'a> {
     }
 
     fn prefix(&self) -> String {
-        self.git_text(&["rev-parse", "--show-prefix"]).unwrap_or_default()
+        let (prefix, doubt) = self.place.get_or_init(|| tree::place(self.root));
+        if let Some(why) = doubt {
+            self.cannot_read(why.clone());
+        }
+        prefix.clone()
     }
 
     fn page_paths(&self, tree: &Tree, files: &BTreeSet<String>) -> Vec<String> {
@@ -405,7 +487,47 @@ impl<'a> Checkout<'a> {
         paths.into_iter().collect()
     }
 
+    fn page_folder(&self, tree: &Tree, files: &BTreeSet<String>) {
+        if let Tree::Commit(rev) = tree
+            && let Some(listing) = self.listing(rev)
+            && let Some(full) = self.in_tree(PAGE_DIR)
+        {
+            match listing.locate(&full) {
+                Located::Absent | Located::Folder => {}
+                Located::Files(_) => self.unclear(tree, PAGE_DIR, "is a file, no folder"),
+                Located::Module => self.unclear(tree, PAGE_DIR, "is in a submodule"),
+                Located::Unclear(why) => self.unclear(tree, PAGE_DIR, why),
+            }
+        }
+        for path in files {
+            let Some((name, _)) = path.strip_prefix(PAGE_DIR).and_then(|p| p.strip_prefix('/')).and_then(|p| p.split_once('/')) else { continue };
+            if name.ends_with(".md") && name != "README.md" {
+                self.unclear(tree, &format!("{PAGE_DIR}/{name}"), "is a folder, no file");
+            }
+        }
+    }
+
+    fn config_value(&self, tree: &Tree) -> Option<Value> {
+        let text = self.read(tree, CONFIG)?;
+        let value: Value = match serde_json::from_str(text.trim_start_matches('\u{feff}')) {
+            Ok(value) => value,
+            Err(e) => {
+                self.unclear(tree, CONFIG, &format!("is not JSON: {e}"));
+                return None;
+            }
+        };
+        if !value.is_object() {
+            self.unclear(tree, CONFIG, "is no JSON object");
+            return None;
+        }
+        if let Err(why) = config::parse(value.get("verify")) {
+            self.unclear(tree, CONFIG, &format!("does not parse: {why}"));
+        }
+        Some(value)
+    }
+
     fn pages(&self, tree: &Tree, files: &BTreeSet<String>) -> Pages {
+        self.page_folder(tree, files);
         let paths = self.page_paths(tree, files).into_iter().filter(|path| page_name(path).is_some()).collect();
         let mut pages: Pages = self.texts(tree, paths).into_iter().filter_map(|(path, text)| Some((page_name(&path)?.to_string(), map::parse(&text)))).collect();
         if matches!(tree, Tree::Worktree) {
@@ -429,7 +551,11 @@ impl<'a> Checkout<'a> {
     fn graph(&self, tree: &Tree, files: &BTreeSet<String>) -> (packages::Graph, Vec<String>) {
         let mut manifests = self.texts(tree, files.iter().filter(|f| packages::is_manifest(f)).cloned().collect());
         manifests.sort_unstable();
-        packages::build(&manifests)
+        let (graph, unreadable) = packages::build(&manifests);
+        if matches!(tree, Tree::Commit(_)) {
+            unreadable.iter().for_each(|path| self.unclear(tree, path, "is not a JSON object"));
+        }
+        (graph, unreadable)
     }
 
     fn changed(&self, base: &str, committed: bool) -> Result<(String, Vec<String>), String> {
@@ -447,13 +573,15 @@ impl<'a> Checkout<'a> {
 
     fn base_and_changes(&self, request: &Request) -> Result<(Option<String>, Vec<String>), Refusal> {
         let committed = request.stage != Stage::Quick;
+        let defaults = if request.base.is_none() { crate::verbs::verdict::default_refs(self.root) } else { Vec::new() };
         let found = match &request.base {
             Some(base) => Some(self.changed(base, committed).map_err(Refusal::usage)?),
-            None => DEFAULT_BASES.iter().find_map(|base| self.changed(base, committed).ok()),
+            None => defaults.iter().find_map(|base| self.changed(base, committed).ok()),
         };
-        if found.is_none() && request.base.is_none() {
-            for base in DEFAULT_BASES.iter().filter(|base| self.commit(base).is_some()) {
-                self.cannot_read(format!("git cannot read the files that changed since {base}"));
+        if found.is_none() {
+            for base in defaults.iter().filter(|base| self.commit(base).is_some()) {
+                let name = base.trim_start_matches("refs/heads/").trim_start_matches("refs/remotes/");
+                self.cannot_read(format!("git cannot read the files that changed since {name}"));
             }
         }
         match (&request.files, found) {
@@ -559,7 +687,7 @@ pub(crate) fn plan_over(root: &Path, request: &Request, drafted: &Pages) -> Resu
 
 fn static_starts(root: &Path, command: &str) -> BTreeSet<map::Start> {
     let checkout = Checkout::new(root);
-    let read = |path: &str| checkout.read(&Tree::Worktree, path);
+    let read = |path: &str| checkout.script(&Tree::Worktree, path);
     let matching = |glob: &str| matching(&checkout.files(&Tree::Worktree), glob);
     cost::scan(command, &Project { read: &read, package_dir: &|_| None, matching: &matching }).into_iter().map(|sign| sign.start).collect()
 }
@@ -621,8 +749,7 @@ fn main_pages(root: &Path) -> Pages {
 }
 
 fn base_required(checkout: &Checkout, base: &str) -> Vec<config::Required> {
-    let text = checkout.read(&Tree::Commit(base.to_string()), ".bee/config.json");
-    let value: Option<Value> = text.and_then(|text| serde_json::from_str(&text).ok());
+    let value = checkout.config_value(&Tree::Commit(base.to_string()));
     value.and_then(|value| config::parse(value.get("verify")).ok()).map(|config| config.required).unwrap_or_default()
 }
 
@@ -641,6 +768,7 @@ struct Assembled {
 
 fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], config: &config::Config) -> Assembled {
     let candidate_files = checkout.files(&at.tree);
+    checkout.config_value(&at.tree);
     let mut candidate = checkout.pages(&at.tree, &candidate_files);
     candidate.extend(at.drafted.into_iter().flatten().map(|(name, page)| (name.clone(), page.clone())));
     let (candidate_graph, mut unreadable) = checkout.graph(&at.tree, &candidate_files);
@@ -657,7 +785,7 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     };
     let graph = candidate_graph.union(base_graph);
     let package_dir = |name: &str| graph.dir_of(name).map(str::to_string);
-    let read = |path: &str| checkout.read(&at.tree, path);
+    let read = |path: &str| checkout.script(&at.tree, path);
     let seen: RefCell<BTreeMap<String, Vec<cost::Sign>>> = RefCell::default();
     let scan = |command: &str| {
         seen.borrow_mut()
@@ -717,6 +845,14 @@ fn assemble(checkout: &Checkout, at: &At, stage: Stage, changed: &[String], conf
     planned.gaps.extend(requested.into_iter().map(|missing| {
         Gap::new(GapKind::RequestMissing, missing.feature.as_deref(), missing.behavior.as_deref(), missing.detail)
     }));
+    for expect in planned.planned.iter().flat_map(|item| &item.spec.expect) {
+        if let map::Expect::SameAs(file) = expect {
+            let file = packages::join("", file);
+            for rev in committed.into_iter().chain(at.base) {
+                checkout.bytes(&Tree::Commit(rev.to_string()), &file);
+            }
+        }
+    }
     unreadable.sort();
     unreadable.dedup();
     planned.gaps.extend(unreadable.into_iter().map(|file| {
@@ -801,8 +937,7 @@ pub(crate) struct Duties {
 pub(crate) fn duties_at(root: &Path, base: Option<&str>, commit: &str, changed: &[String]) -> Result<Duties, String> {
     let checkout = Checkout::new(root);
     let mut settings = crate::state::read_config_value(root);
-    let committed = checkout.read(&Tree::Commit(commit.to_string()), ".bee/config.json");
-    if let Some(committed) = committed.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
+    if let Some(committed) = checkout.config_value(&Tree::Commit(commit.to_string())) {
         settings = crate::state::merge_config_overlay(&settings, &committed);
     }
     let config = config::parse(settings.get("verify")).map_err(|why| format!("invalid_config: {why}"))?;

@@ -941,3 +941,286 @@ fn an_old_unused_branch_with_the_other_name_refuses_no_right_build_while_main_on
         }
     }
 }
+
+fn raw_path(bytes: &[u8]) -> &Path {
+    Path::new(<std::ffi::OsStr as std::os::unix::ffi::OsStrExt>::from_bytes(bytes))
+}
+
+fn refuses_as_unclear(p: &Lab, tree: &Path, wanted: &str, what: &str) {
+    let seen = p.see(tree, "main", &[]);
+    assert!(!seen.words().contains(&"verified"), "{what}: {:?}", seen.said());
+    let said = seen.verdict["map_gaps"].to_string();
+    assert!(reasons(&seen.verdict).contains("commit_unreadable") && said.contains(wanted), "{what}: {:#}", seen.verdict);
+    p.refused(&[]);
+}
+
+#[test]
+fn a_page_of_main_that_is_unclear_is_never_read_as_absent() {
+    for (what, changes) in [("not text", true), ("not text", false), ("a link", false), ("a folder", false), ("a folder of pages that is a link", false)] {
+        let p = Lab::at("enforce", "main");
+        let at = p.root.join(PAGES).join("api.md");
+        let wanted = match what {
+            "not text" => {
+                save(&p.root, &format!("{PAGES}/api.md"), not_text("seed"));
+                format!("{PAGES}/api.md at ")
+            }
+            "a link" => {
+                save(&p.root, "kept/api.md", page(&[value("seed")]));
+                std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+                std::os::unix::fs::symlink("../../../../../kept/api.md", &at).unwrap();
+                format!("{PAGES}/api.md at ")
+            }
+            "a folder" => {
+                save(&p.root, &format!("{PAGES}/api.md/page.md"), page(&[value("seed")]));
+                format!("{PAGES}/api.md at ")
+            }
+            _ => {
+                save(&p.root, "kept/api.md", page(&[value("seed")]));
+                std::fs::create_dir_all(at.parent().unwrap().parent().unwrap()).unwrap();
+                std::os::unix::fs::symlink("../../../kept", at.parent().unwrap()).unwrap();
+                format!("{PAGES} at ")
+            }
+        };
+        commit(&p.root, "an unclear page");
+        let tree = p.tree();
+        p.lock();
+        if changes {
+            save(&tree, &format!("{PAGES}/api.md"), page(&[value("bro")]));
+        }
+        let broken = build(&tree, "broken");
+        p.tested(&tree);
+        p.submit(&broken);
+        refuses_as_unclear(&p, &tree, &wanted, what);
+    }
+}
+
+#[test]
+fn a_config_of_main_that_is_unclear_loses_no_required_check() {
+    let gate = json!({"verify": {"required": [{"id": "gate", "run": "cat app.txt", "expect": [{"contains": "seed"}], "stage": "affected", "cost": {"secs": 2, "starts": []}}]}});
+    let good = config("enforce", gate);
+    let mut latin = good.clone().into_bytes();
+    let at = good.find("cat app.txt").unwrap();
+    latin.splice(at..at, *b"\xe9");
+    let mut wrong_shape = serde_json::from_str::<Value>(&good).unwrap();
+    wrong_shape["verify"]["required"] = json!(5);
+    let cases: [(&str, Vec<u8>); 4] = [
+        ("not text", latin),
+        ("not JSON", format!("{good},").into_bytes()),
+        ("no object", format!("[{good}]").into_bytes()),
+        ("a wrong verify section", wrong_shape.to_string().into_bytes()),
+    ];
+    for (what, bytes) in cases {
+        let p = Lab::new("enforce");
+        save(&p.root, ".bee/config.json", bytes);
+        commit(&p.root, "an unclear config");
+        git(&p.root, &["checkout", "-q", "-b", "x"]);
+        save(&p.root, ".bee/config.json", config("enforce", json!({})));
+        commit(&p.root, "no required check");
+        let tree = p.tree();
+        p.lock();
+        let broken = build(&tree, "broken but has bro");
+        p.tested(&tree);
+        p.submit(&broken);
+        refuses_as_unclear(&p, &tree, ".bee/config.json at ", what);
+    }
+}
+
+#[test]
+fn a_config_of_the_main_checkout_that_does_not_parse_opens_no_door() {
+    let p = Lab::new("enforce");
+    let tree = p.tree();
+    p.lock();
+    let broken = build(&tree, "broken");
+    p.tested(&tree);
+    p.submit(&broken);
+    save(&p.root, ".bee/config.json", format!("{},", config("enforce", json!({}))));
+    commit(&p.root, "a config that does not parse");
+    let before = head(&p.root);
+    let (code, text) = p.merge(&[]);
+    assert!(code != 0, "{text}");
+    assert_eq!(head(&p.root), before, "{text}");
+}
+
+fn in_a_subfolder() -> Lab {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path().canonicalize().unwrap();
+    let root = base.join("repo/sub");
+    save(&root, "journeys/replay.sh", "printf 'seen\\n' > \"$BEE_ACCEPTANCE_EVIDENCE/note.txt\"\ncat \"$REPLAY_LINES\" >> \"$BEE_ACCEPTANCE_RESULTS\"\n");
+    save(&root, ".bee/onboarding.json", r#"{"version":1,"completed":true}"#);
+    save(&root, ".bee/config.json", config("observe", json!({})));
+    save(&root, ".gitignore", ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n");
+    save(&root, "app.txt", "seed");
+    git(&base.join("repo"), &["init", "-q", "-b", "main"]);
+    identity(&root);
+    commit(&root, "first");
+    Lab { _tmp: tmp, base, root }
+}
+
+#[test]
+fn a_project_whose_place_git_cannot_say_is_never_verified() {
+    for sub in [false, true] {
+        for (key, setting) in [("core.bare", "true"), ("core.worktree", "nowhere"), ("core.worktree", "empty"), ("core.worktree", "parent")] {
+            let p = if sub { in_a_subfolder() } else { Lab::at("observe", "main") };
+            map(&p.root, "seed");
+            git(&p.root, &["checkout", "-q", "-b", "x"]);
+            map(&p.root, "bro");
+            p.lock();
+            let broken = build(&p.root, "broken");
+            p.submit(&broken);
+            std::fs::create_dir_all(p.base.join("empty")).unwrap();
+            let value = match setting {
+                "true" => "true".to_string(),
+                "parent" => p.base.display().to_string(),
+                other => p.base.join(other).display().to_string(),
+            };
+            git(&p.root, &["config", key, &value]);
+            let seen = p.see(&p.root, "main", &[]);
+            assert!(!seen.words().contains(&"verified"), "sub {sub} {key} {setting}: {:?}", seen.said());
+            assert!(reasons(&seen.verdict).contains("commit_unreadable"), "sub {sub} {key} {setting}: {:#}", seen.verdict);
+            assert!(seen.verdict["map_gaps"].to_string().contains("where the project stands"), "sub {sub} {key} {setting}: {:#}", seen.verdict);
+        }
+    }
+}
+
+#[test]
+fn a_right_build_of_a_project_in_a_subfolder_is_verified() {
+    let p = in_a_subfolder();
+    map(&p.root, "seed");
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    p.lock();
+    let right = build(&p.root, "seed and more");
+    p.submit(&right);
+    let seen = p.see(&p.root, "main", &[]);
+    assert_eq!(seen.words(), ["verified"; 3], "{:?}", seen.said());
+}
+
+#[test]
+fn a_folder_name_with_no_text_refuses_no_right_build() {
+    let p = Lab::new("enforce");
+    std::fs::create_dir_all(p.root.join(raw_path(b"caf\xe9"))).unwrap();
+    std::fs::write(p.root.join(raw_path(b"caf\xe9/package.json")), "{\"name\": \"cafe\"}").unwrap();
+    std::fs::write(p.root.join(raw_path(b"caf\xe9/note\xe9.txt")), "x").unwrap();
+    commit(&p.root, "a name with no text");
+    let tree = p.tree();
+    p.lock();
+    let right = build(&tree, "seed and more");
+    p.tested(&tree);
+    p.submit(&right);
+    let seen = p.see(&tree, "main", &[]);
+    assert_eq!(seen.words(), ["verified"; 3], "{:?}", seen.said());
+    let (code, text) = p.merge(&[]);
+    assert_eq!(code, 0, "{text}");
+}
+
+fn flows_to_the_merge(p: &Lab, base: &str, text: &str, what: &str) {
+    let tree = p.tree();
+    p.lock();
+    let right = build(&tree, text);
+    p.tested(&tree);
+    p.submit(&right);
+    let seen = p.see(&tree, base, &[]);
+    assert_eq!(seen.words(), ["verified"; 3], "{what}: {:?}", seen.said());
+    let (code, out) = p.merge(&[]);
+    assert_eq!(code, 0, "{what}: {out}");
+}
+
+fn orphan(p: &Lab, name: &str) {
+    let empty = git(&p.root, &["hash-object", "-t", "tree", "/dev/null"]);
+    let lone = git(&p.root, &["commit-tree", &empty, "-m", "no history"]);
+    git(&p.root, &["update-ref", &format!("refs/heads/{name}"), &lone]);
+}
+
+#[test]
+fn an_old_branch_with_no_common_history_refuses_no_right_build() {
+    for (default, other) in [("main", "master"), ("master", "main")] {
+        let p = Lab::at("enforce", default);
+        map(&p.root, "seed");
+        orphan(&p, other);
+        flows_to_the_merge(&p, default, "seed and more", default);
+    }
+}
+
+#[test]
+fn a_build_that_shares_no_history_with_any_default_name_stays_unverified() {
+    let p = Lab::at("observe", "trunk");
+    map(&p.root, "seed");
+    orphan(&p, "main");
+    orphan(&p, "master");
+    git(&p.root, &["checkout", "-q", "-b", "x"]);
+    p.lock();
+    let right = build(&p.root, "seed and more");
+    p.submit(&right);
+    let verdict = p.decide(&[]);
+    assert_eq!(verdict["verification"], "unverified", "{verdict:#}");
+    assert!(reasons(&verdict).contains("target_unreadable"), "{verdict:#}");
+}
+
+#[test]
+fn the_one_name_that_origin_tracks_is_the_default() {
+    for (default, other) in [("main", "master"), ("master", "main")] {
+        let p = Lab::at("enforce", default);
+        map(&p.root, "bro");
+        git(&p.root, &["branch", other]);
+        map(&p.root, "seed");
+        let bare = p.base.join("origin.git");
+        git(&p.base, &["init", "-q", "--bare", "-b", default, bare.to_str().unwrap()]);
+        git(&p.root, &["remote", "add", "origin", bare.to_str().unwrap()]);
+        git(&p.root, &["push", "-q", "origin", default]);
+        save(&p.root, "app.txt", "seed");
+        flows_to_the_merge(&p, default, "seed and more", default);
+    }
+}
+
+#[test]
+fn a_full_run_takes_the_default_that_origin_names() {
+    let p = Lab::at("observe", "master");
+    map(&p.root, "bro");
+    git(&p.root, &["branch", "main"]);
+    map(&p.root, "seed");
+    git(&p.root, &["update-ref", "refs/remotes/origin/master", "HEAD"]);
+    git(&p.root, &["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/master"]);
+    git(&p.root, &["checkout", "-q", "-b", "next"]);
+    build(&p.root, "seed and more");
+    let report = p.full(&p.root, &[]);
+    assert_eq!(report["conclusion"], "verified", "{report}");
+    let impact = p.json(&p.root, &["verify", "impact", "--json", "--stage", "full"], &[]);
+    assert_eq!(impact["base"].as_str(), Some(git(&p.root, &["rev-parse", "master"]).as_str()), "{impact}");
+}
+
+#[test]
+fn a_manifest_or_an_expected_file_of_main_that_is_unclear_is_named() {
+    for what in ["manifest not text", "manifest not JSON", "manifest a link", "expected file a link"] {
+        let p = Lab::at("enforce", "main");
+        let same = json!({"id": "same", "method": "command", "run": "cat app.txt", "expect": [{"same_as": "expected.txt"}], "cost": {"secs": 2, "starts": []}});
+        save(&p.root, &format!("{PAGES}/api.md"), page(&[value("seed"), same]));
+        save(&p.root, "expected.txt", "seed and more");
+        let wanted = match what {
+            "manifest not text" => {
+                save(&p.root, "package.json", b"{\"name\": \"caf\xe9\"}");
+                "package.json at "
+            }
+            "manifest not JSON" => {
+                save(&p.root, "package.json", "{\"name\": \"cafe\",}");
+                "package.json at "
+            }
+            "manifest a link" => {
+                save(&p.root, "kept.json", "{\"name\": \"cafe\"}");
+                std::os::unix::fs::symlink("kept.json", p.root.join("package.json")).unwrap();
+                "package.json at "
+            }
+            _ => {
+                save(&p.root, "kept.txt", "seed and more");
+                std::fs::remove_file(p.root.join("expected.txt")).unwrap();
+                std::os::unix::fs::symlink("kept.txt", p.root.join("expected.txt")).unwrap();
+                "expected.txt at "
+            }
+        };
+        commit(&p.root, what);
+        let tree = p.tree();
+        p.lock();
+        let sha = build(&tree, "seed and more");
+        p.tested(&tree);
+        p.submit(&sha);
+        refuses_as_unclear(&p, &tree, wanted, what);
+    }
+}

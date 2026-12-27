@@ -126,7 +126,22 @@ fn duty_line(main_root: &Path, id: &str) -> Option<String> {
     (!open.is_empty()).then(|| format!("worktree merge: {} open duty(ies) of the feature map: {} — bee verify affected --base {base}", open.len(), open.join(", ")))
 }
 
+fn config_is_clear(main_root: &Path) -> Result<(), String> {
+    let why = match std::fs::read(main_root.join(".bee").join("config.json")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => e.to_string(),
+        Ok(bytes) => match std::str::from_utf8(&bytes).map(|text| serde_json::from_str::<serde_json::Value>(text.trim_start_matches('\u{feff}'))) {
+            Ok(Ok(value)) if value.is_object() => return Ok(()),
+            Ok(Ok(_)) => "it is no JSON object".to_string(),
+            Ok(Err(e)) => e.to_string(),
+            Err(e) => e.to_string(),
+        },
+    };
+    Err(format!("[WORKTREE_MERGE_ACCEPTANCE] bee cannot read .bee/config.json of the main checkout, so it does not know the acceptance mode: {why}. FIX: repair the file, then merge again"))
+}
+
 pub(crate) fn check(main_root: &Path, id: &str, old: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
+    config_is_clear(main_root)?;
     let mode = policy::mode_from_config(&crate::state::read_config_value(main_root)).map_err(|why| format!("[WORKTREE_MERGE_ACCEPTANCE] {why}"))?;
     if mode == Mode::Off {
         if let Some(line) = duty_line(main_root, id) {

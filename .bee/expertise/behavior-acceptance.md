@@ -488,13 +488,18 @@ unchanged stays `unchanged`.
   this answer, except from `bee verify full`, which accepts nothing. The way
   out: commit a new change on a branch that is not the default one and submit
   that commit; a second submit of the same build stores nothing. With no
-  `origin/HEAD` and both main and master, bee holds both. A project whose
-  default branch has another name than main or master needs
+  `origin/HEAD` and both main and master, the one that `origin` tracks alone is
+  the default; else bee holds both, and leaves out a name that shares no history
+  with the build when the other one gives a base. For an old unused branch that
+  still counts, and for a default branch with another name, run
   `git remote set-head origin --auto`.
-- When git cannot read a file list, a page, the config, an expected file, a
-  manifest or the changed files of a commit, the answer is `unverified` with
-  `commit_unreadable`, the commit and the path. In a partial clone, bring the
-  remote in reach and run again.
+- A part of a commit that is there and unclear is never read as absent: a file
+  list, a page, the config, an expected file, a manifest or the changed files
+  that git cannot read, that is no UTF-8, that does not parse, or that is a link
+  or a folder where a file belongs. So is a project whose place git cannot say
+  (`core.bare`, `core.worktree`). The answer is `unverified` with
+  `commit_unreadable`, the commit, the path and why. In a partial clone, bring
+  the remote in reach and run again.
 - A merge is judged by the same rule: the branch it goes to, HEAD of the main
   checkout, and the default branch. What that branch has ahead of the default
   one counts as a change of the build there.

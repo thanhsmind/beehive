@@ -825,13 +825,17 @@ pub(crate) fn open_duties(store: &Path, base: &str, commit: &str) -> Vec<String>
     if !verify::has_map(store, Some(base), commit) {
         return Vec::new();
     }
-    let Some(changed) = scope::changed_files(store, base, commit) else { return Vec::new() };
+    let unread = |why: String| vec![format!("{}: {why}", f::R_COMMIT_UNREADABLE)];
+    let Some(changed) = scope::changed_files(store, base, commit) else {
+        return if scope::contained(store, base, commit) { Vec::new() } else { unread(format!("git cannot read the files that changed between {base} and {commit}")) };
+    };
     let mut held = Held::default();
-    if held.add(store, base, commit, &changed).is_err() {
-        return Vec::new();
+    if let Err(why) = held.add(store, base, commit, &changed) {
+        return vec![why];
     }
     let duties = held.duties(store, commit, &BTreeSet::new());
-    duties.iter().filter(|d| d.state.reason().is_some()).map(Duty::name).collect()
+    let open = duties.iter().filter(|d| d.state.reason().is_some()).map(Duty::name);
+    open.chain(held.unread.iter().flat_map(|why| unread(why.clone()))).collect()
 }
 
 fn assess(ledger: &Ledger, files: &Path, req: &Request, asked_revision: Option<&Value>, ci: Ci) -> Assessed {

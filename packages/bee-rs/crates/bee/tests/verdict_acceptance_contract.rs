@@ -1792,6 +1792,15 @@ fn a_full_run_on_a_commit_of_the_default_branch_is_verified_gives_the_baseline_a
         if remote {
             git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
         }
+        std::fs::create_dir_all(p.root.join(".bee/verify/verify-app")).unwrap();
+        std::fs::write(p.root.join(".bee/verify/verify-app/SKILL.md"), "---\nname: verify-app\n---\n").unwrap();
+        git(&p.root, &["add", "-A"]);
+        git(&p.root, &["commit", "-q", "-m", "a driver"]);
+        if remote {
+            git(&p.root, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        }
+        let (_, due) = baseline(&p);
+        assert!(due.contains("never_run"), "{due}");
         let head = git(&p.root, &["rev-parse", "HEAD"]);
         let report = full(&p, &p.root);
         assert_eq!(report["conclusion"], "verified", "remote {remote}: {report}");

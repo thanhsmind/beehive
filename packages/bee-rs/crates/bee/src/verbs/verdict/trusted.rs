@@ -1,5 +1,5 @@
 use super::fields as f;
-use super::scope::{git, History};
+use super::scope::{git, git_code, History};
 use super::store;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use serde_json::{json, Value};
@@ -106,10 +106,34 @@ fn there(main: &Path, name: &str) -> bool {
 
 fn default_branches(main: &Path) -> Vec<String> {
     let named = line(main, &["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]).and_then(|name| name.strip_prefix("refs/remotes/origin/").map(str::to_string));
-    match named {
-        Some(name) => vec![name],
-        None => ["main", "master"].into_iter().filter(|name| there(main, name)).map(str::to_string).collect(),
+    if let Some(name) = named {
+        return vec![name];
     }
+    let present: Vec<String> = ["main", "master"].into_iter().filter(|name| there(main, name)).map(str::to_string).collect();
+    if present.len() > 1 && line(main, &["config", "--get", "remote.origin.url"]).is_some() {
+        let tracked: Vec<String> = present.iter().filter(|name| commit_of(main, &format!("refs/remotes/origin/{name}")).is_some()).cloned().collect();
+        if tracked.len() == 1 {
+            return tracked;
+        }
+    }
+    present
+}
+
+fn no_history(main: &Path, candidate: &str, name: &str) -> bool {
+    let tips: Vec<String> = local_then_origin(name).iter().filter_map(|full| commit_of(main, full)).collect();
+    !tips.is_empty() && tips.iter().all(|tip| git_code(main, History::AsCommitted, &["merge-base", tip, candidate]) == Some(1))
+}
+
+fn related(main: &Path, candidate: &str, defaults: Vec<String>) -> Vec<String> {
+    if line(main, &["rev-parse", "--is-shallow-repository"]).as_deref() != Some("false") {
+        return defaults;
+    }
+    let shared: Vec<String> = defaults.iter().filter(|name| !no_history(main, candidate, name)).cloned().collect();
+    if shared.is_empty() { defaults } else { shared }
+}
+
+pub(crate) fn default_refs(root: &Path) -> Vec<String> {
+    default_branches(root).iter().flat_map(|name| local_then_origin(name)).collect()
 }
 
 fn local_then_origin(name: &str) -> [String; 2] {
@@ -125,7 +149,7 @@ fn holds(main: &Path, candidate: &str, name: &str) -> bool {
 }
 
 pub(crate) fn default_tip(root: &Path) -> Option<String> {
-    default_branches(root).iter().flat_map(|name| local_then_origin(name)).find_map(|full| commit_of(root, &full))
+    default_refs(root).iter().find_map(|full| commit_of(root, full))
 }
 
 fn lacking(holder: Option<&str>, defaults: &[String]) -> String {
@@ -134,7 +158,8 @@ fn lacking(holder: Option<&str>, defaults: &[String]) -> String {
         return format!("{held}the base of the default branch is missing: bee finds no refs/remotes/origin/HEAD and no branch main or master; a person can record the default branch of a remote with git remote set-head origin --auto; without one the build stays unverified");
     }
     let name = defaults.join(" and ");
-    format!("{held}the base of the default branch is missing: {name}, local or remote-tracking, has no commit that lacks the build and shares history with it, and no submit or decide recorded a base of {name}; a person can make a new change on a branch that is not {name}, or in a worktree, commit it, and submit that new commit; a second submit of the same build stores nothing")
+    let way_out = if defaults.len() > 1 { "; when one of these names is an old unused branch, a person can record the default branch of the remote with git remote set-head origin --auto" } else { "" };
+    format!("{held}the base of the default branch is missing: {name}, local or remote-tracking, has no commit that lacks the build and shares history with it, and no submit or decide recorded a base of {name}; a person can make a new change on a branch that is not {name}, or in a worktree, commit it, and submit that new commit; a second submit of the same build stores nothing{way_out}")
 }
 
 pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
@@ -150,7 +175,7 @@ pub(crate) fn of(root: &Path, candidate: &str) -> Trusted {
     let Some(candidate) = commit_of(&main, candidate) else { return unread(format!("the commit {candidate} cannot be read")) };
     let of_target = forks(&main, head, &candidate);
     let held = of_target.as_ref().is_some_and(|found| found.contains(&candidate));
-    let defaults = default_branches(&main);
+    let defaults = related(&main, &candidate, default_branches(&main));
     let held_by_default = defaults.iter().any(|name| holds(&main, &candidate, name));
     let fresh = if held { None } else { newly(&main, &candidate, &defaults) };
     let found = fresh.unwrap_or_else(|| kept(&main, &candidate, &defaults));
