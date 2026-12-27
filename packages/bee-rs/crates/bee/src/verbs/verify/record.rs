@@ -146,16 +146,16 @@ fn seen(store: &Path, item: &Value, reclaimed: bool, base: &Value) -> Option<See
     Some(Seen { feature: item["feature"].as_str().map(str::to_string), behavior: item["behavior"].as_str()?.to_string(), check: item["check"].as_str()?.to_string(), outcome, identity: item["identity"].as_str().map(str::to_string), base: base.as_str().map(str::to_string) })
 }
 
-fn affected_records(store: &Path, commit: &str) -> Vec<Value> {
+fn wider_records(store: &Path, commit: &str) -> Vec<Value> {
     let runs = std::fs::read_dir(store.join(".bee").join(RUN_DIR)).into_iter().flatten().flatten();
     let records = runs.filter_map(|run| serde_json::from_slice::<Value>(&std::fs::read(run.path().join(RECORD)).ok()?).ok());
-    records.filter(|r| r["schema"] == super::SCHEMA && r["stage"] == Stage::Affected.word() && r["commit"] == commit).collect()
+    records.filter(|r| r["schema"] == super::SCHEMA && (r["stage"] == Stage::Affected.word() || r["stage"] == Stage::Full.word()) && r["commit"] == commit).collect()
 }
 
-pub(crate) fn affected_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
+pub(crate) fn commit_outcomes(store: &Path, commit: &str) -> Vec<Seen> {
     let mut out = Vec::new();
-    for record in affected_records(store, commit) {
-        let reclaimed = record["resources"]["not_reclaimed"] != true;
+    for record in wider_records(store, commit) {
+        let reclaimed = record["stage"] == Stage::Affected.word() && record["resources"]["not_reclaimed"] != true;
         out.extend(record["planned"].as_array().into_iter().flatten().filter_map(|item| seen(store, item, reclaimed, &record["base"])));
         if record["tests"]["state"] == "red" {
             out.push(Seen { feature: None, behavior: "tests".to_string(), check: "tests".to_string(), outcome: Outcome::Failed, identity: None, base: None });

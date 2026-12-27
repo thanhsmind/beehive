@@ -651,15 +651,6 @@ impl Duty {
 
 type DutyKey = (Option<String>, String, String);
 
-fn taken_out(store: &Path, commit: &str, found: &verify::Duties) -> BTreeSet<DutyKey> {
-    let planned: BTreeSet<DutyKey> = found.items.iter().map(key_of).collect();
-    let stray = |s: verify::Seen| s.outcome == verify::Outcome::Failed && !planned.contains(&(s.feature, s.behavior, s.check));
-    if !verify::affected_outcomes(store, commit).into_iter().any(stray) {
-        return BTreeSet::new();
-    }
-    found.from_base.difference(&planned).cloned().collect()
-}
-
 fn key_of(item: &verify::Item) -> DutyKey {
     (item.feature.clone(), item.behavior.clone(), item.check.clone())
 }
@@ -668,21 +659,16 @@ fn key_of(item: &verify::Item) -> DutyKey {
 struct Held {
     items: Vec<verify::Item>,
     from: BTreeMap<String, BTreeSet<String>>,
-    planned: BTreeSet<DutyKey>,
-    dropped: BTreeSet<DutyKey>,
     gaps: Vec<Gap>,
 }
 
 impl Held {
     fn add(&mut self, store: &Path, base: &str, commit: &str, changed: &[String]) -> Result<(), String> {
         let found = verify::duties_at(store, Some(base), commit, changed)?;
-        self.dropped.extend(taken_out(store, commit, &found));
         for item in &found.items {
-            let key = key_of(item);
-            if found.from_base.contains(&key) {
+            if found.from_base.contains(&key_of(item)) {
                 self.from.entry(verify::duty_identity(item)).or_default().insert(base.to_string());
             }
-            self.planned.insert(key);
         }
         verify::add_items(&mut self.items, found.items);
         for gap in found.gaps {
@@ -694,14 +680,12 @@ impl Held {
     }
 
     fn duties(&self, store: &Path, commit: &str, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
-        let dropped = self.dropped.difference(&self.planned).cloned().collect();
-        duties_of(store, commit, &self.items, &self.from, &dropped, cased)
+        duties_of(store, commit, &self.items, &self.from, cased)
     }
 }
 
-fn duties_of(store: &Path, commit: &str, items: &[verify::Item], from: &BTreeMap<String, BTreeSet<String>>, dropped: &BTreeSet<DutyKey>, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
-    let mut seen = verify::affected_outcomes(store, commit);
-    seen.retain(|s| !dropped.contains(&(s.feature.clone(), s.behavior.clone(), s.check.clone())));
+fn duties_of(store: &Path, commit: &str, items: &[verify::Item], from: &BTreeMap<String, BTreeSet<String>>, cased: &BTreeSet<(&str, &str)>) -> Vec<Duty> {
+    let seen = verify::commit_outcomes(store, commit);
     let failed = |item: &verify::Item| {
         let identity = verify::duty_identity(item);
         seen.iter().any(|s| s.outcome == verify::Outcome::Failed && (s.identity.as_ref() == Some(&identity) || (s.feature == item.feature && s.behavior == item.behavior && s.check == item.check)))

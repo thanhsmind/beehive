@@ -1577,3 +1577,73 @@ fn a_base_recorded_beside_another_branch_never_stands_for_the_default_branch() {
     expect(&p.decide(), "unverified", &["target_unreadable"]);
     expect(&p.decide(), "unverified", &["target_unreadable"]);
 }
+
+#[test]
+fn a_failed_base_check_that_the_plan_of_the_verdict_defers_still_rejects() {
+    let p = Project::new("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
+    std::fs::write(p.root.join(".gitignore"), ".bee/*\n!.bee/config.json\n!.bee/onboarding.json\n!.bee/verify/\n").unwrap();
+    let page = |dir: &Path, checks: &[Value]| {
+        let block = json!({"paths": ["app.txt", "extra.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "e2e": {"when": ["extra.txt"]}, "checks": checks}]});
+        let pages = dir.join(".bee/verify/verify-app/features");
+        std::fs::create_dir_all(&pages).unwrap();
+        std::fs::write(pages.join("api.md"), format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")).unwrap();
+    };
+    let value = json!({"id": "value", "method": "e2e", "run": "cat app.txt", "expect": [{"contains": "seed"}], "cost": {"secs": 2, "starts": []}});
+    let there = json!({"id": "there", "method": "command", "run": "echo there", "expect": [{"contains": "there"}], "cost": {"secs": 2, "starts": []}});
+    page(&p.root, &[value, there.clone()]);
+    git(&p.root, &["add", "-A"]);
+    git(&p.root, &["commit", "-q", "-m", "map"]);
+    let older = git(&p.root, &["rev-parse", "HEAD"]);
+    std::fs::write(p.root.join("extra.txt"), "more").unwrap();
+    git(&p.root, &["add", "-A"]);
+    git(&p.root, &["commit", "-q", "-m", "extra"]);
+    let work = p.split();
+    let mut scoped = map_plan();
+    scoped["scope"][0]["paths"].as_array_mut().unwrap().push(json!("app.txt"));
+    p.lock(&scoped);
+    page(&work, &[there]);
+    git(&work, &["add", "-A"]);
+    git(&work, &["commit", "-q", "-m", "drop the value check"]);
+    let broken = build(&work, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    let main = git(&p.root, &["rev-parse", "main"]);
+    let fitting = affected(&p, &work, &main);
+    let before = p.decide();
+    assert_eq!(before["verification"], "unverified", "{fitting}\n{before:#}");
+
+    let report = affected(&p, &work, &older);
+    assert_eq!(report["conclusion"], "rejected", "{report}");
+    let verdict = p.decide();
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+    assert_eq!(duties(&verdict), ["there passed", "value failed"], "{verdict:#}");
+}
+
+#[test]
+fn a_check_of_the_commit_that_fails_in_a_full_run_rejects() {
+    let (p, work) = mapped_project("observe");
+    git(&p.root, &["checkout", "-q", "main"]);
+    let checks = json!([{"id": "there", "method": "command", "run": "echo there", "expect": [{"contains": "there"}], "cost": {"secs": 2, "starts": []}}, {"id": "whole", "method": "command", "stage": "full", "run": "cat app.txt", "expect": [{"contains": "seed"}], "cost": {"secs": 2, "starts": []}}]);
+    let block = json!({"paths": ["app.txt"], "behaviors": [{"id": "send", "line": "Send button", "risk": "low", "checks": checks}]});
+    std::fs::write(p.root.join(".bee/verify/verify-app/features/api.md"), format!("# Api\n\n## How to get to it\n\n- Send button\n\n```json bee-map\n{block}\n```\n")).unwrap();
+    git(&p.root, &["add", "-A"]);
+    git(&p.root, &["commit", "-q", "-m", "a check for full"]);
+    let main = git(&p.root, &["rev-parse", "HEAD"]);
+    git(&work, &["merge", "-q", "--ff-only", "main"]);
+    let mut scoped = map_plan();
+    scoped["scope"][0]["paths"].as_array_mut().unwrap().push(json!("app.txt"));
+    p.lock(&scoped);
+    let broken = build(&work, "broken");
+    p.submit(&broken);
+    p.run(&broken, PASS_BOTH);
+    let fitting = affected(&p, &work, &main);
+    let before = p.decide();
+    assert_eq!(before["verification"], "verified", "{fitting}\n{before:#}");
+
+    let (_, report) = p.json(p.command(&work, &["verify", "full", "--json", "--fresh"]).output().unwrap(), "verify full");
+    assert_eq!(report["conclusion"], "rejected", "{report}");
+    let verdict = p.decide();
+    assert_eq!(verdict["verification"], "rejected", "{verdict:#}");
+    assert_eq!(duties(&verdict), ["there passed", "whole failed"], "{verdict:#}");
+}
