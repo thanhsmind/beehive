@@ -32,7 +32,7 @@ A `read` row quotes the line at its anchor. A `ran` row quotes the output.
 | 2 | bee test enters the managed run through one helper. | read | packages/bee-rs/crates/bee/src/verbs/test_runner.rs:701 | let mut managed = start_run(root); |
 | 3 | The session start spawns the reclaim from one function. | read | packages/bee-rs/crates/bee/src/hooks/session_init.rs:107 | reclaim_finished_runs(&root); |
 | 4 | The log turn hangs on one line of the append helper. | read | packages/bee-rs/crates/bee/src/fsutil.rs:197 | crate::storage::logs::turn_if_full |
-| 5 | No release holds the storage merge. | ran | git merge-base --is-ancestor 2820bfa76 v2.140.0 && echo storage-released || echo storage-NOT-released | storage-NOT-released |
+| 5 | No release holds the storage merge. | ran | git merge-base --is-ancestor 2820bfa76 v2.140.0; echo "exit $?" | exit 1 |
 
 ## Discovery
 
