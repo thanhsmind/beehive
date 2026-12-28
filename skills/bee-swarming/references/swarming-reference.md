@@ -11,7 +11,7 @@ under the same execution contract as a swarm worker (same worker prompt
 template, same status-token protocol, same reservation and cap discipline),
 never a full bee-swarming wave: no wave analysis, no reviewers, no panels.
 `tiny` is no exception: its code cell is dispatched under this same
-contract, then tested by a separate tester worker.
+contract, then proved by one `bee test --affected` run.
 The orchestrator claims the cell itself before spawning — same as any
 wave — then spawns it per the Operating Contract's Spawn step (param-carrying
 dispatch — a `model` param or a pinned agent type, never a bare marker) and

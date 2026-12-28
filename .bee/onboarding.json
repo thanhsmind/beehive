@@ -46,18 +46,18 @@
       "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
     },
     "leader": {
-      "LEADER.md": "88508a5399eabdc7d8285e853b4c75c29053e0d62759c96b77972297cb20ef79"
+      "LEADER.md": "610d4fa94634b264336be9288366b29d9af44b5c021ea6c4caaaf6748c991323"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "dc2a3bd8c0cfa9cbbae66eeabd422afb9719d29df9e5c1bd519d8ce3fb42eba2",
-      "leader-detail.md": "de5e093dbb3800c3558f6bb7483f664ad329aa69db13d24fd15e52d49d609d24",
+      "leader-detail.md": "69c44e614dafd036145d1510548c3c55941d45cdef48d57a6940640fbcefe67a",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "a549e9458c388e0ce3e687af10aafd57ee47bc729fa91ffcd0aeb51aae11a3a1"
+      "verb-shapes.md": "95373023a6c3d85346287295130d22415745b2157d3b088552c6da75173fb560"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -243,5 +243,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-28T02:28:34.703Z"
+  "updated_at": "2026-12-28T03:45:19.176Z"
 }

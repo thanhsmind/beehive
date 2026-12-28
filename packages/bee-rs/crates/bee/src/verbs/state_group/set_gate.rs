@@ -643,7 +643,7 @@ fn high_risk_advisor_refusal(
         "gate: execution approval refused for high-risk work \u{2014} the advisor consult is missing or stale (AO3/AO13). \
          Reason(s): {}. \
          FIX: resolve the advisor from config (team.<runtime>.advisor), run it read-only with the evidence bundle on stdin, \
-         then record the consult: bee state advisor-ref record --advisor \"<identity>\" --digest-file <path>{lane_tail}. Nothing is written until a non-stale advisor_ref exists.",
+         then record the consult: bee state advisor-ref record --advisor \"<identity>\" --digest-file <path>{lane_tail}. No gate was changed. A non-stale advisor_ref must exist first.",
         staleness.reasons.join("; "),
     ))
 }
@@ -845,7 +845,7 @@ fn owner_first_gate_refusal(root: &Path, record: &Map<String, Value>, lane: Opti
         .collect();
     let hit = crate::verbs::cells::owner_first_hit(root, &files)?;
     Some(format!(
-        "gate: GATE_OWNER_FIRST \u{2014} feature \"{feature}\" touches \"{}\", which matches the owner-first rigor-floor row \"{}\" (source: {}). An owner-first gate is never auto-approved, at any gate_bypass level (path-rigor-floor D3). STOP: do not retry; do not pass --actor user. Run `bee state waiting-on set --kind gate --subject \"{feature} owner-first gate\"`, show the gate to the human, and end the turn. Nothing was written.",
+        "gate: GATE_OWNER_FIRST \u{2014} feature \"{feature}\" touches \"{}\", which matches the owner-first rigor-floor row \"{}\" (source: {}). An owner-first gate is never auto-approved, at any gate_bypass level (path-rigor-floor D3). STOP: do not retry; do not pass --actor user. Run `bee state waiting-on set --kind gate --subject \"{feature} owner-first gate\"`, show the gate to the human, and end the turn. No gate was changed.",
         hit.path, hit.glob, hit.source
     ))
 }

@@ -14,8 +14,22 @@ cited from its `docs/knowledge` concept.
 
 Read when: a gate, a decision answer or a bee command is in question.
 
-`bee-herding`'s unattended control loop requires `gate_bypass` at `full` or
-`total`.
+**The scope message.** Before `shape` and `execution` of `standard` or
+`high-risk` work (or a route with a hard-gate flag), send four short parts:
+what is done, what is not done, what the owner must know, and the answer you
+need. With a supervisor (`BEE_LEAD_CORR` set), send it with
+`bee lead mail --kind question --text <text>`. Record the answer, then run the
+merged command:
+
+```
+bee gate --name context --approved true --reason "<the answer of the owner>"
+bee gate --merge --approved true --actor auto --reason "<why>"
+```
+
+A new plan revision does not reopen the scope. A changed scope summary does:
+run `bee gate --name context --approved false`, then ask again.
+`bee-herding`'s unattended loop runs `tiny` and `small` work and parks
+`standard` and `high-risk` work at the scope stop.
 
 ## agents-worktree-first
 
@@ -75,9 +89,8 @@ decision-ready: the question, two options at most, and your recommendation
 Read when: `WORKSPACE_PROTOCOL.md` exists at the repo root.
 
 Copy the boundaries a cell touches into that cell's brief, and name each listed
-boundary the plan touches in the Gate 2 message (under bypass, in the
-auto-approval reason and the closing report). A boundary adds no new stop: the
-`gate_bypass` level decides, as for every gate.
+boundary the plan touches in the scope message (with no scope stop, in the
+gate reason and the closing report). A boundary adds no stop.
 
 ## agents-knowledge-before-code
 

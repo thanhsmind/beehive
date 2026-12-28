@@ -31,7 +31,7 @@ git -C <main-root> rm --cached .bee/logs/*.jsonl
 git -C <main-root> commit -m "chore: untrack bee session logs"
 ```
 
-**2. `gate_bypass` must be `full` or `total`.** Dispatch refuses to operate below that and says so every cycle. Check with `bee status --json`. This is deliberate: an agent working unattended must not inherit `normal`'s latitude for hard-gate work. The switch is the one recorded exception to gates never being self-approved, and this cockpit is that exception in use (rule: agents-gates-never-self-approved).
+**2. Know where the loop stops.** It runs `tiny` and `small` work, and parks `standard` and `high-risk` work at the scope stop for your answer, at every `gate_bypass` level (rule: agents-gates-never-self-approved).
 
 **3. You must explicitly enable dispatch — it will not run on its own.** Dispatch refuses to build *any* dispatchable set until you create an owner enable marker:
 
@@ -46,7 +46,7 @@ Remove the file to disable dispatch again (it takes effect at the next interval)
 **4. There must be something ready.** The loop does not invent work — it picks up items *you* have already taken through exploring. Once dispatch is enabled, an item is dispatchable only when **all four** hold:
 
 - its backlog row is `in-flight` and carries a `` Feature `<slug>` `` annotation
-- `docs/history/<slug>/CONTEXT.md` exists (i.e. it passed Gate 1)
+- `docs/history/<slug>/CONTEXT.md` exists (exploring is done)
 - no worktree exists for it yet
 - it has no cells yet
 
@@ -77,7 +77,7 @@ When you want finished worktrees merged into main, run merge yourself, in the me
 
 It makes one pass: checks each finished worktree's capped cells for a recorded proof line, merges it, closes the merged pane, and stops cold — no retry — on a conflict or missing proof. Then it exits; nothing merges again until you run it again. The highest-authority action in the system never happens while you are away.
 
-**Or invoke the skill directly.** Invoke `bee-herding` with no `--role` given — the agent resolves `<main-root>` and the workspace id itself, runs the same two pre-flight checks above (main clean, `gate_bypass_level` full/total), checks for an already-running cockpit, and then runs `bootstrap-cockpit.sh` for you, passing through `--dry-run`/`--no-start` if you ask for either. The manual invocation above remains useful for scripting or testing.
+**Or invoke the skill directly.** Invoke `bee-herding` with no `--role` given — the agent resolves `<main-root>` and the workspace id itself, checks that main is clean, checks for an already-running cockpit, and then runs `bootstrap-cockpit.sh` for you, passing through `--dry-run`/`--no-start` if you ask for either. The manual invocation above remains useful for scripting or testing.
 
 ## Is it working?
 

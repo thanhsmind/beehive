@@ -170,7 +170,7 @@ govern the working residue of a cell rather than its content.
   document is opt-in, written only when a durable multi-slice strategy genuinely
   needs one. In both lanes the approval order is fixed: draft unit(s) are
   previewed in the approval message, the inline reality check runs, THEN the one
-  merged shape+execution approval is asked (or auto-recorded under bypass), and
+  merged shape+execution approval is recorded, and
   only after approval are units persisted and claimed — execution approval is
   never granted before the execution package exists, and never
   persist-then-preview.

@@ -1,10 +1,10 @@
 # Go Mode — Step-by-Step Reference
 
-Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with up to **2 human gates** (fewer when the opt-in gate-bypass switch is on — see the end of this file). **Go mode never auto-enters independent review** — `bee-reviewing` and its Gate 3 are a separate, user-invoked flow layered over a completed scope; see the boxed note after the diagram.
+Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with the owner's **two stops**, scope and acceptance (`gates-and-delegation.md`, "The gates"). **Go mode never auto-enters independent review** — `bee-reviewing` and its Gate 3 are a separate, user-invoked flow layered over a completed scope; see the boxed note after the diagram.
 
 Trigger: `/go [feature]`, "run the full pipeline", or "go mode".
 
-**Lane fast paths short-circuit this diagram** (`routing-and-contracts.md` "Lane ceremony in full"): `docs` lane skips the pipeline entirely (announce → write → format-check → capture). `tiny`/`small` collapse Steps 2–5 into: no plan.md (`tiny`) or an opt-in scoping synthesis + plan.md (`small`) → draft cell(s) previewed before persist, inline reality check → **one merged shape+execution gate** → execution (every code cell, `tiny` included: a dispatched implementer, and one separate dispatched tester for the feature, through `bee dispatch prepare`, because each role runs its own configured model) → orchestrator-authored done-report → capture. The full diagram below is the `standard`/`high-risk` pipeline.
+**Lane fast paths short-circuit this diagram** (`routing-and-contracts.md` "Lane ceremony in full"): `docs` lane skips the pipeline entirely (announce → write → format-check → capture). `tiny`/`small` collapse Steps 2–5 into: no plan.md (`tiny`) or an opt-in scoping synthesis + plan.md (`small`) → draft cell(s) previewed before persist, inline reality check → **one merged shape+execution record** (no owner stop) → execution (every code cell, `tiny` included, through `bee dispatch prepare`, because each role runs its own configured model; then `bee test --affected` one time) → orchestrator-authored done-report → capture. The full diagram below is the `standard`/`high-risk` pipeline.
 
 ```text
 User: "/go [feature]"
@@ -16,7 +16,7 @@ User: "/go [feature]"
        ▼
 [STEP 1] bee-shaping (Explore) → docs/history/<feature>/CONTEXT.md
        ▼
-[GATE 1] ← HARD STOP
+[GATE 1] ← SCOPE STOP (`context`)
        ▼
 [STEP 2] bee-planning (shape) → plan.md (frozen at Gate 2 once approved); discovery.md/approach.md
                                  only for L2+ discovery or high-risk, else plan.md sections
@@ -25,8 +25,8 @@ User: "/go [feature]"
          `--kind advisor` hat seats, procedure home gates-and-delegation.md)
          run before the gate below
        ▼
-[GATE 2] ← HARD STOP — approves `shape` AND `execution` together in one call (`bee gate
-          --merge`); review the implement plan, or plan.md when no brief was rendered
+[GATE 2] ← the leader records `shape` AND `execution` in one call (`bee gate --merge
+          --actor auto`); no stop
        ▼
 [STEP 3] bee-planning (prep)  → current-slice cells only — the write guard freezes plan.md once shape is approved
          bee-shaping (Brief refresh) → implement-plan.md Affected Files + Steps re-projected
@@ -59,39 +59,26 @@ Before invoking `bee-shaping`:
 
 ## Gate Wording (fixed)
 
-Fixed gate questions live in `gates-and-delegation.md` ("The three gates").
+Fixed gate questions live in `gates-and-delegation.md` ("The gates").
 
-Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. Gates are asked **one at a time** — Gate 1 and Gate 2 are never batched into a single question. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged question IS the contract there too, and `tiny` closes with a done-report instead of Gate 3. Optional at Gate 2 and Gate 3: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
+Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
 
 ## Gate Presentations
 
 Templates below are the **human layer** — fill them in the user's language, in the user's terms. Square-bracket content is plain prose — default, not table dumps or jargon.
 
-**GATE 1** — after shaping:
+**Scope stop** (Gate 1 `context`) — after planning drafts the shape, one time:
 
 ```text
-What we decided: [the feature in one plain sentence] — [N] choices locked, [M] questions still open.
-The key choices, in plain words: [max 3, one line each; more → "full list in CONTEXT.md"]
-If a choice is wrong: everything after this builds on it — fixing it now costs a conversation, fixing it later costs redone work.
-You are deciding: whether these choices match what you meant, before any planning starts.
-Full record: docs/history/<feature>/CONTEXT.md
-Decisions locked. Approve CONTEXT.md before planning? (yes / revise / show full CONTEXT.md)
-```
-
-Revise → return to shaping for the specific gray areas, update CONTEXT.md in place, re-present.
-
-**GATE 2** — after the planning shape pass, approves `shape` AND `execution` together:
-
-```text
-What I plan to build: [the shape in one plain sentence]. Size: [mode, glossed — e.g. "standard — a normal mid-size feature"].
-Why this size: [one plain sentence — the least workflow that honestly protects the work].
-If the shape is wrong: preparation gets built against it — revising now is cheap, revising after prep is not.
-You are deciding: whether this is the right thing and the right size — and whether I may start editing real files, this slice of work only.
+Done: [what this work delivers, in plain sentences]
+Not done: [what it leaves out]
+Know: [the risk, the cost, or "nothing"]
+You are deciding: whether this is the right scope.
 Full plan: docs/history/<feature>/plan.md
-Work shape is ready. Approve before current-work preparation? (yes / revise / show full plan.md)
+Approve this scope? (yes / revise / show full plan.md)
 ```
 
-Approval flips `approved_gates.shape` AND `approved_gates.execution` together (`bee gate --merge`) and covers the **current slice only**; later slices of the same feature build on it without a re-ask (a `plan-rev bump` is what revokes it). Revise → return to the shape pass, update `plan.md` content (unapproved — pre-Gate-2 content edits are allowed; frozen only once `approved_gates.shape` is set), re-present.
+Revise → update the artifacts, ask again. Approval → `bee gate --name context`, then `bee gate --merge --actor auto`. Later slices need no new answer.
 
 **GATE 3** — inside a user-invoked `bee-reviewing` session only (rule: agents-review-user-invoked):
 
@@ -128,10 +115,4 @@ After compounding: set state `phase: idle`, `feature: null`, `mode: null`, summa
 
 ## Headless Go Mode
 
-`mode:headless` runs stages headlessly **between** gates only. Every gate still stops the pipeline and reports "awaiting Gate N approval" in the terminal report (`gates-and-delegation.md`, "Headless mode").
-
-## Gate bypass in go mode (opt-in)
-
-Separate from headless. When `gate_bypass` is on, go mode does not stop at a bypassed Gate 1-2: the agent takes the RECOMMENDATION, records the approval (`bee gate --actor auto` writes the audit row itself), posts a short `⚡ auto-approved Gate N` line, and continues. How far the level reaches — and what still stops, `off` included — is the table in `gates-and-delegation.md` ("Gate bypass mode").
-
-Gate 3 sits outside this entirely: bypass never creates or auto-approves a review session, so go mode reaching DONE never triggers it. If the user later invokes `bee-reviewing`, bypass may auto-approve the merge question only once P1 = 0 and every UAT item passed; any P1 or UAT fail/skip always stops for the human inside that session.
+`mode:headless` runs stages headlessly **between** gates only. Each owner stop still stops the pipeline and reports it in the terminal report (`gates-and-delegation.md`, "Headless mode").

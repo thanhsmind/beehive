@@ -92,7 +92,7 @@ work endangers (decomposition, walking skeleton, dependency thinking:
 
 | Lane | Shape |
 |---|---|
-| `tiny` | one cell, plus its tester cell when it touches code — the cell is the micro-plan |
+| `tiny` | one cell — the cell is the micro-plan |
 | `small` | logged scoping synthesis + 1–3 cells; `plan.md` only on request |
 | `standard`/`high-risk` | `docs/history/<feature>/plan.md` — `references/plan-artifact.md` ("Artifact: plan.md", "Phase plan vs epic map") |
 
@@ -135,16 +135,16 @@ homework.
 
 Standard/high-risk: run `bee gate --preview` first to parse the cell packet from `plan.md`, validate required execution fields (`action`, `files`, `read_first`, `must_haves`, `verify`), and record the preview hash. Shape approval refuses without a fresh preview matching `plan.md`. Open with the plan's `## Summary`, then the "you see"
 line of each cells-preview row — never the full preview table. Then say why
-this size and the cost if the shape is wrong, link the plan, and ask verbatim:
-"Work shape is ready. Approve before current-work preparation?" and stop. On
-approval, `bee gate --name shape --approved true`; `plan.md` freezes —
-a stamp may follow, a content edit may not.
+this size and the cost if the shape is wrong, link the plan, and send the
+scope message (done, not done, know, the answer needed). Stop. After the
+answer, `bee gate --name context`, then `bee gate --merge --actor auto`;
+`plan.md` freezes — a stamp may follow, a content edit may not.
 
 Tiny/small merge shape and execution: draft the cell(s), run `bee gate --preview` (or include valid preview packets), preview them in the
-gate message — never persist-then-preview — then ask: "Work shape + execution:
-I'm about to do [X] via [Y], verified by [Z]. Approve?" One yes records both
-(`bee gate --merge --approved true`); cells persist only after it —
-full protocol: `references/cells.md` ("Tiny/small merged gate").
+report — never persist-then-preview — then record both with
+`bee gate --merge --approved true --actor auto --reason "<why>"`, with no
+owner stop; cells persist only after it (`references/cells.md`
+("Tiny/small merged gate")).
 
 ## Prep
 
@@ -177,16 +177,17 @@ decision by its STORE id in `cell.decisions` — cite the contract decision even
 where the trap cannot see it, such as a `code`-role cell adding an inline test
 module to a source file it already touches (`docs/knowledge/areas/workflow-state/dispatch.md`).
 
-Each feature with code gets one light tester cell: a `role: test` cell that
-depends on each code cell, dispatched after the implementers cap, to a worker
-that shares no context with them (the Tester contract in `bee-swarming`). It
-runs the affected tests on the committed candidate, tests the affected code only and never
-runs the full suite. The implementer owns only the existing test edits its
-change forces. The tester proves the result: it names the existing checks
-first, what each proves and what stays open, and adds only for a material
-gap (`.bee/expertise/tests.md`). No lane skips the tester, `tiny`
-included, also when no file changes. A docs-only cell gets a second cell for
-its parity and pointer checks instead of a tester. The agent owns test scope (rule: agents-proof-at-cap) —
+`standard` and `high-risk` features with code get one light tester cell: a
+`role: test` cell that depends on each code cell, dispatched after the
+implementers cap, to a worker that shares no context with them (the Tester
+contract in `bee-swarming`). It runs the affected tests on the committed
+candidate, tests the affected code only and never runs the full suite. The
+implementer owns only the existing test edits its change forces. The tester
+proves the result: it names the existing checks first, what each proves and
+what stays open, and adds only for a material gap
+(`.bee/expertise/tests.md`). `tiny` and `small` work takes no tester cell
+(rule: agents-never-zero-execution-workers). A docs-only cell gets a second
+cell for its parity and pointer checks. The agent owns test scope (rule: agents-proof-at-cap) —
 scoping detail in `references/cells.md` ("Test scoping"). Test and design cells
 run on their role model. Small design, such as polish and tiny UI fixes, stays
 on the design role. A hard test cell or a substantial design cell is marked with
@@ -205,7 +206,7 @@ waiting costs (`docs/knowledge/areas/decision-memory/owner-brief-contract.md`).
 ## Headless
 
 `bee-hive` ("Headless") governs; planning's run drafts the shape and stops
-at the gate — never self-approved.
+at the owner's stop.
 
 ## Hard rules
 

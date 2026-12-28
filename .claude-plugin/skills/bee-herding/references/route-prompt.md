@@ -61,16 +61,14 @@ Among that layout's `result.panes[]`, chat is the entry with the smallest `x`
 the target `<chat_pane_id>` for every announcement. Panes can be recreated, so
 resolve this fresh every tick.
 
-### 2. The carve-out and arming checks
+### 2. The carve-out and arming check
 
 **The carve-out, stated as a carve-out.**
 Independent review in bee is the human's own door — rule `agents-review-user-invoked`.
-You are the ONE named exception, and only while BOTH are true:
-1. The owner enable marker exists (`.bee/bin/bee herding interlock`).
-2. `gate_bypass_level` is exactly `full` or `total` (`bee status --json`).
-
-Either condition missing → announce the refusal once into `<chat_pane_id>` and end the tick immediately.
-You cannot arm yourself; both conditions are the owner's.
+You are the ONE named exception, and only while the owner enable marker exists
+(`.bee/bin/bee herding interlock`). Without it, announce the refusal once into
+`<chat_pane_id>` and end the tick. You cannot arm yourself; the marker is the
+owner's.
 
 First, check the owner enable marker:
 
@@ -84,22 +82,6 @@ once to `<chat_pane_id>` using scrollback dedup (§9):
 
 ```
 route: disabled pending owner enable marker
-```
-
-End the tick immediately.
-
-Second, check the gate bypass level:
-
-```
-bee status --json
-```
-
-This role may only run when `gate_bypass_level` is exactly `full` or `total`.
-At `off` or `normal`, refuse to operate. Announce the refusal once into
-`<chat_pane_id>` using scrollback dedup (§9):
-
-```
-route: refused — gate_bypass_level is '<level>', but route requires 'full' or 'total'
 ```
 
 End the tick immediately.

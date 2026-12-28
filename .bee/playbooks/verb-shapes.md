@@ -43,7 +43,8 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 - Checker cells require a non-empty `files` list and a cited `contract:<name>` decision.
 - `bee cells add` refuses before the gate is approved and requires both `verify` and `must_haves.truths`.
 - To add a new slice to a frozen plan: unapprove shape and execution, rewrite `## Cells — current slice (preview)`, run `bee state plan-rev bump`, derive and verdict every conflict candidate, preview, commit, re-approve, then run `bee cells add`.
-- `bee gate --merge --actor auto` requires `--bypass-level full --reason "<why>"`.
+- `bee gate --merge --approved true --actor auto --reason "<why>"` is one command: it runs the preview and the conflict derive when they are missing or old, checks, approves and adds the packet cells. Read the packet first.
+- `standard` or `high-risk` work refuses `GATE_SCOPE_PENDING` until the owner answered: send the scope summary (done, not done, what to know, the answer needed; with a supervisor, `bee lead mail --kind question`), then `bee gate --name context --approved true --reason "<answer>"`.
 
 ## Merge and close
 

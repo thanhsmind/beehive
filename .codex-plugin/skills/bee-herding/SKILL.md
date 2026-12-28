@@ -32,15 +32,13 @@ report into the chat pane, and exit; the loop (or the owner's next
 gesture) starts the next invocation cold.
 
 **Bootstrap** — one-shot human setup, start to finish in one turn:
-resolve the main root, pre-flight (main clean; gate-bypass level at
-full/total — never raise it yourself), resolve the workspace, refuse
+resolve the main root, pre-flight (main clean), resolve the workspace, refuse
 if a cockpit already exists, run the bootstrap script. It starts ONLY
 the dispatch loop; merge stays an owner gesture. Protocol:
 `references/role-bootstrap.md`.
 
 **Dispatch** — one cold iteration that only STARTS work, in an
-isolated worktree, never touching main: self-name, check the bypass
-level, find the chat pane, count occupied runtime slots and report
+isolated worktree, never touching main: self-name, find the chat pane, count occupied runtime slots and report
 anomalies once, build the dispatchable set only past the enable
 interlock, apply the two-key lane-safety filter (script AND your own
 reading), rank, announce before acting, spawn the working agent.
@@ -56,7 +54,7 @@ never retry (the proof check runs before `git merge`; this role runs no
 verify command). Protocol: `references/role-merge.md`.
 
 **Route** — one cold iteration that only READS and reports, never
-touching main: self-name, check the enable marker and bypass level,
+touching main: self-name, check the enable marker,
 find the chat pane, count occupied runtime slots, read granted
 worktrees, find finished worktrees using the merge pointer, announce
 routable worktrees with scrollback dedup. Route is the one role whose

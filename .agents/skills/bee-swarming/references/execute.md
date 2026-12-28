@@ -102,12 +102,12 @@ applies. When that case applies to your work, open the principle with the
 
 ## Tester contract
 
-A code cell has two workers: the implementer writes the code and owns the
-existing test edits its change forces; a separate tester, dispatched after
-the implementers cap and sharing no context with them, verifies the result
-independently. One light tester serves one feature: a `role: test` cell that
-depends on each code cell of the feature. The leader assigns it also when no
-file needs a change.
+A code cell has an implementer, who writes the code and owns the existing
+test edits its change forces. On `standard` and `high-risk` work a separate
+tester, dispatched after the implementers cap and sharing no context with
+them, verifies the result: one `role: test` cell that depends on each code
+cell of the feature, assigned also when no file needs a change (tiny/small:
+agents-never-zero-execution-workers).
 
 - The tester works before the merge. It derives the expected behavior from
   the approved criteria, runs `bee test --affected --base <ref>` on the

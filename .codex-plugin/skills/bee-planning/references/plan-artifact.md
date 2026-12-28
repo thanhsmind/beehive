@@ -280,7 +280,7 @@ the high-risk default, with feasibility proof named per epic. Never force
 Planning's plan check for standard/high-risk IS the hat wave. **The
 procedure lives in one home** —
 `bee-hive/references/gates-and-delegation.md` ("Hat wave"): firing point,
-seats and instruments, budget, quorum, idempotence, headless, bypass, and
+seats and instruments, budget, quorum, idempotence, headless, and
 communication. This section is what planning consumes, by pointer; it never
 restates that procedure.
 

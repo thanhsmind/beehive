@@ -585,11 +585,9 @@ replacement for it. Config shape and samples: `docs/config-reference.md`
 user-invoked pass and never an automatic stage. Inside the bee-herding cockpit
 only, a named carve-out permits the `route` role to start an independent
 review over a finished worktree without being asked (decision 8388df3e).
-This carve-out has two owner-held arming conditions: the owner enable marker
-(`.bee/tmp/bee-herding.enable`) must exist, and `gate_bypass` must be `full`
-or `total`. The `route` role can never arm itself because both conditions
-belong to the owner and require explicit owner setup. When either condition is
-unmet, `route` refuses rather than proceeding.
+This carve-out has one owner-held arming condition: the owner enable marker
+(`.bee/tmp/bee-herding.enable`) must exist. The `route` role can never arm
+itself; without the marker it refuses.
 
 **Different-agent requirement and refusal direction.** The reviewer must run
 on a different `herding.agents` entry than the agent that produced the

@@ -2141,7 +2141,7 @@ pub(crate) fn render_close_door_lines(doors: &[Door]) -> Vec<String> {
 fn proof_door_detail(proof: &crate::verbs::cells::ProofCheck) -> String {
     if proof.blocking {
         return format!(
-            "{} — re-cap with a real proof line: \"<command> — <result> — <scope reason>\", and cap a separate test-role cell that depends on each stamped cell.",
+            "{} — re-cap with a real proof line: \"<command> — <result> — <scope reason>\", and cap a separate test-role cell that depends on the named cells, because they need it.",
             proof.debt_summary()
         );
     }

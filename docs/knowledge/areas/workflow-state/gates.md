@@ -617,12 +617,7 @@ a malformed record has earned none.
   force, the status surface and the session preamble print a loud level-specific
   banner (`NORMAL` / `FULL` / `TOTAL`) that also names the two stops, so the
   level is never silent (decision 0010; user authorization dcf01d7b).
-  This ladder is applied at **every** gate step, not just some: each
-  gate-presenting step reads the active level and self-approves before it would
-  present, so a runtime that follows a step literally (rather than inferring the
-  rule from doctrine elsewhere) still honors the level. A machine-check of
-  this on each gate surface went with the Node runtime on 2026-08-02; no automatic
-  check finds a gate surface that lost the level-aware rule now (decision 5aedc024; cell codex-bypass-per-skill-1). Bypass suppresses
+  Bypass suppresses
   **approvals**, never genuine **information-gathering**: under `full`/`total`
   the agent never asks merely to be approved (it takes its own confident best
   answer and proceeds), but a question whose answer only the human holds — a
@@ -844,7 +839,7 @@ Adding cells checks each cell of the batch against the approved packet and refus
 
 Preview refuses a packet whose cell id is already held by a live or archived cell of a different feature, and writes nothing. Each refusal line names the id, the holding feature and whether that cell is live or archived, and says to rename the id in plan.md. An id held by a cell of the same feature passes, so a re-preview of a slice already added still works. The clash used to surface only at `cells add`, after approval, which cost an unapprove and a re-approve (preview-id-clash D1).
 
-Preview also refuses a packet where any cell whose `role` is not `"test"` has no `role: "test"` cell in the same packet whose `deps` array names its `id`, listing each unpaired cell id and a `FIX` line (`docs/history/plan-tester-pairing/CONTEXT.md` D1).
+On work that owes the tester (two-stops D1, D2), preview also refuses a packet where a cell whose `role` is not `"test"` has no `role: "test"` cell in the same packet whose `deps` array names its `id`, listing each unpaired cell id and a `FIX` line (`docs/history/plan-tester-pairing/CONTEXT.md` D1).
 
 ## One command does the bookkeeping of a plan
 

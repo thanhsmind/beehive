@@ -5,35 +5,33 @@ out to workers, or a judgment call made about bending a rule. Day-to-day
 routing and the skill catalog live in `routing-and-contracts.md`; nothing
 here is needed to pick the next skill.
 
-## The three gates
+## The gates
 
-| Gate | Earned by | Question |
+| Gate | Lane | Who answers |
 |---|---|---|
-| **Gate 1** | exploring | "Decisions locked. Approve CONTEXT.md before planning?" |
-| **Gate 2** | planning | "Work shape is ready. Approve before current-work preparation?" — approves `shape` AND `execution` together (`bee gate --merge`) |
-| **Gate 3** | reviewing (user-invoked only) | P1 > 0 → "P1 findings block merge. Fix before proceeding?" ; P1 = 0 → "Review complete. Approve merge?" |
+| Gate 1 `context` (the scope stop) | `standard`, `high-risk`, a route with a hard-gate flag | the owner, one time |
+| Gate 2 `shape` + `execution` (`bee gate --merge`) | each code lane | the leader, `--actor auto` |
+| `uat` (the acceptance stop) | `standard`, `high-risk` | the owner |
+| Gate 3 (review) | a user-invoked review session only | the owner |
 
-Gates 1-2 are the default chain every lane closes through. Gate 3 is
-additive: it is asked once, inside a review session the user actually
-invoked (rule: agents-review-user-invoked).
+The owner has two stops: the scope and the acceptance. `tiny`, `small`,
+`docs` and `spike` work does not stop at the scope. The scope question: "Done:
+<...>. Not done: <...>. Know: <...>. Approve this scope?" The review question:
+with P1 > 0, "P1 findings block merge. Fix before proceeding?"; with P1 = 0,
+"Review complete. Approve merge?" (rule: agents-review-user-invoked).
+`--actor auto` never sets `context`, and refuses `shape` and `execution` with
+`GATE_SCOPE_PENDING` until the owner answered. A user approval of `--merge`
+answers the scope too. A new plan revision does not reopen the scope; on a
+changed scope summary, revoke `context` and ask again.
 
-**A fourth stop, `uat`, sits later still** — not part of the chain above,
-so "the three gates" stays accurate for Gates 1-3. Config `uat_stop` names
-its POSITION: under `"close"` (the default — absent means this,
-defaults-and-agent-env D1) the merge is a publish-for-testing step — the
-agent merges on green without asking, the user tests on main, and the
-stop moves to `bee close`; under `"merge"` it sits at
-`bee worktree merge`, after execution is done — the user's acceptance of
-the finished work, required before merge for `standard`/`high-risk`
-features (`tiny`/`small`/`docs`/`spike` exempt), refused with
-`WORKTREE_MERGE_UAT_PENDING` until approved. No `gate_bypass` level auto-approves it at either position — not
-even `total` — because unlike Gates 1-2, `uat` has no `--actor auto` path
-at all: `bee gate --name uat --actor auto` is refused outright
-(uat-gate-before-merge D1). Its escape hatches are per-merge
-(`--skip-uat`), a `bee audit log --kind uat-deferral` row at close, or repo-wide
-(`uat_stop: "off"`), never bypass.
+Config `uat_stop` names the position of the acceptance stop. Under `"close"`
+(default) the agent merges on green, the user tests on main, and the stop is
+at `bee close`. Under `"merge"` `bee worktree merge` refuses
+`WORKTREE_MERGE_UAT_PENDING` until approval. `bee gate --name uat --actor
+auto` is refused at every level. Its escape hatches: `--skip-uat` for one
+merge, a `bee audit log --kind uat-deferral` row at close, or `uat_stop: "off"`.
 
-**Reading older records.** Pre-validation-diet records: old Gate 4 = today's Gate 3; "the old standalone **execution** gate" = merged Gate 2.
+ Pre-validation-diet records: old Gate 4 = today's Gate 3; "the old standalone **execution** gate" = merged Gate 2.
 
 ## Gate Presentation Contract
 
@@ -51,7 +49,7 @@ A gate message has two layers, and **only the human layer goes into chat**:
 
 Litmus test: **the user must be able to restate what they are approving in their own words.** A gate the user cannot restate is a dead gate. A technical term (BLOCKER count, spike id) may appear in the human layer only with an immediate plain-language gloss.
 
-This contract applies to all three gates, in every mode, including go mode.
+This contract applies to each gate question, in every mode, including go mode.
 
 ### AskUserQuestion — honor the tool's schema (a valid call, every time)
 
@@ -64,42 +62,37 @@ Gates, decisions, and confirm-before-doing prompts are presented with the `AskUs
 
 A question that "needs" a long header or >4 options is a signal to reshape it — split it, or push detail into the option descriptions — never to exceed the schema.
 
-### Gate bypass mode (opt-in autopilot)
+### Gate bypass mode (opt-in)
 
-Off by default. Set from `bee-hive`'s Gates section — on the user's instruction the agent writes `.bee/config.json` `gate_bypass` (persistent per-repo), logs the change as a decision, and states the chosen level's row in the same turn. When on at any level, the agent does **not** stop at a bypassed gate — it takes the RECOMMENDATION option itself and continues. This is the one deliberate exception to "gates are never self-approved" (rule: agents-gates-never-self-approved); **headless mode is not** — headless still stops at every gate.
+The user sets `gate_bypass` in `.bee/config.json` from `bee-hive`'s Gates
+section; log the change as a decision and state the row of the level. It
+decides about a secret-file read and a review P1 finding, not about the gates
+of the plan. The two stops stay at every level.
 
-**Scope of the switch (D2, traceable-runs).** `gate_bypass` decides only whether the run STOPS for the human at a gate; it never decides whether that gate's brief or approval record EXISTS. Every code-touching lane's brief (Lane ceremony table, `routing-and-contracts.md`) is written before the gate is reached regardless of bypass, and the approval record is always written at the gate — bypassed or not. What differs is the `actor` on that record: `"user"` when a human answered, `"auto"` plus the bypass level and reason when the agent auto-approved (below).
-
-**`gate_bypass` is a level.** The config value normalizes to a level, and the level decides how far bypass reaches. Above `normal`, the human has said, in advance and explicitly, "when you have a recommended option I will always approve it — do not stop me; the result is what I care about." Honor that literally: at the chosen level, the recommended option IS the approval.
-
-| Level | Config value | Auto-approves | Still stops for the human |
+| Level | Config value | Secret-file read | Review P1 finding |
 |---|---|---|---|
-| `off` | `false` / absent | nothing — every gate stops | every gate (default) |
-| `normal` | `true` / `"on"` / `"normal"` | Gates 1-2 for `tiny`/`small`/`standard` non-hard-gate work | high-risk/hard-gate Gates 1-2 · secret reads · Gate 3 UAT/P1 |
-| `full` | `"full"` | **all** Gates 1-2 at every lane, high-risk/hard-gate included | secret-file reads · a review P1 finding |
-| `total` | `"total"` | **everything** — all Gates 1-2 any lane, secret-file reads, Gate 3 UAT, review P1 findings | **nothing — zero stops** |
+| `off` | `false` / absent | stops | stops |
+| `normal` | `true` / `"on"` / `"normal"` | stops | stops |
+| `full` | `"full"` | stops | stops |
+| `total` | `"total"` | passes | passes |
 
-Legacy `true` maps to `normal`. The table's "Gate 3 UAT" cell names Gate 3's
-own user-acceptance-testing checklist item inside a review session — a
-different thing from the `uat` gate above, which sits at merge time and no
-row of this table ever auto-approves, at any level.
+Under `total`, a review the user started runs to the end without a stop. No
+level creates a review session. The preamble and `bee status` show the level.
 
-At **Gate 1 or Gate 2** when the level bypasses that gate:
+Each gate approval is recorded with its `actor` (`"user"` or `"auto"`) and
+reason, and each lane brief is written before it. Post a short line after an
+auto approval: `⚡ recorded gate <name>: <what, why>`. An information question,
+one only the user can answer, is asked at every level.
 
-1. **Safety floor is level-scoped, not absolute.** Under `normal` the floor holds: a `high-risk` lane or any hard-gate flag (auth · authorization · data loss · audit/security · external provider · validation removal · database migration/schema change) is **NOT** bypassed — present it to the human normally. Under `full` and `total` the high-risk/hard-gate floor is **lifted** — the human lifted it by choosing the level — so those gates auto-approve too.
-2. Do not ask. Instead: the brief (Lock's `CONTEXT.md`, full or short per lane — D1) is already written by this point; bypass never skips its authoring. Select the option the RECOMMENDATION favors and record it with `bee gate --merge --approved true --actor auto --bypass-level <level> --reason "<why>"` (or `--name <gate>` in place of `--merge` for a single gate) — the same write the human's "yes" would trigger, now stamping the record `actor: "auto"` plus `bypass_level` and `reason` instead of `actor: "user"`; still write the machine-layer report to `docs/history/<feature>/reports/`; `bee gate --actor auto` itself appends the audit row, so the approval is never silent and no decision is logged for it; then post a **short chat line** (not a question) — `⚡ auto-approved Gate N (bypass): <what/why in one plain sentence>` — and continue. The human sees what happened and can still interrupt.
+**Owner-first paths keep the merged gate with the human.** A feature whose
+cells touch a `rigor_floor` row (migrations, SQL schema, release/publish
+workflows) is never auto-approved; `bee gate --actor auto` refuses
+`GATE_OWNER_FIRST`. Then run `bee state waiting-on set --kind gate --subject
+"<feature> owner-first gate"` and show the gate to the human.
 
-**Bypass suppresses approvals, never genuine information-gathering.** The point of the levels is to stop the agent asking merely to be *approved* — not to gag a real question. So distinguish two kinds of "question": an **approval** (the agent already has a confident best answer; the human would only rubber-stamp it) is suppressed under `full`/`total` — the agent takes its own answer and continues. An **information** question (the answer turns on a preference or knowledge only the human holds, and the agent cannot resolve it from evidence with a confident default) is still asked, even under `total`. This is where `bee-shaping`'s Socratic Explore step still stops when it must (its materiality test + the information-vs-approval refinement): the human asked to keep being consulted for real information, only never for a rubber stamp. Litmus: *"do I already have a confident best answer?"* — yes → proceed; no, and only the human can supply it → ask.
-
-**Owner-first paths keep the merged gate with the human at every level.** A feature whose cells touch an owner-first path (a `rigor_floor` row: migrations, SQL schema, release/publish workflows) is never auto-approved; `bee gate --actor auto` refuses with `GATE_OWNER_FIRST`. On that refusal the leader stops, runs `bee state waiting-on set --kind gate --subject "<feature> owner-first gate"`, and shows the gate to the human.
-
-A worker's product question parks only its own cell; the leader keeps working and sets the `question` waiting-on mark only when no ready cell remains — rule home: `bee-swarming` (`[PARKED]`).
-
-**Gate 3 and secret reads follow the level.** Under `normal` and `full`, Gate 3 is never fully bypassed and bypass never creates a review session: a review only exists once the user invoked `bee-reviewing`, its UAT items are always presented, and any P1 always stops. Under `total`, a review the user started runs to completion without stopping — UAT items and P1 findings auto-proceed on the recommended resolution. **Secret-file reads** stop for the human under `off`/`normal`/`full`; only `total` auto-proceeds on them (the human accepted that credential contents may enter context/logs unprompted). Bypass still never *creates* a review session on its own at any level.
-
-The mechanical guards do not change: cell claiming and the write-guard still require `approved_gates.execution: true` — bypass simply means the agent records that approval itself for eligible work instead of waiting for the human. Bypass state is surfaced every session (the preamble and `bee status` both print a loud level-specific `GATE BYPASS` banner — `NORMAL` / `FULL AUTOPILOT` / `TOTAL AUTOPILOT — ZERO STOPS`) so the active level is never silently in effect.
-
-**The bypass is mechanized at runtime, not prose-only.** The Stop hook forces continuation at a covered pending Gate 2 and prescribes the merged `--merge` approval (exploring/Gate 1 is excluded so genuine information questions still stop).
+A worker's product question parks only its own cell; the leader keeps working
+and sets the `question` waiting-on mark only when no ready cell remains —
+rule home: `bee-swarming` (`[PARKED]`).
 
 ### Headless mode (never ask; defer into Outstanding Questions)
 
@@ -107,17 +100,13 @@ With `mode:headless`: never ask blocking questions. Perform onboarding checks an
 unambiguous; defer every ambiguity (stale onboarding needing `--apply`, HANDOFF present, unclear
 route) into an `Outstanding Questions` section of a structured terminal report, each carrying the
 evidence a later human pass would start from — deferred, never guessed, never self-answered. Still
-make recommendations where the evidence supports one, labeled with confidence. The three gates are
-NEVER self-approved in headless mode (rule: agents-gates-never-self-approved) — the only mechanism
-that self-approves gates is the explicit
-opt-in gate-bypass switch above, and how far it reaches is its level (`normal` = normal-lane only;
-`full` = also high-risk/hard-gate; `total` = everything incl. UAT/secrets). Headless and bypass are
-independent: headless without bypass still stops at every gate. Go mode's own headless behaviour is
-in `references/go-mode.md` ("Headless Go Mode").
+make recommendations where the evidence supports one, labeled with confidence. Headless never
+answers for the owner: it stops at the two stops (rule: agents-gates-never-self-approved).
+Go mode's headless behaviour is in `references/go-mode.md` ("Headless Go Mode").
 
 ### Green base check (before the first claim)
 
-**Before your first `cells claim`, never on arrival.** Not one of the three gates: the trigger is the *claim*, so a session that claims no cell owes no check. This is base-awareness, not a mandatory full-suite run — the agent owns test scope here too: know the state of the tree before building on it. Read the last recorded proof first — a recent cap's proof line, or `.bee/logs/test-results.json` if one exists — and when the area you're about to touch has no recent record, a scoped run of the tests that cover it answers the question; a full-suite run is never owed just to claim. A known-red base is surfaced to the user and becomes its own fix-first tiny cell (rule: agents-never-build-on-red).
+**Before your first `cells claim`, never on arrival.** Not a gate: the trigger is the *claim*, so a session that claims no cell owes no check. This is base-awareness, not a mandatory full-suite run — the agent owns test scope here too: know the state of the tree before building on it. Read the last recorded proof first — a recent cap's proof line, or `.bee/logs/test-results.json` if one exists — and when the area you're about to touch has no recent record, a scoped run of the tests that cover it answers the question; a full-suite run is never owed just to claim. A known-red base is surfaced to the user and becomes its own fix-first tiny cell (rule: agents-never-build-on-red).
 
 Reading the record yourself is the normal case: a fresh proof line or `.bee/logs/test-results.json` answers about *your* tree already, scoped to what someone actually ran, and CI runs the project's full declared `commands.test` on push and pull_request regardless. Read CI instead (`gh run list`/`gh api` for the base branch, plus any open `verify-red` issue) when no recent local record exists — CI's answer is about the base branch as of its last run, so it is evidence about your tree only while nothing has changed under you. When no command is recorded, `bee status` warns and the capture belongs to exploring or onboarding, never to guesswork.
 
@@ -127,7 +116,7 @@ The one orchestration pattern bee runs: the session model (the owner's best mode
 
 - **Decide-altitude stays on the session model**: gates, Socratic questions, the mode gate, synthesis of findings, accept/reject of worker results, state writes, human conversation.
 - **Delegation rubric** — a mechanical step delegates down-tier when its content is needed as a digest, not verbatim (rule: doctrine-layer-delegation-threshold); the orchestrator may override either way at dispatch. Prose-ruled — no hook enforces the threshold.
-- **Lane rule** — the rubric applies in every lane and every phase, tiny/small included. The "0 subagents" rule for tiny/small caps *ceremony* subagents only (reviewers/checkers/panels) — it never speaks about execution workers (rule: agents-never-zero-execution-workers), and I/O workers are exempt from both counts. A tiny code fix is still two dispatched workers, an implementer and a separate tester; it never runs inline and never certifies itself.
+- **Lane rule** — the rubric applies in every lane and every phase, tiny/small included. The "0 subagents" rule for tiny/small caps *ceremony* subagents only (reviewers/checkers/panels) — it never speaks about execution workers (rule: agents-never-zero-execution-workers), and I/O workers are exempt from both counts. A tiny code fix is still a dispatched implementer; it never runs inline and never certifies itself (tester rule by lane: agents-never-zero-execution-workers).
 - **Digest contract** — an I/O worker returns paths read, the facts extracted (with file:line anchors), and verbatim quotes only where asked; the orchestrator never re-reads what a digest already answers.
 - **Brief discipline** — a reviewer or advisor brief carries the artifact, the constraints and the open question, never the leader's preferred answer; `bee dispatch prepare` warns with `purpose_leaning` when a purpose leans. A worker brief never asks for a menu of options.
 - **Transport** — the door is `.bee/bin/bee dispatch prepare --runtime <rt> --kind <cell|gather|reviewer|advisor> [--role <name>] --json`. `--role <name>` names the job and overrides the slot the kind would resolve (`--kind gather --role extraction` gets `bee-scout`). Any name `team.<runtime>` configures is legal; an unconfigured `--role` is refused by name with a FIX. A model-shaped slot returns an Agent/Task payload naming the rendered bee agent (`subagent_type: bee-worker|bee-comb|bee-forager|bee-scout|bee-guard|bee-elder`), a `{kind:"herding"}` slot returns a Bash `bee herding run` payload, and a `{kind:"cli"}` slot returns a Bash external-executor payload. Naming the rendered agent declares its role; alternatives are an anchored `[bee-tier: <role>]` marker (`ceiling` escalates to the session model) or a `model` param. Include one work-language intent sentence plus the model name in the Agent description (a description that is only a model name or codename is a red flag), use background dispatch where supported, and use the dispatch log as the audit trail. I/O workers do **not** register in `bee state worker add` — the registry stays swarm-cell-scoped.
@@ -255,12 +244,6 @@ record; `bee doctor`'s hat advisory stays the config nag.
 never re-runs on it; a ref gone stale after a material plan change permits
 exactly one re-run.
 
-**Gate bypass `full`/`total`.** The wave still runs — it is an internal
-consult, not a gate. Its questions are RECORDED as the plan's Open Questions
-exactly as headless records them, the recommended option proceeds, and nothing
-new stops; the always-stop information-question law at exploring/Gate 1 is
-untouched.
-
 **Headless.** An unattended wave never blocks and never self-answers. Its
 questions land as the plan's open questions (approach.md "Questions still
 open"), and the interview is never simulated.
@@ -337,8 +320,7 @@ its ordinary refusal.
 
 **No checker verb.** Unlike blind convergence, nothing here autonomously
 logs a decision — the HUMAN is the check, and which human moment differs by
-window: the plan-step wave's check is **Gate 2** (the merged shape+execution
-gate the plan is built for), and the pre-Lock wave's check stays **Lock**. Same
+window: the plan-step wave's check is the **scope stop**, and the pre-Lock wave's check stays **Lock**. Same
 checker-less posture bee-reviewing's critique wave already holds.
 
 ### Judgment contract — rails for workers, boundaries for the orchestrator

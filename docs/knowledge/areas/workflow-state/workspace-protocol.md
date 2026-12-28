@@ -113,10 +113,9 @@ blocked, so a host without a protocol does not go red.
 **The leader reads, the worker gets an excerpt (D6).** When the file exists,
 the leader reads it in full before routing work. The leader copies the
 boundaries a cell touches into that cell's brief. The leader names each listed
-boundary the plan touches in the Gate 2 message. Under gate bypass, the
-auto-approval reason and the closing report carry the same names. A boundary
-adds no new stop. The `gate_bypass` level decides what stops, as for every
-gate. A worker never reads the file. The rule lives in the leader doctrine
+boundary the plan touches in the scope message; with no scope stop, the gate
+reason and the closing report carry the same names. A boundary adds no new
+stop. A worker never reads the file. The rule lives in the leader doctrine
 (`.bee/LEADER.md` and its vendored copies).
 
 **Prepare records a digest of the prompt and of the protocol (D7).** Every
@@ -193,7 +192,7 @@ specialist reads one lens (`reviewer.md`).
   A differing `FULL_TEST` is an issue (D3).
 - R4 — `bee protocol init` never overwrites an existing file (D4).
 - R5 — The leader reads the file. The worker never does. A boundary adds no
-  stop beyond what `gate_bypass` already decides (D6).
+  stop (D6).
 - R6 — Every prepare record carries `prompt_sha256` and `protocol_sha256`.
   Both are read from the control root (D7).
 - R7 — `bee dispatch verify` reports and never gates. It exits 0 for every

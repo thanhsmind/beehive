@@ -71,10 +71,9 @@ ALL hold: the event is the session-stop event itself (never compaction, never a
 child-stop, never a missing/ambiguous event); the active phase is the one phase
 whose stop is a pending *approval* gate — shape and execution approved together
 as a single question, with no separate later stop for either half — and that
-gate is still pending; and the active bypass level covers that gate for the
-lane (`full`/`total` cover every lane; `normal` covers only the non-hard-gate
-lanes — a `normal`-lane high-risk change still stops; `off` never fires). The
-exploring/Gate-1 phase is **excluded on purpose**: under the highest level a
+gate is still pending; the level is not `off`; and the scope is answered by
+the user or not owed (two-stops D3, D4). The
+exploring/Gate-1 phase is **excluded on purpose**: under each level a
 genuine *information* question still stops for the human — only the
 rubber-stamp approval gate is mechanized, and there is no longer a separate
 pre-code feasibility phase to mechanize a stop for. The block carries an
@@ -148,7 +147,7 @@ fails, the line names the page with no state. It never denies.
   (codex-runtime-parity cell 6b).
 
 - R14 — The gate-bypass net (B15) blocks a turn end only on the session-stop event, only in an approval-gate phase whose
-  gate the active bypass level covers and is still pending, and at most once per
+  gate is still pending, with a level other than `off` and no open scope stop, and at most once per
   (session, phase, gate, level) — an immediate same-key re-stop degrades to the
   ordinary advisory. It never fires on compaction, child-stop, a missing event,
   the exploring/Gate-1 phase, or a `normal`-lane hard-gate change (GitHub #18).

@@ -186,9 +186,7 @@ to poll. And the work-language litmus still applies to every line (`routing-and-
 what happened to the work, an id may ride at the end. The litmus governs the WORDS of a
 tick, not whether it is owed — a mechanical step is ticked like any other.
 
-**Bypass silences QUESTIONS, never ticks.** Gate auto-approval under bypass
-(`gates-and-delegation.md`, "Gate bypass mode") already posts its own `⚡` line and keeps
-going instead of stopping to ask — that line is a tick, not an exception to one.
+**An auto gate record is a tick.** It posts its own `⚡` line (`gates-and-delegation.md`, "Gate bypass mode").
 
 **Composite ticks, tiny/small only.** In the `tiny` and `small` lanes,
 consecutive GREEN ticks of one phase may composite into a single line — same fixed
@@ -204,7 +202,7 @@ alone the moment it happens. `standard`/`high-risk` keep one line per step.
 | route recorded | `✓ route recorded: refactor · small · 2 files` |
 | concurrency plan stated | `▸ concurrency plan: 3 cells parallel — disjoint files` (serial named work-first: `▸ concurrency plan: the registry rewrite waits — same file as the parser fix`) |
 | gate passed | `✓ gate 2 passed: work shape approved — 3 cells, small lane` |
-| gate auto-approved (bypass) | `⚡ auto-approved Gate 2 (bypass): work shape — 3 cells, small lane` |
+| gate recorded by auto | `⚡ recorded gate 2: work shape — 3 cells, small lane` |
 | cells created | `✓ cells created: 3 cells — 1 wave, disjoint files` |
 | worker dispatched | `▸ worker dispatched: rewriting the progress-ticks section` (parallel siblings: `▸ 3 workers dispatched — disjoint files, parallel`) |
 | `[DONE]` received | `✓ ticks section rewritten — commit a1b2c3d` |
