@@ -652,16 +652,11 @@ pub(crate) fn run_gate_preview_body(root: &Path, flags: &Flags, _use_json: bool)
     Ok(Out::Emit(preview_val, text_out, 0))
 }
 
-/// Refusal text when gate shape approval is attempted without a fresh preview.
-pub(crate) fn gate_preview_refusal(
-    root: &Path,
-    record: &Map<String, Value>,
-    lane: Option<&str>,
-) -> Option<String> {
-    let feature = match lane {
-        Some(l) => l.to_string(),
-        None => record.get("feature").filter(|v| truthy(v)).map(js_disp)?,
-    };
+pub(crate) fn plan_has_packet(text: &str) -> bool {
+    find_cells_section(text).and_then(extract_fenced_json).is_some()
+}
+
+pub(crate) fn plan_checks_exempt(root: &Path, record: &Map<String, Value>, feature: &str) -> bool {
     let mode = record
         .get("mode")
         .and_then(Value::as_str)
@@ -673,9 +668,28 @@ pub(crate) fn gate_preview_refusal(
                 .and_then(Value::as_str)
                 .map(str::to_string)
         })
-        .or_else(|| crate::verbs::drivers::feature_route(root, &feature).ok().flatten());
-    let is_exempt = matches!(mode.as_deref(), Some("tiny") | Some("small") | Some("docs"));
-    if is_exempt {
+        .or_else(|| crate::verbs::drivers::feature_route(root, feature).ok().flatten());
+    matches!(mode.as_deref(), Some("tiny") | Some("small") | Some("docs"))
+}
+
+pub(crate) fn preview_is_current(record: &Map<String, Value>, feature: &str, plan: &[u8]) -> bool {
+    record.get("gate_preview").is_some_and(|preview| {
+        preview.get("feature").and_then(Value::as_str) == Some(feature)
+            && preview.get("plan_sha256").and_then(Value::as_str) == Some(compute_plan_sha256(plan).as_str())
+    })
+}
+
+/// Refusal text when gate shape approval is attempted without a fresh preview.
+pub(crate) fn gate_preview_refusal(
+    root: &Path,
+    record: &Map<String, Value>,
+    lane: Option<&str>,
+) -> Option<String> {
+    let feature = match lane {
+        Some(l) => l.to_string(),
+        None => record.get("feature").filter(|v| truthy(v)).map(js_disp)?,
+    };
+    if plan_checks_exempt(root, record, &feature) {
         return None;
     }
 
@@ -731,20 +745,7 @@ pub(crate) fn read_set_refusal(
         None => record.get("feature").filter(|v| truthy(v)).map(js_disp)?,
     };
     let feature = feature.as_str();
-    let mode = record
-        .get("mode")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .or_else(|| {
-            record
-                .get("route")
-                .and_then(|r| r.get("lane"))
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
-        .or_else(|| crate::verbs::drivers::feature_route(root, feature).ok().flatten());
-    let is_exempt = matches!(mode.as_deref(), Some("tiny") | Some("small") | Some("docs"));
-    if is_exempt {
+    if plan_checks_exempt(root, record, feature) {
         return None;
     }
     let base = crate::verbs::status_full::find_granted_worktree_for_feature(root, feature)

@@ -4,6 +4,7 @@
 #![allow(unused_imports)]
 
 use super::*;
+use super::gate_bookkeeping::{finish_plan, prepare_plan};
 use crate::fsutil::{
     append_jsonl, ensure_dir, read_json, warn_corrupt_json, write_json_atomic, ReadJson,
 };
@@ -691,6 +692,29 @@ fn lane_conflict_review(
     Ok(Some((review, plan_rev)))
 }
 
+pub(super) fn conflict_review_outdated(root: &Path, lane: &str) -> Result<bool, Err2> {
+    Ok(lane_conflict_review(root, Some(lane))?.is_some_and(|(review, plan_rev)| {
+        review.is_none_or(|review| js_disp_opt(review.get("plan_rev")) != js_disp(&plan_rev))
+    }))
+}
+
+fn verdict_commands(review: &Value, missing: &[String], lane: &str) -> String {
+    let candidates = review.get("candidates").and_then(Value::as_array);
+    missing
+        .iter()
+        .map(|id| {
+            let title = candidates
+                .and_then(|items| items.iter().find(|c| c.get("id").and_then(Value::as_str) == Some(id)))
+                .and_then(|c| c.get("title"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            format!(
+                "\n  {id} \u{2014} {title}\n    bee state plan-conflicts verdict --id {id} --verdict <compatible|conflicts|retires-prior> --lane {lane}"
+            )
+        })
+        .collect()
+}
+
 /// Every candidate id whose verdict is still unrecorded, in derived order. A
 /// non-object candidate, or one with no `id`, still counts as unverdicted —
 /// a shape this code did not write is never read as "resolved".
@@ -755,9 +779,10 @@ fn conflict_review_refusal(root: &Path, lane: Option<&str>) -> Result<Option<Str
     let missing = unverdicted_candidate_ids(&review);
     if !missing.is_empty() {
         return Ok(Some(format!(
-            "gate: approval refused for lane \"{lane}\" \u{2014} {} conflict candidate(s) still carry no verdict (D5): {}. {fix}",
+            "gate: approval refused for lane \"{lane}\" \u{2014} {} conflict candidate(s) still carry no verdict (D5): {}. {fix}{}",
             missing.len(),
             missing.join(", "),
+            verdict_commands(&review, &missing, lane),
         )));
     }
     Ok(None)
@@ -908,6 +933,25 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
 
     let scope = resolve_mutation_lock_scope(root, lane_feature.as_deref(), no_lane)?;
     let workflows = list_workflows(root)?;
+    let scope_door = actor == "auto" && approved && (exec_component || name == "shape" || name == "review");
+    let scope_peek_refusal = || -> R2<Option<String>> {
+        if !scope_door {
+            return Ok(None);
+        }
+        let Some(peek) = peek_target_record(root, &scope, lane_feature.as_deref())? else { return Ok(None) };
+        let lane = scope.feature.as_deref().filter(|_| scope.lane);
+        Ok(scope_stop_refusal(root, &peek, lane, &name))
+    };
+    let mut plan = None;
+    if merge && approved {
+        if let Some(msg) = scope_peek_refusal()? {
+            return Ok(Out::Thrown(msg));
+        }
+        plan = match prepare_plan(root, flags, &scope, lane_feature.as_deref())? {
+            Ok(plan) => plan,
+            Err(msg) => return Ok(Out::Thrown(msg)),
+        };
+    }
     if owner_first_door {
         let peek = peek_target_record(root, &scope, lane_feature.as_deref())?.unwrap_or_default();
         let lane = scope.feature.as_deref().filter(|_| scope.lane);
@@ -915,16 +959,11 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
             return Ok(Out::Thrown(msg));
         }
     }
-    let scope_door = actor == "auto" && approved && (exec_component || name == "shape" || name == "review");
-    if scope_door
-        && let Some(peek) = peek_target_record(root, &scope, lane_feature.as_deref())? {
-            let lane = scope.feature.as_deref().filter(|_| scope.lane);
-            if let Some(msg) = scope_stop_refusal(root, &peek, lane, &name) {
-                return Ok(Out::Thrown(msg));
-            }
-        }
+    if let Some(msg) = scope_peek_refusal()? {
+        return Ok(Out::Thrown(msg));
+    }
     // Gate 3 advisor precondition (AO3/AO13) — decided off a silent peek,
-    // before any lock, so a refusal makes zero mutations.
+    // before any lock.
     if exec_component && approved {
         if let Some(peek) = peek_target_record(root, &scope, lane_feature.as_deref())? {
             let lane = match &scope.feature {
@@ -936,7 +975,7 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
             }
         }
         // D5's plan-time conflict precondition, decided off the same silent
-        // pre-lock read, for the same reason: a refusal makes zero mutations.
+        // pre-lock read.
         // It reads the workflow record itself, so it needs no peeked lane
         // record — a lane with no lane file at all still gets checked.
         let lane = match &scope.feature {
@@ -1020,6 +1059,9 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
             }
         }
     let user_answers_scope = merge && approved && actor == "user";
+    let already_approved = ["shape", "execution"].iter().all(|gate| {
+        target.record().get("approved_gates").and_then(|g| g.get(gate)) == Some(&Value::Bool(true))
+    });
     {
         let state = target.record_mut();
         // Revocation tracking (AO13) — execution component only.
@@ -1220,7 +1262,10 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
         record.insert("conflicts_acknowledged".into(), json!(conflicts_acknowledged));
         (text, record)
     };
-    Ok(Out::Emit(Value::Object(record), text, 0))
+    let Some(plan) = plan else {
+        return Ok(Out::Emit(Value::Object(record), text, 0));
+    };
+    finish_plan(root, plan, record, text, &lane_note, already_approved)
 }
 
 // ─── state plan-rev bump ───────────────────────────────────────────────────

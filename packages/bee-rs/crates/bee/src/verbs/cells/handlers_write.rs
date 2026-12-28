@@ -292,6 +292,31 @@ pub(crate) fn add_report_rows_value(rows: &[AddReportRow]) -> Value {
     )
 }
 
+pub(crate) fn add_cell_batch(root: &Path, batch: &[Value]) -> MR<Vec<Value>> {
+    let (ok, rows, normalized) = build_add_cells_report(root, batch)?;
+    if !ok {
+        let failing: Vec<&AddReportRow> = rows.iter().filter(|r| !r.ok).collect();
+        let named = failing
+            .iter()
+            .map(|r| format!("{} ({})", r.id, r.problems.join("; ")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(Fail::Thrown(format!(
+            "addCells: {} of {} cell(s) failed validation — {named}. Nothing written.",
+            failing.len(),
+            batch.len()
+        )));
+    }
+    let normalized = normalized.expect("ok report carries normalized cells");
+    for cell in &normalized {
+        write_cell(root, cell)?;
+    }
+    emit_manifest_lint_warnings(&normalized);
+    emit_design_gate_warnings(root, &normalized);
+    emit_tester_pairing_warnings(root, &normalized);
+    Ok(normalized)
+}
+
 pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<ExitCode> {
     if !rsv::keys_known(&flags, &["file", "stdin", "dry-run"]) {
         return None;
@@ -359,27 +384,7 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
             if batch.is_empty() {
                 return Err(Fail::Thrown("addCells: expected a non-empty JSON array of cells.".into()));
             }
-            let (ok, rows, normalized) = build_add_cells_report(&root, batch)?;
-            if !ok {
-                let failing: Vec<&AddReportRow> = rows.iter().filter(|r| !r.ok).collect();
-                let named = failing
-                    .iter()
-                    .map(|r| format!("{} ({})", r.id, r.problems.join("; ")))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                return Err(Fail::Thrown(format!(
-                    "addCells: {} of {} cell(s) failed validation — {named}. Nothing written.",
-                    failing.len(),
-                    batch.len()
-                )));
-            }
-            let normalized = normalized.expect("ok report carries normalized cells");
-            for cell in &normalized {
-                write_cell(&root, cell)?;
-            }
-            emit_manifest_lint_warnings(&normalized);
-            emit_design_gate_warnings(&root, &normalized);
-            emit_tester_pairing_warnings(&root, &normalized);
+            let normalized = add_cell_batch(&root, batch)?;
             let lines: Vec<String> = normalized.iter().map(|c| format!("Added {}", summarize_cell(c))).collect();
             return Ok(Out::Emit(Value::Array(normalized), lines.join("\n"), 0));
         }

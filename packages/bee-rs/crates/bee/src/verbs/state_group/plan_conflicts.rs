@@ -545,7 +545,7 @@ fn unknown_verdict_refusal(verdict: &str) -> String {
 /// the peek picked the record the resolution landed on, patch, rebuild the
 /// lane projection. `patch_with` receives the current record and returns
 /// (patch, result-value, text) or a refusal string.
-fn with_lane_workflow<F>(ctx: &Ctx, flags: &Flags, verb: &str, patch_with: F) -> R2<Out>
+fn with_lane_workflow<F>(root: &Path, flags: &Flags, verb: &str, patch_with: F) -> R2<Out>
 where
     F: FnOnce(&Map<String, Value>, &str) -> Result<Result<(Map<String, Value>, Value, String), String>, Err2>,
 {
@@ -554,29 +554,29 @@ where
         Err(Err2::Msg(m)) => return Ok(Out::Thrown(m)),
         Err(Err2::Ex) => return Err(Err2::Ex),
     };
-    let scope = resolve_mutation_lock_scope(&ctx.root, lane_feature.as_deref(), no_lane)?;
-    let workflows = list_workflows(&ctx.root)?;
+    let scope = resolve_mutation_lock_scope(root, lane_feature.as_deref(), no_lane)?;
+    let workflows = list_workflows(root)?;
     let peeked_id = scope
         .feature
         .as_deref()
         .and_then(|f| find_live_workflow(&workflows, f))
         .map(wf_id);
     let _workflow_guard = match &peeked_id {
-        Some(id) => Some(acquire_workflow_lock(&ctx.root, id)?),
+        Some(id) => Some(acquire_workflow_lock(root, id)?),
         None => None,
     };
     let _projection_guard = acquire_named_lock(
-        &ctx.root,
+        root,
         &projection_lock_name(scope.lane, scope.feature.as_deref()),
     )?;
-    let target = resolve_mutation_target(&ctx.root, lane_feature.as_deref(), verb, no_lane)?;
+    let target = resolve_mutation_target(root, lane_feature.as_deref(), verb, no_lane)?;
     let Some(lane) = target.lane() else {
         return Ok(Out::Thrown(format!(
             "{verb}: refused \u{2014} resolution landed on the default (non-lane) record. conflict_review lives on a lane's workflow record only, exactly like plan_rev. FIX: target a lane explicitly with --lane <feature>, or attach the calling session to one first (\"state session attach --session-id <id> --lane <feature>\")."
         )));
     };
     let lane = lane.to_string();
-    let live = list_workflows(&ctx.root)?;
+    let live = list_workflows(root)?;
     let Some(wf) = find_live_workflow(&live, &lane) else {
         return Ok(Out::Thrown(format!(
             "{verb}: no live workflow record found for lane \"{lane}\". FIX: start the lane first (\"state start-feature --feature {lane} --as-lane\")."
@@ -598,8 +598,8 @@ where
         Ok(v) => v,
         Err(refusal) => return Ok(Out::Thrown(refusal)),
     };
-    update_workflow_assuming_lock_with(&ctx.root, &id, |_| Ok(patch.clone()))?;
-    rebuild_lane_projection(&ctx.root, &lane)?;
+    update_workflow_assuming_lock_with(root, &id, |_| Ok(patch.clone()))?;
+    rebuild_lane_projection(root, &lane)?;
     Ok(Out::Emit(result, text, 0))
 }
 
@@ -616,10 +616,15 @@ pub(crate) fn run_plan_conflicts_derive(flags: Flags, use_json: bool, t0: Instan
         Ok(c) => c,
         Err(code) => return Some(code),
     };
-    let out = with_lane_workflow(&ctx, &flags, "state plan-conflicts derive", |current, lane| {
+    let out = derive_conflicts_body(&ctx.root, &flags);
+    finish(&ctx, out)
+}
+
+pub(crate) fn derive_conflicts_body(root: &Path, flags: &Flags) -> R2<Out> {
+    with_lane_workflow(root, flags, "state plan-conflicts derive", |current, lane| {
             let plan_rev = current.get("plan_rev").cloned().unwrap_or(json!(0));
-            let cells = plan_cells(&ctx.root, lane)?;
-            let (mut candidates, capped_away) = derive_from_cells(&ctx.root, lane, &cells)?;
+            let cells = plan_cells(root, lane)?;
+            let (mut candidates, capped_away) = derive_from_cells(root, lane, &cells)?;
             let digests = cell_digests(&cells);
             let previous = current.get("conflict_review").filter(|r| r.get("cell_digests").is_some_and(Value::is_object));
             let carried = match previous {
@@ -633,7 +638,7 @@ pub(crate) fn run_plan_conflicts_derive(flags: Flags, use_json: bool, t0: Instan
                         })
                         .cloned()
                         .collect();
-                    let touched = candidate_ids(&derive_from_cells(&ctx.root, lane, &changed)?.0);
+                    let touched = candidate_ids(&derive_from_cells(root, lane, &changed)?.0);
                     carry_verdicts(prev, &touched, &mut candidates)
                 }
                 None => 0,
@@ -664,8 +669,7 @@ pub(crate) fn run_plan_conflicts_derive(flags: Flags, use_json: bool, t0: Instan
                 ));
             }
             Ok(Ok((patch, review, text)))
-        });
-    finish(&ctx, out)
+        })
 }
 
 // ─── state plan-conflicts verdict ───────────────────────────────────────────
@@ -697,7 +701,7 @@ pub(crate) fn run_plan_conflicts_verdict(flags: Flags, use_json: bool, t0: Insta
         }
         let ids: Vec<&str> = id.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
         let note = flag_value(&flags, "note");
-        with_lane_workflow(&ctx, &flags, "state plan-conflicts verdict", |current, lane| {
+        with_lane_workflow(&ctx.root, &flags, "state plan-conflicts verdict", |current, lane| {
             let Some(review) = current.get("conflict_review") else {
                 return Ok(Err(format!(
                     "state plan-conflicts verdict: refused \u{2014} lane \"{lane}\" has no derived conflict review to record a verdict on. FIX: derive first (\"state plan-conflicts derive --lane {lane}\")."

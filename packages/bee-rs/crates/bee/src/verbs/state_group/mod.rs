@@ -214,6 +214,7 @@ mod plan_conflicts;
 mod plan_claims;
 mod plan_packets;
 mod scope_stop;
+mod gate_bookkeeping;
 pub(crate) use self::flags::*;
 pub(crate) use self::store::*;
 pub(crate) use self::ledger::*;
