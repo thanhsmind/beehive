@@ -157,12 +157,12 @@ pub fn bypass_banner_lines(level: &str) -> Vec<String> {
     let mut lines = vec![format!("- {}", bypass_banner(level))];
     if level == "full" || level == "total" {
         let tail = if level == "total" {
-            "This includes secret-file reads and review P1 findings: nothing pauses for the human."
+            "Secret-file reads and review P1 findings also pass."
         } else {
-            "Only reading a secret-shaped file and a review P1 finding still pause for the human."
+            "Reading a secret-shaped file and a review P1 finding still pause for the human."
         };
         lines.push(format!(
-            "  The agent does NOT stop for these gates — it records the recommended choice with bee gate --actor auto, which writes the audit row itself, and continues. {tail}"
+            "  After the owner answered the scope, the agent does NOT stop for gates shape and execution — it records the recommended choice with bee gate --actor auto --reason, which writes the audit row itself, and continues. {tail}"
         ));
     }
     lines

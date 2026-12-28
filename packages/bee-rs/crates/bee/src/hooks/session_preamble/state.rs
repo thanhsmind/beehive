@@ -88,9 +88,9 @@ pub(crate) fn resolve_product_root(root: &Path) -> PathBuf {
 /// state.mjs bypassBanner — one canonical loud line per active level.
 pub(crate) fn bypass_banner(level: &str) -> &'static str {
     match level {
-        "total" => "⚡⚡⚡ GATE BYPASS: TOTAL AUTOPILOT — ZERO STOPS. Every gate (any lane, high-risk/hard-gate included), secret-file reads, and review P1 findings auto-proceed; NO human checkpoint remains. Turn off: bee-hive bypass off",
-        "full" => "⚡⚡ GATE BYPASS: FULL AUTOPILOT — ALL Gates 1-2 auto-approved including high-risk/hard-gate work; only secret-file reads and a review P1 finding still stop for the human. Turn off: bee-hive bypass off",
-        "normal" => "⚡ GATE BYPASS: NORMAL — Gates 1-2 auto-approved for tiny/small/standard work only; high-risk/hard-gate, secret reads, and Gate 3 UAT still stop. Turn off: bee-hive bypass off",
+        "total" => "⚡⚡⚡ GATE BYPASS: TOTAL — the owner still answers one time on the scope of standard and high-risk work and gives the acceptance; tiny and small work runs with no stop. Secret-file reads and review P1 findings auto-proceed. Turn off: bee-hive bypass off",
+        "full" => "⚡⚡ GATE BYPASS: FULL — the owner still answers one time on the scope of standard and high-risk work and gives the acceptance; tiny and small work runs with no stop. Secret-file reads and a review P1 finding still stop. This level changes nothing else. Turn off: bee-hive bypass off",
+        "normal" => "⚡ GATE BYPASS: NORMAL — the owner still answers one time on the scope of standard and high-risk work and gives the acceptance; tiny and small work runs with no stop. Secret-file reads and a review P1 finding still stop. This level changes nothing else. Turn off: bee-hive bypass off",
         _ => "",
     }
 }

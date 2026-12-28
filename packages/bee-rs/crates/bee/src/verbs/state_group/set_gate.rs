@@ -598,6 +598,19 @@ pub(crate) fn run_gate(flags: Flags, use_json: bool, t0: Instant) -> Option<Exit
     finish(&ctx, out)
 }
 
+fn scope_stop_refusal(root: &Path, record: &Map<String, Value>, lane: Option<&str>, name: &str) -> Option<String> {
+    let pending = scope_pending(root, record).and_then(|pending| {
+        Ok(pending && (name != "review" || execution_by_auto(root, record)?))
+    });
+    match pending {
+        Ok(false) => None,
+        Ok(true) => Some(format!("gate: {}", scope_pending_text(record, lane))),
+        Err(why) => Some(format!(
+            "gate: {GATE_SCOPE_PENDING} \u{2014} bee cannot say who answered the scope: {why}. Nothing was written."
+        )),
+    }
+}
+
 /// requireFreshAdvisorForHighRisk (advisorRefStale, lib/state.mjs, Gate 3
 /// advisor precondition — AO3/AO13): high-risk execution never opens without
 /// a non-stale advisor_ref. `record` is the SELECTED record (M1 — a lane
@@ -873,14 +886,17 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
             )));
         }
     let reason = flag_value(flags, "reason").filter(|s| !s.is_empty());
-    if actor == "auto" && (bypass_level.is_none() || reason.is_none()) {
-        // D2: "an auto-approval writes the same record with actor: auto plus
-        // the bypass level and reason" — an auto call that cannot say why it
-        // did not stop is refused outright, so a bypassed run is never LESS
-        // traceable than a stopped one.
+    if actor == "auto" && reason.is_none() {
+        // An auto call that cannot say why it did not stop is refused outright,
+        // so an auto-approved run is never LESS traceable than a stopped one.
         return Ok(Out::Thrown(
-            "gate: --actor auto requires both --bypass-level and --reason \u{2014} an auto-approval must record the bypass level and the reason it did not stop (D2). FIX: pass --bypass-level <off|normal|full|total> and --reason \"<text>\".".to_string(),
+            "gate: --actor auto requires --reason \u{2014} an auto-approval must record the reason it did not stop (D2). FIX: pass --reason \"<text>\".".to_string(),
         ));
+    }
+    if actor == "auto" && approved && name == "context" {
+        return Ok(Out::Thrown(format!(
+            "gate: {GATE_SCOPE_PENDING} \u{2014} --actor auto never sets \"context\" to true: only the owner answers the scope, and tiny and small work needs no context gate. FIX: send the scope summary (what is done, what is not done), then `bee gate --name context --approved true --reason \"<the answer of the owner>\"`."
+        )));
     }
     let (lane_feature, no_lane) = match mutation_lane_selector(flags, "gate") {
         Ok(v) => v,
@@ -899,6 +915,14 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
             return Ok(Out::Thrown(msg));
         }
     }
+    let scope_door = actor == "auto" && approved && (exec_component || name == "shape" || name == "review");
+    if scope_door
+        && let Some(peek) = peek_target_record(root, &scope, lane_feature.as_deref())? {
+            let lane = scope.feature.as_deref().filter(|_| scope.lane);
+            if let Some(msg) = scope_stop_refusal(root, &peek, lane, &name) {
+                return Ok(Out::Thrown(msg));
+            }
+        }
     // Gate 3 advisor precondition (AO3/AO13) — decided off a silent peek,
     // before any lock, so a refusal makes zero mutations.
     if exec_component && approved {
@@ -951,6 +975,10 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
         && let Some(msg) = owner_first_gate_refusal(root, target.record(), target.lane()) {
             return Ok(Out::Thrown(msg));
         }
+    if scope_door
+        && let Some(msg) = scope_stop_refusal(root, target.record(), target.lane(), &name) {
+            return Ok(Out::Thrown(msg));
+        }
     if approved && (merge || name == "shape")
         && let Some(msg) = gate_preview_refusal(root, target.record(), target.lane()) {
             return Ok(Out::Thrown(msg));
@@ -991,6 +1019,7 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
                 stamps.push(("execution".to_string(), rev));
             }
         }
+    let user_answers_scope = merge && approved && actor == "user";
     {
         let state = target.record_mut();
         // Revocation tracking (AO13) — execution component only.
@@ -1012,6 +1041,9 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
         if merge {
             gates.insert("shape".into(), json!(approved));
             gates.insert("execution".into(), json!(approved));
+            if user_answers_scope {
+                gates.insert("context".into(), json!(true));
+            }
         } else {
             gates.insert(name.clone(), json!(approved));
         }
@@ -1049,7 +1081,13 @@ pub(crate) fn run_gate_body(root: &Path, flags: &Flags) -> R2<Out> {
     // their unchanged source-3 fallback, so nothing there is stranded.
     let mut durable_stamp_unreachable = false;
     if let Some(wf) = routed_feature.as_deref().and_then(|f| find_live_workflow(&workflows, f)) {
-        let touched: Vec<&str> = if merge { vec!["shape", "execution"] } else { vec![name.as_str()] };
+        let touched: Vec<&str> = if user_answers_scope {
+            vec!["context", "shape", "execution"]
+        } else if merge {
+            vec!["shape", "execution"]
+        } else {
+            vec![name.as_str()]
+        };
         let at = now_iso();
         let reason_value = reason.clone().map_or(Value::Null, Value::String);
         let bypass_value = bypass_level.clone().map_or(Value::Null, Value::String);
