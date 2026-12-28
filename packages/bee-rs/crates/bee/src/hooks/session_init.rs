@@ -49,6 +49,7 @@ use crate::hooks::compaction::{
     append_compaction_record, build_compact_capsule_with_runtime,
     read_config_failopen, read_intent, read_session_record, resume_block, well_formed_id,
 };
+use crate::hooks::write_guard::waggledance_binary_for_root;
 use crate::hooks::session_preamble::{
     build_session_preamble_within, build_supervisor_preamble, onboarding_line, read_handoff,
     read_onboarding, HandoffOutcome, PREAMBLE_BUDGET_BYTES,
@@ -132,6 +133,13 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
     };
 
     let belt = belt_contract_line(&root, &ctx.payload);
+    let fact_notes = match &supervisor_board {
+        Some(_) => String::new(),
+        None => fact_notes(
+            std::env::var_os("BEE_LEAD_CORR").is_some_and(|corr| !corr.is_empty()),
+            waggledance_binary_for_root(&root).is_some(),
+        ),
+    };
     let handoff_lines = if supervisor_board.is_some() {
         Vec::new()
     } else {
@@ -152,12 +160,18 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
             session_id.as_deref(),
             handoff_outcome.as_ref(),
             runtime,
-            belt.as_ref().map_or(0, |line| line.len() + 2),
+            belt.as_ref().map_or(0, |line| line.len() + 2)
+                + if fact_notes.is_empty() { 0 } else { fact_notes.len() + 2 },
         ),
     };
     let output = match belt {
         Some(line) => format!("{line}\n\n{output}"),
         None => output,
+    };
+    let output = if fact_notes.is_empty() {
+        output
+    } else {
+        format!("{output}\n\n{fact_notes}")
     };
     let output = if handoff_lines.is_empty() {
         output
@@ -174,6 +188,18 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         let _ = std::io::stdout().write_all(output.as_bytes());
     }
     Outcome::Done(ExitCode::SUCCESS)
+}
+
+const SUPERVISED_LEADER_NOTE: &str = "- A supervisor session of this project may have opened you. The env var `BEE_LEAD_CORR` is then set. Never wait for the owner in this chat. Ask the owner with `.bee/bin/bee lead mail --kind question --text <text>`. Report the result, or the blocker, with `--kind result`. A message that starts with `[bee steer]` is a note from the supervisor, not a job. Open in the main checkout, then take your own feature worktree before you write.";
+
+const HOLD_HANDED_OUT_WORK_NOTE: &str = "- A turn that ends while work the leader handed out still runs — a dispatched worker, a background job, a waggledance run — marks that wait before it ends when the `waggledance` CLI is on PATH: `waggledance hold --why \"<what it waits for>\"`. When that work reports, mail the result (`waggledance mail send`) or run `waggledance hold --release`.";
+
+fn fact_notes(supervised: bool, waggledance_on_path: bool) -> String {
+    [(supervised, SUPERVISED_LEADER_NOTE), (waggledance_on_path, HOLD_HANDED_OUT_WORK_NOTE)]
+        .into_iter()
+        .filter_map(|(holds, note)| holds.then_some(note))
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 fn handoff_check_lines(root: &Path) -> Vec<String> {

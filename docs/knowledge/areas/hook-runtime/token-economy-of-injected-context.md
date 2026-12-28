@@ -96,6 +96,15 @@ from `verbs::policy::ladder(..).summary()`. An empty ladder prints nothing. The
 ladder read costs one version-control log call, the revert scan, so keep any
 second one out of the preamble.
 
+**A note that holds only under a fact is printed only under that fact
+(lean-prompt D4).** The session-start hook adds the supervisor note when
+`BEE_LEAD_CORR` is set, and the `waggledance hold` note when `waggledance` is
+on PATH, on every start source including `compact`. A supervisor board start
+and a thin peer boot get neither, because neither reader leads work. The two
+notes count against the preamble budget, so optional sections drop before the
+whole output passes the host inline limit. A `waggledance` program inside this
+project does not count as one on PATH.
+
 **Discovery maps with no frontier ticket fold into one line.** A map with
 frontier tickets keeps its own line. All maps with zero frontier tickets fold
 into one count line: `### Open discovery map(s): <n> with no frontier ticket —

@@ -78,7 +78,8 @@ fn run_with(ctx: HookContext) -> Result<(u8, String, String), ()> {
     let mut verdict = if is_codex_spawn {
         evaluate_codex_spawn(Some(&root), &tool_input, &models)
     } else {
-        evaluate_claude_dispatch(Some(&root), &tool_input, &models)
+        let session_id = ctx.payload.get("session_id").and_then(Value::as_str);
+        evaluate_claude_dispatch(Some(&root), &tool_input, &models, session_id)
     };
 
     let Some(transport) = verdict.transport else {
@@ -1152,8 +1153,13 @@ fn dispatch_kind_for_role(role: &str) -> Option<&'static str> {
         })
 }
 
-fn evaluate_claude_dispatch(root: Option<&Path>, tool_input: &Value, models: &Map<String, Value>) -> Verdict {
-    let mut verdict = evaluate_claude_model(root, tool_input, models);
+fn evaluate_claude_dispatch(
+    root: Option<&Path>,
+    tool_input: &Value,
+    models: &Map<String, Value>,
+    session_id: Option<&str>,
+) -> Verdict {
+    let mut verdict = evaluate_claude_model(root, tool_input, models, session_id);
     let (Value::Object(obj), Some(t), false, Some(_)) =
         (tool_input, verdict.tier.clone(), verdict.deny, verdict.transport)
     else {
@@ -1214,7 +1220,84 @@ fn prompt_has_role_brief(obj: &Map<String, Value>) -> bool {
     })
 }
 
-fn evaluate_claude_model(root: Option<&Path>, tool_input: &Value, models: &Map<String, Value>) -> Verdict {
+fn stored_cell_ids(main_root: &Path) -> BTreeSet<String> {
+    let cells_dir = crate::verbs::cells::cells_dir(main_root);
+    let mut dirs = vec![cells_dir.clone()];
+    if let Ok(entries) = std::fs::read_dir(cells_dir.join(crate::verbs::cells::ARCHIVE_DIR_NAME)) {
+        dirs.extend(entries.flatten().map(|entry| entry.path()));
+    }
+    dirs.iter()
+        .filter_map(|dir| std::fs::read_dir(dir).ok())
+        .flat_map(|entries| entries.flatten())
+        .filter_map(|entry| entry.file_name().to_str()?.strip_suffix(".json").map(String::from))
+        .collect()
+}
+
+fn names_stored_cell(main_root: &Path, obj: &Map<String, Value>) -> bool {
+    let ids = stored_cell_ids(main_root);
+    ["description", "prompt"]
+        .iter()
+        .filter_map(|field| obj.get(*field).and_then(Value::as_str))
+        .flat_map(|text| text.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))))
+        .map(|word| word.trim_matches(['.', '_', '-']))
+        .any(|word| ids.contains(word.strip_suffix(".json").unwrap_or(word)))
+}
+
+fn bare_call_is_cell_work(root: &Path, obj: &Map<String, Value>, session_id: Option<&str>) -> bool {
+    let main_root = store_main_root(root);
+    let pipeline = crate::hooks::session_preamble::resolve_pipeline(&main_root, session_id);
+    let planned = pipeline
+        .record
+        .get("feature")
+        .and_then(Value::as_str)
+        .is_some_and(|feature| crate::verbs::state_group::get_approved_role_plan(&main_root, feature).is_some());
+    planned || names_stored_cell(&main_root, obj)
+}
+
+fn default_for_bare_call(
+    root: Option<&Path>,
+    obj: &Map<String, Value>,
+    models: &Map<String, Value>,
+    subagent_type: Option<&str>,
+    session_id: Option<&str>,
+) -> Option<Verdict> {
+    let role = match subagent_type.filter(|t| !t.is_empty()) {
+        Some("Explore" | "Plan" | "web-fetch") => "read",
+        None | Some("general-purpose" | "claude") => {
+            if root.is_some_and(|root| bare_call_is_cell_work(root, obj, session_id)) {
+                return None;
+            }
+            "generation"
+        }
+        Some(_) => return None,
+    };
+    let Resolved::Model { model, .. } = resolve_tier(models, role, "claude", GUARD_PURPOSE) else {
+        return None;
+    };
+    if model.trim().is_empty() {
+        return None;
+    }
+    let kinds = crate::verbs::drivers::DISPATCH_KINDS.join("|");
+    let note = format!(
+        "no role, no model and no bee agent named → model: \"{model}\" picked by default (the {role} role). \
+To choose the role yourself, run \".bee/bin/bee dispatch prepare --runtime claude --kind <{kinds}> --json\""
+    );
+    Some(repair(
+        "bare-default-picked",
+        Some(role.to_string()),
+        Some(model.clone()),
+        subagent_type.map(String::from),
+        with_field(obj, "model", Value::String(model)),
+        note,
+    ))
+}
+
+fn evaluate_claude_model(
+    root: Option<&Path>,
+    tool_input: &Value,
+    models: &Map<String, Value>,
+    session_id: Option<&str>,
+) -> Verdict {
     let Value::Object(obj) = tool_input else { return no_opinion() };
 
     let model_param: Option<String> = obj
@@ -1231,7 +1314,7 @@ fn evaluate_claude_model(root: Option<&Path>, tool_input: &Value, models: &Map<S
     // role nothing configures refuses HERE, before any other branch — the
     // declared role is wrong whatever else the dispatch carries, and letting
     // it read as "no marker" (what the deleted CLAUDE_TIERS list did) would
-    // hand a typo the bare-dispatch refusal, or worse, let a pinned
+    // hand a typo the bare-dispatch answer, or worse, let a pinned
     // subagent_type rescue it silently.
     let tier: Option<String> = match marker_tier(obj, models) {
         Some(Marker::Unconfigured(name)) => {
@@ -1575,6 +1658,12 @@ pane worker.\n\
             return deny(reason, "herding-tier-denied", Some(t.to_string()), None, subagent_type);
         }
         return allow("pinned-type", Some(t.to_string()), None, subagent_type);
+    }
+
+    if let Some(verdict) =
+        default_for_bare_call(root, obj, models, subagent_type.as_deref(), session_id)
+    {
+        return verdict;
     }
 
     // (4) Bare — deny; resolve the generation slot for the FIX.

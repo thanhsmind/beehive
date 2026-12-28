@@ -66,7 +66,9 @@ built-in list of acceptable models.
   in-family helper cannot *be* the external command — and the corrective
   message routes to the external-executor gather path without ever naming a
   model that does not exist.
-- *Neither:* refused — unless the helper type itself names a tier (B16a). The
+- *Neither:* a helper type that names a tier declares it (B16a). Some
+  built-in types get a default model instead (B16b). Each other call is
+  refused. The
   corrective message checks how the default tier is configured first, so it
   never instructs the actor to pass a nonexistent model, and it teaches the
   helper-type route before the marker route.
@@ -109,7 +111,7 @@ caller — and charged a round trip for every guess.
 - *A declared tier and an explicit model that disagree* is repaired to the
   tier's configured model — the same authority order the refusal was already
   enforcing (config wins), applied instead of announced.
-- What stays refused: a wholly bare dispatch, an unconfigured model name, an
+- What stays refused: a wholly bare dispatch with no default (B16b), an unconfigured model name, an
   explicit model on a tier that names none, any tier resolving to an
   external command or a pane worker, and a catch-all-type dispatch declaring
   the execution tier. Each is either unknowable or genuinely ambiguous.
@@ -148,6 +150,25 @@ caller — and charged a round trip for every guess.
   carries **no permission verdict**: correcting a field is not approving the
   call (hook-runtime R23). Observed rate before this: 126 refusals in 399
   dispatches, 83% of them the catch-all-type pairing (2026-08-03).
+
+**B16b — A forgotten role gets a configured default model, not a refusal
+(lean-prompt D7).** It applies to a Claude call with no role, no model and no
+bee agent, for the built-in types `general-purpose`, `claude`, `Explore`,
+`Plan` and `web-fetch`, and for a call with no type. The types that only read
+run on the `read` role and the others on `generation`. The guard writes the
+`model` field, says so in its answer, and logs `bare-default-picked`.
+- A `fork` runs on the session model whatever the field says, and a custom agent
+  can name its own model. A default there would be a false record, so both are
+  refused.
+- A role that resolves to a command, a pane worker or no model has no default,
+  so the call is refused.
+- A type that can write is refused when the feature of the session has an
+  approved role plan, or when the description or the prompt names a cell id that
+  the store holds. Such a call is work of a cell with no claim. The description
+  counts too, because a prepared cell label starts with the cell id.
+- Every earlier check still runs first: the role brief, the unconfigured role or
+  model, the retired agent name and the planned stage.
+- Codex spawns get no default.
 
 **B18 — Work-tier dispatches ride pinned helper types, not the catch-all.**
 Four pinned helper definitions — a gather worker, an execution worker, an
