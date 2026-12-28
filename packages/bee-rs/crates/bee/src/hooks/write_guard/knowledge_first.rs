@@ -1,6 +1,11 @@
 use super::*;
 use crate::hooks::adapter::HookContext;
-use serde_json::{Map, Value};
+use crate::verbs::knowledge::{
+    bee_of, bundle_root, checkout_of, grade_files, join_rel, list_bundle_markdown, parse_frontmatter, read_file_lossy,
+    Fm, Grade, CONFIRMED, MOVED, SUSPECT,
+};
+use serde_json::{json, Map, Value};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const READ_VERBS: &[&str] = &["rg", "grep", "cat", "sed", "head", "tail", "fd", "find", "less", "bat"];
@@ -9,9 +14,8 @@ const SOURCE_EXTENSIONS: &[&str] = &[
 ];
 const NON_CODE_PREFIXES: &[&str] = &["docs/", ".bee/", "skills/"];
 const CODE_PREFIXES: &[&str] = &["packages/", "src/"];
-const SEARCHED: &str = "searched";
-const NUDGED: &str = "nudged";
-const NUDGE: &str = "bee rule agents-knowledge-before-code: before reading code, search the knowledge store — run `.bee/bin/bee knowledge search --text \"<what you need>\"`.";
+const PAGE_MAX: usize = 2;
+const NAME_MAX: usize = 6;
 
 pub(crate) fn session_key(payload: &Map<String, Value>) -> String {
     let sid = str_trim_nonempty(payload.get("session_id")).unwrap_or_else(|| "default".to_string());
@@ -20,20 +24,29 @@ pub(crate) fn session_key(payload: &Map<String, Value>) -> String {
         .collect()
 }
 
-fn turn_state_path(store_root: &Path, key: &str) -> PathBuf {
+fn state_path(store_root: &Path, key: &str) -> PathBuf {
     store_root.join(".bee").join("cache").join(format!("knowledge-first-{key}.json"))
 }
 
-pub(crate) fn reset_turn(store_root: &Path, payload: &Map<String, Value>) {
-    let _ = std::fs::remove_file(turn_state_path(store_root, &session_key(payload)));
+fn reminded_files(path: &Path) -> BTreeSet<String> {
+    let parsed: Option<Value> = std::fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok());
+    parsed
+        .as_ref()
+        .and_then(|v| v.get("files"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect()
 }
 
-fn write_turn_state(path: &Path, state: &str) -> bool {
+fn write_reminded(path: &Path, files: &BTreeSet<String>) -> bool {
     if let Some(dir) = path.parent()
         && std::fs::create_dir_all(dir).is_err() {
             return false;
         }
-    std::fs::write(path, format!("{{\"state\":\"{state}\"}}\n")).is_ok()
+    std::fs::write(path, format!("{}\n", json!({ "files": files }))).is_ok()
 }
 
 fn is_subagent(payload: &Map<String, Value>) -> bool {
@@ -70,13 +83,16 @@ fn command_basename(token: &str) -> &str {
     token.rsplit(['/', '\\']).next().unwrap_or("")
 }
 
-fn runs_knowledge_lookup(tokens: &[String]) -> bool {
-    tokens.windows(3).any(|w| {
-        command_basename(&w[0]) == "bee" && w[1] == "knowledge" && (w[2] == "search" || w[2] == "context")
-    })
+fn source_file(checkout: &Path, raw: &str) -> Option<String> {
+    let root = checkout.to_string_lossy();
+    if !is_code_path(&root, raw) {
+        return None;
+    }
+    relative_to_root(&root, raw).filter(|rel| checkout.join(rel).is_file())
 }
 
-fn bash_reads_code(root: &str, tokens: &[String]) -> bool {
+fn bash_read_files(checkout: &Path, tokens: &[String]) -> BTreeSet<String> {
+    let mut files = BTreeSet::new();
     let mut i = 0usize;
     while i < tokens.len() {
         if !READ_VERBS.contains(&command_basename(&tokens[i])) {
@@ -84,24 +100,69 @@ fn bash_reads_code(root: &str, tokens: &[String]) -> bool {
             continue;
         }
         i += 1;
-        while i < tokens.len() && !is_separator(&tokens[i]) {
-            if !tokens[i].starts_with('-') && is_code_path(root, &tokens[i]) {
-                return true;
+        while i < tokens.len() && !is_separator(&tokens[i]) && !tokens[i].starts_with('>') {
+            if !tokens[i].starts_with('-') {
+                files.extend(source_file(checkout, &tokens[i]));
             }
             i += 1;
         }
     }
-    false
+    files
 }
 
-fn tool_reads_code(root: &str, tool_name: &str, tool_input: &Map<String, Value>) -> bool {
-    let mut keys = vec!["file_path", "path", "glob"];
-    if tool_name == "Glob" {
-        keys.push("pattern");
+fn read_target(checkout: &Path, tool_name: &str, tool_input: &Map<String, Value>) -> Option<String> {
+    match tool_name {
+        "Read" => source_file(checkout, &str_trim_nonempty(tool_input.get("file_path"))?),
+        "Bash" | "exec" => {
+            let Some(Value::String(command)) = first_truthy(tool_input, &["command", "cmd"]) else { return None };
+            let mut files = bash_read_files(checkout, &tokenize_deep(&fence_heredocs(command)).tokens);
+            if files.len() != 1 {
+                return None;
+            }
+            files.pop_first()
+        }
+        _ => None,
     }
-    keys.iter()
-        .filter_map(|k| str_trim_nonempty(tool_input.get(*k)))
-        .any(|p| is_code_path(root, &p))
+}
+
+fn pages_of(dir: &Path, file: &str) -> Vec<(usize, String, Map<String, Value>)> {
+    let mut pages: Vec<(usize, String, Map<String, Value>)> = Vec::new();
+    for rel in list_bundle_markdown(dir).unwrap_or_default() {
+        if !rel.starts_with("areas/") && !rel.starts_with("patterns/") {
+            continue;
+        }
+        let Ok(text) = read_file_lossy(&join_rel(dir, &rel)) else { continue };
+        if !text.contains(file) {
+            continue;
+        }
+        let Fm::Parsed { data, .. } = parse_frontmatter(&text) else { continue };
+        let bee = bee_of(&data);
+        let Some(anchors) = bee.get("anchors").and_then(Value::as_array) else { continue };
+        if anchors.iter().filter_map(Value::as_str).any(|a| a.trim().trim_start_matches("./") == file) {
+            pages.push((anchors.len(), rel, bee));
+        }
+    }
+    pages.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
+    pages.truncate(PAGE_MAX);
+    for (_, _, bee) in &mut pages {
+        bee.insert("anchors".into(), json!([file]));
+    }
+    pages
+}
+
+fn page_line(file: &str, rel: &str, grade: &Grade) -> String {
+    let name = file.rsplit('/').next().unwrap_or(file);
+    let verified = grade.verified_at.as_deref().map_or("never verified".to_string(), |at| format!("verified {at}"));
+    let state = match grade.grade {
+        CONFIRMED => " The page is up to date for this file.".to_string(),
+        SUSPECT => format!(
+            " Since then it changed in: {}. Check these against the code; the rest of the page holds.",
+            grade.changed.iter().flat_map(|c| &c.names).take(NAME_MAX).cloned().collect::<Vec<_>>().join(", ")
+        ),
+        MOVED => " Since then the file changed, but no name of the page did. Check the page against the code.".to_string(),
+        _ => String::new(),
+    };
+    format!("bee: {name} is explained in docs/knowledge/{rel} ({verified}).{state}")
 }
 
 pub(crate) fn observe(
@@ -114,25 +175,24 @@ pub(crate) fn observe(
     if crate::hooks::herding_worker_marker_set() || is_subagent(&ctx.payload) {
         return None;
     }
-    let state_path = turn_state_path(store_root, &session_key(&ctx.payload));
-    let reads_code = match tool_name {
-        "Read" | "Glob" | "Grep" => tool_reads_code(root, tool_name, tool_input),
-        "Bash" | "exec" => {
-            let command = match first_truthy(tool_input, &["command", "cmd"]) {
-                Some(Value::String(s)) => s.clone(),
-                _ => return None,
-            };
-            let tokens = tokenize_deep(&fence_heredocs(&command)).tokens;
-            if runs_knowledge_lookup(&tokens) {
-                write_turn_state(&state_path, SEARCHED);
-                return None;
-            }
-            bash_reads_code(root, &tokens)
-        }
-        _ => false,
-    };
-    if !reads_code || state_path.exists() {
+    let dir = bundle_root(Path::new(root), None);
+    let checkout = checkout_of(&dir)?;
+    let file = read_target(checkout, tool_name, tool_input)?;
+    let state = state_path(store_root, &session_key(&ctx.payload));
+    let mut reminded = reminded_files(&state);
+    if reminded.contains(&file) {
         return None;
     }
-    write_turn_state(&state_path, NUDGED).then(|| NUDGE.to_string())
+    let pages = pages_of(&dir, &file);
+    if pages.is_empty() {
+        return None;
+    }
+    let refs: Vec<(&str, &Map<String, Value>)> = pages.iter().map(|(_, rel, bee)| (rel.as_str(), bee)).collect();
+    let graded = grade_files(checkout, &refs);
+    let lines: Vec<String> = pages
+        .iter()
+        .filter_map(|(_, rel, _)| graded.get(rel).map(|grade| page_line(&file, rel, grade)))
+        .collect();
+    reminded.insert(file);
+    write_reminded(&state, &reminded).then(|| lines.join("\n"))
 }

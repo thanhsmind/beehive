@@ -251,23 +251,23 @@ worktree grant (`packages/bee-rs/crates/bee/src/hooks/adapter.rs`): a GRANTED fe
 `.bee/config.json`, so a branch that predates the key is never refused; an
 UNGRANTED worktree reads main's store, so main's key decides for it.
 
-**The code roots.** `under_code_root` owns the path list and nothing else
-repeats it: `packages/bee-rs/crates/<any>/src/**`, `packages/bee/hooks/**`,
-`packages/bee/lib/**`, `scripts/**`, `.bee/verify/**`. A target outside those
-roots is passed over, and so is every `.md`, `.json` and `.toml` inside them —
-the file must also read as code: extension `.rs`, `.sh`, `.bash` or `.py`, or an
-extension-less file whose first line is a `#!` naming sh, bash or python
-(`code_lang`).
+**The files in scope.** The guard reads the language from the file name, or
+from the `#!` line of a file with no extension (`guard_lang`). It covers a file
+of a known language in each folder of a project. It does not cover `docs/`,
+`.bee/` (but it covers `.bee/verify/`), or a vendored or generated folder
+(`in_guard_scope`). The rejected option was the list of code folders of this
+repository: it made the switch do nothing in a host. The ratchet still uses that
+list (`under_code_root`, `code_lang`), so its counts do not move when the guard
+learns a language.
 
-**What counts as a comment line.** For Rust: a line whose first non-blank
-characters are `//` — `///` and `//!` doc comments included, because a doc
-comment carries "why" in code just as a plain one does — or `/*`, plus every
-line inside the block it opens. For shell and python: a line whose first
-non-blank character is `#`. Three exceptions are never counted and never
-refused: a `#!` line (on ANY line, because a shell heredoc body carries one
-too), a Rust comment whose text opens with `SAFETY:` on an unsafe block, and a
-license header at the top of a file — a leading comment run holding `Copyright`,
-`SPDX-License-Identifier` or `Licensed under`.
+**What counts as a comment line, and what passes.** A doc comment is a comment,
+because it carries the why in code as a plain comment does. A `#!` line, a Rust
+`SAFETY:` comment, a license header at the top of a file and a comment that a
+tool reads pass. A directive belongs to its language, so `noqa` in a TypeScript
+file is a plain comment. To allow a new tool, add its directive to the list of
+its language (`is_tool_directive`). The ratchet does not use that list.
+The JavaScript `global` and `globals` directives pass only in a block comment,
+because ESLint reads them only there and a line comment with these words is prose.
 
 **The request shapes the arm can read.** The arm runs per target, after the
 config guard and before the worktree-first guard, and it skips the `**`
@@ -292,13 +292,17 @@ the tree anyway.
 
 The comparison is old-versus-new as a multiset of trimmed comment text
 (`added_comment_lines`), so moving a comment, deleting one, or reindenting one
-passes; only a comment that was not there before refuses. The refusal names the
-file and the line, quotes the first 80 characters of the offending line, says
-that `///` and `//!` count too, and gives the remedy in the same message: the
-two homes for the why, the owning concept for a public item's description, and
-`bee backlog add` for a workaround, cited from the concept and never from the
-code (`comment_guard_denial`, `write_guard/main.rs`). It reaches the host as
-exit 2 on stderr like every other write-guard deny.
+passes; only a comment that was not there before refuses. The refusal gives the
+fix with the line (better-hard-reminders D2): write the same code without the
+comment, and put the why in the knowledge page or in the decision log. It names
+the page that anchors the file and has the fewest anchors, so the reader gets
+the most exact home. It reaches the host as exit 2 on stderr like every other
+write-guard deny.
+
+A herded worker (`BEE_HERDING_WORKER`) gets the reduced guard, which also runs
+this arm through the same `comment_write_denial` as the full guard, because
+workers write most of the code and a ban that skips them does not hold
+(better-hard-reminders D1, D3). A second copy of the arm would drift.
 
 **The known limitation.** The comment predicate is a line predicate, not a
 parser: a line that STARTS with `//` or `#` inside a string literal counts as a
@@ -401,7 +405,7 @@ lowers the baseline (69326d15).
   the verb, the seed, the lower-only rule and the ratchet test live in
   `packages/bee-rs/crates/bee/src/devtools/comment_baseline.rs`; the committed
   counts live in `.bee/comment-baseline.json`. The arm itself is the
-  `no_code_comments` branch of `run_native_with_roots` with
+  `comment_write_denial` function in `write_guard/main.rs` with
   `first_added_comment` / `comment_guard_denial`
   (`packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`), fed by
   `reconstruct_target_text` (same file), `heredoc_writes`
@@ -548,7 +552,9 @@ Read when: the write guard, `hook_enabled` or any config reader disagrees about 
 
 Read when: a Write, Edit or MultiEdit under `<home>/.claude/projects/<dir>/memory/` is refused for a memory note with no `Home:` line, or a PostToolUse or Stop block names memory notes after a shell or patch tool call.
 
-Owner feedback saved as a private memory note never reached the framework (owner-rules-enforced R5), so a memory note must hold a line starting `Home:`. The trigger is the artifact (a file in a memory dir, `MEMORY.md` excepted), never the note's own `type:` label: the first version keyed on `type: feedback` and a `type: user` note walked past it (mgc-1, patterns 20260713 and 20260729). The FIX line names the two homes — beehive leader through waggledance for a correction that fits every project, the project's own `LEADER.md` for one that fits only it.
+Owner feedback saved as a private memory note never reached the framework (owner-rules-enforced R5), so a memory note must hold a line starting `Home:`. The trigger is the artifact (a file in a memory dir, `MEMORY.md` excepted), never the note's own `type:` label: the first version keyed on `type: feedback` and a `type: user` note walked past it (mgc-1, patterns 20260713 and 20260729).
+
+The refusal and the Stop finding print the FIX as one command that holds the note text, then the `Home:` pointer line to write (better-hard-reminders D2). Why: a FIX that only named the two homes left the agent to compose the dispatch, and the note stayed private. In the bee source repo, known by `packages/bee/LEADER.md`, the FIX names that project's `LEADER.md` and prints no command, because the leader would send to itself. Two limits make the command run as printed: the frontmatter and leading hyphens go, because `waggledance` reads a value that starts with `-` as a flag; and a note that matches a secret pattern of `verbs/decisions` prints `<text>` in place of the note, so a hook message never repeats a credential. The request id comes from the note text, so a second send of one note is not a second dispatch.
 
 - Before the write: Write, Edit and MultiEdit are judged on the resulting text, in the branch that already exempts the harness memory root from the containment deny, so an Edit that drops `Home:` is refused. A request whose text cannot be rebuilt (an Edit on a missing file) is allowed: the tool fails by itself.
 - After the write: a Bash, exec or apply_patch call is not judged before it runs. The activity hook (PostToolUse) and the Stop hook scan the in-scope project memory dirs under `<home>/.claude/projects/` (scope below) for a regular file at any depth, only the top-level `MEMORY.md` excepted (`memory/sub/MEMORY.md` is a note), changed since the session started with no `Home:` line, and block with each path and a FIX to rewrite it with the Write tool or delete it. The Stop block follows the claims block: once per turn end, advisory in a herding worker. The live scan is `unhomed_memory_notes_listed` in `write_guard/memory_note.rs`.

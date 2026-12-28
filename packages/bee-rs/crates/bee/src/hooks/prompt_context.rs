@@ -154,9 +154,6 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         let _ctx = read_hook_context(HOOK_NAME, argv, stdin);
         return Outcome::Done(ExitCode::SUCCESS);
     }
-    if let Some(store_root) = &roots.store_root {
-        crate::hooks::write_guard::reset_knowledge_turn(store_root, &payload);
-    }
     if roots.worktree_resolution != "ordinary" {
         // Linked-worktree topology pulls the grants/control-root surface —
         // delegated wholesale for now, with ONE read lifted above the bail.
@@ -256,7 +253,7 @@ struct Plan {
     /// oldest first, as `(row id, line)`. Read-only here; execute() stamps
     /// each row before it prints the line.
     pending_interventions: Vec<(String, String)>,
-    handoff_warning: Option<String>,
+    handoff_mark: Option<HandoffMark>,
 }
 
 /// Ok(None) = hook disabled (native exit 0). Err = delegate.
@@ -362,6 +359,7 @@ fn plan(root: &Path, payload: &Map<String, Value>) -> Pf<Option<Plan>> {
         None => Vec::new(),
     };
 
+    let mark_session = session_id.clone();
     Ok(Some(Plan {
         session_id,
         feature,
@@ -371,11 +369,28 @@ fn plan(root: &Path, payload: &Map<String, Value>) -> Pf<Option<Plan>> {
         inject_reminder,
         nudge,
         pending_interventions,
-        handoff_warning: compute_handoff_warning(&config, payload),
+        handoff_mark: compute_handoff_mark(&config, payload, &cache, mark_session.as_deref()),
     }))
 }
 
-fn compute_handoff_warning(config: &Map<String, Value>, payload: &Map<String, Value>) -> Option<String> {
+const HANDOFF_MARK_STEP: u64 = 20_000;
+
+struct HandoffMark {
+    key: String,
+    value: String,
+    line: Option<String>,
+}
+
+fn mark_line_due(shown: Option<u64>, ctx: u64, threshold: u64) -> bool {
+    ctx >= threshold && shown.is_none_or(|last| ctx < last || ctx >= last + HANDOFF_MARK_STEP)
+}
+
+fn compute_handoff_mark(
+    config: &Map<String, Value>,
+    payload: &Map<String, Value>,
+    cache: &Map<String, Value>,
+    session_id: Option<&str>,
+) -> Option<HandoffMark> {
     let threshold = match config.get("handoff_context_tokens") {
         Some(Value::Number(n)) => n.as_u64().unwrap_or(DEFAULT_HANDOFF_MARK),
         _ => DEFAULT_HANDOFF_MARK,
@@ -389,15 +404,33 @@ fn compute_handoff_warning(config: &Map<String, Value>, payload: &Map<String, Va
         .map(str::trim)
         .filter(|s| !s.is_empty())?;
     let (ctx, _) = crate::devtools::statusline::context_and_turns(transcript)?;
-    if ctx >= threshold {
-        let n_k = ctx / 1000;
-        let t_k = threshold / 1000;
-        Some(format!(
-            "context {n_k}k tokens (mark {t_k}k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session"
-        ))
-    } else {
-        None
+    let key = match session_id {
+        Some(sid) => format!("handoff-mark:{sid}"),
+        None => "handoff-mark".to_string(),
+    };
+    let shown = cache
+        .get(&key)
+        .and_then(|entry| entry.get("hash"))
+        .and_then(Value::as_str)
+        .and_then(|tokens| tokens.parse::<u64>().ok())
+        .filter(|tokens| *tokens > 0);
+    if ctx < threshold {
+        return shown.map(|_| HandoffMark { key, value: "0".to_string(), line: None });
     }
+    if !mark_line_due(shown, ctx, threshold) {
+        return None;
+    }
+    let n_k = ctx / 1000;
+    let t_k = threshold / 1000;
+    Some(HandoffMark {
+        key,
+        value: ctx.to_string(),
+        line: Some(format!(
+            "context {n_k}k tokens (mark {t_k}k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session. \
+Run `.bee/bin/bee state handoff write --kind pause --next-action \"<next step>\"`; it fills the rest from state. \
+Only you can give --next-action, --gotchas, --ruled-out and --standing-orders."
+        )),
+    })
 }
 
 // ─── execute (side effects in .mjs order) ───────────────────────────────────
@@ -449,8 +482,11 @@ fn execute_to<W: std::io::Write>(
             return ExitCode::SUCCESS;
         }
     }
-    if let Some(warning) = &plan.handoff_warning {
-        parts.push(warning.clone());
+    if let Some(mark) = &plan.handoff_mark {
+        if let Err(err) = mark_injected(root, &mark.key, &mark.value) {
+            log_crash(Some(root), HOOK_NAME, &err, ctx.source);
+        }
+        parts.extend(mark.line.clone());
     }
     if let Some(nudge) = &plan.nudge
         && nudge.inject {

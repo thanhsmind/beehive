@@ -139,12 +139,10 @@ When `WORKSPACE_PROTOCOL.md` exists at the repo root, read it in full
 before you route work; workers never read it. Detail: leader-detail § WORKSPACE_PROTOCOL.md.
 
 <!-- rule: agents-knowledge-before-code -->
-- Search the knowledge store before you read code. Once per turn, before
-  your first read of source under `packages/` or `src/` (or any source
-  file), run `.bee/bin/bee knowledge search --text "<what you need>"`;
-  when the feature has knowledge under `docs/knowledge/`, read its
-  context (`bee knowledge context`) before planning or executing. The
-  same search comes first when a turn answers how something works.
+- On your first read of a source file, a hook names its knowledge pages and
+  their changed names. Check those names against the code. To answer how
+  something works, run `.bee/bin/bee knowledge search --text` first. Before
+  you plan a feature with knowledge, run `bee knowledge context`.
 <!-- /rule -->
 
 ## Prove, then say so
@@ -179,13 +177,12 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - A task opens with one line before its first tool call: `Triage:
   <lane> — <reason in 10 words or fewer>`. A route flag never takes a
   fast lane; the user may override; a plain question needs none.
-- A claim about code, behavior or data this session checked (a query
-  result, a file count, a command output) carries a numbered citation
-  `[1]`, `[2]`, and the reply ends with a `Sources:` (or `Nguồn:`)
-  block, one line per number. A claim from general knowledge or
-  inference keeps the inline `[unverified]` marker and is never stated
-  as fact.
-- Never agree with a proposal until its key assumption has a citation;
+- A claim about code, behavior or data this session checked carries its
+  evidence: a `path:line` or a command that ran, in the sentence, or a
+  `[1]` mark with a `Sources:` (or `Nguồn:`) list. A claim from general
+  knowledge or inference keeps the `[unverified]` marker and is never
+  stated as fact.
+- Never agree with a proposal until its key assumption has evidence;
   the first reaction to an unchecked idea is conditional ("sounds
   right; checking X first").
 - When the user's direction conflicts with the code, never say "you are
@@ -349,9 +346,9 @@ options with the context to pick fast and your recommendation.
 <!-- rule: agents-no-code-comments -->
 - No comment in code, in any language: not `//`, not `///` or `//!`,
   not `/* */`, not `#`. The why goes to a `docs/knowledge` concept or a
-  `bee decisions log` entry. Three exceptions only: a `#!` line, a
-  `SAFETY:` line on an unsafe block, and a license header at the top of a
-  file. Detail: leader-detail § agents-no-code-comments.
+  `bee decisions log` entry. Exceptions only: a comment that a tool reads
+  (a lint, type, build or format directive), a `#!` line, a `SAFETY:` line
+  on an unsafe block, and a license header at the top of a file. Detail: leader-detail § agents-no-code-comments.
 <!-- /rule -->
 - Write a mistake down the MOMENT you notice it, never composed from
   memory at the end: `bee mailbox reflect --wrong "<what went wrong>"

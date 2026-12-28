@@ -125,9 +125,10 @@ learning on why the scope missed.
 
 Read when: you write a reply that makes a claim about code, behavior or data, or the user pushes a direction that conflicts with the code.
 
-- A source line is `[n] path:line`, or `[n]` the command run with its result.
-  One source keeps one number on reuse. A claim with the `[unverified]` marker
-  gets no number.
+- Plain prose counts: a `path` or `path:line` of a file that exists, or a
+  backtick command that ran. In a numbered list a source line is
+  `[n] path:line`, or `[n]` the command with its result. One source keeps one
+  number. A claim with the `[unverified]` marker gets no number.
 - Source order: a claim about how something works now cites the
   `docs/knowledge` concept that holds it, then code `file:line`.
   `docs/history` is cited only for why a decision was made. A decision

@@ -8,7 +8,7 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: []
-  decisions: ["codex-runtime-parity D1, D2", orient-host-playbook D2, "citation-source-check D1, D2", "owner-rules-enforced D1, D2", "memory-guard-set-coverage D1, D2 (memory note needs a Home: line whatever its type; the shell half became the judge-after-write scan)", "memory-guard-set-coverage D3, D4 (an [unverified] marker covers its own line only for the size measure, stop-hook-citation-parse D1; a backticked JSON fragment in a Sources line is not a command source)", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
+  decisions: ["codex-runtime-parity D1, D2", orient-host-playbook D2, "citation-source-check D1, D2", "better-hard-reminders D2, D8", "owner-rules-enforced D1, D2", "memory-guard-set-coverage D1, D2 (memory note needs a Home: line whatever its type; the shell half became the judge-after-write scan)", "memory-guard-set-coverage D3, D4 (an [unverified] marker covers its own line only for the size measure, stop-hook-citation-parse D1; a backticked JSON fragment in a Sources line is not a command source)", "c2c46488 (a closed feature's approvals never license the next write; the guard's silence is never permission)"]
   sources: ["codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "docs/specs/hook-runtime.md#B1", "docs/specs/hook-runtime.md#R2", "docs/specs/hook-runtime.md#R13", "knowledge-loop cell kl-4 (session-start critical-pattern digest ranked by relevance; trace .bee/cells/archive/knowledge-loop/kl-4.json, commit d74ca11c, 2026-08-05) — cross-referenced, owned by okf-profile/context-and-promote.md"]
   authoritative_for: "hook-runtime: purpose, actors, and the cross-cutting checkpoint frame"
   owns.code: [packages/bee-rs/crates/bee/src/hooks/*]
@@ -83,43 +83,39 @@ with a visible log entry, not in a new allow or a new deny. Every actor
 observes either the normal outcome or a logged fail-open — never a stack trace
 ending the turn.
 
-**B2 — Unverified-agreement warning (Stop).** When a session stops, the close
-checkpoint reads the assistant text of the last turn from the transcript events
-it already loaded. If that text agrees with a proposal ("you're right", "makes
-sense", "hợp lý" and similar fixed phrases) yet counts as neither checked nor
-conditional, it adds one advisory line naming the rule
-`agents-verify-before-agreeing`. A reply counts as checked with the legacy
-`[verified` marker, or when it is cited: an inline `[n]` plus a Sources entry
-with that same `n`. A Sources entry sits after a `Sources` or `Nguồn` heading
-(plain, heading or bold). It starts with `[n]`, `[n]:`, `n.` or `n)`, with an
-optional `-`, `*` or `+` bullet before it. It can also follow the heading word
-on the heading line (`Sources: [1] a · [2] b`): each `[n]` there starts one
-entry. One shared parser in `claims.rs` gives both checks the same entries
-(cited-claims D2, cite-shapes D1-D3). A conditional marker ("checking", "kiểm tra
-trước") also silences it. The line names the citation form so the fix is
-obvious. The line is advisory only: the turn is never blocked and the exit code
-never changes, and a Stop that blocks or whose hook is disabled adds nothing.
-When the last reply includes a `Sources:` or `Nguồn:` block, the same Stop
-checkpoint also checks each `[n]` source against disk and the transcript: a
-`path:line` or `path:a-b` source warns when the file is missing, the line is
-past the end, or no 3+-character backticked token from the source or matching
-`[n]` reply line appears case-insensitively within 20 lines of the range (or
-anywhere in the file with no line number); a non-path, non-URL command source
-(backticked span or `<command> — <result>`) warns when no shell command in the
-transcript contains its first word and another word when multi-word, while URLs
-and plain prose are skipped (citation-source-check D1, D2).
-Pointer: `packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs`, `packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs`.
+**B2 — What the Stop checks accept as evidence (better-hard-reminders D2, D8).**
+The agreement check and the uncited-reply check accept two forms. The numbered
+form is an inline `[n]` plus a Sources entry with that `n`, under a `Sources` or
+`Nguồn` heading (cited-claims D2, cite-shapes D1-D3). Plain prose is a path or
+`path:line` of a file that exists, or a backtick command that ran in the session.
+A numbered reply that lacks a part of its form gets a finding only when it also
+holds no plain evidence. The `[verified` marker and a conditional phrase
+("checking", "kiểm tra trước") also silence the agreement check.
+
+A false source is a finding in both forms. A Sources entry is false when its file
+is missing, its line is past the end, its command did not run, or, only when it
+names a line, no backtick text of its sentence is near that line. With no line
+number the text search is off: it searched a branch name of the sentence in the
+cited file and refused a correct reply. In plain prose only a backtick
+`path:line` can be false. A missing path without a line is not evidence and gives
+no finding, because a reply often names a file that it will create. A missing
+plain-prose `path:line` gives no finding when the path holds no `/` or starts with
+`~`: a short name such as `mod.rs:12` and a home path are not repo paths, and the
+finding blocked a correct reply. A numbered source keeps the full rule.
+
+Pointer: `packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs`,
+`packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs`.
 
 **B2b — Routed-reply warnings (Stop).** Beside B2, the same Stop reads the last
 turn's tool calls and results (Claude `tool_use`/`tool_result` and Codex
 `function_call`/`function_call_output`, linked by call id). When the turn ran
 `bee orient --class` and its output listed principles, yet the final reply
 carries no `bee-principle-` slug and no plain no-principle statement ("no
-principle", "không principle", "không có principle"), it adds a line naming
+principle", "không principle", "không có principle"), it adds a finding naming
 rule `agents-name-applied-principles`. When that output listed a `situation:`
 line and the turn neither `Read` nor `cat`/`sed`/`head`-ed a path under
-`/playbooks/`, it adds a line saying the playbook was never opened. Both are
-advisory in the same way as B2 and a turn without `bee orient --class` adds
+`/playbooks/`, it adds a finding saying the playbook was never opened. Both are
+advisory: alone they never block. And a turn without `bee orient --class` adds
 neither (orient-host-playbook D2). The match is on fixed text, so a
 reworded orient header silently disables the principle line. Pointer:
 `routed_reply_warnings` in the same `claims.rs`.
@@ -129,23 +125,24 @@ reworded orient header silently disables the principle line. Pointer:
 has ended, so an advisory citation rule leaked in hosts. The agreement check,
 the uncited-checked-reply check (a turn with a tool call, 400+ characters left
 once every line holding `[unverified` in any form, such as `[unverified, <text>]`,
-is dropped from the size measure, and no Sources or Nguồn heading whose `[n]` list names a number
-that appears as an inline `[n]` anywhere in the whole reply, in any entry shape
-of the B2 paragraph; a marker exempts
+is dropped from the size measure, and no evidence in either form of B2
+anywhere in the whole reply; a marker exempts
 only its own line from the size measure, never its `[n]` from the citation
 match, because dropping the line before the match falsely blocked two real
 replies, stop-hook-citation-parse D1) and
-the cited-source check now emit one `decision: block` with the findings as the
-reason. The uncited-reply text names the defect: Sources entries with no
-matching inline `[n]` say to put the `[n]` next to the claim, inline markers
-with no Sources entries say to add a Sources block, and neither keeps the
-"cites no source" text (cite-shapes D4). All three keep the rule id and block, so the model rewrites in the same turn. The block is skipped when
-`stop_hook_active` is set (the continuation falls back to `systemMessage`), for
+the cited-source check emit one `decision: block`. All findings of the turn,
+also the memory-note, routed-reply and owner-ask ones, go in that one message:
+one opening line, one line for each finding with its fix, then the order to
+reply with only the fix. Before, a blocked turn lost its advisory findings and
+the agent met them one retry later (better-hard-reminders D8). The uncited-reply
+text names the defect: Sources entries with no matching inline `[n]`, inline
+markers with no Sources entries, or no evidence (cite-shapes D4). The block is skipped when
+`stop_hook_active` is set (the continuation gets the same message as `systemMessage`), for
 herding workers, and when the GitHub #18 net already blocked. Routed-reply
 warnings stay advisory. The turn-end mark is skipped on a block. Test the
 worker case through `run_inner_as`, never by setting `BEE_HERDING_WORKER`:
 other modules' tests mutate that variable unlocked and race. Pointer:
-`uncited_checked_reply_warning` in `claims.rs`, the Done arm of `run_inner_as`
+`one_message` and `uncited_checked_reply_warning` in `claims.rs`, the Done arm of `run_inner_as`
 in `session_close/mod.rs`.
 
 A cited path word such as `` `path:36-47`: `` loses its trailing `:` and backtick in one
@@ -203,7 +200,7 @@ live package proof.)
 - [Hook Runtime — exactly one active hook source per installation](hook-source-exclusivity.md) — Why an installation runs the package projection or the project fallback but never both, how each transition proves the other source inactive before removing anything, and what survives every transition untouched.
 - [Hook Runtime — the internals-reach bash guard](internals-reach-bash-guard.md) — Why the write guard denies an inline-eval Bash command that imports a bin/lib or templates/lib internal module, why file-based script runs that import the same modules are unaffected, and the open gap this leaves for the scribe workflow's formerly documented internals-eval helper calls.
 - [Hook Runtime — the command surface a session starts with](the-command-surface-a-session-starts-with.md) — The briefing's command index: why every session opens carrying the whole command surface as grouped command names — flags demoted to per-command help after measurement — what that section states and omits, and the limit it inherits from the catalog it is generated from.
-- [Hook Runtime — the read-size guard on inbound file reads](the-read-size-guard-on-inbound-file-reads.md) — Why an unbounded read of a large file is refused rather than warned about, which two escapes the refusal names, how the threshold is set and overridden, and why every measurement failure allows instead of denying.
+- [Hook Runtime — the read guard: one limit for each role, and a refusal with an outline](the-read-size-guard-on-inbound-file-reads.md) — Why an unranged Read or cat of a long file is refused with 'bee read guard', which limit applies to a leader and to a worker, why the refusal carries an outline, and why a secret file gets the privacy refusal.
 
 ## Patterns in this area
 

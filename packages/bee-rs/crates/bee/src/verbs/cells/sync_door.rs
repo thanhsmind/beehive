@@ -6,8 +6,9 @@
 #![allow(unused_imports)]
 
 use super::*;
+use crate::verbs::worktree::run_git;
 use crate::verbs::knowledge::{
-    anchor_covers, bee_of, grade_bundle, load_areas, load_ownership, matches_owned, str_field, AreaOwnership, RuleHome, ORPHAN, SUSPECT,
+    anchor_covers, bee_of, diff_words, grade_bundle, load_areas, load_ownership, matches_owned, str_field, words_under, AreaOwnership, RuleHome, Words, ORPHAN, SUSPECT,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -124,53 +125,76 @@ pub(crate) fn sync_refusal(
 fn freshness_refusal(history_root: &Path, id: &str, touched: &[String]) -> Option<String> {
     let concepts = load_areas(&history_root.join("docs").join("knowledge"))?;
     let touched_norm: BTreeSet<String> = touched.iter().map(|t| normalize_cell_path(t)).collect();
-    let bees: Vec<(String, Map<String, Value>)> =
-        concepts.iter().map(|c| (c.rel.clone(), bee_of(&c.data))).collect();
+    let covers = |bee: &Map<String, Value>| {
+        bee.get("anchors").and_then(Value::as_array).is_some_and(|anchors| {
+            anchors.iter().filter_map(Value::as_str).any(|a| touched_norm.iter().any(|t| anchor_covers(a.trim(), t)))
+        })
+    };
+    let bees: Vec<(String, Map<String, Value>)> = concepts
+        .iter()
+        .map(|c| (c.rel.clone(), bee_of(&c.data)))
+        .filter(|(rel, bee)| !touched_norm.contains(&format!("docs/knowledge/{rel}")) && covers(bee))
+        .collect();
     let refs: Vec<(&str, &Map<String, Value>)> = bees.iter().map(|(rel, bee)| (rel.as_str(), bee)).collect();
     let graded = grade_bundle(history_root, &refs);
+    let anchored: BTreeSet<String> = touched_norm
+        .iter()
+        .filter(|t| {
+            bees.iter()
+                .filter_map(|(_, bee)| bee.get("anchors").and_then(Value::as_array))
+                .flatten()
+                .filter_map(Value::as_str)
+                .any(|a| anchor_covers(a.trim(), t))
+        })
+        .cloned()
+        .collect();
+    let cell_words: Words = diff_words(history_root, &run_git, &["HEAD^", "HEAD"], &anchored).unwrap_or_default();
 
     let mut paths: BTreeSet<String> = BTreeSet::new();
     let mut named: Vec<String> = Vec::new();
     let mut remedies: Vec<String> = Vec::new();
-    let mut suspect_remedy = false;
     let mut orphan_remedy = false;
     for (rel, bee) in &bees {
         let concept_path = format!("docs/knowledge/{rel}");
         let Some(grade) = graded.get(rel) else { continue };
-        if grade.grade != SUSPECT && grade.grade != ORPHAN {
-            continue;
-        }
-        if touched_norm.contains(&concept_path) {
-            continue;
-        }
-        let hit: Vec<String> = touched_norm
-            .iter()
-            .filter(|t| grade.anchors.iter().any(|a| anchor_covers(a, t)))
-            .cloned()
-            .collect();
-        if hit.is_empty() {
-            continue;
-        }
-        paths.extend(hit);
-        named.push(format!("{concept_path} ({})", grade.grade));
-        if grade.grade == SUSPECT {
-            suspect_remedy = true;
-            let confirm = match str_field(bee, "id") {
-                Some(bee_id) => format!("--id {bee_id}"),
-                None => format!("--path {concept_path}"),
-            };
-            remedies.push(format!("{concept_path}: bee knowledge confirm {confirm}"));
-        } else {
+        if grade.grade == ORPHAN {
+            paths.extend(touched_norm.iter().filter(|t| grade.anchors.iter().any(|a| anchor_covers(a, t))).cloned());
+            named.push(format!("{concept_path} (orphan)"));
             orphan_remedy = true;
+            continue;
         }
+        if grade.grade != SUSPECT {
+            continue;
+        }
+        let mut names: BTreeSet<&str> = BTreeSet::new();
+        for changed in &grade.changed {
+            for file in touched_norm.iter().filter(|t| anchor_covers(&changed.anchor, t)) {
+                let Some(words) = words_under(&cell_words, file) else { continue };
+                let hit: Vec<&str> =
+                    changed.names.iter().map(String::as_str).filter(|n| words.contains(n)).collect();
+                if !hit.is_empty() {
+                    paths.insert(file.clone());
+                    names.extend(hit);
+                }
+            }
+        }
+        if names.is_empty() {
+            continue;
+        }
+        named.push(format!("{concept_path} ({SUSPECT}: {})", names.into_iter().collect::<Vec<_>>().join(", ")));
+        let confirm = match str_field(bee, "id") {
+            Some(bee_id) => format!("--id {bee_id}"),
+            None => format!("--path {concept_path}"),
+        };
+        remedies.push(format!("bee knowledge confirm {confirm}"));
     }
     if named.is_empty() {
         return None;
     }
     let mut fixes: Vec<String> = Vec::new();
-    if suspect_remedy {
+    if !remedies.is_empty() {
         fixes.push(format!(
-            "for suspect, run {}, then add the concept file to the cell's files and reservation and commit it with the cell",
+            "check these names against the page, then run {}, add the concept file to the cell's files and reservation and commit it with the cell",
             remedies.join("; ")
         ));
     }

@@ -20,14 +20,52 @@ pub(crate) fn lacks_home_line(text: &str) -> bool {
     !has_home_line(text)
 }
 
-fn memory_note_refusal(target: &str) -> String {
+const NOTE_TEXT_CAP: usize = 600;
+
+fn quoted_note_text(note: &str) -> String {
+    let chars: Vec<char> = note.chars().collect();
+    if crate::verbs::decisions::scanners::SECRET_PATTERNS.iter().any(|(matcher, _)| matcher(&chars)) {
+        return "'<text>'".to_string();
+    }
+    let body = note
+        .trim_start()
+        .strip_prefix("---")
+        .and_then(|rest| rest.split_once("\n---"))
+        .map(|(_, body)| body)
+        .filter(|body| !body.trim().is_empty())
+        .unwrap_or(note);
+    let line = body.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut: String = line
+        .trim_start_matches(['-', ' '])
+        .chars()
+        .take(NOTE_TEXT_CAP)
+        .collect();
+    format!("'{}'", cut.replace('\'', r"'\''"))
+}
+
+fn send_note_fix(root: &Path, note: &str) -> String {
+    if root.join("packages/bee/LEADER.md").is_file() {
+        return "write the rule in this project's LEADER.md through the bee chain.".to_string();
+    }
+    let hash = crate::verbs::reservations::sha256_hex(note);
+    format!(
+        "send the rule to the beehive leader:\n\
+waggledance dispatch --project beehive --leader --request-id note-{} --task {}\n\
+A rule for this project only goes in this project's LEADER.md through the bee chain instead.",
+        hash.get(..8).unwrap_or(&hash),
+        quoted_note_text(note)
+    )
+}
+
+const POINTER_STEP: &str = "Then keep only this pointer in the note:\nHome: <where>";
+
+fn memory_note_refusal(root: &Path, target: &str, note: &str) -> String {
     format!(
         "bee memory guard denied this write: {target} is a memory note with no Home: line. \
 Every memory note holds only a pointer with a Home: line naming where the rule lives; \
-a rule about how agents work does not live in private memory. \
-FIX: send a correction that fits every project to the beehive leader through waggledance; \
-put one that fits only this project in the project's own LEADER.md through the bee chain; \
-then keep only a pointer in this note, with a line starting Home: that names where it went."
+a rule about how agents work does not live in private memory.\n\
+FIX: {}\n{POINTER_STEP}",
+        send_note_fix(root, note)
     )
 }
 
@@ -65,7 +103,7 @@ pub(crate) fn memory_note_denial(
         return Ok(None);
     };
     if lacks_home_line(&proposed) {
-        return Ok(Some(memory_note_refusal(&resolved)));
+        return Ok(Some(memory_note_refusal(Path::new(root), &resolved, &proposed)));
     }
     Ok(None)
 }
@@ -272,12 +310,19 @@ pub(crate) fn unhomed_memory_notes_listed(
     found
 }
 
-pub(crate) fn unhomed_memory_notes_reason(paths: &[String]) -> String {
+pub(crate) fn unhomed_memory_notes_reason(root: &Path, paths: &[String]) -> String {
+    let fixes: Vec<String> = paths
+        .iter()
+        .map(|path| {
+            let note = std::fs::read(path).map_or_else(|_| String::new(), |b| String::from_utf8_lossy(&b).into_owned());
+            format!("{path}\nFIX: {}", send_note_fix(root, &note))
+        })
+        .collect();
     format!(
         "bee memory guard: these memory notes hold no Home: line: {}. \
-Every memory note holds only a pointer with a Home: line naming where the rule lives. \
-FIX: rewrite each note with the Write tool so it holds only a pointer with a Home: line naming where the rule lives \
-(the beehive leader through waggledance, or this project's LEADER.md through the bee chain), or delete it.",
-        paths.join(", ")
+Every memory note holds only a pointer with a Home: line naming where the rule lives.\n\n{}\n\n\
+{POINTER_STEP}\nA note with nothing to keep can be deleted.",
+        paths.join(", "),
+        fixes.join("\n\n")
     )
 }

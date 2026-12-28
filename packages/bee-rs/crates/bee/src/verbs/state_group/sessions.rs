@@ -577,6 +577,13 @@ pub(crate) fn run_handoff_write(flags: Flags, use_json: bool, t0: Instant) -> Op
             Err(Err2::Msg(m)) => return Ok(Out::Thrown(m)),
             Err(Err2::Ex) => return Err(Err2::Ex),
         };
+        let filled = super::handoff_fill::fill_omitted(
+            &ctx.root,
+            &mut input,
+            lane.as_deref(),
+            flag_value(&flags, "session-id").as_deref(),
+        );
+        let note = super::handoff_fill::answer_note(&input, &filled);
         if let Some(wid) = workflow_id {
             let record = match write_mailbox_handoff(
                 &ctx.root,
@@ -592,9 +599,9 @@ pub(crate) fn run_handoff_write(flags: Flags, use_json: bool, t0: Instant) -> Op
             let kind_disp = js_disp_opt(record.get("kind"));
             let seq_disp = js_disp_opt(record.get("seq"));
             let text = format!(
-                "Wrote \"{kind_disp}\" handoff to workflow \"{wid}\" mailbox (seq {seq_disp})."
+                "Wrote \"{kind_disp}\" handoff to workflow \"{wid}\" mailbox (seq {seq_disp}).\n{note}"
             );
-            return Ok(Out::Emit(Value::Object(record), text, 0));
+            return Ok(Out::Emit(Value::Object(super::handoff_fill::answer_record(record, &input, &filled)), text, 0));
         }
         // Legacy single-file path (C1).
         let record = match write_handoff(&ctx.root, &input, &kind) {
@@ -604,8 +611,8 @@ pub(crate) fn run_handoff_write(flags: Flags, use_json: bool, t0: Instant) -> Op
         };
         let kind_disp = js_disp(record.get("kind").unwrap_or(&Value::Null));
         Ok(Out::Emit(
-            Value::Object(record),
-            format!("Wrote \"{kind_disp}\" handoff."),
+            Value::Object(super::handoff_fill::answer_record(record, &input, &filled)),
+            format!("Wrote \"{kind_disp}\" handoff.\n{note}"),
             0,
         ))
     })();

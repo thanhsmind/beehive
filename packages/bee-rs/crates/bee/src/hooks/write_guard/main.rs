@@ -214,21 +214,137 @@ fn config_reconstruct_denial(fail: &ReconstructFail, rel: &str, tool_name: &str)
 }
 
 fn first_added_comment(rel: &str, old: &str, new: &str) -> Option<(String, String)> {
-    let lang = crate::comments::code_lang(rel, new.lines().next().unwrap_or(""))?;
+    let lang = crate::comments::guard_lang(rel, new.lines().next().unwrap_or(""))?;
     let (number, text) = crate::comments::added_comment_lines(lang, old, new).into_iter().next()?;
     Some((number.to_string(), text))
 }
 
-fn comment_guard_denial(rel: &str, locus: &str, text: &str) -> String {
+fn comment_why_home(root: &Path, rel: &str) -> String {
+    use crate::verbs::knowledge::{list_bundle_markdown, parse_frontmatter, read_file_lossy, Fm};
+    let bundle = root.join("docs/knowledge");
+    list_bundle_markdown(&bundle)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|page| {
+            let text = read_file_lossy(&bundle.join(&page)).ok()?;
+            let Fm::Parsed { data, .. } = parse_frontmatter(&text) else {
+                return None;
+            };
+            let anchors = data.get("bee")?.get("anchors")?.as_array()?;
+            anchors
+                .iter()
+                .any(|anchor| anchor.as_str().map(str::trim) == Some(rel))
+                .then_some((anchors.len(), page))
+        })
+        .min()
+        .map_or_else(
+            || "a docs/knowledge page that names this file".to_string(),
+            |(_, page)| format!("docs/knowledge/{page}"),
+        )
+}
+
+fn comment_guard_denial(root: &Path, rel: &str, locus: &str, text: &str) -> String {
     let trimmed: String = text.trim().chars().take(80).collect();
+    let home = comment_why_home(root, rel);
     format!(
-        "bee comment guard denied this write: {rel}:{locus} adds a comment line (\"{trimmed}\"). \
-This repository keeps no comments in code (no_code_comments) — not //, not /// or //! doc comments, not /* */, not #. \
-FIX: put the why in a docs/knowledge concept whose Pointers name this file, or log it with bee decisions log; \
-a public item's description goes in the owning docs/knowledge concept; \
-a workaround is fixed, or filed with bee backlog add and cited from the concept — never from the code. \
-Exceptions: a #! line, a SAFETY: line on unsafe, a license header at file top."
+        "bee comment guard denied this write: {rel}:{locus} adds a comment line (\"{trimmed}\").\n\
+FIX: write the same code without it; put the why in {home} or run bee decisions log."
     )
+}
+
+pub(crate) fn comment_write_denial(
+    tool_name: &str,
+    tool_input: &Map<String, Value>,
+    root_pb: &Path,
+    cwd: &str,
+    rel_paths: &[String],
+    config: &Map<String, Value>,
+) -> Option<String> {
+    if config.get("no_code_comments") != Some(&Value::Bool(true)) {
+        return None;
+    }
+    let root = root_pb.to_string_lossy().into_owned();
+    let is_apply = matches!(tool_name, "apply_patch" | "ApplyPatch");
+    let is_shell = matches!(tool_name, "Bash" | "exec");
+    let command = match first_truthy(tool_input, &["command", "cmd"]) {
+        Some(Value::String(s)) => s.clone(),
+        _ => String::new(),
+    };
+    let patch = apply_patch_text(tool_input);
+    for rel in rel_paths {
+        if rel == "**" {
+            continue;
+        }
+        let norm = normalize_rel(rel);
+        if !crate::comments::in_guard_scope(&norm) {
+            continue;
+        }
+        let mut hit: Option<(String, String)> = None;
+        if is_apply {
+            if let Some(patch_text) = patch.as_deref() {
+                for (target, added) in apply_patch_added_lines(patch_text) {
+                    let Ok(Some(resolved)) =
+                        canonical_rel_path(&root, cwd, Some(&Value::String(target)))
+                    else {
+                        continue;
+                    };
+                    if normalize_rel(&resolved) != norm {
+                        continue;
+                    }
+                    let first = added.first().map(String::as_str).unwrap_or("");
+                    let Some(lang) = crate::comments::guard_lang(&norm, first) else {
+                        continue;
+                    };
+                    let mut in_block = false;
+                    for (index, line) in added.iter().enumerate() {
+                        if !crate::comments::is_comment_line(lang, line, &mut in_block) {
+                            continue;
+                        }
+                        if crate::comments::guard_allows(lang, line) {
+                            continue;
+                        }
+                        hit = Some((format!("added line {}", index + 1), line.trim().to_string()));
+                        break;
+                    }
+                    if hit.is_some() {
+                        break;
+                    }
+                }
+            }
+        } else if is_shell {
+            for write in heredoc_writes(&command) {
+                let Ok(Some(resolved)) =
+                    canonical_rel_path(&root, cwd, Some(&Value::String(write.target.clone())))
+                else {
+                    continue;
+                };
+                if normalize_rel(&resolved) != norm {
+                    continue;
+                }
+                let old = std::fs::read_to_string(root_pb.join(&norm)).unwrap_or_default();
+                let new = if write.append {
+                    let mut merged = old.clone();
+                    if !merged.is_empty() && !merged.ends_with('\n') {
+                        merged.push('\n');
+                    }
+                    merged.push_str(&write.body);
+                    merged
+                } else {
+                    write.body.clone()
+                };
+                hit = first_added_comment(&norm, &old, &new);
+                if hit.is_some() {
+                    break;
+                }
+            }
+        } else if let Ok((old, new)) = reconstruct_target_text(tool_name, tool_input, root_pb, rel) {
+            hit = first_added_comment(&norm, &old, &new);
+        }
+        if let Some((locus, text)) = hit {
+            return Some(comment_guard_denial(root_pb, &norm, &locus, &text));
+        }
+    }
+    None
 }
 
 fn record_session_context_if_bee_verb(
@@ -406,20 +522,19 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
         }
     }
 
-    if is_shell || tool_name == "Read" {
-        let limit = resolve_leader_read_max_lines(&read_config(&store_root_pb)?);
-        if let Some(reason) = leader_read_refusal(
+    if (is_shell || tool_name == "Read")
+        && let Some(reason) = read_refusal(
             &tool_name,
             &tool_input,
             Path::new(&cwd),
+            &root_pb,
             is_worker_session(),
-            count_lines,
-            limit,
-        ) {
-            emit.stderr.push_str(&reason);
-            emit.code = 2;
-            return Ok(emit);
-        }
+            &read_config(&store_root_pb)?,
+        )
+    {
+        emit.stderr.push_str(&reason);
+        emit.code = 2;
+        return Ok(emit);
     }
 
     let mut denial: Option<String> = None;
@@ -445,19 +560,7 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
                     }
                     denial = Some(parts.join("\n"));
                 }
-                ReadVerdict::Allow => {
-                    if tool_name == "Read"
-                        && !tool_input.contains_key("offset")
-                        && !tool_input.contains_key("limit")
-                    {
-                        let config = read_config(&store_root_pb)?;
-                        let threshold = resolve_max_read_lines(&config);
-                        let abs = Path::new(&root).join(rel.replace('/', &SEP.to_string()));
-                        if let Some(reason) = check_read_size_denial(&abs, &rel, threshold) {
-                            denial = Some(reason);
-                        }
-                    }
-                }
+                ReadVerdict::Allow => {}
             }
         }
     } else if write_capable {
@@ -855,97 +958,14 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
         }
 
         if denial.is_none() {
-            let config = read_config(&store_root_pb)?;
-            if config.get("no_code_comments") == Some(&Value::Bool(true)) {
-                let command = match first_truthy(&tool_input, &["command", "cmd"]) {
-                    Some(Value::String(s)) => s.clone(),
-                    _ => String::new(),
-                };
-                let patch = apply_patch_text(&tool_input);
-                for rel in &rel_paths {
-                    if rel == "**" {
-                        continue;
-                    }
-                    let norm = normalize_rel(rel);
-                    if !crate::comments::under_code_root(&norm) {
-                        continue;
-                    }
-                    let mut hit: Option<(String, String)> = None;
-                    if is_apply {
-                        if let Some(patch_text) = patch.as_deref() {
-                            for (target, added) in apply_patch_added_lines(patch_text) {
-                                let Ok(Some(resolved)) =
-                                    canonical_rel_path(&root, &cwd, Some(&Value::String(target)))
-                                else {
-                                    continue;
-                                };
-                                if normalize_rel(&resolved) != norm {
-                                    continue;
-                                }
-                                let first = added.first().map(String::as_str).unwrap_or("");
-                                let Some(lang) = crate::comments::code_lang(&norm, first) else {
-                                    continue;
-                                };
-                                let mut in_block = false;
-                                for (index, line) in added.iter().enumerate() {
-                                    if !crate::comments::is_comment_line(lang, line, &mut in_block)
-                                    {
-                                        continue;
-                                    }
-                                    if crate::comments::is_exception(lang, line, false) {
-                                        continue;
-                                    }
-                                    hit = Some((
-                                        format!("added line {}", index + 1),
-                                        line.trim().to_string(),
-                                    ));
-                                    break;
-                                }
-                                if hit.is_some() {
-                                    break;
-                                }
-                            }
-                        }
-                    } else if is_shell {
-                        for write in heredoc_writes(&command) {
-                            let Ok(Some(resolved)) = canonical_rel_path(
-                                &root,
-                                &cwd,
-                                Some(&Value::String(write.target.clone())),
-                            ) else {
-                                continue;
-                            };
-                            if normalize_rel(&resolved) != norm {
-                                continue;
-                            }
-                            let old = std::fs::read_to_string(root_pb.join(&norm))
-                                .unwrap_or_default();
-                            let new = if write.append {
-                                let mut merged = old.clone();
-                                if !merged.is_empty() && !merged.ends_with('\n') {
-                                    merged.push('\n');
-                                }
-                                merged.push_str(&write.body);
-                                merged
-                            } else {
-                                write.body.clone()
-                            };
-                            hit = first_added_comment(&norm, &old, &new);
-                            if hit.is_some() {
-                                break;
-                            }
-                        }
-                    } else if let Ok((old, new)) =
-                        reconstruct_target_text(&tool_name, &tool_input, &root_pb, rel)
-                    {
-                        hit = first_added_comment(&norm, &old, &new);
-                    }
-                    if let Some((locus, text)) = hit {
-                        denial = Some(comment_guard_denial(&norm, &locus, &text));
-                        break;
-                    }
-                }
-            }
+            denial = comment_write_denial(
+                &tool_name,
+                &tool_input,
+                &root_pb,
+                &cwd,
+                &rel_paths,
+                &read_config(&store_root_pb)?,
+            );
         }
 
         let pi_leader = is_pi_leader(payload);

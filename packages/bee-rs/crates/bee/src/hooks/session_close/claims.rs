@@ -1,5 +1,7 @@
+use super::citations::has_plain_evidence;
 use super::is_turn_boundary;
 use serde_json::Value;
+use std::path::Path;
 
 const AGREEMENT_PHRASES: &[&str] = &[
     "you're right",
@@ -29,34 +31,45 @@ const CONDITIONAL_MARKERS: &[&str] = &[
     "để tôi kiểm tra",
 ];
 
-pub(crate) const REPLY_WITH_ONLY_THE_FIX: &str = "Reply with only the corrected [n] markers and the Sources list; the human already has the answer, so do not repeat it.";
+const OPENING: &str = "bee: fix these findings from this turn.";
 
-const WARNING: &str = "bee: this reply agrees with a proposal but cites no source — rule agents-verify-before-agreeing: cite the key assumption as [1] with a Sources line, then agree with what the check showed.";
+const REPLY_WITH_ONLY_THE_FIX: &str = "Reply with only the fix; the human already has the answer, so do not repeat it.";
 
-pub(crate) fn unverified_agreement_warning(events: &[Value]) -> Option<String> {
-    let text = last_turn_assistant_text(events).to_lowercase();
-    let agrees = AGREEMENT_PHRASES.iter().any(|p| text.contains(p));
-    let checked = text.contains("[verified") || is_cited(&text);
-    let conditional = CONDITIONAL_MARKERS.iter().any(|m| text.contains(m));
-    (agrees && !checked && !conditional).then(|| format!("{WARNING} {REPLY_WITH_ONLY_THE_FIX}"))
+pub(crate) fn one_message(findings: &[String]) -> Option<String> {
+    (!findings.is_empty()).then(|| format!("{OPENING}\n- {}\n{REPLY_WITH_ONLY_THE_FIX}", findings.join("\n- ")))
 }
 
-const UNCITED_WARNING: &str = "bee: this reply reports checked results from tool calls but cites no source — rule agents-verify-before-agreeing: cite each checked fact as [n] with a matching Sources line, or mark it [unverified].";
+const WARNING: &str = "this reply agrees with a proposal but shows no evidence — rule agents-verify-before-agreeing: check the key assumption, then name the `path:line` or the command that ran, or say \"checking first\".";
 
-const NO_MARKER_WARNING: &str = "bee: this reply lists Sources entries but no inline marker matches one — rule agents-verify-before-agreeing: put the [n] next to the claim it supports, with the same number as its Sources entry, or mark the claim [unverified].";
+pub(crate) fn unverified_agreement_warning(root: &Path, events: &[Value]) -> Option<String> {
+    let reply = last_turn_assistant_text(events);
+    let text = reply.to_lowercase();
+    let agrees = AGREEMENT_PHRASES.iter().any(|p| text.contains(p));
+    let conditional = CONDITIONAL_MARKERS.iter().any(|m| text.contains(m));
+    if !agrees || conditional || text.contains("[verified") {
+        return None;
+    }
+    let cited = citation_gap(&text).is_none() || has_plain_evidence(root, &reply, events);
+    (!cited).then(|| WARNING.to_string())
+}
 
-const NO_SOURCES_WARNING: &str = "bee: this reply has inline [n] markers but no Sources entries — rule agents-verify-before-agreeing: add a Sources block under a Sources or Nguồn heading with one [n] entry for each marker, or mark the claim [unverified].";
+const UNCITED_WARNING: &str = "this reply reports checked results from tool calls but shows no evidence — rule agents-verify-before-agreeing: name a `path:line` or a command that ran beside each checked fact, or mark it [unverified].";
+
+const NO_MARKER_WARNING: &str = "this reply lists Sources entries but no inline marker matches one — rule agents-verify-before-agreeing: put the [n] next to the claim it supports, with the same number as its Sources entry, or mark the claim [unverified].";
+
+const NO_SOURCES_WARNING: &str = "this reply has inline [n] markers but no Sources entries — rule agents-verify-before-agreeing: add a Sources block under a Sources or Nguồn heading with one [n] entry for each marker, or mark the claim [unverified].";
 
 const UNCITED_MIN_CHARS: usize = 400;
 
-pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> {
+pub(crate) fn uncited_checked_reply_warning(root: &Path, events: &[Value]) -> Option<String> {
     let start = events.iter().rposition(is_turn_boundary).map_or(0, |i| i + 1);
     let turn = &events[start..];
     if !turn.iter().any(ran_tool_call) {
         return None;
     }
-    let reply = last_turn_assistant_text(turn).to_lowercase();
-    let unmarked = reply
+    let reply = last_turn_assistant_text(turn);
+    let text = reply.to_lowercase();
+    let unmarked = text
         .lines()
         .filter(|line| !line.contains("[unverified"))
         .collect::<Vec<_>>()
@@ -65,7 +78,8 @@ pub(crate) fn uncited_checked_reply_warning(events: &[Value]) -> Option<String> 
     if !long {
         return None;
     }
-    citation_gap(&reply).map(|gap| format!("{gap} {REPLY_WITH_ONLY_THE_FIX}"))
+    let gap = citation_gap(&text)?;
+    (!has_plain_evidence(root, &reply, events)).then(|| gap.to_string())
 }
 
 fn ran_tool_call(event: &Value) -> bool {
@@ -176,13 +190,9 @@ fn citation_gap(text: &str) -> Option<&'static str> {
     (!entries.iter().any(|(n, _)| inline.contains(&n.as_str()))).then_some(NO_MARKER_WARNING)
 }
 
-fn is_cited(text: &str) -> bool {
-    citation_gap(text).is_none()
-}
+const PRINCIPLE_WARNING: &str = "this routed reply names no bee-principle- slug and states no principle changed anything — rule agents-name-applied-principles: name each applied principle and the decision it changed, or say plainly that none did.";
 
-const PRINCIPLE_WARNING: &str = "bee: this routed reply names no bee-principle- slug and states no principle changed anything — rule agents-name-applied-principles: name each applied principle and the decision it changed, or say plainly that none did.";
-
-const PLAYBOOK_WARNING: &str = "bee: bee orient named a situation file and this turn never opened a playbooks/ file — open the situation whose triggers match and make the todo list from its numbered steps.";
+const PLAYBOOK_WARNING: &str = "bee orient named a situation file and this turn never opened a playbooks/ file — open the situation whose triggers match and make the todo list from its numbered steps.";
 
 const NO_PRINCIPLE_STATEMENTS: &[&str] = &["no principle", "không principle", "không có principle"];
 

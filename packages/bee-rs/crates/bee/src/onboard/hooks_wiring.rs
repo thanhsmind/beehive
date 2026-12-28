@@ -578,6 +578,17 @@ pub const CLAUDE_SETTINGS_BASELINE: ClaudeSettingsBaseline = ClaudeSettingsBasel
         "CronCreate",
         "CronDelete",
         "CronList",
+        "Read(**/.env)",
+        "Read(**/.env.local)",
+        "Read(**/.env.*.local)",
+        "Read(**/.env.development)",
+        "Read(**/.env.production)",
+        "Read(**/.env.staging)",
+        "Read(**/.env.test)",
+        "Read(**/*.pem)",
+        "Read(**/*.p12)",
+        "Read(**/*.key)",
+        "Read(**/id_rsa*)",
     ],
     default_mode: "bypassPermissions",
     switches: &[
@@ -723,7 +734,7 @@ pub fn claude_settings_kept(settings_path: &Path) -> ClaudeSettingsKept {
     let allowed_then_denied = CLAUDE_SETTINGS_BASELINE
         .deny
         .iter()
-        .filter(|name| allow.iter().any(|v| v.as_str() == Some(**name)))
+        .filter(|name| !name.starts_with("Read(") && allow.iter().any(|v| v.as_str() == Some(**name)))
         .map(|name| (*name).to_string())
         .collect();
     ClaudeSettingsKept { kept_keys, allowed_then_denied }

@@ -1010,33 +1010,6 @@ pub(crate) fn resolve_max_read_lines(config: &Map<String, Value>) -> f64 {
     }
 }
 
-pub(crate) fn check_read_size_denial(abs: &Path, label: &str, threshold: f64) -> Option<String> {
-    let stat = std::fs::metadata(abs).ok()?;
-    if !stat.is_file() {
-        return None;
-    }
-    if stat.len() > 25 * 1024 * 1024 {
-        return None;
-    }
-    let buffer = std::fs::read(abs).ok()?;
-    if buffer.iter().take(8000).any(|&b| b == 0) {
-        return None;
-    }
-    let mut count = buffer.iter().filter(|&&b| b == 10).count();
-    if !buffer.is_empty() && *buffer.last().unwrap() != 10 {
-        count += 1;
-    }
-    if (count as f64) < threshold {
-        return None;
-    }
-    Some(format!(
-        "bee read-size guard: \"{label}\" is {count} lines (threshold: {}) and this Read \
-has neither `offset` nor `limit` — reading it unbounded would load the whole file into context. \
-FIX: pass `limit` (and optionally `offset`) to read a slice, or dispatch a `bee-scout` worker to read the whole file.",
-        jsjson::js_f64_to_string(threshold)
-    ))
-}
-
 // ─── companion mount / memory root delegation gates ────────────────────────
 
 /// provenance: bee-write-guard.mjs resolveCompanionMountedRelPath — consulted

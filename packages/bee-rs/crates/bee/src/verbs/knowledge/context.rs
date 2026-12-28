@@ -195,7 +195,8 @@ pub(crate) fn num(v: f64) -> Value {
 
 fn first_stale_anchor(grade: &Grade) -> Option<String> {
     match grade.grade {
-        SUSPECT => grade.changed.first().cloned(),
+        SUSPECT => grade.changed.iter().find(|c| !c.names.is_empty()).map(|c| c.anchor.clone()),
+        MOVED => grade.changed.first().map(|c| c.anchor.clone()),
         ORPHAN => {
             let reason = grade.reason.as_deref()?;
             let list = reason.split_once(": ").map(|(_, rest)| rest).unwrap_or(reason);
@@ -532,7 +533,7 @@ pub(crate) fn build_context_manifest_with(
         let (grade, verified_at, reason) = match graded.get(rel) {
             Some(g) => {
                 let suffix = match (g.grade, first_stale_anchor(g)) {
-                    (SUSPECT | ORPHAN, Some(anchor)) => format!(" (grade: {} — {anchor})", g.grade),
+                    (SUSPECT | MOVED | ORPHAN, Some(anchor)) => format!(" (grade: {} — {anchor})", g.grade),
                     _ => String::new(),
                 };
                 (Some(g.grade), g.verified_at.clone(), format!("{reason}{suffix}"))

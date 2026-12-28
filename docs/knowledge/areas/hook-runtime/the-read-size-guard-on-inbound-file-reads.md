@@ -1,7 +1,7 @@
 ---
 type: bee.area
-title: Hook Runtime — the read-size guard on inbound file reads
-description: "Why an unbounded read of a large file is refused rather than warned about, which two escapes the refusal names, how the threshold is set and overridden, and why every measurement failure allows instead of denying."
+title: "Hook Runtime — the read guard: one limit for each role, and a refusal with an outline"
+description: "Why an unranged Read or cat of a long file is refused with 'bee read guard', which limit applies to a leader and to a worker, why the refusal carries an outline, and why a secret file gets the privacy refusal."
 tags: [hook-runtime, guards, context-budget]
 timestamp: 2026-07-23
 bee:
@@ -9,139 +9,66 @@ bee:
   lifecycle: active
   areas: [hook-runtime]
   required_context: [areas/hook-runtime/overview.md, areas/hook-runtime/write-guard-request-shapes.md]
-  decisions: [leader-context-thrift D4, router-cost D1, router-cost D2, router-cost D3, router-cost D4, router-cost D10]
-  sources: [docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cell rc-1, capped)"]
+  decisions: [better-hard-reminders D2, better-hard-reminders D7, leader-context-thrift D4, router-cost D1, router-cost D2, router-cost D3, router-cost D4, router-cost D10]
+  sources: [docs/history/better-hard-reminders/CONTEXT.md, docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cell rc-1, capped)"]
   authoritative_for: "hook-runtime: the read-size guard on inbound file reads"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/adapter.rs]
-  verified_at: 2026-11-07
-  verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
+  anchors: [packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs]
+  verified_at: 2026-12-28
+  verified_commit: 06a600bf8c2d3c8a28cc9c4a2f5feb779adcf327
 ---
 
-## Purpose
+Read when: a Read with no range, or a bare `cat` of a long file, is refused with "bee read guard".
 
-An assistant that reads a large file whole spends the scarce resource — its own working context — on
-bytes a delegated helper could have read for it and returned as a digest. The guidance to delegate
-such reads already exists as prose, and prose alone did not hold: an assistant delegated a search
-correctly and then, in the same turn, read a 1601-line file inline anyway.
+## Why the guard exists
 
-This concept is the mechanical backstop. It refuses an unbounded read of a large file at the moment
-the read is attempted, and the refusal names how to get what the reader actually wanted.
+A long file that a leader reads whole stays in the context and is read again on each later call.
+The prose rule to read ranges did not hold: an assistant delegated a search and then read a
+1601-line file in the same turn. A soft warning was rejected for that reason (router-cost D1).
 
-## Entry Points & Triggers
+## One guard, two limits
 
-The guard runs at the same pre-action checkpoint that already inspects file reads for secret-shaped
-paths and excluded directories. It is not a separate checkpoint and adds no new one — the existing
-checkpoint already sees every read request.
+There were two guards with two texts, and a leader could meet both. Now one guard holds both
+limits and gives one refusal (better-hard-reminders D7). The two limits are separate, and both
+apply to a leader.
 
-It engages only when **all four** hold:
+- The leader limit is `leader_read_max_lines` (default 400, 0 turns it off). It stops a leader
+  above that value, for a `Read` with no range or a `cat`, inside and outside the repo.
+- The general limit is `guards.max_read_lines` (default 800). It stops a leader and a worker at
+  that value or more, only for a `Read` with no range, and only inside the repo root of the
+  session, with links resolved. A worker is a session with the herding marker or with
+  `PASEO_AGENT_ID`.
+- The refusal names the limit that stopped the read. When both stop it, it names the lower one.
+- Do not let one limit take the place of the other. A first merge of the two guards used only the
+  general limit when the leader value was 800 or more. Then a long `cat`, or a long `Read`
+  outside the repo, passed although it was refused before.
+- The general limit keeps the reach of the guard it replaced, because better-hard-reminders D11
+  allows no new limit.
+- A herded worker pane (`BEE_HERDING_WORKER`) runs the reduced guard and does not run this one.
+- The default 800 comes from one measurement of 2092 tracked files of this repository: it stops
+  7.3 percent of them. No second repository was measured (router-cost D2).
 
-1. the request is a file read
-2. the target resolves to a regular file inside the current work tree
-3. the file's line count is at or above the threshold
-4. the request carries **neither** a starting offset **nor** a line limit
+## The refusal
 
-Any one of the four missing means the guard is silent.
+The refusal costs one retry, so it gives the information for that retry (D2): the size, the limit,
+where each part of the file starts, and one ranged Read to copy. A long outline keeps the largest
+section of each equal slice of the file, so that no region of the file disappears from it. Several
+files get their line counts and no outline. The dispatch command is for a leader with a file that
+ranges cannot cover cheaply.
 
-## Data Dictionary
+The guard runs before the privacy check. An outline is file content. So a secret file, or a link
+to a secret file, gets the privacy refusal and no line of it.
 
-| Element | Meaning |
-|---|---|
-| **threshold** | The line count at or above which an unbounded read is refused. Configurable per repository; when the setting is absent the built-in default applies. An absent setting means "use the default", never "disabled" — disabling is a separate, explicit act. |
-| **default threshold** | 800 lines. Derived by measurement over 2092 tracked files: 800 trips on 7.3% of them, against 5.4% at 1000 and 11.0% at 500. Chosen to cover the files that dominate a working context while leaving roughly thirteen reads in fourteen untouched. |
-| **offset** | A starting line for the read. Its presence signals the reader wants a slice, and the guard stands down. |
-| **limit** | A maximum number of lines to read. Same signal, same effect. |
-| **unbounded read** | A read carrying neither offset nor limit — a request for the whole file, however large it turns out to be. |
+## What passes
 
-## Behaviors & Operations
-
-**Refusing an unbounded large read.** When all four trigger conditions hold, the request is refused
-before it executes. The refusal states the file, its measured line count, the threshold in force, and
-both escape routes. The reader observes a refusal carrying the fix, not a bare denial; the file is
-not read and nothing is modified.
-
-**Allowing a bounded read, at any size.** A read carrying an offset or a limit is always allowed,
-however large the file. Reading a slice is the correct way to read a large file and must stay
-frictionless — the guard exists to redirect unbounded reads, never to make large files hard to work
-with.
-
-**Allowing whenever measurement fails.** If the target cannot be measured — it does not exist, it is
-a directory, it is too large to sample, it appears to be binary, or any read or inspection error
-occurs — the request is **allowed**. A guard that refuses because it could not measure is worse than
-no guard: it converts an unrelated failure into a blocked action. Every uncertain path resolves to
-allow.
-
-**Standing down with the surrounding guard.** The read-size check is part of the existing file-guard
-family and is disabled together with it by the same per-repository toggle. There is no separate
-switch, because there is no case where a repository wants the other file guards but not this one.
-
-## Actors & Access
-
-| Actor | Observes |
-|---|---|
-| the assistant issuing the read | either the file contents, or a refusal naming the file, its size, the threshold, and the two escapes |
-| the repository owner | control over the threshold, and the ability to disable the whole file-guard family |
-| a delegated helper | nothing — the guard never inspects who is reading, only how |
-
-## Business Rules
-
-- **R1.** An unbounded read of a file at or above the threshold is refused (router-cost D1).
-- **R2.** The refusal is a refusal, not a warning. The checkpoint this guard runs at has exactly two
-  outcomes that reach the reader: refuse, or allow. It has no "proceed with a caution attached" —
-  that form is reserved for end-of-turn checkpoints, where refusing would wrongly extend the turn.
-  A soft nudge was considered and rejected on evidence: the prose guidance this replaces *was* the
-  soft nudge, and it failed (router-cost D1).
-- **R3.** A read carrying an offset or a limit is never refused, at any size (router-cost D4).
-- **R4.** Every measurement failure allows. No error path refuses (router-cost D1).
-- **R5.** The threshold is a repository setting with a built-in default; an absent setting means the
-  default, not disabled (router-cost D2).
-- **R6.** The refusal names both escapes — read a slice, or delegate the whole file to a helper that
-  returns a digest. A refusal that does not teach the fix is incomplete (router-cost D4).
-
-## Edge Cases Settled
-
-- **A file exactly at the threshold** is refused: the comparison is "at or above", not "above".
-- **A binary file** is allowed. Line counting is meaningless there, and the guard declines to guess.
-- **A very large file** is allowed rather than refused, because it is not sampled at all — measuring
-  it would itself be the cost the guard exists to avoid.
-- **A path outside the work tree** is not this guard's concern; containment is decided earlier by the
-  surrounding guard family.
-
-## Open Gaps
-
-- **The threshold is calibrated on one repository.** 800 comes from this repository's file-size
-  distribution. A repository whose distribution differs may want a different number, which is
-  precisely why the value is a setting rather than a constant. No second distribution has been
-  measured.
-- **The value is bounded above by the host's own truncation.** The assistant harness already caps a
-  very large read at roughly 25000 tokens and returns a partial result with an instruction to
-  paginate. So this guard's contribution is not protection at the top end — the host already provides
-  that. It is (a) the band between the threshold and the host's cap, where a file is large enough to
-  dominate a turn but small enough to be returned whole, and (b) converting a *silent partial read*
-  into an explicit refusal that names the delegated route. A truncated read leaves the reader holding
-  an incomplete file that looks complete enough to reason from, which is a worse failure than a
-  refusal (router-cost D10).
-- **The guard has not been observed firing in live use.** The session that authored it could not
-  exercise it: the executing copy of the guard is resolved from the main checkout, which does not
-  carry a change made in a linked work tree until it merges. Every claim about live behaviour rests
-  on the test suite. A later session must not read "I did not see it refuse me" as evidence that it
-  does not work (router-cost D10).
+A ranged Read passes at each size (router-cost D4). A target that the guard cannot measure passes:
+a missing file, a directory, a binary file, a file above 25 MiB (router-cost D1). A command that
+the parser does not recognize passes, because a wrong refusal stops work and a miss costs only
+context.
 
 ## Pointers (implementation)
 
-- `packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs` (formerly packages/bee/hooks/bee-write-guard.mjs) — the `READ_TOOLS` branch carries the size check; `packages/bee-rs/crates/bee/src/hooks/adapter.rs` (formerly packages/bee/hooks/adapter.mjs)
-  defines the verdict encoding and the advisory-event set that R2 refers to.
-- the removed `write_guard` unit tests (formerly hooks/test_write_guard.mjs) — the eight rows covering refusal, both escapes, the under-threshold
-  case, every error path, the toggle, and a custom threshold. No automatic check covers the read-size guard now.
-- `.bee/config.json` — `guards.max_read_lines` (threshold) and `hooks.write-guard` (family toggle).
-- The pre-action checkpoint's matcher already routes file reads into this guard, so no catalog entry
-  and no regeneration of the rendered hook projections was required (router-cost D3).
-
-## Leader read cap (leader-context-thrift D4)
-
-Read when: a leader's unranged Read or bare `cat` of a long file is refused with "bee leader read guard".
-
-- A second, stricter cap sits before the general one and applies to leaders only: a Read with no offset and no limit, or a Bash command whose whole text is one `cat` of one or more plain files (optionally after `cd <dir> &&`), whose summed line count passes `leader_read_max_lines` is refused. The general `guards.max_read_lines` cap stays as it was.
-- Why leaders only: a long file read by a leader is re-read on every next call as cached context; a worker's context ends with its job. The prose rule to read ranges did not hold, so the guard enforces it.
-- The key is top-level in `.bee/config.json`, default 400, `0` turns it off. Workers (the herding marker or a set `PASEO_AGENT_ID`) pass.
-- Every other shape passes: pipes, redirects, globs, extra arguments, missing files, binary files. Guess: a command chain the parser does not recognise passes rather than being refused, because a wrong refusal blocks work and a miss only costs context.
-- Both remedies are named in the refusal: a ranged read, or a read gather through `bee dispatch prepare`. Find the exact text in `leader_read.rs`.
+- `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs` — the limits, the outline and
+  the text of the refusal. The full guard calls it before the privacy check.
+- `resolve_max_read_lines` in `packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs` reads `guards.max_read_lines`.
+- `hooks.write-guard` in `.bee/config.json` turns off this guard with the whole family.
+- No automatic check covers this guard.

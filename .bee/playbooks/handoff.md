@@ -17,9 +17,10 @@ pause:
 - Default context mark: 120000 (`handoff_context_tokens`; `0` disables).
   The mark only names when to write the handoff record. At or past the
   mark, at the next clean stop (a capped cell or a merged worktree),
-  the leader writes `.bee/HANDOFF.json` with `bee state handoff write`
-  (`--verified`, `--tree`, `--key-files`, `--gotchas`,
-  `--standing-orders`, and `--ruled-out`), probes it once with a cold
+  the leader writes `.bee/HANDOFF.json` with
+  `bee state handoff write --kind pause --next-action`. The verb fills
+  feature, phase, mode, tree, proof and key files. The leader adds
+  `--gotchas`, `--ruled-out` and `--standing-orders`, probes it once with a cold
   read (`bee dispatch prepare --runtime claude --kind gather --role read --json`
   showing `bee state handoff show` and asking for the next action and
   ruled-out paths), rewrites once on a miss, and continues in the same

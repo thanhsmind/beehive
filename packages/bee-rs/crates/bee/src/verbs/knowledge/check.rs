@@ -1365,7 +1365,7 @@ pub(crate) fn check_bundle(dir: &Path, strict: bool) -> Option<CheckReport> {
         for (path, grade) in &freshness {
             let bee = area_bees.iter().find(|(p, _)| p == path).map(|(_, b)| b);
             let id = bee.and_then(|b| str_field(b, "id")).unwrap_or("<bee.id>");
-            if grade.grade == SUSPECT {
+            if grade.grade == SUSPECT || grade.grade == MOVED {
                 warnings.push(finding(path, "stale_anchor", stale_anchor_message(grade, id)));
             } else if grade.grade == ORPHAN {
                 warnings.push(finding(path, "orphan_anchor", orphan_anchor_message(grade)));

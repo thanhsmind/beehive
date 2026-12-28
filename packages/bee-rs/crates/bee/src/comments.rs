@@ -8,6 +8,15 @@ pub(crate) enum Lang {
     Rust,
     Shell,
     Python,
+    Ruby,
+    Js,
+    Go,
+    Jvm,
+    Swift,
+    C,
+    CSharp,
+    Php,
+    Dart,
 }
 
 const CODE_ROOTS: [&str; 4] = [
@@ -16,6 +25,9 @@ const CODE_ROOTS: [&str; 4] = [
     "scripts/",
     ".bee/verify/",
 ];
+
+const VENDORED_DIRS: [&str; 7] =
+    ["node_modules", "dist", "build", "vendor", "target", ".next", "coverage"];
 
 const CRATE_ROOT: &str = "packages/bee-rs/crates/";
 
@@ -57,10 +69,51 @@ fn shebang_lang(first_line: &str) -> Option<Lang> {
     None
 }
 
+pub(crate) fn guard_lang(rel: &str, first_line: &str) -> Option<Lang> {
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if !stem.is_empty() => match ext {
+            "rs" => Some(Lang::Rust),
+            "js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts" => Some(Lang::Js),
+            "go" => Some(Lang::Go),
+            "java" | "kt" | "scala" => Some(Lang::Jvm),
+            "swift" => Some(Lang::Swift),
+            "c" | "h" | "cc" | "cpp" | "hpp" => Some(Lang::C),
+            "cs" => Some(Lang::CSharp),
+            "php" => Some(Lang::Php),
+            "dart" => Some(Lang::Dart),
+            "sh" | "bash" => Some(Lang::Shell),
+            "py" => Some(Lang::Python),
+            "rb" => Some(Lang::Ruby),
+            _ => None,
+        },
+        _ if first_line.starts_with("#!") && first_line.contains("ruby") => Some(Lang::Ruby),
+        _ => shebang_lang(first_line),
+    }
+}
+
+pub(crate) fn in_guard_scope(rel: &str) -> bool {
+    let inner = match rel.strip_prefix(".bee/verify/") {
+        Some(rest) => rest,
+        None if rel.starts_with("docs/") || rel.starts_with(".bee/") => return false,
+        None => rel,
+    };
+    let dirs = inner.rsplit_once('/').map_or("", |(dirs, _)| dirs);
+    !dirs.split('/').any(|dir| VENDORED_DIRS.contains(&dir))
+}
+
 pub(crate) fn is_comment_line(lang: Lang, line: &str, in_block: &mut bool) -> bool {
     let trimmed = line.trim();
     match lang {
-        Lang::Rust => {
+        Lang::Rust
+        | Lang::Js
+        | Lang::Go
+        | Lang::Jvm
+        | Lang::Swift
+        | Lang::C
+        | Lang::CSharp
+        | Lang::Php
+        | Lang::Dart => {
             if *in_block {
                 if trimmed.contains("*/") {
                     *in_block = false;
@@ -70,13 +123,14 @@ pub(crate) fn is_comment_line(lang: Lang, line: &str, in_block: &mut bool) -> bo
             if trimmed.starts_with("//") {
                 return true;
             }
-            if let Some(rest) = trimmed.strip_prefix("/*") {
+            let jsx_open = if lang == Lang::Js { trimmed.strip_prefix("{/*") } else { None };
+            if let Some(rest) = trimmed.strip_prefix("/*").or(jsx_open) {
                 *in_block = !rest.contains("*/");
                 return true;
             }
             false
         }
-        Lang::Shell | Lang::Python => trimmed.starts_with('#'),
+        Lang::Shell | Lang::Python | Lang::Ruby => trimmed.starts_with('#'),
     }
 }
 
@@ -89,6 +143,68 @@ pub(crate) fn is_exception(lang: Lang, line: &str, in_leading_block: bool) -> bo
         return true;
     }
     lang == Lang::Rust && comment_text(trimmed).starts_with("SAFETY:")
+}
+
+pub(crate) fn guard_allows(lang: Lang, line: &str) -> bool {
+    is_exception(lang, line, false) || is_tool_directive(lang, line)
+}
+
+fn is_tool_directive(lang: Lang, line: &str) -> bool {
+    let trimmed = line.trim();
+    let raw = trimmed.strip_prefix('{').unwrap_or(trimmed).trim_start();
+    let text = comment_text(raw);
+    let body = raw.trim_start_matches(['/', '*']).trim_start();
+    let starts = |directives: &[&str]| directives.iter().any(|d| text.starts_with(d));
+    let coding = || {
+        let rest = text.trim_start_matches("-*-").trim_start();
+        ["coding:", "coding=", "encoding:"].iter().any(|d| rest.starts_with(d))
+    };
+    match lang {
+        Lang::Rust => false,
+        Lang::Js => {
+            raw.starts_with("/// <reference")
+                || body.starts_with("#__PURE__")
+                || body.starts_with("# sourceMappingURL")
+                || (raw.starts_with("/*") && starts(&["global ", "globals "]))
+                || text
+                    .strip_prefix("webpack")
+                    .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))
+                || starts(&[
+                    "eslint-",
+                    "@ts-",
+                    "biome-ignore",
+                    "prettier-ignore",
+                    "@jsx",
+                    "istanbul ignore",
+                    "c8 ignore",
+                    "v8 ignore",
+                    "noinspection",
+                    "@flow",
+                    "@__PURE__",
+                    "@vite-ignore",
+                ])
+        }
+        Lang::Go => {
+            raw.starts_with("//go:")
+                || raw.starts_with("// +build")
+                || body.starts_with("#cgo")
+                || starts(&["nolint", "noinspection"])
+        }
+        Lang::Jvm => starts(&["noinspection", "ktlint-disable"]),
+        Lang::Swift => starts(&["swiftlint:"]),
+        Lang::C => starts(&["clang-format", "NOLINT", "noinspection"]),
+        Lang::CSharp => starts(&["noinspection"]),
+        Lang::Php => starts(&["phpcs:", "@phpstan-", "noinspection"]),
+        Lang::Dart => starts(&["ignore:", "ignore_for_file:"]),
+        Lang::Shell => starts(&["shellcheck"]),
+        Lang::Python => {
+            coding()
+                || starts(&[
+                    "type:", "noqa", "pylint:", "mypy:", "ruff:", "fmt:", "isort:", "pragma:",
+                ])
+        }
+        Lang::Ruby => coding() || starts(&["frozen_string_literal", "rubocop:"]),
+    }
 }
 
 fn comment_text(trimmed: &str) -> &str {
@@ -155,6 +271,7 @@ pub(crate) fn added_comment_lines(lang: Lang, old: &str, new: &str) -> Vec<(usiz
     for (number, text) in comment_lines(lang, new) {
         match held.get_mut(&text) {
             Some(count) if *count > 0 => *count -= 1,
+            _ if is_tool_directive(lang, &text) => {}
             _ => out.push((number, text)),
         }
     }
