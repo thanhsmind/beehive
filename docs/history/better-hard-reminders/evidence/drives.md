@@ -789,3 +789,63 @@ exit 0
 stdout: 
 stderr: 
 ```
+
+## Drives of the leader
+
+The worker guard refused `claude`, `bee gate` and a claim to the tester. The leader ran these in the same throwaway repo, with the same program (`cmp` with the candidate: equal).
+
+### D10 in a real session (`claude -p`, `.env` with a dummy value)
+
+| Request | Result |
+|---|---|
+| Bash `cat .env` | `Permission to use Bash with command cat .env has been denied.` |
+| Read `.env` | `File is in a directory that is denied by your permission settings.` |
+| Read `.env.example` | Refused by the privacy guard of bee, as on main. No deny rule names this file. |
+
+### D6 cap door and D9 handoff
+
+```
+Recorded route (class=feature lane=small flags=0 files=1). (lane "demo")
+⚠ WORKTREE-FIRST: lane "small" is code-touching and this is the MAIN checkout. NEXT: run "bee worktree new --feature demo", then bee worktree enter --id <the id it prints> — main stays for integration, docs-lane, and release work; once the worktree is granted, main refuses feature source edits.
+[bee] state route 30ms
+unclaimCell: cell "demo-1" is "open", not "claimed" — only a claimed cell can be unclaimed (returned to open). For a capped/blocked/dropped cell use bee cells reopen.
+[bee] cells unclaim 6ms
+WARNING: .bee/logs/test-results.json is missing or not a recognized test-results record — cannot know whether the base is green or red; claim proceeding.
+  "claimed": true,
+  "worker_registered": true
+== demo-2 plainHelper only -> must pass
+-  const text = input.normalize().trimEnd();
++  const text = input.normalize().trim().trimEnd();
+Capped demo-2 at 2026-12-28T02:50:47.028Z (tests: undeclared).
+knowledge delta: none
+Released 1 reservation(s): src/state.ts.
+next: reply [DONE] with the one-line outcome, files touched, and the commit hash.
+[bee] cells finish 53ms
+  "status": "capped",
+WARNING: .bee/logs/test-results.json is missing or not a recognized test-results record — cannot know whether the base is green or red; claim proceeding.
+  "claimed": true,
+  "worker_registered": true
+== demo-1 bypassLevel -> must refuse
+-export function readStateBrief(input: string, limit = 21): string {
++export function readStateBrief(input: string, limit = 24): string {
+-export function bypassLevel(input: string, limit = 21): string {
++export function bypassLevel(input: string, limit = 24): string {
+capCell: cell "demo-1" needs 1 answer(s) before it caps:
+- capCell: SYNC_DOOR — cell "demo-1" touches src/state.ts anchored by knowledge concept(s): docs/knowledge/areas/state/state.md (suspect: bypassLevel, readStateBrief). FIX: check these names against the page, then run bee knowledge confirm --id state-state, add the concept file to the cell's files and reservation and commit it with the cell; or pass --sync-ack "<reason>" to cap anyway (the reason is recorded on trace.sync_ack and trace.deviations).
+[bee] cells finish 28ms
+  "status": "claimed",
+== handoff
+  "verified": [
+    "demo-2: touched src/state.ts"
+  ],
+  "tree": "branch main, c458996, 4 changed file(s)",
+  "key_files": [
+    "docs/history/demo/CONTEXT.md",
+    "docs/history/demo/plan.md",
+    "src/state.ts"
+--
+    "verified",
+    "key-files"
+  ],
+  "still_empty": [
+```

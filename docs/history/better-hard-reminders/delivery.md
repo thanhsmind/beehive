@@ -9,7 +9,7 @@ All reminders stay on (D1). The feature has no release.
 |--------|--------|
 | The comment guard reads the language of each file in each project folder, allows tool directives, and is on in this repo. A merge or a close does not commit `.bee/config.json` (D3). | a0f232bd4 |
 | The trust grade is computed for each page and file pair. The knowledge reminder names the pages and their state. The cap door asks only for a changed named part (D4, D5, D6). | cb4f2ecd7 |
-| One read guard has one limit for each role, and its refusal carries an outline. The comment guard also runs in herded worker panes (D7). | cfd83cc8a |
+| One read guard holds both limits, and its refusal carries an outline. The comment guard also runs in herded worker panes (D7). | cfd83cc8a, 6250aa5ea |
 | The stop checks accept plain evidence and print all findings in one message (D8). | a39bf6514 |
 | The handoff verb fills fields from state, the mark line shows one time for each 20,000 tokens, secret files get deny rules, and the memory-note refusal prints a command that runs (D2, D9, D10). | 06a600bf8 |
 
@@ -24,7 +24,7 @@ All paths are below `docs/knowledge/areas/`.
 | `hook-runtime/governed-paths-and-the-intake-gate.md` | The reduced guard of a herded worker also runs the comment arm. |
 | `hook-runtime/index.md` | The title and description of the read guard page changed. |
 | `hook-runtime/overview.md` | The page holds the evidence that the stop checks accept, and why. |
-| `hook-runtime/the-read-size-guard-on-inbound-file-reads.md` | Two read guards became one, with one limit for each role and an outline. Confirmed against the code. |
+| `hook-runtime/the-read-size-guard-on-inbound-file-reads.md` | Two read guards became one, with both limits and an outline. Confirmed against the code. |
 | `hook-runtime/token-economy-of-injected-context.md` | The mark line repeats in steps, and the read refusal function has a new name. |
 | `hook-runtime/write-guard-request-shapes.md` | It holds the comment guard scope, what passes, and the memory-note command. |
 | `okf-profile/freshness-and-document-homes.md` | It holds the pair grade, the `moved` state and the narrower cap door. |
@@ -33,8 +33,13 @@ All paths are below `docs/knowledge/areas/`.
 | `workflow-state/sessions-lanes-and-identity.md` | The handoff write verb fills fields from state. |
 | `worktree-parallelism/returning-and-the-merge-gate.md` | The bookkeeping commit never holds `.bee/config.json`. |
 
-## Not proven
+## Proven after the build
 
-- No run drove the narrower cap door.
-- No run in a real session showed that the deny rules stop `cat` on a secret file.
+`evidence/drives.md` holds the raw output. The narrower cap door refused a change of a named part and passed a change of another line. A real `claude -p` session refused `cat .env` and a Read of `.env`.
+
+## Known limits
+
+- The cap door reads the last commit only. A cell with two commits can hide a named change.
+- The privacy guard also refuses `.env.example`, as before this feature.
+- Codex has no deny rules for secret files.
 - Only the read guard page was read in full against the code and confirmed. The other pages have no new confirm stamp.
