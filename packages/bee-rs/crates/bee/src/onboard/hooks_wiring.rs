@@ -61,10 +61,41 @@ do [ -x \"$b\" ] && exec \"$b\" hook {hook_name}{args}; done"
 pub(crate) fn repo_hook_command(file_name: &str, _repo_root: Option<&Path>) -> String {
     let hook_name =
         file_name.strip_prefix("bee-").unwrap_or(file_name).strip_suffix(".mjs").unwrap_or(file_name);
+    if let Some(old_names) = old_names_of(hook_name) {
+        return joined_hook_command(hook_name, old_names);
+    }
     let arm = main_checkout_arm(hook_name, "\"$CLAUDE_PROJECT_DIR\"", "");
     format!(
         "for b in \"$CLAUDE_PROJECT_DIR/.bee/bin/bee\" \"$CLAUDE_PROJECT_DIR/.bee/bin/bee.exe\"; \
 do [ -x \"$b\" ] && exec \"$b\" hook {hook_name}; done; {arm}; \
+echo \"{CODEX_BINARY_MISSING_DIAGNOSTIC}\" >&2; exit 0"
+    )
+}
+
+fn old_names_of(hook_name: &str) -> Option<&'static str> {
+    match hook_name {
+        "pre-tool" => Some("write-guard model-guard worker-guard activity"),
+        "post-tool" => Some("tools-logger activity"),
+        _ => None,
+    }
+}
+
+fn state_sync_of_an_old_program(hook_name: &str) -> String {
+    if hook_name != "post-tool" {
+        return String::new();
+    }
+    let tools: Vec<String> = STATE_SYNC_MATCHER.split('|').map(|tool| format!("*'\"{tool}\"'*")).collect();
+    format!("case \"$p\" in {}) printf '%s' \"$p\" | \"$1\" hook state-sync;; esac; ", tools.join("|"))
+}
+
+fn joined_hook_command(hook_name: &str, old_names: &str) -> String {
+    let state_sync = state_sync_of_an_old_program(hook_name);
+    format!(
+        "run() {{ \"$1\" hook {hook_name}; c=$?; [ \"$c\" -eq 1 ] || exit \"$c\"; p=\"$(cat)\"; r=0; {state_sync}\
+for n in {old_names}; do printf '%s' \"$p\" | \"$1\" hook \"$n\"; [ \"$?\" -eq 2 ] && r=2; done; exit \"$r\"; }}; \
+for b in \"$CLAUDE_PROJECT_DIR/.bee/bin/bee\" \"$CLAUDE_PROJECT_DIR/.bee/bin/bee.exe\"; do [ -x \"$b\" ] && run \"$b\"; done; \
+g=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)\"; \
+[ -n \"$g\" ] && for b in \"$g/../.bee/bin/bee\" \"$g/../.bee/bin/bee.exe\"; do [ -x \"$b\" ] && run \"$b\"; done; \
 echo \"{CODEX_BINARY_MISSING_DIAGNOSTIC}\" >&2; exit 0"
     )
 }

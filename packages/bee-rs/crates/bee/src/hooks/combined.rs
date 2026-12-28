@@ -26,22 +26,30 @@ impl Phase {
         }
     }
 
-    fn parts(self) -> &'static [(Part, &'static str)] {
+    fn name(self) -> &'static str {
+        match self {
+            Phase::PreTool => "pre-tool",
+            Phase::PostTool => "post-tool",
+        }
+    }
+
+    fn lanes(self) -> &'static [Lane] {
         match self {
             Phase::PreTool => &[
-                (Part::WriteGuard, WRITE_GUARD_MATCHER),
-                (Part::ModelGuard, MODEL_GUARD_MATCHER),
-                (Part::WorkerGuard, WORKER_GUARD_MATCHER),
-                (Part::Activity, EVERY_TOOL),
+                &[(Part::WriteGuard, WRITE_GUARD_MATCHER)],
+                &[(Part::ModelGuard, MODEL_GUARD_MATCHER)],
+                &[(Part::WorkerGuard, WORKER_GUARD_MATCHER)],
+                &[(Part::Activity, EVERY_TOOL)],
             ],
             Phase::PostTool => &[
-                (Part::StateSync, STATE_SYNC_MATCHER),
-                (Part::ToolsLogger, EVERY_TOOL),
-                (Part::Activity, EVERY_TOOL),
+                &[(Part::StateSync, STATE_SYNC_MATCHER), (Part::Activity, EVERY_TOOL)],
+                &[(Part::ToolsLogger, EVERY_TOOL)],
             ],
         }
     }
 }
+
+type Lane = &'static [(Part, &'static str)];
 
 #[derive(Clone, Copy)]
 enum Part {
@@ -105,17 +113,33 @@ pub(crate) fn run(phase: Phase, argv: &[String], stdin: &str) -> Reply {
     let tool = serde_json::from_str::<Value>(stdin)
         .ok()
         .and_then(|payload| payload.get("tool_name").and_then(Value::as_str).map(str::to_string));
-    let replies = phase
-        .parts()
+    let hit = |matcher: &str| tool.as_deref().is_none_or(|tool| matcher_hits(matcher, tool));
+    let decide = |part: Part| {
+        std::panic::catch_unwind(|| part.reply(argv, stdin))
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_else(|| emit_undecidable(part.name()))
+    };
+    let run_lane = |lane: Lane| -> Vec<Reply> {
+        lane.iter().filter(|(_, matcher)| hit(matcher)).map(|(part, _)| decide(*part)).collect()
+    };
+    let lanes: Vec<Lane> = phase
+        .lanes()
         .iter()
-        .filter(|(_, matcher)| tool.as_deref().is_none_or(|tool| matcher_hits(matcher, tool)))
-        .map(|(part, _)| {
-            std::panic::catch_unwind(|| part.reply(argv, stdin))
-                .ok()
-                .and_then(Result::ok)
-                .unwrap_or_else(|| emit_undecidable(part.name()))
-        })
+        .copied()
+        .filter(|lane| lane.iter().any(|(_, matcher)| hit(matcher)))
         .collect();
+    let Some((first, others)) = lanes.split_first() else {
+        return Reply::default();
+    };
+    let replies = std::thread::scope(|scope| {
+        let others: Vec<_> = others.iter().map(|lane| scope.spawn(|| run_lane(lane))).collect();
+        let mut replies = run_lane(first);
+        for other in others {
+            replies.extend(other.join().unwrap_or_else(|_| vec![emit_undecidable(phase.name())]));
+        }
+        replies
+    });
     join(replies)
 }
 

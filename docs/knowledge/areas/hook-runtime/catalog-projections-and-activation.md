@@ -11,7 +11,7 @@ bee:
   decisions: ["codex-hook-state-parity D1-D3, D8-D13", "codex-runtime-parity D1, D2", d91a8398-2d63-426b-a133-341568453200, "opencode-support D1, D2, D5, D6", opencode-250-registry D1-D4, "pi-support D1, D2, D3, D4 (named deviation), D5", "pi-beehive D1, D2, D6, D7", remove-opencode D2, 1edd8a90, b1a26071, 663c642e, 8d8ac85f, "c47fa930 (pi-worktree-session-relocation D1 — active-session replacement, no cwd mutation)", 1f947417 (pi-worktree-session-relocation D2 — forkFrom and switchSession), 85d85ede (pi-worktree-session-relocation D3 — CLI transition intent and Pi harness action), "0b4ff55b (pi-worktree-session-relocation D4 — enter after creation, exit before merge, no exit deletion)", 538c723d (pi-worktree-session-relocation D5 — zero-mutation worktree enter command for existing grant), 113e9f2c (pi-worktree-session-relocation D6 — Pi queues relocation until agent_settled)]
   sources: ["codex-hook-state-parity cells 2, 3, 5 (paired Codex subagent audit, package authority, exclusive hook-source arbitration, and fresh-host handler delivery; capped traces and reports, 2026-07-16)", "codex-runtime-parity Safety foundation — cells codex-parity-2, 2b, 3, 4 (traces in .bee/cells/), reports in docs/history/codex-runtime-parity/reports/", "codex-native-runtime-v2 cnr2-2 (state-sync trigger extended at the generator sources to both runtimes' plan tools)", "opencode-support cells oc-2, oc-3, oc-6, oc-8, oc-9, oc-10 (OpenCode's own guard belt: live-proved throw-blocking, the apply_patch/lsp/list coverage-gate closures, and exit-0 repair/ask verdict honoring; capped traces in .bee/cells/, evidence in docs/history/opencode-support/discovery.md, 2026-08-11)", "opencode-support cell oc-12 (live nested-dispatch proof: the belt engaged correctly on a real cross-session hold and a real concurrent-worker git guard, and surfaced the session-identity gap named below; trace .bee/cells/archive/opencode-support/oc-12.json)", "opencode-support cell oc-13 (bee onboard --apply installs the belt; this concept's own Pointers correction landed in passing; trace .bee/cells/archive/opencode-support/oc-13.json)", "docs/specs/hook-runtime.md#B5", "docs/specs/hook-runtime.md#B6", "docs/specs/hook-runtime.md#R1", "docs/specs/hook-runtime.md#R6", "docs/specs/hook-runtime.md#E4", "docs/specs/hook-runtime.md#E5", "docs/specs/hook-runtime.md#E7", "docs/specs/hook-runtime.md#P3", "pi-support cell pis-1 (the Pi belt itself: .pi/extensions/bee-guard/, entry index.ts, enumerated tool map with fail-safe unknown-tool routing, per-call passivity, model-guard named exclusion; commit 9a36fe28, 2026-08-29)", "pi-support cell pis-2 (the pi dispatch door: DISPATCH_RUNTIMES/RUNTIMES widened, the pi_requires_herding refusal helper, the \"pi\" => None label arm, the hook_manifests.rs named exclusion extended to Pi, onboard copy_pi_extension; commit 954e6d3c, 2026-08-29)", "pi-beehive cells pib-1..pib-4, pib-6 (the Pi belt reaches per-event parity: the two passive measurement checkpoints wired, session-close fired at turn end, compaction boundary and shutdown with a reason filter, the continuation verdict enforced behind a shape gate, and the advisory-gap coverage gate generalised over both hand-authored belts with comment-stripped derivations; commits 5bb29c38, fe1b670d, 860f07a5, 7e831404, 8276f6cb, cd940171, 2026-09-02)", docs/history/pi-worktree-session-relocation/CONTEXT.md and plan.md]
   authoritative_for: "hook-runtime: the catalog of record, projection parity, and checkpoint activation"
-  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/hooks/combined.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee/hooks/hooks.json, packages/bee/hooks/claude-hooks.json, .claude-plugin/plugin.json, .pi/extensions/bee-guard/, .agents/skills, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
+  anchors: [packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/hooks/combined.rs, packages/bee-rs/crates/bee/src/lock.rs, packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs, packages/bee-rs/crates/bee/src/catalog.rs, packages/bee/hooks/hooks.json, packages/bee/hooks/claude-hooks.json, .claude-plugin/plugin.json, .pi/extensions/bee-guard/, .agents/skills, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs]
   verified_at: 2026-11-10
   verified_commit: 471430df16c5b9bc6af2a3f891ee1180729d1916
 ---
@@ -226,17 +226,32 @@ another, and the old hook names keep working (lean-prompt D6).
 
 - The wiring is joined only when the program installed in the project lists
   both names in `bee hook --help`, or when the same apply installs this
-  program. The reason: an old program refuses an unknown hook name with exit 1,
-  which the host does not read as a block, so no guard would run. The same
-  holds for a checkout whose program is older than the tracked settings it
-  pulls; onboarding cannot see that case.
+  program.
+- A checkout can hold a program older than the tracked settings it pulls, and
+  onboarding cannot see that case. The wired command covers it: an old program
+  refuses an unknown hook name with exit 1 before it reads stdin, so on exit 1
+  the command runs the old names with the same stdin and exits 2 when one of
+  them does. For this reason `pre-tool` and `post-tool` must never exit 1. The
+  old program's `unknown hook` line stays at the head of the output.
+- A herded pane is not covered. There an old program answers an unknown name
+  with exit 0, so the worktree guard, the worker refusals and the activity
+  record are lost until the program is updated. Rejected: probing the program
+  in the command, because it adds a process to each call of a herded pane.
+- The command does not `exec` the joined name, because it must read the exit
+  code. The shell that waits costs about a millisecond on each side.
 - The Codex projection stays unjoined, because Codex skips a changed command
   until the owner trusts it (B6).
 - The plugin manifest stays unjoined, because the marketplace updates it
   without the program, and its guards differ (`supply-chain`).
-- The parts run one after the other. The host ran the separate processes side
-  by side, so the joined form uses less processor time but can take a few
-  milliseconds longer on the clock.
+- The parts run at the same time, one thread for each, because run one after
+  the other they were slower on the clock than the separate processes. The
+  replies join in the order of the table. `state-sync` and `activity` share a
+  thread, because both take store locks.
+- The threads of one process take the `sessions` store lock in turns
+  (`sibling_turn` in `packages/bee-rs/crates/bee/src/lock.rs`). The lock is
+  tried once, so without the turn a `bee` verb call would lose either the
+  context record of `write-guard` or the activity record. A new part that takes
+  a store lock needs the turn or the thread of the other holder.
 
 ## Business Rules
 

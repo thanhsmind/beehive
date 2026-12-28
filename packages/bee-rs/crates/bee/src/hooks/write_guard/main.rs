@@ -378,6 +378,7 @@ fn record_session_context_if_bee_verb(
     if std::fs::create_dir_all(&sessions_dir).is_err() {
         return;
     }
+    let _turn = crate::lock::sibling_turn();
     let crate::lock::AcquireOnce::Acquired(mut guard) =
         crate::lock::acquire_store_lock_once(ctrl, "sessions")
     else {

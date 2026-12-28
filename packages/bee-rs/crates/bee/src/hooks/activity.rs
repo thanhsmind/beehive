@@ -633,6 +633,7 @@ fn write_activity(
 ) -> Result<(), String> {
     let dir = sessions_dir(ctrl);
     std::fs::create_dir_all(&dir).map_err(|e| format!("ensureDir({}): {e}", dir.display()))?;
+    let _turn = crate::lock::sibling_turn();
     match acquire_store_lock_once(ctrl, "sessions") {
         AcquireOnce::Busy { .. } => Ok(()), // typed refusal, never a throw
         AcquireOnce::Acquired(mut guard) => {
