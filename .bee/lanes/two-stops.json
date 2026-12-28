@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"two-stops\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"two-stops\" (lane).",
+  "next_action": "Merged into main at 2d889d5; reload the product and test \"two-stops\", then either approve uat (\"bee gate --name uat --approved true --lane two-stops\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-28T02:59:11.452Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: two-stops",
+    "asked_at": "2026-12-28T04:18:09.011Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -1147,12 +1152,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-28T04:17:47.658Z",
-    "branch": "wt/two-stops",
-    "worktree_id": "two-stops",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
