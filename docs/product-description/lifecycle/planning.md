@@ -59,7 +59,7 @@ Gate 2 approved (its preconditions — complete current conflict review; for hig
 
 ## Lanes
 
-The lane is planning's one word for size and risk, and everything scales off it: ceremony (a `tiny` fix is one cell and one merged question; `high-risk` takes the full chain and an advisor), knowledge budgets, worker requirements at cap ([execution](execution.md)), judge tier, and the scope stop. The lane vocabulary here (`docs|tiny|small|spike|standard|high-risk`) is the route's; the glossary's five-lane list is the planning subset most documents mean.
+The lane is planning's one word for size and risk, and everything scales off it: ceremony (a `tiny` fix is one cell with no scope stop; `high-risk` takes the full chain and an advisor), knowledge budgets, worker requirements at cap ([execution](execution.md)), judge tier, and the scope stop. The lane vocabulary here (`docs|tiny|small|spike|standard|high-risk`) is the route's; the glossary's five-lane list is the planning subset most documents mean.
 
 ## Modifiers
 
