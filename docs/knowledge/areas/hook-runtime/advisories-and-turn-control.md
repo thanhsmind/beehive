@@ -91,26 +91,25 @@ deduped and degrades to the ordinary advisory, so a turn that genuinely cannot
 proceed is never trapped in a loop. Fail-open is unchanged: any internal failure
 falls through to the advisory path with a visible log, never a crash.
 
-**B16 — A leader's first code read in a turn gets one knowledge-first nudge
-(knowledge-first-lean-decisions D1, D2).** The rule lives in one place, the rule
-block `agents-knowledge-before-code` in `packages/bee/LEADER.md` § Start a
-session; the hook only points to it. On a leader's PreToolUse, the write-guard
-checks whether the call is a code read: Read, Glob or Grep whose path is under
-`packages/` or `packages/bee-rs/crates/bee/src/` (formerly src/) or is a source file, or a Bash command (`rg`, `grep`,
-`cat`, `sed`, `head`, `tail`, `fd`, `find`, `less`, `bat`) whose path argument
-is. Anything under `docs/`, `.bee/` or `skills/`, and any `*.md` file, is not a
-code read. When the session's current turn has neither a knowledge lookup nor a
-nudge yet, the guard emits one advisory — `additionalContext` and
-`systemMessage`, no `permissionDecision` — naming the rule id and the command
-`.bee/bin/bee knowledge search --text "<what you need>"`, and marks the turn
-nudged. A Bash command that runs `bee knowledge search` or `bee knowledge
-context` marks the turn searched instead, and the rest of the turn stays silent.
-The nudge never denies and fires at most once per turn. The turn state is a
-per-session file under `.bee/cache/`; the prompt-context hook clears it at every
-UserPromptSubmit, so the next turn re-arms the nudge, and a session with no state
-counts as a fresh turn. A worker never hears it: a herded pane
-(`BEE_HERDING_WORKER`) never reaches this path, and a payload carrying a
-non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
+**B16 — On the first read of a source file, a leader gets the pages that explain it
+(better-hard-reminders D2, D5).** The hook does the lookup itself. A fixed order to
+search was there before: it named no page, it fired once a turn also when no page
+existed, and agents did not act on it. The conditions that hold:
+
+- The call is a `Read`, or a Bash read verb with exactly one literal source file.
+  `Glob` and `Grep` are silent, because they name no one file.
+- A page under `areas/` or `patterns/` has that exact file in `bee.anchors`. No
+  such page, no output. At most two pages show, the page with the fewest anchors
+  first, because it says the most about the file.
+- Each file speaks one time in a session. The list is a per-session file under
+  `.bee/cache/`; a file of the older per-turn shape reads as empty.
+- A worker and a subagent never hear it.
+
+The state in the line is the pair grade of
+`docs/knowledge/areas/okf-profile/freshness-and-document-homes.md`, for this one file only. A
+grade of the full bundle is too slow for a read, so the lookup limits git history
+to the file and its pages. The limit that was set is 100 ms. When git fails, the
+line names the page with no state. It never denies.
 
 ## Business Rules
 
@@ -194,11 +193,9 @@ non-empty `agent_id` or `agent_type` (a native subagent) is skipped.
 
 ## Pointers (implementation)
 
-- Knowledge-first nudge (B16): `packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs`
-  (`observe`, `reset_turn`), called from `run_native_with_roots` in
-  `.../write_guard/main.rs`; the turn reset is in
-  `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs`. Suite:
-  the removed `knowledge_first_nudge.rs`. No automatic check covers this nudge now.
+- Knowledge reminder (B16): `packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs`
+  (`observe`), called from `run_native_with_roots` in `.../write_guard/main.rs`.
+  No automatic check covers this reminder.
 
 - Shared adapter: `packages/bee-rs/crates/bee/src/hooks/adapter.rs` (formerly packages/bee/hooks/adapter.mjs) (`encodeAdvisory`; `encodeBlock` — the
   deliberate turn-control inverse used ONLY by the gate-bypass net); the eight

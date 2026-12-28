@@ -139,12 +139,10 @@ When `WORKSPACE_PROTOCOL.md` exists at the repo root, read it in full
 before you route work; workers never read it. Detail: leader-detail § WORKSPACE_PROTOCOL.md.
 
 <!-- rule: agents-knowledge-before-code -->
-- Search the knowledge store before you read code. Once per turn, before
-  your first read of source under `packages/` or `src/` (or any source
-  file), run `.bee/bin/bee knowledge search --text "<what you need>"`;
-  when the feature has knowledge under `docs/knowledge/`, read its
-  context (`bee knowledge context`) before planning or executing. The
-  same search comes first when a turn answers how something works.
+- On your first read of a source file, a hook names its knowledge pages and
+  their changed names. Check those names against the code. To answer how
+  something works, run `.bee/bin/bee knowledge search --text` first. Before
+  you plan a feature with knowledge, run `bee knowledge context`.
 <!-- /rule -->
 
 ## Prove, then say so

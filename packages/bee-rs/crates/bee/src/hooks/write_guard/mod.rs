@@ -151,4 +151,3 @@ pub(crate) use self::memory_note::*;
 pub(crate) use self::supervisor_session::supervisor_write_refusal;
 pub(crate) use self::cross_project::{cross_project_denial, waggledance_binary_for_root};
 pub(crate) use self::worker_tree::run_herded;
-pub(crate) use self::knowledge_first::reset_turn as reset_knowledge_turn;

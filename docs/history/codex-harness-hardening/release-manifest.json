@@ -4991,7 +4991,7 @@
     },
     {
       "path": "packages/bee/LEADER.md",
-      "sha256": "7480f6916fabbcb6589407e0570496cefb8e69ea148b40567320e31211557890",
+      "sha256": "6d385eaf85c9581792b7ab6368a75e14d3d9066a584794b618420ad583812b57",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/LEADER.md"

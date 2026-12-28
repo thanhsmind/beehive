@@ -334,7 +334,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
   spoken: name each principle you applied and the decision it changed — or say plainly it changed nothing
   - applied_at:
 - `agents-knowledge-before-code` (packages/bee/LEADER.md § Trigger index):
-  spoken: search the knowledge store before your first code read of a turn, and the same search comes first when a turn answers how something works, before `docs/history` is opened for it (cite-knowledge-first D2), because a search answers in milliseconds what a code hunt answers in dozens of tool calls
+  spoken: the hook names the knowledge pages for a source file on its first read and what changed; to answer how something works, search the knowledge store before `docs/history` (cite-knowledge-first D2)
   - applied_at:
     - `docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md`
 

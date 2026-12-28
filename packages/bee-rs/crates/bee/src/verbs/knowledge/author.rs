@@ -242,7 +242,7 @@ pub(crate) fn show_concept(dir: &Path, id: &str) -> Result<ShowResult, ShowError
             let mut line = format!("freshness: {} @ {}", grade.grade, grade.verified_at.as_deref().unwrap_or("never"));
             let id = bee.get("id").and_then(Value::as_str).unwrap_or("");
             match grade.grade {
-                SUSPECT => line.push_str(&format!(" — {}", stale_anchor_message(&grade, id))),
+                SUSPECT | MOVED => line.push_str(&format!(" — {}", stale_anchor_message(&grade, id))),
                 ORPHAN => line.push_str(&format!(" — {}", orphan_anchor_message(&grade))),
                 UNVERIFIED => {
                     if let Some(reason) = &grade.reason {

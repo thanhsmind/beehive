@@ -11,7 +11,7 @@ bee:
   decisions: ["knowledge-freshness-mechanic D1 (2b11f025): knowledge is pulled on demand, never pushed into briefs", "knowledge-freshness-mechanic D2 (93e1001d): the document homes rule", "knowledge-freshness-mechanic D3 (27ad96a5): freshness is derived from git through verified_at and verified_commit", "knowledge-freshness-mechanic D4 (e7e80d78): updates ride the cap sync door and promote", "knowledge-freshness-mechanic D5 (28fb074d): delete before write, work/ leaves the bundle", "knowledge-freshness-mechanic D6 (e7e133dc): pull rate is the measure", "knowledge-freshness-mechanic D7 (6a502ad0): the mechanic is portable and reaches hosts through onboarding", "knowledge-freshness-mechanic D8 (4148025d): bee.anchors is an explicit, seeded path list", "knowledge-docs-in-the-flow D1 (5c5ae146): documentation is a working part of the flow", "knowledge-docs-in-the-flow D2 (f3c5ad0f): the read set lives in CONTEXT.md and shape approval checks it", "knowledge-docs-in-the-flow D3 (2bc56fb6): every template's sections open with their question and sources, plus a deletion line", "knowledge-docs-in-the-flow D4 (e2f6e8c3): bee knowledge check refuses an unlinked area concept as missing_decision_link", "knowledge-docs-in-the-flow D5: the read set is pulled, nothing new is pushed into briefs (restates knowledge-freshness-mechanic D1)", "knowledge-docs-in-the-flow D6: the read-set gate and the decision-link check live in the binary and skills and reach hosts through onboarding (restates knowledge-freshness-mechanic D7)", "knowledge-useful-rules CONTEXT.md D2, D4 (check warns on missing Read-when, directory anchors, and long concepts; check and pack share read_when_line)"]
   sources: [docs/history/knowledge-freshness-mechanic/CONTEXT.md, docs/history/knowledge-freshness-mechanic/plan.md, docs/history/knowledge-docs-in-the-flow/CONTEXT.md, docs/history/knowledge-docs-in-the-flow/plan.md, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "okf-profile: the document homes rule, the anchor and verified fields, the cap re-confirm step, the host seed step, the pull-rate measure, the read set, the templates rule and its three writing warnings, and the decision-link error"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/pairs.rs, packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/report.rs, packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs, packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs, packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs]
   verified_at: 2026-12-18
   verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
 ---
@@ -50,21 +50,37 @@ An area concept carries three fields under `bee`:
 - `verified_at` — the ISO date the concept was last confirmed;
 - `verified_commit` — the full sha of the commit it was confirmed against.
 
-`bee knowledge check` grades each area concept `confirmed`, `suspect`, `orphan` or `unverified` from git. The
-rule, including how a squashed or rebased sha and a commit that edits both an anchor and the concept are
-treated, lives in `docs/history/knowledge-freshness-mechanic/plan.md` under Approach, "Grade rule"; it is
-cited here and not restated. Search, show, context and pack print each concept's grade; the session preamble
-prints one bundle-wide count of the grades, never a grade per concept.
+`bee knowledge check` grades each area concept from git, one page and file pair at a time
+(better-hard-reminders D4). The pair compares the content of the anchor at `verified_commit` with the checkout.
+A change that was reverted is no change. The page takes the worst state of its pairs:
+
+- `confirmed` — every anchor is `unchanged`;
+- `moved` — an anchor changed, but no changed line holds a name of the page;
+- `suspect` — a changed line holds a name of the page, and the grade row carries the names.
+
+A name is an identifier of five or more characters with `_`, `-` or inner capitals, from a backtick span with no
+`/`. A name match is a sign, not proof. For that reason `moved` never counts as confirmed: a change of behavior
+can touch no named word. A file grade with no names was rejected: one commit to one file made almost every page
+`suspect`, and the grade told the reader nothing.
+
+A commit that edits an anchor and the concept together does not make that pair suspect. A `verified_commit` that
+git does not know, or that is not an ancestor of `HEAD` (squash, rebase), falls back to the last commit on or
+before `verified_at`. With no such commit the page is `unverified`. `orphan` means that an anchor path is gone.
+
+Search, show, context and pack print each concept's grade. The session preamble prints one count for the bundle.
+That line has a time limit, and on a large bundle it says that the grade was skipped.
 
 A pattern has no grade and is never seeded, but it can carry `bee.anchors`, and `bee knowledge confirm` stamps a pattern the same way it stamps an area concept (it loads both `areas/` and `patterns/`).
 
 ## The cap step
 
-The cap sync door adds a fourth check beside the three it already had. When a cell's touched files intersect a
-concept's `anchors`, the cap refuses while that concept grades `suspect` or `orphan`. The worker either edits
-the concept in the same cell or runs `bee knowledge confirm --id <bee.id>` (or `--path <file>` for every
-concept anchoring that file), reserves the concept file and commits it with the cell. For an orphan the worker
-fixes `bee.anchors` instead, because confirm never clears an orphan.
+The cap sync door adds a fourth check beside the three it already had (better-hard-reminders D6). It reads only
+the files of this cell, and only pages that the cell did not edit. It refuses when the lines that the cell
+changed hold a name that makes the pair `suspect`. A change that touches no name passes, because a door that
+asked for each change got escaped. The lines come from the last commit (`HEAD^` to `HEAD`), so a touched path
+with no diff there passes. The worker checks the names, then edits the concept or runs
+`bee knowledge confirm --id <bee.id>`, and commits the concept file with the cell. For an orphan the worker
+fixes `bee.anchors`, because confirm never clears an orphan.
 
 A concept that grades `unverified` passes: a host that never seeded, or a concept outside git, is never
 blocked. `--sync-ack "<reason>"` remains the recorded escape and is stored on the cell's trace.
@@ -167,6 +183,7 @@ shape-checked by `knowledge check` and not otherwise acted on. The expiry day it
 ## Pointers (implementation)
 
 - Grade, bundle root, `seed-anchors` and `confirm`: `packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs`.
+- Page names and changed words of a diff: `packages/bee-rs/crates/bee/src/verbs/knowledge/pairs.rs`.
 - The cap door's anchored-concept check: `packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs`.
 - Read set table parser: `packages/bee-rs/crates/bee/src/verbs/drivers/context_table.rs`.
 - Read set gate refusal: `packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs`.

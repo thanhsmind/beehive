@@ -316,8 +316,8 @@ fn freshness_map_line(root: &Path, budget: std::time::Duration) -> Option<String
     });
     match rx.recv_timeout(budget) {
         Ok(None) => None,
-        Ok(Some([confirmed, suspect, orphan, unverified])) => Some(format!(
-            "- knowledge: {confirmed} confirmed, {suspect} suspect, {orphan} orphan, {unverified} unverified — suspect first: {FRESHNESS_PULL}"
+        Ok(Some([confirmed, suspect, moved, orphan, unverified])) => Some(format!(
+            "- knowledge: {confirmed} confirmed, {suspect} suspect, {moved} moved, {orphan} orphan, {unverified} unverified — suspect first: {FRESHNESS_PULL}"
         )),
         Err(_) => Some(format!("- knowledge: freshness skipped (slow) — {FRESHNESS_PULL}")),
     }
