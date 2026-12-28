@@ -2101,3 +2101,8 @@
 {"id":"a8e9eb75-cdb9-43ac-9e03-0c4393041ae5","ts":"2026-12-28T03:09:58.531Z","kind":"gate","feature":"two-stops","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"e97d5716-8267-4e30-8a23-d78abe957e61","ts":"2026-12-28T03:09:58.534Z","kind":"gate","feature":"two-stops","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"5cf33cf4-efaf-4ed0-9e1b-54eb2c53e2f6","ts":"2026-12-28T03:09:58.537Z","kind":"gate-bypass","feature":"two-stops","note":"gate shape, execution set to true by auto: gate_bypass full; plan amended after the advisor consult; the owner approved the scope","source":"bee gate","bypass_level":"full"}
+{"id":"6b957f0a-50a8-487b-a184-b869d9df69bb","ts":"2026-12-28T06:46:25.945Z","kind":"gate","feature":"better-hard-reminders","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"0a2e97e2-a9fd-4d6a-958d-fe9ad137677a","ts":"2026-12-28T06:46:26.037Z","kind":"gate","feature":"two-stops","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"a59720c6-b769-428d-8fd2-f31af3a55c9b","ts":"2026-12-28T06:47:38.818Z","kind":"gate","feature":"release-2-141-0","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
+{"id":"ba5b614e-de1f-4322-8b2f-959fdfcde45b","ts":"2026-12-28T06:47:38.822Z","kind":"gate","feature":"release-2-141-0","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
+{"id":"93176b5b-9411-4cbd-bae2-a707d6251ae8","ts":"2026-12-28T06:47:38.824Z","kind":"gate-bypass","feature":"release-2-141-0","note":"gate shape, execution set to true by auto: small release lane; the owner answered 5A to question 005","source":"bee gate","bypass_level":"full"}
