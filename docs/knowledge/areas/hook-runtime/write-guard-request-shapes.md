@@ -251,23 +251,27 @@ worktree grant (`packages/bee-rs/crates/bee/src/hooks/adapter.rs`): a GRANTED fe
 `.bee/config.json`, so a branch that predates the key is never refused; an
 UNGRANTED worktree reads main's store, so main's key decides for it.
 
-**The code roots.** `under_code_root` owns the path list and nothing else
-repeats it: `packages/bee-rs/crates/<any>/src/**`, `packages/bee/hooks/**`,
-`packages/bee/lib/**`, `scripts/**`, `.bee/verify/**`. A target outside those
-roots is passed over, and so is every `.md`, `.json` and `.toml` inside them —
-the file must also read as code: extension `.rs`, `.sh`, `.bash` or `.py`, or an
-extension-less file whose first line is a `#!` naming sh, bash or python
-(`code_lang`).
+**The files in scope.** The guard reads the language from the file name, or
+from the `#!` line of a file with no extension (`guard_lang`). It covers a file
+of a known language in each folder of a project. It does not cover `docs/`,
+`.bee/` (but it covers `.bee/verify/`), or a vendored or generated folder
+(`in_guard_scope`). The rejected option was the list of code folders of this
+repository: it made the switch do nothing in a host. The ratchet still uses that
+list (`under_code_root`, `code_lang`), so its counts do not move when the guard
+learns a language.
 
-**What counts as a comment line.** For Rust: a line whose first non-blank
-characters are `//` — `///` and `//!` doc comments included, because a doc
-comment carries "why" in code just as a plain one does — or `/*`, plus every
-line inside the block it opens. For shell and python: a line whose first
-non-blank character is `#`. Three exceptions are never counted and never
-refused: a `#!` line (on ANY line, because a shell heredoc body carries one
-too), a Rust comment whose text opens with `SAFETY:` on an unsafe block, and a
-license header at the top of a file — a leading comment run holding `Copyright`,
-`SPDX-License-Identifier` or `Licensed under`.
+**What counts as a comment line.** A line that starts with `//` or `/*`, or a
+line in the block that `/*` opens. In a JavaScript or TypeScript file, `{/*`
+opens a block too. In shell, Python and Ruby, a line that starts with `#`. A
+Rust doc comment is a comment.
+
+**What the guard allows.** A `#!` line on each line, because a shell heredoc
+holds one too. A Rust comment that starts with `SAFETY:`. A license header at
+the top of a file. A comment that a tool reads: a lint, type, build or format
+directive at the start of the comment text (`is_tool_directive`). A directive
+belongs to its language, so `noqa` in a TypeScript file is a plain comment. To
+allow a new tool, add its directive to the list of its language. The ratchet
+does not use this list.
 
 **The request shapes the arm can read.** The arm runs per target, after the
 config guard and before the worktree-first guard, and it skips the `**`
@@ -292,13 +296,15 @@ the tree anyway.
 
 The comparison is old-versus-new as a multiset of trimmed comment text
 (`added_comment_lines`), so moving a comment, deleting one, or reindenting one
-passes; only a comment that was not there before refuses. The refusal names the
-file and the line, quotes the first 80 characters of the offending line, says
-that `///` and `//!` count too, and gives the remedy in the same message: the
-two homes for the why, the owning concept for a public item's description, and
-`bee backlog add` for a workaround, cited from the concept and never from the
-code (`comment_guard_denial`, `write_guard/main.rs`). It reaches the host as
+passes; only a comment that was not there before refuses. The refusal is two
+lines. The first names the file, the line and the text. The second is the fix:
+write the same code without the comment, and put the why in the knowledge page
+or in the decision log. The page is the one that anchors the file and has the
+fewest anchors, so the reader gets the most exact home. It reaches the host as
 exit 2 on stderr like every other write-guard deny.
+
+A herded worker (`BEE_HERDING_WORKER`) gets the reduced guard, which does not
+run this arm. To drive the arm by hand from a worker pane, unset that variable.
 
 **The known limitation.** The comment predicate is a line predicate, not a
 parser: a line that STARTS with `//` or `#` inside a string literal counts as a

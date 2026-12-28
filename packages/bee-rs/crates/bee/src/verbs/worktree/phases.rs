@@ -627,6 +627,16 @@ pub(crate) fn merge_stage(
             .zip(merge_base.as_deref())
             .and_then(|(b, base)| branch_changed_files(main_root, base, b));
         let collides = |path: &String| branch_changed.as_ref().is_none_or(|c| c.contains(path));
+        let config_dirty = project_config_dirty(main_root);
+        if config_dirty && collides(&PROJECT_CONFIG.to_string()) {
+            return Err(refuse_merge(
+                "WORKTREE_MERGE_MAIN_DIRTY",
+                format!(
+                    "the MAIN checkout at {} has an uncommitted change of {PROJECT_CONFIG} and this branch changes that file too. Commit or stash {PROJECT_CONFIG} in the MAIN checkout, then run the same merge (`bee worktree merge --id {id}`).",
+                    p(main_root)
+                ),
+            ));
+        }
         let unsweepable: Vec<String> = main_untracked_under(main_root, &roots)
             .map_err(MErr::Thrown)?
             .into_iter()
@@ -670,6 +680,10 @@ pub(crate) fn merge_stage(
         };
         let mut specs = roots.clone();
         specs.extend(unsweepable.iter().map(|u| format!(":(exclude){u}")));
+        specs.push(project_config_exclude());
+        if config_dirty {
+            eprintln!("bee worktree merge: {PROJECT_CONFIG} stays uncommitted in main — bee does not commit it.");
+        }
         bookkeeping_commit = Some(commit_main_bookkeeping(main_root, &message, &specs).value());
     }
     // A present companion mount AND its marker file are both untracked (and
@@ -904,7 +918,7 @@ pub(crate) fn merge_stage(
     let merge_result = merge_into_files(main_root, &branch, &merge_message, merge_logs);
     if merge_result.status != Some(0) {
         abort_merge(main_root);
-        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file) {
+        if let Err(reason) = main_untouched_proof(main_root, &pre_merge_head, &merge_head_file, &branch) {
             return Err(refuse_merge(
                 "WORKTREE_MERGE_ABORT_FAILED",
                 format!(
@@ -1201,7 +1215,7 @@ pub(crate) fn merge_finish(
         });
         if let Some(fence_drift) = fence_drift {
             abort_merge(main_root);
-            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file) {
+            if let Err(reason) = main_untouched_proof(main_root, pre_merge_head, merge_head_file, branch) {
                 return Err(refuse_merge(
                     "WORKTREE_MERGE_ABORT_FAILED",
                     format!(
@@ -1299,10 +1313,18 @@ pub(crate) fn merge_finish(
         // warning about genuine post-commit drift (a hook, a concurrent
         // process), not about the lane rewrite this function is about to
         // make on its own behalf.
-        let post_commit_status = run_git(
+        let merge_left_config = run_git(
             main_root,
-            &["status", "--porcelain", "--untracked-files=no"],
+            &["diff", "--quiet", pre_merge_head, "HEAD", "--", PROJECT_CONFIG],
         )
+        .status
+            == Some(0);
+        let config_exclude = project_config_exclude();
+        let mut post_commit_args = vec!["status", "--porcelain", "--untracked-files=no"];
+        if merge_left_config {
+            post_commit_args.extend(["--", ".", config_exclude.as_str()]);
+        }
+        let post_commit_status = run_git(main_root, &post_commit_args)
         .stdout
         .unwrap_or_default();
         if !js_trim(&post_commit_status).is_empty() {

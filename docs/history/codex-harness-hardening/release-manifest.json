@@ -4991,7 +4991,7 @@
     },
     {
       "path": "packages/bee/LEADER.md",
-      "sha256": "e3dfb0ba59aaa33f88a020e00d0c00ebcaefd45e1ac1db12b33e6de7534abf89",
+      "sha256": "7480f6916fabbcb6589407e0570496cefb8e69ea148b40567320e31211557890",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/LEADER.md"
@@ -5075,7 +5075,7 @@
     },
     {
       "path": "packages/bee/prompts/peer-boot.md",
-      "sha256": "8087b5c3b1be08d872b818c91447f27a522d094321707de05fa0dc4138cbfa26",
+      "sha256": "978de9f0bcb69e00e78ca8209ae209988f50eea842035f546292b1671f278b66",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/prompts/peer-boot.md"

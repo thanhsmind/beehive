@@ -87,8 +87,8 @@ The full routed list of every concept is `docs/knowledge/index.md`.
 
 - **State goes through the CLI.** Every change to `.bee/*.json` or
   `.bee/*.jsonl` is a `bee` verb. The write guard refuses a direct edit.
-- **No new code comments.** Three exceptions only: a `#!` line, a `SAFETY:`
-  line, a license header. `.bee/comment-baseline.json` holds the count the
+- **No new code comments.** Exceptions only: a comment that a tool reads, a
+  `#!` line, a `SAFETY:` line, a license header. `.bee/comment-baseline.json` holds the count the
   old ported source still carries; the suite goes red when that count rises.
   The reason a rule exists lives in an area concept or a decision.
 - **Refuse out loud.** An argv shape no verb claims, a failed guard, a held

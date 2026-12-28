@@ -3774,7 +3774,15 @@ fn commit_close_bookkeeping(root: &Path, feature: &str) -> BookkeepingCommit {
         None => return BookkeepingCommit::skipped("git_failed:git rev-parse could not be spawned"),
     }
 
-    let status = match run_git(root, &["status", "--porcelain", "--", ".bee"]) {
+    if crate::verbs::worktree::project_config_dirty(root) {
+        eprintln!(
+            "bee close: {} stays uncommitted — bee does not commit it.",
+            crate::verbs::worktree::PROJECT_CONFIG
+        );
+    }
+    let exclude = crate::verbs::worktree::project_config_exclude();
+
+    let status = match run_git(root, &["status", "--porcelain", "--", ".bee", &exclude]) {
         Some(out) if out.status == Some(0) => out,
         Some(out) => return BookkeepingCommit::skipped(format!("git_failed:{}", git_fail_first_line(&out))),
         None => return BookkeepingCommit::skipped("git_failed:git status could not be spawned"),
@@ -3783,7 +3791,7 @@ fn commit_close_bookkeeping(root: &Path, feature: &str) -> BookkeepingCommit {
         return BookkeepingCommit::skipped("clean");
     }
 
-    match run_git(root, &["add", "-A", "--", ".bee"]) {
+    match run_git(root, &["add", "-A", "--", ".bee", &exclude]) {
         Some(out) if out.status == Some(0) => {}
         Some(out) => return BookkeepingCommit::skipped(format!("git_failed:{}", git_fail_first_line(&out))),
         None => return BookkeepingCommit::skipped("git_failed:git add could not be spawned"),
@@ -3799,7 +3807,7 @@ fn commit_close_bookkeeping(root: &Path, feature: &str) -> BookkeepingCommit {
     // function's own wording (including `git_fail_first_line`'s `exit
     // status <code>` fallback, R81) never changes.
     let message = format!("Record {feature} close bookkeeping in the bee store");
-    let commit_out = crate::verbs::worktree::commit_unsigned(root, &message, &[".bee"]);
+    let commit_out = crate::verbs::worktree::commit_unsigned(root, &message, &[".bee", &exclude]);
     if commit_out.stdout.is_none() {
         // `commit_unsigned`'s spawn itself failed (git off PATH) — the
         // `GitOut` "every field null" shape mirrors this module's own

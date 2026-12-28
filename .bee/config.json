@@ -1,4 +1,5 @@
 {
+  "no_code_comments": true,
   "output_spill_bytes": 8000,
   "hooks": {
     "session-init": true,

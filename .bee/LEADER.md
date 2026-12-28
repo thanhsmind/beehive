@@ -349,9 +349,9 @@ options with the context to pick fast and your recommendation.
 <!-- rule: agents-no-code-comments -->
 - No comment in code, in any language: not `//`, not `///` or `//!`,
   not `/* */`, not `#`. The why goes to a `docs/knowledge` concept or a
-  `bee decisions log` entry. Three exceptions only: a `#!` line, a
-  `SAFETY:` line on an unsafe block, and a license header at the top of a
-  file. Detail: leader-detail § agents-no-code-comments.
+  `bee decisions log` entry. Exceptions only: a comment that a tool reads
+  (a lint, type, build or format directive), a `#!` line, a `SAFETY:` line
+  on an unsafe block, and a license header at the top of a file. Detail: leader-detail § agents-no-code-comments.
 <!-- /rule -->
 - Write a mistake down the MOMENT you notice it, never composed from
   memory at the end: `bee mailbox reflect --wrong "<what went wrong>"

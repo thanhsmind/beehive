@@ -214,20 +214,41 @@ fn config_reconstruct_denial(fail: &ReconstructFail, rel: &str, tool_name: &str)
 }
 
 fn first_added_comment(rel: &str, old: &str, new: &str) -> Option<(String, String)> {
-    let lang = crate::comments::code_lang(rel, new.lines().next().unwrap_or(""))?;
+    let lang = crate::comments::guard_lang(rel, new.lines().next().unwrap_or(""))?;
     let (number, text) = crate::comments::added_comment_lines(lang, old, new).into_iter().next()?;
     Some((number.to_string(), text))
 }
 
-fn comment_guard_denial(rel: &str, locus: &str, text: &str) -> String {
+fn comment_why_home(root: &Path, rel: &str) -> String {
+    use crate::verbs::knowledge::{list_bundle_markdown, parse_frontmatter, read_file_lossy, Fm};
+    let bundle = root.join("docs/knowledge");
+    list_bundle_markdown(&bundle)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|page| {
+            let text = read_file_lossy(&bundle.join(&page)).ok()?;
+            let Fm::Parsed { data, .. } = parse_frontmatter(&text) else {
+                return None;
+            };
+            let anchors = data.get("bee")?.get("anchors")?.as_array()?;
+            anchors
+                .iter()
+                .any(|anchor| anchor.as_str().map(str::trim) == Some(rel))
+                .then_some((anchors.len(), page))
+        })
+        .min()
+        .map_or_else(
+            || "a docs/knowledge page that names this file".to_string(),
+            |(_, page)| format!("docs/knowledge/{page}"),
+        )
+}
+
+fn comment_guard_denial(root: &Path, rel: &str, locus: &str, text: &str) -> String {
     let trimmed: String = text.trim().chars().take(80).collect();
+    let home = comment_why_home(root, rel);
     format!(
-        "bee comment guard denied this write: {rel}:{locus} adds a comment line (\"{trimmed}\"). \
-This repository keeps no comments in code (no_code_comments) — not //, not /// or //! doc comments, not /* */, not #. \
-FIX: put the why in a docs/knowledge concept whose Pointers name this file, or log it with bee decisions log; \
-a public item's description goes in the owning docs/knowledge concept; \
-a workaround is fixed, or filed with bee backlog add and cited from the concept — never from the code. \
-Exceptions: a #! line, a SAFETY: line on unsafe, a license header at file top."
+        "bee comment guard denied this write: {rel}:{locus} adds a comment line (\"{trimmed}\").\n\
+FIX: write the same code without it; put the why in {home} or run bee decisions log."
     )
 }
 
@@ -867,7 +888,7 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                         continue;
                     }
                     let norm = normalize_rel(rel);
-                    if !crate::comments::under_code_root(&norm) {
+                    if !crate::comments::in_guard_scope(&norm) {
                         continue;
                     }
                     let mut hit: Option<(String, String)> = None;
@@ -883,7 +904,7 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                                     continue;
                                 }
                                 let first = added.first().map(String::as_str).unwrap_or("");
-                                let Some(lang) = crate::comments::code_lang(&norm, first) else {
+                                let Some(lang) = crate::comments::guard_lang(&norm, first) else {
                                     continue;
                                 };
                                 let mut in_block = false;
@@ -892,7 +913,7 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                                     {
                                         continue;
                                     }
-                                    if crate::comments::is_exception(lang, line, false) {
+                                    if crate::comments::guard_allows(lang, line) {
                                         continue;
                                     }
                                     hit = Some((
@@ -941,7 +962,7 @@ lines naming plain in-repo relative paths (no path traversal, no unresolvable es
                         hit = first_added_comment(&norm, &old, &new);
                     }
                     if let Some((locus, text)) = hit {
-                        denial = Some(comment_guard_denial(&norm, &locus, &text));
+                        denial = Some(comment_guard_denial(&root_pb, &norm, &locus, &text));
                         break;
                     }
                 }

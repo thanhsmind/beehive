@@ -11,8 +11,8 @@ opts in.
 
 ## Sub-features
 
-- `comment-guard-edit` refuses an Edit whose new text adds a comment line under a
-  code root, naming the file, the line number and the line.
+- `comment-guard-edit` refuses an Edit whose new text adds a comment line to a
+  file of a known language, naming the file, the line number and the line.
 - `comment-guard-write` refuses a `Write` of a whole new code file carrying a
   comment, doc comments (`///`, `//!`) included.
 - `comment-guard-multiedit` refuses a MultiEdit and names the offending edit.
@@ -28,9 +28,10 @@ opts in.
   A license header is a run of comment lines at the file top that holds
   `Copyright`, `SPDX-License-Identifier` or `Licensed under`.
 - `comment-guard-scope` never touches a `.md`, `.json` or `.toml`, and never
-  touches a path outside the code roots: `packages/bee/hooks/`,
-  `packages/bee/lib/`, `scripts/`, `.bee/verify/` and
-  `packages/bee-rs/crates/<crate>/src/`.
+  touches a path under `docs/`, under `.bee/` (but `.bee/verify/` is in scope),
+  or in a vendored or generated folder such as `node_modules` or `target`.
+- `comment-guard-directives` allows a comment that a tool reads, such as
+  `// eslint-disable-next-line`, `// @ts-expect-error` or `# noqa`.
 - `comment-baseline-check` reports every file above its baseline and exits 1.
 - `comment-baseline-write` lowers and drops entries and REFUSES to raise one;
   when any file rises it refuses the whole write.
@@ -38,7 +39,7 @@ opts in.
 ## How to get to it (user POV)
 
 - With `no_code_comments: true` in `.bee/config.json`, add `// x` to any `.rs`
-  file under `packages/bee-rs/crates/<crate>/src/` and the edit is refused before
+  or `.ts` file of the project and the edit is refused before
   it lands, exit 2 on stderr.
 - Run `bee dev comment-baseline --check` from the bee source checkout to read the
   ratchet by hand; CI runs the same fence as the unit test
@@ -70,12 +71,11 @@ Preconditions:
   `printf '{"tool_name":"Edit","tool_input":{"file_path":"packages/bee-rs/crates/bee/src/x.rs","old_string":"fn f() {}","new_string":"// note\nfn f() {}"},"cwd":"<sandbox path>"}' | control-bee cli -- hook write-guard`.
   The `.exit` file holds `2`, stdout is EMPTY, and stderr opens with
   `bee comment guard denied this write:` naming
-  `packages/bee-rs/crates/bee/src/x.rs:1`, quoting `"// note"`, then the `FIX:`
-  sentence with the two homes for the why, the owning concept for a public item's
-  description, and `bee backlog add` for a workaround. Read the sandbox path from
-  `control-bee paths`.
+  `packages/bee-rs/crates/bee/src/x.rs:1`, quoting `"// note"`, then a second line
+  that starts with `FIX:` and names a knowledge page and `bee decisions log`.
+  Read the sandbox path from `control-bee paths`.
 - **The same drive from a hooked session.** In a real Claude/Codex session with
-  the hook installed, an Edit that adds `/// x` to a `.rs` file under a code root
+  the hook installed, an Edit that adds `/// x` to a `.rs` file of the project
   is refused by the host with that same text. Use this when you want the refusal
   as the USER meets it; use the crafted payload when you want it repeatable.
 - **The key off is silent.** Re-run the same payload after

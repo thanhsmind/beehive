@@ -289,6 +289,14 @@ other, so a green slice could not land at all.
   <pathspecs>` / commit helper `bee close`'s own bookkeeping commit uses
   (`R81` in `gates.md`), widened here to accept the feature's docs-history
   root as a second scoped pathspec alongside `.bee/`.
+- **The bookkeeping commit never holds `.bee/config.json`** (owner,
+  better-hard-reminders D3). A person changes the config, and a silent commit
+  put a switch off in this repository. The merge and `bee close` leave the
+  change uncommitted and print one line that names the file. The merge
+  continues when the branch does not change that file. When the branch changes
+  it too, the merge refuses as `WORKTREE_MERGE_MAIN_DIRTY` before it writes.
+  The proof after an aborted merge ignores that held change, or each textual
+  conflict reads as `WORKTREE_MERGE_ABORT_FAILED`.
 - **Dirty paths outside those roots refuse as `WORKTREE_MERGE_MAIN_DIRTY`, and
   the refusal message names the offending paths so the operator knows what to
   clear by hand** — the worktree-first guard on genuine feature source is never
