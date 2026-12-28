@@ -266,6 +266,8 @@ because it carries the why in code as a plain comment does. A `#!` line, a Rust
 tool reads pass. A directive belongs to its language, so `noqa` in a TypeScript
 file is a plain comment. To allow a new tool, add its directive to the list of
 its language (`is_tool_directive`). The ratchet does not use that list.
+The JavaScript `global` and `globals` directives pass only in a block comment,
+because ESLint reads them only there and a line comment with these words is prose.
 
 **The request shapes the arm can read.** The arm runs per target, after the
 config guard and before the worktree-first guard, and it skips the `**`

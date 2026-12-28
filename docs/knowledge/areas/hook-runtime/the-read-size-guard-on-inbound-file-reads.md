@@ -25,20 +25,24 @@ A long file that a leader reads whole stays in the context and is read again on 
 The prose rule to read ranges did not hold: an assistant delegated a search and then read a
 1601-line file in the same turn. A soft warning was rejected for that reason (router-cost D1).
 
-## One guard, one limit for each role
+## One guard, two limits
 
-There were two guards with two texts, and a leader could meet both. Now one guard has one limit
-for each role (better-hard-reminders D7).
+There were two guards with two texts, and a leader could meet both. Now one guard holds both
+limits and gives one refusal (better-hard-reminders D7). The two limits are separate, and both
+apply to a leader.
 
-- A leader is stopped above `leader_read_max_lines` (default 400).
-- A worker is stopped at `guards.max_read_lines` (default 800) or more. A worker is a session
-  with the herding marker or with `PASEO_AGENT_ID`.
-- A leader never gets more than a worker. The general limit also applies to a leader when the
-  leader value is 0 or is not below that limit.
-- The general limit has the reach of the guard it replaced: it stops only a `Read`, never a
-  `cat`, and only a file inside the repo root of the session, with links resolved. The merge of
-  the two guards had widened it, and better-hard-reminders D11 allows no new limit.
-- The leader limit stops a `Read` and a `cat`, inside and outside the repo.
+- The leader limit is `leader_read_max_lines` (default 400, 0 turns it off). It stops a leader
+  above that value, for a `Read` with no range or a `cat`, inside and outside the repo.
+- The general limit is `guards.max_read_lines` (default 800). It stops a leader and a worker at
+  that value or more, only for a `Read` with no range, and only inside the repo root of the
+  session, with links resolved. A worker is a session with the herding marker or with
+  `PASEO_AGENT_ID`.
+- The refusal names the limit that stopped the read. When both stop it, it names the lower one.
+- Do not let one limit take the place of the other. A first merge of the two guards used only the
+  general limit when the leader value was 800 or more. Then a long `cat`, or a long `Read`
+  outside the repo, passed although it was refused before.
+- The general limit keeps the reach of the guard it replaced, because better-hard-reminders D11
+  allows no new limit.
 - A herded worker pane (`BEE_HERDING_WORKER`) runs the reduced guard and does not run this one.
 - The default 800 comes from one measurement of 2092 tracked files of this repository: it stops
   7.3 percent of them. No second repository was measured (router-cost D2).

@@ -117,22 +117,31 @@ fn read_text(path: &Path) -> Option<String> {
 }
 
 struct ReadLimit {
-    general: bool,
     first_refused: f64,
     name: String,
 }
 
-fn read_limit(worker: bool, config: &Map<String, Value>) -> ReadLimit {
+fn read_limit(
+    worker: bool,
+    config: &Map<String, Value>,
+    general_reaches: bool,
+    lines: usize,
+) -> Option<ReadLimit> {
     let general = resolve_max_read_lines(config);
     let leader = resolve_leader_read_max_lines(config);
-    if !worker && leader != 0 && (leader as f64) < general {
-        return ReadLimit {
-            general: false,
-            first_refused: leader as f64 + 1.0,
-            name: format!("leader_read_max_lines: {leader}"),
-        };
-    }
-    ReadLimit { general: true, first_refused: general, name: format!("guards.max_read_lines: {general}") }
+    let by_leader = (!worker && leader != 0).then(|| ReadLimit {
+        first_refused: leader as f64 + 1.0,
+        name: format!("leader_read_max_lines: {leader}"),
+    });
+    let by_general = general_reaches.then(|| ReadLimit {
+        first_refused: general,
+        name: format!("guards.max_read_lines: {general}"),
+    });
+    by_leader
+        .into_iter()
+        .chain(by_general)
+        .filter(|limit| lines as f64 >= limit.first_refused)
+        .min_by(|a, b| a.first_refused.total_cmp(&b.first_refused))
 }
 
 fn opens_item(line: &str) -> bool {
@@ -230,12 +239,9 @@ pub(crate) fn read_refusal(
     let texts = targets.iter().map(|t| read_text(t)).collect::<Option<Vec<_>>>()?;
     let counts: Vec<usize> = texts.iter().map(|text| text.lines().count()).collect();
     let lines: usize = counts.iter().sum();
-    let limit = read_limit(worker, config);
     let real = |path: &Path| std::fs::canonicalize(path).ok();
-    let outside = || real(root).is_none_or(|root| targets.iter().any(|t| !real(t).is_some_and(|t| t.starts_with(&root))));
-    if (lines as f64) < limit.first_refused || (limit.general && (tool_name != "Read" || outside())) {
-        return None;
-    }
+    let inside = || real(root).is_some_and(|root| targets.iter().all(|t| real(t).is_some_and(|t| t.starts_with(&root))));
+    let limit = read_limit(worker, config, tool_name == "Read" && inside(), lines)?;
     if let Some(refusal) = secret_refusal(&targets) {
         return Some(refusal);
     }

@@ -165,6 +165,7 @@ fn is_tool_directive(lang: Lang, line: &str) -> bool {
             raw.starts_with("/// <reference")
                 || body.starts_with("#__PURE__")
                 || body.starts_with("# sourceMappingURL")
+                || (raw.starts_with("/*") && starts(&["global ", "globals "]))
                 || text
                     .strip_prefix("webpack")
                     .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))
@@ -179,8 +180,6 @@ fn is_tool_directive(lang: Lang, line: &str) -> bool {
                     "v8 ignore",
                     "noinspection",
                     "@flow",
-                    "global ",
-                    "globals ",
                     "@__PURE__",
                     "@vite-ignore",
                 ])
