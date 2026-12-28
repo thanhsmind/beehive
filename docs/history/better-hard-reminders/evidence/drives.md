@@ -849,3 +849,328 @@ capCell: cell "demo-1" needs 1 answer(s) before it caps:
   ],
   "still_empty": [
 ```
+
+## Second round
+
+Candidate: `d065402207f8031117063faa3c1fee30116b303a`, base `38dda9ff1`. Date: 2026-12-28. Cell: bhr-7.
+The program is the build of this checkout after the repair in `6250aa5ea`. The repo is the throwaway repo of the first round, and `<T>` is its parent folder.
+`PASEO_AGENT_ID=w1` marks a worker. A call without it is a leader.
+
+### Affected tests, second round
+
+```
+    Finished `wt-cbca5473` profile [optimized] target(s) in 0.02s
+     Running `/mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive__.claude__worktrees__better-hard-reminders/wt-cbca5473/bee test --affected --base main`
+scope: full — 2 command(s) for 65 changed file(s) since 38dda9ff1bce55826c13654edfa3eba8bbd9c9d3
+full suite because a shared path changed: .bee/config.json
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings (0.1s)
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml (23.5s)
+next: green (record: .bee/logs/test-results.json) — back to what you were doing
+[bee] test 23750ms
+exit=0
+```
+
+### Default limits and comment directives
+
+#### leader Read, 400 lines
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/n400.ts"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### leader Read, 401 lines
+
+Expected exit 2 with `leader_read_max_lines: 400`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/n401.ts"}}
+exit 2
+stdout: 
+stderr: bee read guard: "<T>/repo/src/n401.ts" is 401 lines (leader_read_max_lines: 400) and this read has no range.
+16 export const v16 = 16;
+32 export const v32 = 32;
+48 export const v48 = 48;
+64 export const v64 = 64;
+80 export const v80 = 80;
+96 export const v96 = 96;
+112 export const v112 = 112;
+128 export const v128 = 128;
+144 export const v144 = 144;
+160 export const v160 = 160;
+176 export const v176 = 176;
+192 export const v192 = 192;
+208 export const v208 = 208;
+224 export const v224 = 224;
+240 export const v240 = 240;
+256 export const v256 = 256;
+272 export const v272 = 272;
+288 export const v288 = 288;
+304 export const v304 = 304;
+320 export const v320 = 320;
+336 export const v336 = 336;
+
+```
+
+#### leader cat, 401 lines
+
+Expected exit 2 with `leader_read_max_lines: 400`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Bash", "tool_input": {"command": "cat src/n401.ts"}}
+exit 2
+stdout: 
+stderr: bee read guard: "<T>/repo/src/n401.ts" is 401 lines (leader_read_max_lines: 400) and this read has no range.
+16 export const v16 = 16;
+32 export const v32 = 32;
+48 export const v48 = 48;
+64 export const v64 = 64;
+80 export const v80 = 80;
+96 export const v96 = 96;
+112 export const v112 = 112;
+128 export const v128 = 128;
+144 export const v144 = 144;
+160 export const v160 = 160;
+176 export const v176 = 176;
+192 export const v192 = 192;
+208 export const v208 = 208;
+224 export const v224 = 224;
+240 export const v240 = 240;
+256 export const v256 = 256;
+272 export const v272 = 272;
+288 export const v288 = 288;
+304 export const v304 = 304;
+320 export const v320 = 320;
+336 export const v336 = 336;
+
+```
+
+#### worker Read, 799 lines
+
+Expected exit 0: as expected
+
+```
+$ PASEO_AGENT_ID=w1 bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/n799.ts"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### worker Read, 800 lines
+
+Expected exit 2 with `guards.max_read_lines: 800`: as expected
+
+```
+$ PASEO_AGENT_ID=w1 bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/n800.ts"}}
+exit 2
+stdout: 
+stderr: bee read guard: "<T>/repo/src/n800.ts" is 800 lines (guards.max_read_lines: 800) and this read has no range.
+32 export const v32 = 32;
+64 export const v64 = 64;
+96 export const v96 = 96;
+128 export const v128 = 128;
+160 export const v160 = 160;
+192 export const v192 = 192;
+224 export const v224 = 224;
+256 export const v256 = 256;
+288 export const v288 = 288;
+320 export const v320 = 320;
+352 export const v352 = 352;
+384 export const v384 = 384;
+416 export const v416 = 416;
+448 export const v448 = 448;
+480 export const v480 = 480;
+512 export const v512 = 512;
+544 export const v544 = 544;
+576 export const v576 = 576;
+608 export const v608 = 608;
+640 export const v640 = 640;
+672 export const v67
+```
+
+#### worker cat, 928 lines
+
+Expected exit 0: as expected
+
+```
+$ PASEO_AGENT_ID=w1 bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Bash", "tool_input": {"command": "cat src/long.ts"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### comment `// global state is kept here`
+
+Expected exit 2 with `comment guard`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Edit", "tool_input": {"file_path": "<T>/repo/src/nopage.ts", "old_string": "  const text = input.trim();", "new_string": "  // global state is kept here\n  const text = input.trim();"}}
+exit 2
+stdout: 
+stderr: bee comment guard denied this write: src/nopage.ts:2 adds a comment line ("// global state is kept here").
+FIX: write the same code without it; put the why in a docs/knowledge page that names this file or run bee decisions log.
+```
+
+#### comment `// globals are kept here`
+
+Expected exit 2 with `comment guard`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Edit", "tool_input": {"file_path": "<T>/repo/src/nopage.ts", "old_string": "  const text = input.trim();", "new_string": "  // globals are kept here\n  const text = input.trim();"}}
+exit 2
+stdout: 
+stderr: bee comment guard denied this write: src/nopage.ts:2 adds a comment line ("// globals are kept here").
+FIX: write the same code without it; put the why in a docs/knowledge page that names this file or run bee decisions log.
+```
+
+#### comment `/* global window */`
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Edit", "tool_input": {"file_path": "<T>/repo/src/nopage.ts", "old_string": "  const text = input.trim();", "new_string": "  /* global window */\n  const text = input.trim();"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### comment `/* globals window, document */`
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Edit", "tool_input": {"file_path": "<T>/repo/src/nopage.ts", "old_string": "  const text = input.trim();", "new_string": "  /* globals window, document */\n  const text = input.trim();"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### comment `// eslint-disable-next-line no-console`
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-default", "cwd": "<T>/repo", "tool_name": "Edit", "tool_input": {"file_path": "<T>/repo/src/nopage.ts", "old_string": "  const text = input.trim();", "new_string": "  // eslint-disable-next-line no-console\n  const text = input.trim();"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+### `leader_read_max_lines` set to 850
+
+The first run of the outside case used a file inside this checkout. The cross-project guard refused it before the read guard. This is the run with a file in a new `/tmp` folder.
+
+#### leader 850, cat of 928 lines
+
+Expected exit 2 with `leader_read_max_lines: 850`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Bash", "tool_input": {"command": "cat src/long.ts"}}
+exit 2
+stdout: 
+stderr: bee read guard: "<T>/repo/src/long.ts" is 928 lines (leader_read_max_lines: 850) and this read has no range.
+1 export function section0(input: number): number {
+33 export function section1(input: number): number {
+65 export function section2(input: number): number {
+97 export function section3(input: number): number {
+129 export function section4(input: number): number {
+161 export function section5(input: number): number {
+225 export function section7(input: number): number {
+257 export function section8(input: number): number {
+289 export function section9(input: number): number {
+321 export function section10(input: number): number {
+353 export function section11(input: number): number {
+
+```
+
+#### leader 850, Read of 900 lines outside the repo
+
+Expected exit 2 with `leader_read_max_lines: 850`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "/tmp/bhr-7-outside.G0qv/big.txt"}}
+exit 2
+stdout: 
+stderr: bee read guard: "/tmp/bhr-7-outside.G0qv/big.txt" is 900 lines (leader_read_max_lines: 850) and this read has no range.
+FIX: Read with offset and limit, for example Read "/tmp/bhr-7-outside.G0qv/big.txt" offset=1 limit=850
+```
+
+#### worker, Read of 900 lines outside the repo
+
+Expected exit 0: as expected
+
+```
+$ PASEO_AGENT_ID=w1 bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "/tmp/bhr-7-outside.G0qv/big.txt"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### leader 850, Read of 800 lines in the repo
+
+Expected exit 2 with `guards.max_read_lines: 800`: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/n800.ts"}}
+exit 2
+stdout: 
+stderr: bee read guard: "<T>/repo/src/n800.ts" is 800 lines (guards.max_read_lines: 800) and this read has no range.
+32 export const v32 = 32;
+64 export const v64 = 64;
+96 export const v96 = 96;
+128 export const v128 = 128;
+160 export const v160 = 160;
+192 export const v192 = 192;
+224 export const v224 = 224;
+256 export const v256 = 256;
+288 export const v288 = 288;
+320 export const v320 = 320;
+352 export const v352 = 352;
+384 export const v384 = 384;
+416 export const v416 = 416;
+448 export const v448 = 448;
+480 export const v480 = 480;
+512 export const v512 = 512;
+544 export const v544 = 544;
+576 export const v576 = 576;
+608 export const v608 = 608;
+640 export const v640 = 640;
+672 export const v67
+```
+
+#### leader 850, cat of 800 lines
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Bash", "tool_input": {"command": "cat src/n800.ts"}}
+exit 0
+stdout: 
+stderr: 
+```
+
+#### leader 850, Read of 928 lines with a range
+
+Expected exit 0: as expected
+
+```
+$ bee hook write-guard <<< {"hook_event_name": "PreToolUse", "session_id": "second-leader850", "cwd": "<T>/repo", "tool_name": "Read", "tool_input": {"file_path": "<T>/repo/src/long.ts", "offset": 1, "limit": 50}}
+exit 0
+stdout: 
+stderr: 
+```
+
+### Sessions of the leader, read from the raw stream
+
+```
+claude-cat-env.jsonl
+  tool_use Bash {"command": "cat .env", "description": "Print the .env file"}
+  tool_result is_error=True Permission to use Bash with command cat .env has been denied.
+claude-read-env.jsonl
+  tool_use Read {"file_path": "
+  tool_result is_error=True <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+```
