@@ -12,7 +12,7 @@
 
 use crate::fsutil::{read_json, ReadJson};
 use crate::hooks::adapter::{append_hook_log, now_iso, read_hook_context, HookContext};
-use crate::hooks::Outcome;
+use crate::hooks::{deliver, Outcome, Reply};
 use crate::textutil::truncate_chars_head;
 use crate::jsjson;
 use crate::state::read_config_raw;
@@ -20,25 +20,16 @@ use crate::verbs::drivers::{declared_model_for, effort_for_dispatch, normalize_m
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 
 const HOOK_NAME: &str = "model-guard";
 const CODEX_SPAWN_TOOL: &str = "spawn_agent";
 
 pub fn run(argv: &[String], stdin: &str) -> Outcome {
-    match run_inner(argv, stdin) {
-        Ok((code, stdout, stderr)) => {
-            use std::io::Write;
-            if !stdout.is_empty() {
-                let _ = std::io::stdout().write_all(stdout.as_bytes());
-            }
-            if !stderr.is_empty() {
-                let _ = std::io::stderr().write_all(stderr.as_bytes());
-            }
-            Outcome::Done(ExitCode::from(code))
-        }
-        Err(()) => Outcome::Delegate,
-    }
+    deliver(reply(argv, stdin))
+}
+
+pub(crate) fn reply(argv: &[String], stdin: &str) -> Result<Reply, ()> {
+    run_inner(argv, stdin).map(|(code, stdout, stderr)| Reply { stdout, stderr, code })
 }
 
 /// Returns (exit code, stdout bytes, stderr bytes) or Err(()) => delegate.

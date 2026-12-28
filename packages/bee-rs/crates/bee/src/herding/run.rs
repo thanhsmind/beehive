@@ -3627,12 +3627,8 @@ pub(super) fn execute_no_pane(opts: &Options) -> ExecResult {
 
 fn claude_worker_guard_missing(main_root: &Path) -> Option<String> {
     let bee = main_root.join(".bee").join("bin").join("bee");
-    let help = Command::new(&bee)
-        .args(["hook", "--help"])
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default();
-    if !help.lines().any(|line| line.trim() == "worker-guard") {
+    let installed = crate::hooks::installed_hook_names(main_root);
+    if !installed.iter().any(|name| name == "worker-guard") {
         return Some(format!(
             "read-only run refused: {} does not carry the worker-guard hook, so a claude worker would run unguarded — FIX: refresh .bee/bin/bee with `bee onboard --apply`",
             bee.display()
@@ -3648,7 +3644,10 @@ fn claude_worker_guard_missing(main_root: &Path) -> Option<String> {
         .filter_map(|group| group.get("hooks").and_then(Value::as_array))
         .flatten()
         .filter_map(|hook| hook.get("command").and_then(Value::as_str))
-        .any(|command| command.contains("hook worker-guard"));
+        .any(|command| {
+            command.contains("hook worker-guard")
+                || (command.contains("hook pre-tool") && installed.iter().any(|name| name == "pre-tool"))
+        });
     (!wired).then(|| {
         format!(
             "read-only run refused: {} has no PreToolUse hook running `hook worker-guard`, so a claude worker would run unguarded — FIX: run `bee onboard --apply`",

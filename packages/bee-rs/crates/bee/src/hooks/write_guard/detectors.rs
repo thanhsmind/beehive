@@ -11,7 +11,7 @@ use crate::state::hook_enabled;
 use crate::textutil::{char_len, utf16_len};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
+use crate::hooks::Reply;
 
 // ─── apply_patch extraction (provenance: bee-write-guard.mjs codex-parity) ─
 
@@ -315,7 +315,7 @@ pub(crate) fn push_gap(emit: &mut Emit, root: &Path, gap: &'static str, detail: 
 
 pub(crate) const DETAIL_MAX: usize = 300;
 
-pub(crate) fn flush(emit: Emit, source: Option<&str>) -> Outcome {
+pub(crate) fn flush(emit: Emit, source: Option<&str>) -> Reply {
     for (root, gap, detail, ts) in &emit.gaps {
         // Same field order as adapter.mjs logCoverageGap: ts, hook, event,
         // gap, detail, source?.
@@ -335,18 +335,7 @@ pub(crate) fn flush(emit: Emit, source: Option<&str>) -> Outcome {
         }
         append_hook_log(root, &Value::Object(entry));
     }
-    use std::io::Write;
-    if !emit.stdout.is_empty() {
-        let _ = std::io::stdout().write_all(emit.stdout.as_bytes());
-    }
-    // Corrupt-JSON warnings precede everything the evaluation itself wrote,
-    // matching where Node's readJson emitted them.
-    let corrupt = take_corrupt_json_warnings();
-    if !corrupt.is_empty() {
-        let _ = std::io::stderr().write_all(corrupt.as_bytes());
-    }
-    if !emit.stderr.is_empty() {
-        let _ = std::io::stderr().write_all(emit.stderr.as_bytes());
-    }
-    Outcome::Done(ExitCode::from(emit.code))
+    let mut stderr = take_corrupt_json_warnings();
+    stderr.push_str(&emit.stderr);
+    Reply { stdout: emit.stdout, stderr, code: emit.code }
 }

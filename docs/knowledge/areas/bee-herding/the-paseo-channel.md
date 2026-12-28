@@ -184,7 +184,7 @@ The write zone is the worker's own job mailbox directory. The guard refuses a wr
 Shell commands must match a read-only allowlist. The allowlist fails closed on truncation, command substitution, a redirect outside the mailbox other than the literal `/dev/null`, and per-tool exec or output flags. `cd` is on the allowlist.
 
 A Paseo `claude` worker also gets `BEE_HERDING_READ_ONLY=1` and keeps its configured `paseo.mode` (claude-read-only D1). A Claude-only PreToolUse group runs `bee hook worker-guard` on `Edit|Write|MultiEdit|NotebookEdit|Bash|Monitor|EnterWorktree|ExitWorktree|mcp__.*`, with no status message, in both hook renderers (claude-read-only D2, D5). Outside a herded worker the hook returns at once. In read-only mode the guard judges `Monitor` like Bash and denies `EnterWorktree`, `ExitWorktree` and every `mcp__` tool (claude-read-only D5). Mode A and mode B apply to a Paseo claude worker the same way (claude-read-only D3).
-A read-only claude run fails closed before spawn unless `<main root>/.bee/bin/bee hook --help` lists `worker-guard` and `<main root>/.claude/settings.json` has the PreToolUse entry (claude-read-only D4).
+A read-only claude run fails closed before spawn unless `<main root>/.bee/bin/bee hook --help` lists `worker-guard` and `<main root>/.claude/settings.json` has a PreToolUse entry that runs `hook worker-guard`, or `hook pre-tool` with a program that lists it (claude-read-only D4). In the project settings the guard runs as a part of `pre-tool` when onboarding joined the hooks (lean-prompt D6).
 
 Any other Paseo provider refuses a read-only run before spawn with a `FIX:` line that names `pi` and `claude`. Herdr and tmux runs record `read_only` in `job.json`, but nothing enforces it.
 

@@ -36,7 +36,8 @@
 
 use super::{bee_source_root, rel_platform};
 use crate::jsjson;
-use crate::onboard::hooks_wiring::{codex_hook_command, codex_hook_command_windows, WORKER_GUARD_MATCHER};
+use crate::onboard::hooks_wiring::{codex_hook_command, codex_hook_command_windows};
+use crate::hooks::combined::WORKER_GUARD_MATCHER;
 use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

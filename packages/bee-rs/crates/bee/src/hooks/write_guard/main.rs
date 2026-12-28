@@ -6,7 +6,7 @@
 use super::*;
 use crate::config_layers::{global_config_dir, Layer};
 use crate::hooks::adapter::{append_hook_log, now_iso, read_hook_context, HookContext};
-use crate::hooks::Outcome;
+use crate::hooks::{deliver, Outcome, Reply};
 use crate::jsjson;
 use crate::state::hook_enabled;
 use serde_json::{Map, Value};
@@ -16,15 +16,19 @@ use std::process::ExitCode;
 // ─── main orchestration ─────────────────────────────────────────────────────
 
 pub fn run(argv: &[String], stdin: &str) -> Outcome {
+    deliver(reply(argv, stdin))
+}
+
+pub(crate) fn reply(argv: &[String], stdin: &str) -> Result<Reply, ()> {
     let argv = argv.to_vec();
     let stdin = stdin.to_string();
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let ctx = read_hook_context(HOOK_NAME, &argv, &stdin);
         run_native(&ctx).map(|emit| (emit, ctx.source))
     })) {
-        Ok(Ok((emit, source))) => flush(emit, source),
-        Ok(Err(Nd)) => Outcome::Delegate,
-        Err(_) => Outcome::Delegate, // a native panic is never a verdict
+        Ok(Ok((emit, source))) => Ok(flush(emit, source)),
+        Ok(Err(Nd)) => Err(()),
+        Err(_) => Err(()), // a native panic is never a verdict
     }
 }
 

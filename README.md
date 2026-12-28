@@ -656,6 +656,8 @@ Self-arming (silent unless the repo has `.bee/onboarding.json`); per-repo kill s
 | `bee hook chain-nudge` | subagent stop | nudges the orchestrator to collect worker status / synthesize reviews |
 | `bee hook session-close` | session stop | warns about claimed-uncapped cells, missing HANDOFF, or unlogged decisions |
 
+In the Claude project settings that onboarding writes, `bee hook pre-tool` and `bee hook post-tool` run the before-tool and after-tool hooks in one process each.
+
 The six core hooks are tabled above; `bee hook model-guard`, `bee hook tools-logger` and `bee hook codex-subagent-audit` complete the 9-hook set. Both runtimes are wired from the same shared catalog — `.codex/hooks.json` (8 lifecycle events) for Codex, `packages/bee/hooks/claude-hooks.json` (7) for Claude Code. Hook execution on installed Codex 0.154.0 is live-verified with an isolated `CODEX_HOME` (`scripts/codex-parity-canary.sh`: denied patch and shell writes, allowed history writes, unmarked spawn denied as `codex-spawn-unmarked`). The helper commands stay the shared foundation across all runtimes. Parity matrix: [docs/06-runtime-integration.md](docs/06-runtime-integration.md).
 
 ### Runtime files — `<repo>/.bee/`

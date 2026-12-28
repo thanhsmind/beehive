@@ -24,6 +24,8 @@ use std::time::Instant;
 /// Human-readable list for `bee rs-info` — keep in sync with the probes below.
 pub const PORTED: &[&str] = &[
     "status --brief",
+    "hook pre-tool",
+    "hook post-tool",
     "hook tools-logger",
     "hook activity",
     "hook codex-subagent-audit",

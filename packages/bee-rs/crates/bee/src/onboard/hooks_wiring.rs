@@ -20,6 +20,7 @@ use super::templates::{
 use super::util::{
     exists, home_dir, lstat_if_exists, read_json_if_exists, read_text_if_exists, split_lines,
 };
+use crate::hooks::combined::{MODEL_GUARD_MATCHER, STATE_SYNC_MATCHER, WORKER_GUARD_MATCHER, WRITE_GUARD_MATCHER};
 use crate::jsjson;
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -68,23 +69,40 @@ echo \"{CODEX_BINARY_MISSING_DIAGNOSTIC}\" >&2; exit 0"
     )
 }
 
-pub(crate) const WORKER_GUARD_MATCHER: &str =
-    "Edit|Write|MultiEdit|NotebookEdit|Bash|Monitor|EnterWorktree|ExitWorktree|mcp__.*";
-
 fn repo_entry(file_name: &str, repo_root: Option<&Path>) -> Value {
     json!({"type": "command", "command": repo_hook_command(file_name, repo_root)})
 }
 
 /// renderRepoHookEntries (l. 2258) — event order is the literal's, which
 /// drives the merged object's key order for a fresh settings.json.
-///
-/// This list and `devtools::hook_manifests`'s CATALOG are two renderers of
-/// one wiring: the catalog owns the shipped PLUGIN manifests, this owns a
-/// host repo's `.claude/settings.json`. A row added to one belongs in the
-/// other — `repo_settings_carry_the_activity_hook_on_the_decided_events`
-/// pins the activity set on this side.
 pub fn render_repo_hook_entries(repo_root: &Path) -> Vec<(&'static str, Value)> {
+    let installed = crate::hooks::installed_hook_names(repo_root);
+    let joined = ["pre-tool", "post-tool"].iter().all(|name| installed.iter().any(|n| n == name));
+    repo_hook_entries(repo_root, joined)
+}
+
+fn repo_hook_entries(repo_root: &Path, joined: bool) -> Vec<(&'static str, Value)> {
     let r = Some(repo_root);
+    let (pre_tool, post_tool) = if joined {
+        (
+            json!([{ "hooks": [repo_entry("bee-pre-tool.mjs", r)] }]),
+            json!([{ "hooks": [repo_entry("bee-post-tool.mjs", r)] }]),
+        )
+    } else {
+        (
+            json!([
+                { "matcher": WRITE_GUARD_MATCHER, "hooks": [repo_entry("bee-write-guard.mjs", r)] },
+                { "matcher": MODEL_GUARD_MATCHER, "hooks": [repo_entry("bee-model-guard.mjs", r)] },
+                { "matcher": WORKER_GUARD_MATCHER, "hooks": [repo_entry("bee-worker-guard.mjs", r)] },
+                { "hooks": [repo_entry("bee-activity.mjs", r)] }
+            ]),
+            json!([
+                { "matcher": STATE_SYNC_MATCHER, "hooks": [repo_entry("bee-state-sync.mjs", r)] },
+                { "hooks": [repo_entry("bee-tools-logger.mjs", r)] },
+                { "hooks": [repo_entry("bee-activity.mjs", r)] }
+            ]),
+        )
+    };
     vec![
         (
             "SessionStart",
@@ -97,23 +115,8 @@ pub fn render_repo_hook_entries(repo_root: &Path) -> Vec<(&'static str, Value)> 
                 { "hooks": [repo_entry("bee-activity.mjs", r)] }
             ]),
         ),
-        (
-            "PreToolUse",
-            json!([
-                { "matcher": "Edit|Write|MultiEdit|Bash|Read|Glob|Grep|AskUserQuestion", "hooks": [repo_entry("bee-write-guard.mjs", r)] },
-                { "matcher": "Agent|Task", "hooks": [repo_entry("bee-model-guard.mjs", r)] },
-                { "matcher": WORKER_GUARD_MATCHER, "hooks": [repo_entry("bee-worker-guard.mjs", r)] },
-                { "hooks": [repo_entry("bee-activity.mjs", r)] }
-            ]),
-        ),
-        (
-            "PostToolUse",
-            json!([
-                { "matcher": "update_plan|TaskCreate|TaskUpdate|TodoWrite", "hooks": [repo_entry("bee-state-sync.mjs", r)] },
-                { "hooks": [repo_entry("bee-tools-logger.mjs", r)] },
-                { "hooks": [repo_entry("bee-activity.mjs", r)] }
-            ]),
-        ),
+        ("PreToolUse", pre_tool),
+        ("PostToolUse", post_tool),
         // agent-activity-hook D1: PostToolUseFailure / PermissionRequest /
         // Notification carry the activity probe and nothing else. Mirrors the
         // catalog rows in devtools::hook_manifests — same events, same verb.
@@ -271,12 +274,21 @@ value. FIX: repair or remove the file, then retry."
 /// the vendored-binary probe. `Err` names the file and the problem — see
 /// `merge_hooks_file` — and callers must not write on that path.
 pub fn merge_repo_settings(settings_path: &Path) -> Result<Merged, String> {
-    let repo_root = settings_path
+    let repo_root = repo_root_of_settings(settings_path);
+    merge_hooks_file(settings_path, render_repo_hook_entries(&repo_root), is_bee_hook_entry)
+}
+
+pub fn merge_repo_settings_for_this_program(settings_path: &Path) -> Result<Merged, String> {
+    let repo_root = repo_root_of_settings(settings_path);
+    merge_hooks_file(settings_path, repo_hook_entries(&repo_root, true), is_bee_hook_entry)
+}
+
+fn repo_root_of_settings(settings_path: &Path) -> std::path::PathBuf {
+    settings_path
         .parent()
         .and_then(Path::parent)
         .map(Path::to_path_buf)
-        .unwrap_or_else(|| Path::new(".").to_path_buf());
-    merge_hooks_file(settings_path, render_repo_hook_entries(&repo_root), is_bee_hook_entry)
+        .unwrap_or_else(|| Path::new(".").to_path_buf())
 }
 
 // ── Codex repo projection (.codex/hooks.json) ──────────────────────────────
