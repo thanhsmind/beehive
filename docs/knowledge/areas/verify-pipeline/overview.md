@@ -25,7 +25,7 @@ bee:
 
 Read when: `bee close` or `bee worktree merge` refuses a feature naming a stamped cell with no capped tester, or an inline cap on a code cell is refused.
 
-`cells add` stamps every new cell `tester_rule: true` and only warns when a code cell, or a docs cell, has no dependent role-test cell. The refusal waits for the boundary (`feature_proof_check`) so a plan can add its tester cells in any order. Unstamped older cells are exempt, which keeps pre-rule features closeable. An inline cap (`--inline-reason`) on a code cell is refused, because the writer must never certify itself. Rejected: refusing at `cells add`, which would block a plan whose tester cell is added second. Find the stamp and the pairing check by searching `tester_rule`.
+`cells add` stamps every new cell `tester_rule: true` and only warns when a code cell, or a docs cell, has no dependent role-test cell. Which lanes owe that tester, and when small work is relieved, is in [per-task route, tester pairing and proof floors](../doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md). The refusal waits for the boundary (`feature_proof_check`) so a plan can add its tester cells in any order. Unstamped older cells are exempt, which keeps pre-rule features closeable. An inline cap (`--inline-reason`) on a code cell is refused, because the writer must never certify itself. Rejected: refusing at `cells add`, which would block a plan whose tester cell is added second. Find the stamp and the pairing check by searching `tester_rule`.
 
 ## What the removed tests left
 

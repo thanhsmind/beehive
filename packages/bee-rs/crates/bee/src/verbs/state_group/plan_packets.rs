@@ -90,6 +90,10 @@ pub(crate) enum PlanPacketError {
 }
 
 pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, PlanPacketError> {
+    plan_packet_problems(text, None)
+}
+
+fn plan_packet_problems(text: &str, root: Option<&Path>) -> Result<Vec<Value>, PlanPacketError> {
     let Some(section) = find_cells_section(text) else {
         return Err(PlanPacketError::Single("plan.md has no \"## Cells...\" section".to_string()));
     };
@@ -203,6 +207,11 @@ pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, Plan
         }
     }
 
+    let packet_owes = cells.iter().any(|cell| {
+        crate::verbs::cells::proof::lane_owes_tester(cell.get("lane").and_then(Value::as_str).unwrap_or("").trim())
+    });
+    let no_test_command = root.is_some_and(|root| crate::verbs::test_runner::declared_test_commands(root).is_none());
+
     for cell in &cells {
         let Some(map) = cell.as_object() else {
             continue;
@@ -212,6 +221,7 @@ pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, Plan
         if !id.is_empty()
             && !role.is_empty()
             && role != "test"
+            && (packet_owes || (no_test_command && crate::verbs::cells::proof::needs_merge_door(cell)))
             && !crate::verbs::cells::proof::has_dependent_with_role_test(&cells, id, false)
         {
             problems.push(format!(
@@ -227,8 +237,8 @@ pub(crate) fn parse_plan_packets_problems(text: &str) -> Result<Vec<Value>, Plan
 }
 
 /// Parse and validate the exact cell packet from plan.md.
-pub(crate) fn parse_plan_packets(text: &str) -> Result<Vec<Value>, String> {
-    parse_plan_packets_problems(text).map_err(|err| match err {
+pub(crate) fn parse_plan_packets(text: &str, root: Option<&Path>) -> Result<Vec<Value>, String> {
+    plan_packet_problems(text, root).map_err(|err| match err {
         PlanPacketError::Single(s) => s,
         PlanPacketError::Problems(problems) => format!("cell packet validation failed: {}", problems.join("; ")),
     })
@@ -589,7 +599,7 @@ pub(crate) fn run_gate_preview_body(root: &Path, flags: &Flags, _use_json: bool)
         }
     };
     let text = String::from_utf8_lossy(&bytes);
-    let cells = match parse_plan_packets(&text) {
+    let cells = match parse_plan_packets(&text, Some(root)) {
         Ok(c) => c,
         Err(e) => return Ok(Out::Thrown(format!("gate preview: {e}"))),
     };

@@ -162,6 +162,21 @@ fn feature_route_record(root: &Path, feature: &str) -> Option<Map<String, Value>
     route_belongs_to_feature(&route, &Value::String(feature.to_string())).then_some(route)
 }
 
+pub(super) fn feature_lanes(root: &Path, feature: &str) -> Vec<String> {
+    let record = read_lane_display(root, feature).ok().flatten().or_else(|| {
+        let ReadJson::Parsed(Value::Object(state)) = read_json(&bstate::state_path(root)) else { return None };
+        (state.get("feature").and_then(Value::as_str) == Some(feature)).then_some(state)
+    });
+    let route = feature_route_record(root, feature);
+    [record.as_ref().and_then(|r| r.get("mode")), route.as_ref().and_then(|r| r.get("lane"))]
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|lane| !lane.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 fn execution_gate_auto(root: &Path, feature: &str) -> Result<bool, String> {
     let record = crate::uat::live_workflow(root, feature)?;
     let Some(gate) = record.as_ref().and_then(|wf| wf.get("gates")).and_then(|g| g.get("execution")) else {

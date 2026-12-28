@@ -126,11 +126,11 @@ pub(crate) fn emit_manifest_lint_warnings(cells: &[Value]) {
 
 pub(crate) fn emit_tester_pairing_warnings(root: &Path, cells: &[Value]) {
     for cell in cells {
-        if !needs_tester(cell) {
+        let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
+        if !needs_tester(cell, &tester_terms(root, feature)) {
             continue;
         }
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("(unknown id)");
-        let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
         let Ok(mut all) = crate::verbs::drivers::list_cells_including_archive(root, feature, None) else { continue };
         all.extend(cells.iter().filter(|c| c.get("feature").and_then(Value::as_str) == Some(feature)).cloned());
         if has_dependent_with_role_test(&all, id, false) {
