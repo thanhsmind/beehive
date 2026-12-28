@@ -4991,7 +4991,7 @@
     },
     {
       "path": "packages/bee/LEADER.md",
-      "sha256": "6d385eaf85c9581792b7ab6368a75e14d3d9066a584794b618420ad583812b57",
+      "sha256": "88508a5399eabdc7d8285e853b4c75c29053e0d62759c96b77972297cb20ef79",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/LEADER.md"
@@ -5026,7 +5026,7 @@
     },
     {
       "path": "packages/bee/playbooks/leader-detail.md",
-      "sha256": "8da6b77e2d1f706e459ec4154fa9bcb99ab2259a9be379792d3cc3abb90a487f",
+      "sha256": "de5e093dbb3800c3558f6bb7483f664ad329aa69db13d24fd15e52d49d609d24",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/leader-detail.md"

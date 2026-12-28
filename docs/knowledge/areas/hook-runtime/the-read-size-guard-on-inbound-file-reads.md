@@ -33,10 +33,12 @@ for each role (better-hard-reminders D7).
 - A leader is stopped above `leader_read_max_lines` (default 400).
 - A worker is stopped at `guards.max_read_lines` (default 800) or more. A worker is a session
   with the herding marker or with `PASEO_AGENT_ID`.
-- A leader never gets more than a worker. The general limit also stops a leader when the leader
-  value is 0 or is above that limit. So a high leader value does not open a stop that existed
-  before the two guards became one.
-- A leader `cat` follows the same limit as a Read. A worker `cat` passes.
+- A leader never gets more than a worker. The general limit also applies to a leader when the
+  leader value is 0 or is not below that limit.
+- The general limit has the reach of the guard it replaced: it stops only a `Read`, never a
+  `cat`, and only a file inside the repo root of the session, with links resolved. The merge of
+  the two guards had widened it, and better-hard-reminders D11 allows no new limit.
+- The leader limit stops a `Read` and a `cat`, inside and outside the repo.
 - A herded worker pane (`BEE_HERDING_WORKER`) runs the reduced guard and does not run this one.
 - The default 800 comes from one measurement of 2092 tracked files of this repository: it stops
   7.3 percent of them. No second repository was measured (router-cost D2).

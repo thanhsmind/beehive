@@ -188,12 +188,10 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
     let mut stderr = String::new();
     let mut parts: Vec<String> = Vec::new();
     let events = perf_events.as_deref().unwrap_or(&[]);
-    match owner_ask_net::evaluate(&ctx, events) {
-        owner_ask_net::OwnerAskOutcome::Pass => {}
-        owner_ask_net::OwnerAskOutcome::Advisory(line) => {
-            parts.push(line);
-        }
-    }
+    let owner_ask = match owner_ask_net::evaluate(&ctx, events) {
+        owner_ask_net::OwnerAskOutcome::Pass => None,
+        owner_ask_net::OwnerAskOutcome::Advisory(line) => Some(line),
+    };
     if ctx.event == "Stop" && !herding_worker {
         let main_root = control_root(&root, &ctx);
         if !crate::verbs::handoff_ledger::read_open_rows(&main_root).is_empty() {
@@ -206,10 +204,10 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
     }
     let (claims_block, claims_advisory): (Vec<String>, Vec<String>) = if ctx.event == "Stop" {
         (
-            unverified_agreement_warning(events)
+            unverified_agreement_warning(&root, events)
                 .into_iter()
-                .chain(uncited_checked_reply_warning(events))
-                .chain(citation_source_warning(&root, events))
+                .chain(uncited_checked_reply_warning(&root, events))
+                .chain(citation_source_warnings(&root, events))
                 .chain(unhomed_memory_note_warning(home.as_deref(), &root, &ctx, session_id.as_deref()))
                 .collect(),
             routed_reply_warnings(events),
@@ -217,6 +215,8 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
     } else {
         Default::default()
     };
+    let advisory_findings: Vec<String> = claims_advisory.into_iter().chain(owner_ask).collect();
+    let all_findings: Vec<String> = claims_block.iter().chain(&advisory_findings).cloned().collect();
 
     // The .mjs's advisory try/catch: a Crash logs and falls through to the
     // emit of whatever parts were already collected.
@@ -239,12 +239,11 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
             // `return` their own branch above and never reach here.
             if ctx.event == "Stop" && claims_block_applies(&ctx, herding_worker) && !claims_block.is_empty() {
                 crate::errors::record_stop_block(&root, "claims", session_id.as_deref());
-                stdout.push_str(&encode_block(&claims_block.join("\n")));
+                stdout.push_str(&encode_block(&one_message(&all_findings).unwrap_or_default()));
                 flush(&stdout, &stderr);
                 return Ok(());
             }
-            parts.extend(claims_block);
-            parts.extend(claims_advisory);
+            parts.extend(one_message(&all_findings));
             if ctx.event == "Stop" {
                 set_turn_end_mark_best_effort(&root, &ctx, session_id.as_deref(), perf_events);
             }
@@ -252,8 +251,7 @@ fn run_inner_as(argv: &[String], stdin: &str, herding_worker: bool) -> Result<()
         Err(Flow::Delegate) => return Err(()),
         Err(Flow::Crash(msg)) => {
             log_crash(Some(&root), HOOK_NAME, &msg, ctx.source);
-            parts.extend(claims_block);
-            parts.extend(claims_advisory);
+            parts.extend(one_message(&all_findings));
             // Best-effort, same principle as `prompt_context.rs`'s clear
             // path: the Stop event genuinely fired regardless of an
             // unrelated pipeline crash (e.g. a corrupt lane record) inside

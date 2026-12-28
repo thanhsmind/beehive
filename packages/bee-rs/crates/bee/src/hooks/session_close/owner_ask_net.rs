@@ -40,7 +40,7 @@ pub(crate) fn owner_ask_match(text: &str) -> Option<&'static str> {
 
 fn advisory_line(phrase: &str) -> String {
     format!(
-        "bee: the reply asks the owner to {phrase}. The owner never opens sessions; \
+        "the reply asks the owner to {phrase}. The owner never opens sessions; \
 write the handoff with bee state handoff write and continue in this session."
     )
 }

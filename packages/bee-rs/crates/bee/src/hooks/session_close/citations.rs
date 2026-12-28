@@ -1,19 +1,10 @@
-use super::claims::{inline_numbers, last_turn_assistant_text, parse_sources, REPLY_WITH_ONLY_THE_FIX};
+use super::claims::{inline_numbers, last_turn_assistant_text, parse_sources};
 use serde_json::Value;
 use std::path::Path;
 
-pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<String> {
+pub(crate) fn citation_source_warnings(root: &Path, events: &[Value]) -> Vec<String> {
     let text = last_turn_assistant_text(events);
-    if text.is_empty() {
-        return None;
-    }
-
     let (reply_lines, source_lines) = parse_sources(&text);
-
-    if source_lines.is_empty() {
-        return None;
-    }
-
     let commands = collect_shell_commands(events);
     let mut failures: Vec<(String, String, String)> = Vec::new();
 
@@ -24,7 +15,7 @@ pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<S
 
         if let Some(tok) = find_path_token(rest) {
             if let Some(reason) = check_path_source(root, n, rest, &reply_lines, &tok) {
-                failures.push((n.clone(), tok.label, reason));
+                failures.push((format!("[{n}] "), tok.label, reason));
             }
             continue;
         }
@@ -32,25 +23,91 @@ pub(crate) fn citation_source_warning(root: &Path, events: &[Value]) -> Option<S
         if let Some(cmd) = find_command_source(rest)
             && !command_was_run(&cmd, &commands)
         {
-            failures.push((n.clone(), cmd, "command not run".to_string()));
+            failures.push((format!("[{n}] "), cmd, "command not run".to_string()));
         }
     }
 
-    if failures.is_empty() {
-        return None;
+    for span in reply_lines.iter().flat_map(|line| backtick_spans(line)) {
+        if span.contains(char::is_whitespace) || span.contains("://") {
+            continue;
+        }
+        let (path, Some(range)) = split_line_range(span) else {
+            continue;
+        };
+        if looks_like_path(path)
+            && !failures.iter().any(|(_, source, _)| source == span)
+            && let Err(reason) = read_cited(root, path, Some(range))
+        {
+            failures.push((String::new(), span.to_string(), reason));
+        }
     }
 
-    let count = failures.len();
-    let shown: Vec<String> = failures
+    failures
         .into_iter()
-        .take(3)
-        .map(|(n, source, reason)| format!("[{n}] {source}: {reason}"))
-        .collect();
+        .map(|(mark, source, reason)| {
+            format!(
+                "{mark}{source}: {reason} — rule agents-verify-before-agreeing: {}, or mark the claim [unverified].",
+                fix_for(&reason)
+            )
+        })
+        .collect()
+}
 
-    Some(format!(
-        "bee: {count} cited source(s) did not check out — rule agents-verify-before-agreeing: {} {REPLY_WITH_ONLY_THE_FIX}",
-        shown.join("; ")
-    ))
+fn fix_for(reason: &str) -> &'static str {
+    if reason == "file not found" {
+        "give the path from the repo root of a file that exists"
+    } else if reason.contains("past end") {
+        "cite a line that is in the file"
+    } else if reason == "command not run" {
+        "run the command, or cite one that ran"
+    } else {
+        "cite the line that holds that text, or name the file with no line number"
+    }
+}
+
+pub(crate) fn has_plain_evidence(root: &Path, reply: &str, events: &[Value]) -> bool {
+    let names_file = reply
+        .split(|c: char| c.is_whitespace() || matches!(c, '`' | '(' | ')' | ',' | ';'))
+        .any(|word| {
+            let word = word
+                .trim_start_matches(['[', '"', '\'', '*', '<', '{'])
+                .trim_end_matches([']', '"', '\'', '*', '>', '}', '.', ':', '!', '?']);
+            let (path, range) = split_line_range(word);
+            looks_like_path(path) && !word.contains("://") && read_cited(root, path, range).is_ok()
+        });
+    if names_file {
+        return true;
+    }
+    let commands = collect_shell_commands(events);
+    reply.lines().flat_map(backtick_spans).any(|span| {
+        if span.contains(char::is_whitespace) {
+            !is_json_fragment(span) && command_was_run(span, &commands)
+        } else {
+            commands.iter().any(|ran| ran.split_whitespace().next() == Some(span))
+        }
+    })
+}
+
+fn backtick_spans(line: &str) -> impl Iterator<Item = &str> {
+    let parts: Vec<&str> = line.split('`').collect();
+    let closed = parts.len().saturating_sub(1) / 2;
+    parts.into_iter().skip(1).step_by(2).take(closed).map(str::trim).filter(|span| !span.is_empty())
+}
+
+fn read_cited(root: &Path, path: &str, range: Option<(usize, usize)>) -> Result<String, String> {
+    let Ok(bytes) = std::fs::read(root.join(path)) else {
+        return Err("file not found".to_string());
+    };
+    let content = String::from_utf8_lossy(&bytes).into_owned();
+    let line_count = content.lines().count();
+    if let Some((start, end)) = range {
+        for line in [start, end] {
+            if line == 0 || line > line_count {
+                return Err(format!("line {line} past end (file has {line_count} lines)"));
+            }
+        }
+    }
+    Ok(content)
 }
 
 struct PathToken {
@@ -132,33 +189,15 @@ fn check_path_source(
     reply_lines: &[&str],
     tok: &PathToken,
 ) -> Option<String> {
-    let path = Path::new(&tok.path);
-    let full_path = if path.is_absolute() {
-        path.to_path_buf()
-    } else {
-        root.join(path)
+    let content = match read_cited(root, &tok.path, tok.range) {
+        Ok(content) => content,
+        Err(reason) => return Some(reason),
     };
-    let Ok(bytes) = std::fs::read(&full_path) else {
-        return Some("file not found".to_string());
-    };
-    let content = String::from_utf8_lossy(&bytes);
+    let (start, end) = tok.range?;
     let lines: Vec<&str> = content.lines().collect();
-    let line_count = lines.len();
-
-    let window = if let Some((start, end)) = tok.range {
-        if start == 0 || start > line_count {
-            return Some(format!("line {start} past end (file has {line_count} lines)"));
-        }
-        if end == 0 || end > line_count {
-            return Some(format!("line {end} past end (file has {line_count} lines)"));
-        }
-        let (lo, hi) = (start.min(end), start.max(end));
-        let win_start = lo.saturating_sub(21);
-        let win_end = hi.saturating_add(20).min(line_count);
-        &lines[win_start..win_end]
-    } else {
-        &lines[..]
-    };
+    let win_start = start.min(end).saturating_sub(21);
+    let win_end = start.max(end).saturating_add(20).min(lines.len());
+    let window = &lines[win_start..win_end];
 
     let tokens = collect_tokens(n, rest, reply_lines, &tok.label, &tok.path);
     if tokens.is_empty() {
@@ -170,13 +209,7 @@ fn check_path_source(
         window.iter().any(|line| line.to_lowercase().contains(&lower))
     });
 
-    if found {
-        None
-    } else if let Some((start, _)) = tok.range {
-        Some(format!("text not found near line {start}: `{}`", tokens[0]))
-    } else {
-        Some(format!("text not found: `{}`", tokens[0]))
-    }
+    (!found).then(|| format!("text not found near line {start}: `{}`", tokens[0]))
 }
 
 fn collect_tokens(

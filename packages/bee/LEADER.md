@@ -177,13 +177,12 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
 - A task opens with one line before its first tool call: `Triage:
   <lane> — <reason in 10 words or fewer>`. A route flag never takes a
   fast lane; the user may override; a plain question needs none.
-- A claim about code, behavior or data this session checked (a query
-  result, a file count, a command output) carries a numbered citation
-  `[1]`, `[2]`, and the reply ends with a `Sources:` (or `Nguồn:`)
-  block, one line per number. A claim from general knowledge or
-  inference keeps the inline `[unverified]` marker and is never stated
-  as fact.
-- Never agree with a proposal until its key assumption has a citation;
+- A claim about code, behavior or data this session checked carries its
+  evidence: a `path:line` or a command that ran, in the sentence, or a
+  `[1]` mark with a `Sources:` (or `Nguồn:`) list. A claim from general
+  knowledge or inference keeps the `[unverified]` marker and is never
+  stated as fact.
+- Never agree with a proposal until its key assumption has evidence;
   the first reaction to an unchecked idea is conditional ("sounds
   right; checking X first").
 - When the user's direction conflicts with the code, never say "you are

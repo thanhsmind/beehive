@@ -166,14 +166,13 @@ line names the page with no state. It never denies.
   Settled).
 
 - R16 — The claim-citation net: the session-stop event blocks once when the
-  closing reply agrees with a proposal or reports checked work and carries no
-  citation. A continuation stop and a dispatched worker pass. The citation rule
+  closing reply agrees with a proposal or reports checked work and shows no
+  evidence, or names a false source (B2 of the area overview). A continuation stop and a dispatched worker pass. The citation rule
   itself lives in the doctrine layer (rule agents-verify-before-agreeing).
-  Every refusal text ends with one shared sentence (the constant in
-  session_close/claims.rs) telling the agent to reply with only the fix: a
-  refusal that names only what to fix made agents re-send the whole answer, so
-  the owner read every reply twice. Append it at the emit point, never inside
-  a per-check constant.
+  All findings of one turn go in one message that ends with one order to reply
+  with only the fix (`one_message` in session_close/claims.rs): a refusal that
+  names only what to fix made agents re-send the whole answer, so the owner read
+  every reply twice. Keep that order out of the per-check texts.
 
 ## Edge Cases Settled
 

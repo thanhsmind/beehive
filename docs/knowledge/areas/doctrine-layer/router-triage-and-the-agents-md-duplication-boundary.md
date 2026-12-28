@@ -233,7 +233,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-swarming/SKILL.md`
     - `skills/bee-swarming/references/swarming-reference.md`
 - `agents-verify-before-agreeing` (packages/bee/LEADER.md § Prove, then say so):
-  spoken: open with a triage line, cite each claim about code, behavior or data this session checked with a numbered source listed under the reply (the Stop hook blocks once and has the reply rewritten when sources are missing), and agree only once the key assumption has a citation, cite how-it-works claims from the `docs/knowledge` concept then code file:line and `docs/history` only for why a decision was made (cite-knowledge-first D1) — a pushback states the goal, the code with file:line, then options, because an unchecked agreement ships a wrong premise
+  spoken: open with a triage line, give evidence for each claim about code, behavior or data this session checked, in the sentence or as a numbered source (the Stop hook blocks once when the reply holds no evidence), and agree only once the key assumption has evidence, cite how-it-works claims from the `docs/knowledge` concept then code file:line and `docs/history` only for why a decision was made (cite-knowledge-first D1) — a pushback states the goal, the code with file:line, then options, because an unchecked agreement ships a wrong premise
   - applied_at:
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`

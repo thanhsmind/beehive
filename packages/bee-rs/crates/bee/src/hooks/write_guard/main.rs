@@ -527,6 +527,7 @@ FIX: repair or recreate the Git worktree before retrying; no worktree-local .bee
             &tool_name,
             &tool_input,
             Path::new(&cwd),
+            &root_pb,
             is_worker_session(),
             &read_config(&store_root_pb)?,
         )

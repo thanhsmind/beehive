@@ -117,6 +117,7 @@ fn read_text(path: &Path) -> Option<String> {
 }
 
 struct ReadLimit {
+    general: bool,
     first_refused: f64,
     name: String,
 }
@@ -126,11 +127,12 @@ fn read_limit(worker: bool, config: &Map<String, Value>) -> ReadLimit {
     let leader = resolve_leader_read_max_lines(config);
     if !worker && leader != 0 && (leader as f64) < general {
         return ReadLimit {
+            general: false,
             first_refused: leader as f64 + 1.0,
             name: format!("leader_read_max_lines: {leader}"),
         };
     }
-    ReadLimit { first_refused: general, name: format!("guards.max_read_lines: {general}") }
+    ReadLimit { general: true, first_refused: general, name: format!("guards.max_read_lines: {general}") }
 }
 
 fn opens_item(line: &str) -> bool {
@@ -220,18 +222,18 @@ pub(crate) fn read_refusal(
     tool_name: &str,
     tool_input: &Map<String, Value>,
     cwd: &Path,
+    root: &Path,
     worker: bool,
     config: &Map<String, Value>,
 ) -> Option<String> {
-    if worker && tool_name != "Read" {
-        return None;
-    }
     let targets = unranged_target(tool_name, tool_input, cwd)?;
     let texts = targets.iter().map(|t| read_text(t)).collect::<Option<Vec<_>>>()?;
     let counts: Vec<usize> = texts.iter().map(|text| text.lines().count()).collect();
     let lines: usize = counts.iter().sum();
     let limit = read_limit(worker, config);
-    if (lines as f64) < limit.first_refused {
+    let real = |path: &Path| std::fs::canonicalize(path).ok();
+    let outside = || real(root).is_none_or(|root| targets.iter().any(|t| !real(t).is_some_and(|t| t.starts_with(&root))));
+    if (lines as f64) < limit.first_refused || (limit.general && (tool_name != "Read" || outside())) {
         return None;
     }
     if let Some(refusal) = secret_refusal(&targets) {

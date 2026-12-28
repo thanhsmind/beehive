@@ -46,14 +46,14 @@
       "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
     },
     "leader": {
-      "LEADER.md": "6d385eaf85c9581792b7ab6368a75e14d3d9066a584794b618420ad583812b57"
+      "LEADER.md": "88508a5399eabdc7d8285e853b4c75c29053e0d62759c96b77972297cb20ef79"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
       "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
       "handoff.md": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
-      "leader-detail.md": "8da6b77e2d1f706e459ec4154fa9bcb99ab2259a9be379792d3cc3abb90a487f",
+      "leader-detail.md": "de5e093dbb3800c3558f6bb7483f664ad329aa69db13d24fd15e52d49d609d24",
       "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
@@ -243,5 +243,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-28T01:57:04.360Z"
+  "updated_at": "2026-12-28T02:16:53.771Z"
 }
