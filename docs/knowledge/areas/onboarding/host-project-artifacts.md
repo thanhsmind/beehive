@@ -123,9 +123,10 @@ non-object `permissions`, or a non-array `allow` or `deny` leaves the text
 unchanged and plans nothing, so a broken host file never turns a default into
 a blocked install. Re-runs converge: a second apply plans nothing.
 
-The secret-file rules are deny rules because a Claude `Read` rule also covers
-`cat` (better-hard-reminders D10); a script that opens the file is not covered,
-and the privacy guard stays. An example file such as `.env.example` has no rule.
+The secret-file rules are deny rules because a Claude `Read` rule is expected to
+cover `cat` too (better-hard-reminders D10). No run in a real session proved that
+for `cat`. A script that opens the file is not covered, and the privacy guard
+stays. An example file such as `.env.example` has no rule.
 `--verify-only` and `--no-claude-settings` write no deny rule. A `Read(...)` rule
 in a project's allow list is not named as a tool that the baseline denies.
 

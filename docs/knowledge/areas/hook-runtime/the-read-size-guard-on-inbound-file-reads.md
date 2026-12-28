@@ -13,8 +13,8 @@ bee:
   sources: [docs/history/better-hard-reminders/CONTEXT.md, docs/history/router-cost/CONTEXT.md, "docs/history/router-cost/ (cell rc-1, capped)"]
   authoritative_for: "hook-runtime: the read-size guard on inbound file reads"
   anchors: [packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs]
-  verified_at: 2026-11-07
-  verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
+  verified_at: 2026-12-28
+  verified_commit: 06a600bf8c2d3c8a28cc9c4a2f5feb779adcf327
 ---
 
 Read when: a Read with no range, or a bare `cat` of a long file, is refused with "bee read guard".

@@ -89,7 +89,7 @@ form is an inline `[n]` plus a Sources entry with that `n`, under a `Sources` or
 `Nguồn` heading (cited-claims D2, cite-shapes D1-D3). Plain prose is a path or
 `path:line` of a file that exists, or a backtick command that ran in the session.
 A numbered reply that lacks a part of its form gets a finding only when it also
-holds no plain evidence. The `[verified` marker and a conditional opening
+holds no plain evidence. The `[verified` marker and a conditional phrase
 ("checking", "kiểm tra trước") also silence the agreement check.
 
 A false source is a finding in both forms. A Sources entry is false when its file

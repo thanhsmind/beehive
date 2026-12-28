@@ -58,8 +58,8 @@ A change that was reverted is no change. The page takes the worst state of its p
 - `moved` — an anchor changed, but no changed line holds a name of the page;
 - `suspect` — a changed line holds a name of the page, and the grade row carries the names.
 
-A name is an identifier of five or more characters with `_`, `-` or inner capitals, from a backtick span with no
-`/`. A name match is a sign, not proof. For that reason `moved` never counts as confirmed: a change of behavior
+A name is a code identifier that the page puts in backticks. `page_names` in `pairs.rs` holds the exact
+rule. A name match is a sign, not proof. For that reason `moved` never counts as confirmed: a change of behavior
 can touch no named word. A file grade with no names was rejected: one commit to one file made almost every page
 `suspect`, and the grade told the reader nothing.
 

@@ -260,18 +260,12 @@ repository: it made the switch do nothing in a host. The ratchet still uses that
 list (`under_code_root`, `code_lang`), so its counts do not move when the guard
 learns a language.
 
-**What counts as a comment line.** A line that starts with `//` or `/*`, or a
-line in the block that `/*` opens. In a JavaScript or TypeScript file, `{/*`
-opens a block too. In shell, Python and Ruby, a line that starts with `#`. A
-Rust doc comment is a comment.
-
-**What the guard allows.** A `#!` line on each line, because a shell heredoc
-holds one too. A Rust comment that starts with `SAFETY:`. A license header at
-the top of a file. A comment that a tool reads: a lint, type, build or format
-directive at the start of the comment text (`is_tool_directive`). A directive
-belongs to its language, so `noqa` in a TypeScript file is a plain comment. To
-allow a new tool, add its directive to the list of its language. The ratchet
-does not use this list.
+**What counts as a comment line, and what passes.** A doc comment is a comment,
+because it carries the why in code as a plain comment does. A `#!` line, a Rust
+`SAFETY:` comment, a license header at the top of a file and a comment that a
+tool reads pass. A directive belongs to its language, so `noqa` in a TypeScript
+file is a plain comment. To allow a new tool, add its directive to the list of
+its language (`is_tool_directive`). The ratchet does not use that list.
 
 **The request shapes the arm can read.** The arm runs per target, after the
 config guard and before the worktree-first guard, and it skips the `**`
@@ -296,15 +290,17 @@ the tree anyway.
 
 The comparison is old-versus-new as a multiset of trimmed comment text
 (`added_comment_lines`), so moving a comment, deleting one, or reindenting one
-passes; only a comment that was not there before refuses. The refusal is two
-lines. The first names the file, the line and the text. The second is the fix:
-write the same code without the comment, and put the why in the knowledge page
-or in the decision log. The page is the one that anchors the file and has the
-fewest anchors, so the reader gets the most exact home. It reaches the host as
-exit 2 on stderr like every other write-guard deny.
+passes; only a comment that was not there before refuses. The refusal gives the
+fix with the line (better-hard-reminders D2): write the same code without the
+comment, and put the why in the knowledge page or in the decision log. It names
+the page that anchors the file and has the fewest anchors, so the reader gets
+the most exact home. It reaches the host as exit 2 on stderr like every other
+write-guard deny.
 
 A herded worker (`BEE_HERDING_WORKER`) gets the reduced guard, which also runs
-this arm: it calls the same `comment_write_denial` as the full guard.
+this arm through the same `comment_write_denial` as the full guard, because
+workers write most of the code and a ban that skips them does not hold
+(better-hard-reminders D1, D3). A second copy of the arm would drift.
 
 **The known limitation.** The comment predicate is a line predicate, not a
 parser: a line that STARTS with `//` or `#` inside a string literal counts as a

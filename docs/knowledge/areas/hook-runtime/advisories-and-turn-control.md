@@ -102,14 +102,14 @@ existed, and agents did not act on it. The conditions that hold:
   such page, no output. At most two pages show, the page with the fewest anchors
   first, because it says the most about the file.
 - Each file speaks one time in a session. The list is a per-session file under
-  `.bee/cache/`; a file of the older per-turn shape reads as empty.
-- A worker and a subagent never hear it.
+  `.bee/cache/`.
+- A herded worker pane and a subagent never hear it.
 
 The state in the line is the pair grade of
 `docs/knowledge/areas/okf-profile/freshness-and-document-homes.md`, for this one file only. A
 grade of the full bundle is too slow for a read, so the lookup limits git history
-to the file and its pages. The limit that was set is 100 ms. When git fails, the
-line names the page with no state. It never denies.
+to the file and its pages. The plan set a limit of 100 ms for the lookup. When git
+fails, the line names the page with no state. It never denies.
 
 ## Business Rules
 
