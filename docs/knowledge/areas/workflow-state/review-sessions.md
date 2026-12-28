@@ -92,7 +92,7 @@ this door (see the bypass ladder in `gates.md`, R25).
   explicit question, never a silent review dispatch (decision
   565e68d0-327f-404e-b49e-d1c61ba81bfd). One named, scoped exception exists:
   inside the unattended herding cockpit only, while the owner's enable marker
-  is present, the cockpit's
+  is present and gate bypass is at its full or total level, the cockpit's
   route role may start a reviewer over a finished worktree, on a different
   agent than the one that produced the work (herding-route-role D2, decision
   8388df3e). Everywhere else this rule stands unchanged.
@@ -116,7 +116,7 @@ this door (see the bypass ladder in `gates.md`, R25).
   review session; gate bypass never creates or approves one outside the
   herding cockpit (decision 565e68d0-327f-404e-b49e-d1c61ba81bfd; SPEC R8).
   The one owner-armed exception is R4's cockpit route role: under the owner's
-  enable marker, it opens the review and maps
+  enable marker plus full or total gate bypass, it opens the review and maps
   the reviewer's verdict onto `approved` or `blocked` with no human approval
   (herding-route-role D2, decision 8388df3e).
 - R28 — When review status is derived from change history, a conclusive

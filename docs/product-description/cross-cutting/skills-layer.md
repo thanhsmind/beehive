@@ -94,7 +94,7 @@ Some skill rules have teeth in the binary; the rest are honor-system. The differ
 | Rule the skills state | Enforced by the product? |
 | --- | --- |
 | Every dispatch goes through `bee dispatch prepare` | Yes — the model guard denies a bare dispatch and repairs a mismatched one ([guards](../foundations/guards.md)). |
-| Never approve a gate yourself | Yes — `bee state gate --actor auto` without a bypass level refuses, and the UAT gate is never bypassed at any level ([gates](../foundations/gates.md)). |
+| Never answer the scope or the acceptance for the user | Yes — `bee state gate --actor auto` never approves the scope gate `context`, it refuses `shape` and `execution` with `GATE_SCOPE_PENDING` while the scope of `standard` or `high-risk` work waits for the user, and it refuses the `uat` gate at every level ([gates](../foundations/gates.md)). |
 | Never edit source before the merged gate | Yes — the gate guard denies the write. |
 | Never build on a red base | Yes at the cap — a `red` proof result refuses ([execution](../lifecycle/execution.md)). |
 | Code-touching work lives in its feature worktree | Yes — the worktree-first guard denies the write in main. |

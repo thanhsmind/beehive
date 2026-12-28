@@ -611,7 +611,9 @@ a malformed record has earned none.
 - R25 — The gate bypass level decides about secret-file reads and a review's
   P1 findings, and no longer about the gates of the plan: `off`, `normal` and
   `full` stop for both, and `total` passes both. The plan gates follow the
-  scope stop above and the acceptance stop (two-stops D8). When bypass is active
+  scope stop above and the acceptance stop (two-stops D8). `full` or `total` is
+  also one of the two arming conditions of the unattended review of
+  bee-herding. When bypass is active
   the agent does not pause: it records the recommended choice, logs a one-line
   audit decision, and continues. Whenever any level other than `off` is in
   force, the status surface and the session preamble print a loud level-specific

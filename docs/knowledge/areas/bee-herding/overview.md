@@ -53,7 +53,8 @@ The machinery it starts is documented beside it:
 - **Route** is the control loop's fourth *cold* role beside dispatch, merge and supervisor
   (herding-route-role D1). Its trigger is a **finished worktree** — the same four conditions the
   merge role tests, read from that one home, never restated. It reads and announces on every
-  run; only inside the cockpit, and only while the owner's enable marker exists, may it start a reviewer — on a **different**
+  run; only inside the cockpit, and only while the owner's enable marker exists **and**
+  `gate_bypass` is `full` or `total`, may it start a reviewer — on a **different**
   `herding.agents` entry than the one that produced the work (D2, the named carve-out to
   `agents-review-user-invoked`). It writes `.bee/tmp/bee-herding.review.<slug>` before the
   reviewer starts so merge stays off the worktree mid-review, maps every verdict onto the review

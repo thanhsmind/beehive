@@ -67,7 +67,8 @@ A question that "needs" a long header or >4 options is a signal to reshape it â€
 The user sets `gate_bypass` in `.bee/config.json` from `bee-hive`'s Gates
 section; log the change as a decision and state the row of the level. It
 decides about a secret-file read and a review P1 finding, not about the gates
-of the plan. The two stops stay at every level.
+of the plan. The two stops stay at every level. The level is also one of the two
+arming conditions of the unattended review of bee-herding.
 
 | Level | Config value | Secret-file read | Review P1 finding |
 |---|---|---|---|

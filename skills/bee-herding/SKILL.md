@@ -54,7 +54,7 @@ never retry (the proof check runs before `git merge`; this role runs no
 verify command). Protocol: `references/role-merge.md`.
 
 **Route** — one cold iteration that only READS and reports, never
-touching main: self-name, check the enable marker,
+touching main: self-name, check the enable marker and bypass level,
 find the chat pane, count occupied runtime slots, read granted
 worktrees, find finished worktrees using the merge pointer, announce
 routable worktrees with scrollback dedup. Route is the one role whose
