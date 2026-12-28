@@ -127,13 +127,20 @@ pub(crate) fn emit_manifest_lint_warnings(cells: &[Value]) {
 pub(crate) fn emit_tester_pairing_warnings(root: &Path, cells: &[Value]) {
     for cell in cells {
         let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
-        if !needs_tester(cell, &tester_terms(root, feature)) {
+        let terms = tester_terms(root, feature);
+        if !needs_tester(cell, &terms) {
             continue;
         }
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("(unknown id)");
         let Ok(mut all) = crate::verbs::drivers::list_cells_including_archive(root, feature, None) else { continue };
         all.extend(cells.iter().filter(|c| c.get("feature").and_then(Value::as_str) == Some(feature)).cloned());
         if has_dependent_with_role_test(&all, id, false) {
+            continue;
+        }
+        if !needs_tester(cell, &terms.with_worktree()) {
+            eprintln!(
+                "NOTE: cell \"{id}\" needs no tester when the feature merges from its worktree with a green `bee test` record; without a worktree, add a role test cell."
+            );
             continue;
         }
         let kind = if touches_code(cell) { "tester" } else { "checker" };
@@ -200,7 +207,7 @@ pub(crate) fn gated_add_refusal(root: &Path, feature: &str) -> MR<Option<String>
         return Ok(None);
     }
     Ok(Some(format!(
-        "addCells: feature \"{id}\" is gated (phase \"{}\") and its execution gate is not approved — D3: no cells before the gate. FIX: get the merged shape+execution gate approved (`bee state gate --merge --approved true`) for feature \"{id}\", then retry.",
+        "addCells: feature \"{id}\" is gated (phase \"{}\") and its execution gate is not approved — D3: no cells before the gate. FIX: get the merged shape+execution gate approved (`bee gate --merge --approved true --actor auto --reason \"<why>\"`) for feature \"{id}\", then retry.",
         jsjson::js_to_string(&phase)
     )))
 }
@@ -2044,11 +2051,11 @@ pub(crate) fn claim_cell_cross_session_ex(
                 if !approved {
                     let message = match (&lane_gates, &cell) {
                         (Some(_), Some(c)) => format!(
-                            "claimCell: lane \"{}\" gate \"execution\" is not approved — cells of this feature cannot be claimed before ITS lane passes Gate 2 (D2: only the lane's own approvals authorize its cells — the default pipeline's gate never does). Surface Gate 2 to the user for lane \"{}\" and set its approved_gates.execution once approved.",
+                            "claimCell: lane \"{}\" gate \"execution\" is not approved — cells of this feature cannot be claimed before ITS lane passes Gate 2 (D2: only the lane's own approvals authorize its cells — the default pipeline's gate never does). The leader records it with `bee gate --merge --approved true --actor auto --reason \"<why>\" --lane {}`; standard and high-risk work needs the answer of the owner on the scope first.",
                             js_string_or_undefined(c.get("feature")),
                             js_string_or_undefined(c.get("feature"))
                         ),
-                        _ => "claimCell: gate \"execution\" is not approved — cells cannot be claimed before execution is approved. Surface Gate 2 to the user (\"Work shape is ready. Approve before current-work preparation?\" — the merged shape+execution question) and set approved_gates.execution once approved. tiny and small work with no hard-gate flag records it with bee gate --actor auto at every gate_bypass level; standard and high-risk work needs the answer of the owner on the scope first.".to_string(),
+                        _ => "claimCell: gate \"execution\" is not approved — cells cannot be claimed before execution is approved. The leader records it with `bee gate --merge --approved true --actor auto --reason \"<why>\"`; standard and high-risk work needs the answer of the owner on the scope first.".to_string(),
                     };
                     return Err(Fail::Thrown(message));
                 }

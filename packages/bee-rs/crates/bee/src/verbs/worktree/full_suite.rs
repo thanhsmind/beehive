@@ -39,6 +39,19 @@ struct Demand {
     files: Vec<String>,
 }
 
+fn selection(config: &serde_json::Map<String, Value>, declared: &[String], files: &[String]) -> Selection {
+    if config.get("test_impact").is_none_or(Value::is_null) && first_code_path(files).is_none() {
+        return Selection::Nothing;
+    }
+    select(config, declared, files)
+}
+
+pub(crate) fn merge_asks_test_record(main_root: &Path, files: &[String]) -> bool {
+    crate::verbs::test_runner::declared_test_commands(main_root).is_some_and(|declared| {
+        !matches!(selection(&read_config_raw(main_root), &declared, files), Selection::Nothing)
+    })
+}
+
 fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Option<Demand> {
     let config = read_config_raw(main_root);
     let mapped = config.get("test_impact").is_some_and(|m| !m.is_null());
@@ -55,10 +68,7 @@ fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Option
             })
         }
     };
-    if !mapped {
-        first_code_path(&change.files)?;
-    }
-    let need = match select(&config, declared, &change.files) {
+    let need = match selection(&config, declared, &change.files) {
         Selection::Nothing => return None,
         Selection::Affected { commands } => Need::Affected(commands),
         Selection::Full { reason } => Need::Full(reason),

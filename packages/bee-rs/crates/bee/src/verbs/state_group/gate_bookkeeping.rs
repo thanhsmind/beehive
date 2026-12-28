@@ -85,7 +85,7 @@ pub(super) fn finish_plan(
             Err(why) => {
                 let feature = &plan.feature;
                 return Ok(Out::Thrown(format!(
-                    "gate: the gates \"shape\" and \"execution\" are approved and stay approved{lane_note}, but the cells of the approved packet were not added \u{2014} {why}\nFIX: add them with `bee cells add --file <cells.json>`. When the fix changes docs/history/{feature}/plan.md, run `bee gate --merge --approved true` again instead."
+                    "gate: the gates \"shape\" and \"execution\" are approved and stay approved{lane_note}, but the cells of the approved packet were not added \u{2014} {why}\nFIX: add them with `bee cells add --file <cells.json>`. When the fix changes docs/history/{feature}/plan.md, run `bee gate --merge --approved true --actor auto --reason \"<why>\"` again instead."
                 )));
             }
         };

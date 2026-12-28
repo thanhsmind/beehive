@@ -442,8 +442,9 @@ a malformed record has earned none.
   that answer. Until the user approved `context`, `--actor auto` cannot approve
   `shape`, `execution` or `--merge`. No auto call ever sets `context`, so a
   true value always came from a person; a user `--merge` approval sets it too.
-  The lane is the stricter of `mode` and the route lane, so lowering one value
-  lifts nothing. A feature whose `execution` passed by auto as small work and
+  The lane is the stricter of `mode` and the route lane, so on a record with a
+  route, lowering one value lifts nothing. A record with no route has only
+  `mode`, and lowering it lifts the stop. A feature whose `execution` passed by auto as small work and
   was then promoted meets the same refusal at its next auto approval and in the
   stop net; nothing is checked at claim time. A new `plan_rev` does not reopen
   the scope: the leader revokes `context` when the scope summary changes.

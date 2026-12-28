@@ -88,18 +88,22 @@ pub(crate) fn lane_owes_tester(lane: &str) -> bool {
 }
 
 pub(crate) fn needs_merge_door(cell: &Value) -> bool {
-    matches!(cell.get("lane").and_then(Value::as_str), Some("tiny" | "small")) && touches_code(cell)
+    cell.get("lane").and_then(Value::as_str).is_some_and(|lane| !lane_owes_tester(lane)) && touches_code(cell)
 }
 
 pub(crate) struct TesterTerms {
     root: std::path::PathBuf,
     feature_owes: bool,
-    has_test_command: bool,
     has_worktree: bool,
 }
 
-fn landed_through_merge_door(root: &Path, id: &str) -> bool {
-    let Some(commit) = super::finish_support::commit_with_trailer(root, id) else { return false };
+impl TesterTerms {
+    pub(crate) fn with_worktree(self) -> Self {
+        Self { has_worktree: true, ..self }
+    }
+}
+
+fn landed_through_merge_door(root: &Path, commit: &str) -> bool {
     let merges = crate::verbs::worktree::run_git(root, &[
         "log", "--ancestry-path", "--merges", "--reverse", "--format=%H", "--fixed-strings",
         "--grep=via bee worktree merge", &format!("{commit}..HEAD"),
@@ -107,7 +111,7 @@ fn landed_through_merge_door(root: &Path, id: &str) -> bool {
     let Some(merge) = merges.stdout.as_deref().filter(|_| merges.status == Some(0)).and_then(|out| out.lines().next()) else {
         return false;
     };
-    crate::verbs::worktree::run_git(root, &["merge-base", "--is-ancestor", &commit, &format!("{merge}^1")]).status == Some(1)
+    crate::verbs::worktree::run_git(root, &["merge-base", "--is-ancestor", commit, &format!("{merge}^1")]).status == Some(1)
 }
 
 pub(crate) fn tester_terms(root: &Path, feature: &str) -> TesterTerms {
@@ -115,14 +119,30 @@ pub(crate) fn tester_terms(root: &Path, feature: &str) -> TesterTerms {
     TesterTerms {
         root: root.to_path_buf(),
         feature_owes: lanes.is_empty() || lanes.iter().any(|lane| lane_owes_tester(lane)),
-        has_test_command: crate::verbs::test_runner::declared_test_commands(root).is_some(),
         has_worktree: crate::verbs::status_full::find_granted_worktree_for_feature(root, feature).is_some(),
     }
 }
 
+fn proof_files(cell: &Value) -> Vec<String> {
+    let recorded: Vec<String> = cell
+        .get("trace")
+        .and_then(|t| t.get("files_changed"))
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+    if recorded.is_empty() {
+        return cell_files(cell).into_iter().map(str::to_string).collect();
+    }
+    recorded
+}
+
 fn merge_door_holds(cell: &Value, terms: &TesterTerms) -> bool {
     let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
-    terms.has_test_command && (terms.has_worktree || landed_through_merge_door(&terms.root, id))
+    crate::verbs::worktree::merge_asks_test_record(&terms.root, &proof_files(cell))
+        && match super::finish_support::commit_with_trailer(&terms.root, id) {
+            Some(commit) => landed_through_merge_door(&terms.root, &commit),
+            None => terms.has_worktree,
+        }
 }
 
 pub(crate) fn needs_tester(cell: &Value, terms: &TesterTerms) -> bool {

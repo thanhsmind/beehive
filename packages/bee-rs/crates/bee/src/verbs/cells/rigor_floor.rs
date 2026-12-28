@@ -168,12 +168,16 @@ pub(super) fn feature_lanes(root: &Path, feature: &str) -> Vec<String> {
         (state.get("feature").and_then(Value::as_str) == Some(feature)).then_some(state)
     });
     let route = feature_route_record(root, feature);
+    let hard_flag = string_list(route.as_ref().and_then(|r| r.get("flags")))
+        .iter()
+        .any(|flag| crate::verbs::state_group::HARD_GATE_ROUTE_FLAGS.contains(&flag.as_str()));
     [record.as_ref().and_then(|r| r.get("mode")), route.as_ref().and_then(|r| r.get("lane"))]
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
         .filter(|lane| !lane.is_empty())
         .map(str::to_string)
+        .chain(hard_flag.then(|| "standard".to_string()))
         .collect()
 }
 
