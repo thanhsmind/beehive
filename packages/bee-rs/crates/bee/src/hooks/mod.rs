@@ -139,7 +139,24 @@ const HOOK_NAMES: [&str; 16] = [
 /// The herded-worker marker (herding/run.rs D2): set and non-empty means
 /// this process runs inside a pane `bee herding run` opened.
 pub(crate) fn herding_worker_marker_set() -> bool {
-    std::env::var("BEE_HERDING_WORKER").is_ok_and(|v| !v.is_empty())
+    std::env::var(MARKER_VAR).is_ok_and(|v| !v.is_empty())
+}
+
+pub(crate) const MARKER_VAR: &str = "BEE_HERDING_WORKER";
+pub(crate) const HELD_MARKER_VAR: &str = "BEE_HERDING_WORKER_HELD";
+
+fn take_back_held_marker() {
+    if !std::env::var_os(MARKER_VAR).is_some_and(|marker| marker.is_empty()) {
+        return;
+    }
+    let Some(held) = std::env::var_os(HELD_MARKER_VAR).filter(|held| !held.is_empty()) else {
+        return;
+    };
+    // SAFETY: a `bee hook pre-tool` or `post-tool` process has one thread here; the part threads start later, in combined::run.
+    unsafe {
+        std::env::set_var(MARKER_VAR, held);
+        std::env::remove_var(HELD_MARKER_VAR);
+    }
 }
 
 /// herding-activity-hook D1, as one testable predicate: under the marker,
@@ -222,6 +239,7 @@ pub(crate) fn try_native_with(
     // untouched, and the pane gains the one thing the orchestrator needs
     // back: its own state, written into the job mailbox (D2).
     if let Some(phase) = combined::Phase::of_hook(&name) {
+        take_back_held_marker();
         let rest = text_args(args);
         let stdin = read_stdin();
         return Some(print_reply(&combined::run(phase, &rest, &String::from_utf8_lossy(&stdin))));

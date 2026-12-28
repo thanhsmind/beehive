@@ -21,6 +21,7 @@ use super::util::{
     exists, home_dir, lstat_if_exists, read_json_if_exists, read_text_if_exists, split_lines,
 };
 use crate::hooks::combined::{MODEL_GUARD_MATCHER, STATE_SYNC_MATCHER, WORKER_GUARD_MATCHER, WRITE_GUARD_MATCHER};
+use crate::hooks::{HELD_MARKER_VAR, MARKER_VAR};
 use crate::jsjson;
 use serde_json::{json, Map, Value};
 use std::path::Path;
@@ -91,7 +92,8 @@ fn state_sync_of_an_old_program(hook_name: &str) -> String {
 fn joined_hook_command(hook_name: &str, old_names: &str) -> String {
     let state_sync = state_sync_of_an_old_program(hook_name);
     format!(
-        "run() {{ \"$1\" hook {hook_name}; c=$?; [ \"$c\" -eq 1 ] || exit \"$c\"; p=\"$(cat)\"; r=0; {state_sync}\
+        "run() {{ if [ -n \"${{{MARKER_VAR}-}}\" ]; then {HELD_MARKER_VAR}=\"${MARKER_VAR}\" {MARKER_VAR}= \"$1\" hook {hook_name}; \
+else \"$1\" hook {hook_name}; fi; c=$?; [ \"$c\" -eq 1 ] || exit \"$c\"; p=\"$(cat)\"; r=0; {state_sync}\
 for n in {old_names}; do printf '%s' \"$p\" | \"$1\" hook \"$n\"; [ \"$?\" -eq 2 ] && r=2; done; exit \"$r\"; }}; \
 for b in \"$CLAUDE_PROJECT_DIR/.bee/bin/bee\" \"$CLAUDE_PROJECT_DIR/.bee/bin/bee.exe\"; do [ -x \"$b\" ] && run \"$b\"; done; \
 g=\"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)\"; \

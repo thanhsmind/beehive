@@ -233,12 +233,28 @@ another, and the old hook names keep working (lean-prompt D6).
   the command runs the old names with the same stdin and exits 2 when one of
   them does. For this reason `pre-tool` and `post-tool` must never exit 1. The
   old program's `unknown hook` line stays at the head of the output.
-- A herded pane is not covered. There an old program answers an unknown name
-  with exit 0, so the worktree guard, the worker refusals and the activity
-  record are lost until the program is updated. Rejected: probing the program
-  in the command, because it adds a process to each call of a herded pane.
+- In a herded pane an old program answers every unknown name with exit 0, which
+  would drop the guards without a sign. It tests the marker
+  `BEE_HERDING_WORKER` for a value that is not empty before it reads the name,
+  so the command starts the joined name with the marker empty and its value in
+  `BEE_HERDING_WORKER_HELD`, for that one process. The old program then exits 1
+  and the old names run with the real marker. `pre-tool` and `post-tool` put
+  the value back before a part reads it.
+- The held value counts only beside a marker that is set and empty. A held
+  value alone would otherwise turn a session into a herded one, which skips the
+  model guard.
+- Rejected: probing the program in the command, because it adds a process to
+  each call.
 - The command does not `exec` the joined name, because it must read the exit
   code. The shell that waits costs about a millisecond on each side.
+- On the clock the gain over the release before is small, and it does not come
+  from joining. For one Bash call, both sides, on one 16-thread Linux machine
+  (three rounds of 100 alternating calls each): the program before this feature
+  with the old wiring took 19.7 to 19.9 ms, the new program with the old wiring
+  17.7 to 17.9 ms, the new program with the joined wiring 19.1 ms. What made it
+  faster is the single `git worktree list` run of the note scan
+  (`memory_scope`). Joining gives fewer processes, and costs about 1.3 ms
+  against the old wiring of the same program.
 - The Codex projection stays unjoined, because Codex skips a changed command
   until the owner trusts it (B6).
 - The plugin manifest stays unjoined, because the marketplace updates it
