@@ -1,7 +1,7 @@
 ---
 name: bee-hive
 description: >-
-  Route the bee workflow: session start, the next skill, gates, onboarding. Use when starting or resuming a bee session, asking where work stands or which step comes next, checking onboarding state, running go mode, or setting the gate-bypass level (off/normal/full/total).
+  Route the bee workflow: session start, the next skill, gates, onboarding. Use when starting or resuming a bee session, asking where work stands or which step comes next, asking in words for a review, a deploy or the herding, checking onboarding state, running go mode, or setting the gate-bypass level (off/normal/full/total).
 metadata:
   version: '0.2'
   ecosystem: bee
@@ -57,6 +57,14 @@ current stop. Out-of-band requests, by flow:
 | `Resume session` | — | Check `.bee/HANDOFF.json` first (`references/routing-and-contracts.md`, "Resume Logic"). |
 | docs-only change | — | File-writing docs change: no pipeline — short brief, announce, write through `bee-technical-writing`, format-check, close with a capture line or "nothing settled" (rule: `agents-capture-line-at-close`). |
 | pure question | — | Writes no file: answer directly — no lane, no brief, no record. |
+
+## Skills that only the user starts
+
+`bee-reviewing`, `bee-deploying`, `bee-herding` and `bee-evolving` have `disable-model-invocation: true`. Never call one of them with the Skill tool.
+
+- When the user or the owner asked in words for the work (`review this`, `deploy`, `start herding`), read the `SKILL.md` of that skill by its path and follow it. The folder of that skill is next to the folder of this one. A leader that a supervisor started has no user who types, so the request that it received is enough.
+- Without such a request, name `/<skill>` to the user and do not start it.
+- Follow as written a skill or a prompt that names a file of one of them by its path. The unattended loop of `bee-herding` and the drafting entry that `bee-eval-upkeep` starts do this.
 
 **Surface-scope-earlier check** (before routing to `bee-shaping`): concrete acceptance criteria plus references to existing patterns → offer jumping straight to planning with a one-paragraph scoping synthesis whose decisions still carry D-IDs.
 

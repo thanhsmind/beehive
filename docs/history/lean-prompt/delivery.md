@@ -1,5 +1,31 @@
 # Lean prompt: delivery
 
+## lp-1: one hook process before a tool and one after it
+
+Commits `a75467529`, `463b49f2b`, `37ae6b5f5`. For one Bash call, 5 bee processes started before and 2 start now. The time was 19.8 ms before and 19.1 ms after, median of three rounds. The gain comes from two fewer git runs. The join itself costs about 1.3 ms.
+
+## lp-2: a default model for a bare Agent call
+
+Commit `17b5b8652`. A bare Agent or Task call runs on a configured cheaper role, and two notes print only when they apply.
+
+## lp-4: four skills that only the user starts
+
+`bee-reviewing`, `bee-deploying`, `bee-herding` and `bee-evolving` have `disable-model-invocation: true`. Claude Code then does not list them to the agent, and the Skill tool refuses them. The one home of the rule is `bee-hive`, "Skills that only the user starts". The user types `/<name>` or asks in words, and for words the agent reads the `SKILL.md` by its path.
+
+| Runtime | Effect |
+|---|---|
+| Claude Code | The flag in `SKILL.md` stops the start by the agent. |
+| Codex | It does not use that flag. `agents/openai.yaml` of the four now has `allow_implicit_invocation: false`. |
+| A runtime that reads neither | The skill stays open to the agent. Only the text of `bee-hive` and the description of the skill hold it back. |
+
+The dispatch and merge prompts of the unattended loop now name the files to read. The route and supervisor prompts already held their whole contract. `bee-eval-upkeep` reads `bee-evolving/SKILL.md` by its path. For the phase `reviewing`, the program no longer prints `Continue bee-reviewing` as next action.
+
+`render_openai_metadata.mjs` now writes `false` for a skill with the flag.
+
+A dry run used the built program in a sandbox repo under `/tmp`, with a stub as `control_command`, one `--once` pass each for dispatch, merge and route. No tool list held `Skill`. Each file that the dispatch and merge prompts name was readable. No model ran.
+
+Knowledge pages: `verify-pipeline-skill-trigger-cases.md`, `bee-herding/overview.md`. Tests changed: `agent_context_surface/mod.rs` has one row for each file that still names a flagged skill.
+
 ## lp-3: one home for each rule
 
 Short names: `LEADER` is `packages/bee/LEADER.md`. `gates`, `routing` and `ticks` are `gates-and-delegation.md`, `routing-and-contracts.md` and `scout-and-ticks.md` in `skills/bee-hive/references/`. `swarm-ref` is `skills/bee-swarming/references/swarming-reference.md`. `index` is `docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md`.
@@ -83,4 +109,7 @@ A leader reads `LEADER` in place of 3019 words, and 4888 words with `leader-deta
 
 - No live leader session read the new text. Cell lp-5 does that.
 - The full suite did not run. The test map selects it for the two changed test files, and cell lp-5 runs it.
-- The verify command of this cell names `--test agent_context_surface`. No such target exists: the folder is a module of `repository_text_rules`.
+- The verify command of cell lp-3 named `--test agent_context_surface`. No such target exists: the folder is a module of `repository_text_rules`. The leader corrected the command for lp-4.
+- No live session proved that a leader reads the file when the user says `review this`, or that the loop runs with a real model. Cell lp-5 reads the live behavior.
+- The `bee-deploying` alias of a host reads the hub copy. The hub copy gets the flag only when it is published again.
+- `render_openai_metadata.mjs` stops on the `bee-principle-*` descriptions, so the `agents/openai.yaml` files were edited by hand. Its test script imports a file that is not in the repo.

@@ -88,7 +88,7 @@ When the payload names the same model that did the work, say so: one model share
 
 Every reply for a run that produced a trail ends with an "Attention" section. Lead with the reviewer's model on its own line (`reviewed by <model the payload named, or "not named">`), then list each flag pointing to specific rows or moments. "No flags" is a valid value; the model name is not. The self-audit asks if the log told the truth; this asks what the user should still scrutinize even when it did.
 
-This is a read of the trail, not the review gate: the gate and its record stay `bee-reviewing`'s.
+This is a read of the trail, not the review gate: the gate and its record are separate.
 
 ## Reviewing the trail
 

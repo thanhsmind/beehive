@@ -1,6 +1,6 @@
 # Go Mode — Step-by-Step Reference
 
-Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with the owner's **two stops**, scope and acceptance (`gates-and-delegation.md`, "The gates"). **Go mode never auto-enters independent review** — `bee-reviewing` and its Gate 3 are a separate, user-invoked flow layered over a completed scope; see the boxed note after the diagram.
+Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with the owner's **two stops**, scope and acceptance (`gates-and-delegation.md`, "The gates"). **Go mode never auto-enters independent review** — independent review and its Gate 3 are a separate, user-invoked flow layered over a completed scope; see the boxed note after the diagram.
 
 Trigger: `/go [feature]`, "run the full pipeline", or "go mode".
 
@@ -44,7 +44,7 @@ User: "/go [feature]"
 DONE — verified, unreviewed, development continues
 ```
 
-Go mode never dispatches review automatically — not after the final slice, not at DONE (rule: agents-review-user-invoked). When the user explicitly asks for review (any time, any scope: this feature, a named batch, a commit range), invoke `bee-reviewing` over that immutable scope: P1/P2/P3 findings, artifact verification, UAT, then Gate 3 (a hard stop — never auto-merge) inside that session, followed by `bee-shaping`'s walkthrough (Brief) for standard/high-risk. A merge/ship/release request while candidates sit unreviewed/stale reports the count + risk level and asks ONE question before ever spending a reviewer token.
+Go mode never dispatches review automatically — not after the final slice, not at DONE (rule: agents-review-user-invoked). When the user explicitly asks for review (any time, any scope: this feature, a named batch, a commit range), run the review (`bee-hive`, "Skills that only the user starts") over that immutable scope: P1/P2/P3 findings, artifact verification, UAT, then Gate 3 (a hard stop — never auto-merge) inside that session, followed by `bee-shaping`'s walkthrough (Brief) for standard/high-risk. A merge/ship/release request while candidates sit unreviewed/stale reports the count + risk level and asks ONE question before ever spending a reviewer token.
 
 Separately, `standard`/`high-risk` swarming waves also run a semantic checklist judge once per slice at slice close over its capped `behavior_change` cells (table in `bee-hive/references/gates-and-delegation.md`, "Goal-check judge tier") — that is verification of the cells, not the boxed review flow above, and never triggers Gate 3 on its own.
 
@@ -80,7 +80,7 @@ Approve this scope? (yes / revise / show full plan.md)
 
 Revise → update the artifacts, ask again. Approval → `bee gate --name context`, then `bee gate --merge --actor auto`. Later slices need no new answer.
 
-**GATE 3** — inside a user-invoked `bee-reviewing` session only (rule: agents-review-user-invoked):
+**GATE 3** — inside a review session that the user asked for only (rule: agents-review-user-invoked):
 
 ```text
 What was built: [the shipped change in one plain sentence].
@@ -97,7 +97,7 @@ Fix cells created for P1s run through swarming, then reviewing re-runs (targeted
 
 ## The Slice Loop
 
-After each slice's swarm completes: later approved work remains → return to Step 3 (planning prep for the next slice), which hands straight to Step 4 (swarming) — the merged Gate 2 already covers execution for the rest of the feature, so it is never re-asked per slice. Final slice done → Step 5 (bee-capturing, Scribe) directly. `bee-reviewing` is never part of this loop — it is a separate flow the user invokes on demand, over whatever scope they choose, independent of slice boundaries.
+After each slice's swarm completes: later approved work remains → return to Step 3 (planning prep for the next slice), which hands straight to Step 4 (swarming) — the merged Gate 2 already covers execution for the rest of the feature, so it is never re-asked per slice. Final slice done → Step 5 (bee-capturing, Scribe) directly. Independent review is never part of this loop — it is a separate flow the user invokes on demand, over whatever scope they choose, independent of slice boundaries.
 
 A context mark never stops a cell: past it, land first (cap and close the current slice, open no new slice), then write the handoff record with `bee state handoff write` and continue in the same session; nothing refuses, and the leader never hands off through waggledance (rule: `agents-context-handoff-65`). The same landing applies when the user asks for a switch with slices still left.
 

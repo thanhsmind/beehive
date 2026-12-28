@@ -2,6 +2,7 @@
 name: bee-reviewing
 description: >-
   Independent multi-agent review gate over a fixed scope. Use ONLY on an explicit user review request: "review this", "review today's work", "review the diff from X to Y", "review everything unreviewed". Never automatic; a finished cell/slice, or merge/ship/release alone, is not a trigger.
+disable-model-invocation: true
 metadata:
   version: '0.2'
   ecosystem: bee

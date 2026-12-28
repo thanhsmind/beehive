@@ -288,6 +288,14 @@ fn parked_answer_clause(unfinished: &[String]) -> String {
     }
 }
 
+fn continue_action(phase: &str, feature: &str) -> String {
+    if phase == "reviewing" {
+        format!("Continue the review for \"{feature}\" as bee-hive, \"Skills that only the user starts\", says")
+    } else {
+        format!("Continue bee-{phase} for \"{feature}\"")
+    }
+}
+
 /// state.mjs startLane — the whole lane branch, run inside the 'state' hold.
 pub(crate) fn start_lane(
     root: &Path,
@@ -406,7 +414,7 @@ pub(crate) fn start_lane(
     );
     record.insert(
         "next_action".into(),
-        json!(format!("Continue bee-{phase} for \"{feature}\" (lane).")),
+        json!(format!("{} (lane).", continue_action(phase, feature))),
     );
     let created_at = existing
         .as_ref()
@@ -592,7 +600,7 @@ pub(crate) fn start_default(
     );
     state.insert(
         "next_action".into(),
-        json!(format!("Continue bee-{phase} for \"{feature}\".")),
+        json!(format!("{}.", continue_action(phase, feature))),
     );
     // rti-1: a freshly started feature has not been triaged yet, so it
     // carries no route — whatever the PRIOR feature's record held is

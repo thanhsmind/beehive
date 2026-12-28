@@ -77,7 +77,7 @@ When you want finished worktrees merged into main, run merge yourself, in the me
 
 It makes one pass: checks each finished worktree's capped cells for a recorded proof line, merges it, closes the merged pane, and stops cold — no retry — on a conflict or missing proof. Then it exits; nothing merges again until you run it again. The highest-authority action in the system never happens while you are away.
 
-**Or invoke the skill directly.** Invoke `bee-herding` with no `--role` given — the agent resolves `<main-root>` and the workspace id itself, checks that main is clean, checks for an already-running cockpit, and then runs `bootstrap-cockpit.sh` for you, passing through `--dry-run`/`--no-start` if you ask for either. The manual invocation above remains useful for scripting or testing.
+**Or start the skill.** Type `/bee-herding` with no `--role`, or ask your agent in words to start the herding — the agent resolves `<main-root>` and the workspace id itself, checks that main is clean, checks for an already-running cockpit, and then runs `bootstrap-cockpit.sh` for you, passing through `--dry-run`/`--no-start` if you ask for either. The manual invocation above remains useful for scripting or testing.
 
 ## Is it working?
 

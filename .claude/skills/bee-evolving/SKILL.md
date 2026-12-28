@@ -2,6 +2,7 @@
 name: bee-evolving
 description: >-
   Run bee's gated self-improvement loop over its feedback digest. Use when the human asks bee to improve itself from ranked friction, in the bee repo only, or when bee-eval-upkeep hands over proposals_due. Only that drafting entry runs unattended. Not for recording a settled fact (bee-capturing).
+disable-model-invocation: true
 metadata:
   version: '0.1'
   ecosystem: bee

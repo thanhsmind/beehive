@@ -136,6 +136,8 @@ A hive is a staged, self-regulating system — each bee role maps to a workflow 
 | Undertaker bees | `bee-grooming` | — | Hunt and kill tech debt in the current project — dead code, stale docs, TODO/stubs, duplication, drifted specs |
 | The keeper's cockpit | `bee-herding` | — | The autonomous cockpit's three roles — bootstrap, dispatch, merge — that start safe backlog work in fresh worktrees and land finished ones |
 
+`bee-reviewing`, `bee-herding`, `bee-deploying` and `bee-evolving` have an outward effect, so an agent never starts one by itself. Type `/<name>`, or ask in words (`review this`) and the agent reads that skill's file.
+
 Gate-bypass autopilot lives inside `bee-hive` ("Gates"). The maintainer guides for building bee's own skills and running its self-improvement loop moved out of the product into [docs/handbook/writing-skills.md](docs/handbook/writing-skills.md) and [docs/handbook/evolving.md](docs/handbook/evolving.md).
 
 Craft skills sit beside the hive roles. They shape how the agent writes and explains:

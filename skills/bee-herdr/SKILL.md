@@ -97,7 +97,7 @@ note says w1:p7, checking looks distrustful" · "pipe result-1.json
 straight into herdr-result".
 
 Cockpit roles (bootstrap/dispatch/merge), agent registry, and wave
-occupancy live in bee-herding — invoke bee-herding, never restate it here.
+occupancy live in bee-herding. Never restate them here. To read them, follow `bee-hive`, "Skills that only the user starts".
 Mechanism depth: docs/knowledge/areas/bee-herding/
 (the-run-verb-and-worker-outcomes.md, handing-a-foreign-agent-its-brief.md).
 

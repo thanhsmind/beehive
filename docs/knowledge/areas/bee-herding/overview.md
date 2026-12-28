@@ -174,6 +174,11 @@ form was a shell script that depended on GNU utilities and a modern shell, so it
 Windows at all. The one-shot cockpit setup is still a shell script and is a recorded gap
 (herding-orchestration D8).
 
+**The dispatch and merge prompts name the skill files to read (lean-prompt D5).** `bee-herding` has
+`disable-model-invocation: true`, so the Skill tool refuses it, and a cold control pane has nobody
+who types `/bee-herding`. A prompt that only says to load the skill stops the unattended loop. The
+route and supervisor prompts hold their whole contract.
+
 **A role's opening prompt is searched for, never assumed at one path.** Every role — dispatch,
 merge and supervisor — gets its prompt from `bee-herding/references/<role>-prompt.md`, but the
 root that file sits under depends on how bee arrived. The bee source repo carries the skill tree

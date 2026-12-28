@@ -28,7 +28,7 @@ bee gate --name context --approved true --reason "<the answer of the owner>"
 bee gate --merge --approved true --actor auto --reason "<why>"
 ```
 
-The unattended loop of `bee-herding` runs `tiny` and `small` work and parks
+The unattended herding loop runs `tiny` and `small` work and parks
 `standard` and `high-risk` work at the scope stop. The review question:
 with P1 > 0, "P1 findings block merge. Fix before proceeding?"; with P1 = 0,
 "Review complete. Approve merge?" (rule: agents-review-user-invoked).
@@ -84,7 +84,7 @@ The user sets `gate_bypass` in `.bee/config.json` from `bee-hive`'s Gates
 section; log the change as a decision and state the row of the level. It
 decides about a secret-file read and a review P1 finding, not about the gates
 of the plan. The two stops stay at every level. The level is also one of the two
-arming conditions of the unattended review of bee-herding.
+arming conditions of the unattended review of the herding loop.
 
 | Level | Config value | Secret-file read | Review P1 finding |
 |---|---|---|---|
@@ -160,7 +160,7 @@ Two or three isolated advisor consults design an answer to ONE hard question, cr
 
 **Move 0, Frame.** Before move 1, the leader writes a few gradeable criteria, each with an id (`R1`, `R2`, …), as a bold **Rubric** block inside the dossier's `## Question` section, after the brief's fenced block. The rubric never goes inside that fence and never into the brief, so the brief's neutrality lint still holds: a lane that sees the scoring leans toward it. A criterion is gradeable when two readers would score one proposal the same way against it. Write it before the first dispatch; a rubric written after the proposals arrive is fitted to them.
 
-**The four moves** — the shape `bee-reviewing`'s wave already uses, applied to generation instead of critique:
+**The four moves** — the shape the review wave already uses, applied to generation instead of critique:
 
 1. **Fan out.** One `bee dispatch prepare --runtime <rt> --kind advisor --role lane-N --brief-file <path>` per lane, in parallel — lane one takes `--role lane-1`, lane two `--role lane-2`, lane three `--role lane-3`, so each lane can be pointed at a DIFFERENT model. Each lane gets the SAME brief bytes and the read diet that brief declares; it is denied every sibling proposal, the orchestrator's own leaning, session history, and `--expertise` beside a brief (a second, unlinted reading channel is refused at the door). A lane never runs as `--kind cell` — refused by type, before the file is read. Each lane answer ends with the recommendation, confidence and falsifier the advisor prompt requires (`packages/bee/prompts/advisor.md`, the line after the digest contract).
 2. **Cross-critique.** Round two: fresh advisor dispatches, each handed the rival proposal VERBATIM inside a fence whose info string is the one tag `lane-proposal`. A brief over the 8192-byte cap does not paste the proposal: the round-2 brief names its PATH in the read diet and the lane reads it there.
@@ -239,7 +239,7 @@ plan.md has reached its gate-ready bytes and AFTER the last pre-gate
 active feature, the newest active decision id, and the sha256 of that feature's
 plan.md (`verbs/state_group/advisor_ref.rs:166-180`) — so a ref recorded at
 wave time goes stale by construction and refuses the very gate it was meant to
-open. **bee-reviewing and Gate 3 are untouched by this absorption**: the
+open. **Independent review and Gate 3 are untouched by this absorption**: the
 independent review stays user-invoked (rule: agents-review-user-invoked).
 
 **Mandate ownership (the absorbed plan-checker's two vocabularies).** The two
@@ -338,7 +338,7 @@ its ordinary refusal.
 **No checker verb.** Unlike blind convergence, nothing here autonomously
 logs a decision — the HUMAN is the check, and which human moment differs by
 window: the plan-step wave's check is the **scope stop**, and the pre-Lock wave's check stays **Lock**. Same
-checker-less posture bee-reviewing's critique wave already holds.
+checker-less posture the review critique wave already holds.
 
 ### Judgment contract — rails for workers, boundaries for the orchestrator
 

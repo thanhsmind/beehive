@@ -68,8 +68,8 @@ that failure cost a night.
    instruction. In `check` mode run one pass and do not watch. Rearm the wait
    after every push wave and every verdict you act on, because a babysit that
    fixes a blocker and ends without rearming has abandoned the unit. Work that
-   must outlive the session hands the wait to `bee-herding`
-   (`bee herding control-loop`); never add a second sleep loop beside the one
+   must outlive the session hands the wait to
+   `bee herding control-loop`; never add a second sleep loop beside the one
    you armed.
 
    Stop when the frontier's checks are green and its review is not pending. For a queue of units, capture the unit

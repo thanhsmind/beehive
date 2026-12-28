@@ -121,8 +121,10 @@ signal.
 5. **Check proposals.** `bee eval run` also wrote `proposals_due` (keys that
    need a proposal) and `verdicts` (merged keys, each `moved`, `not_moved` or
    `too_few_runs` with the numbers). A verdict `moved` or `too_few_runs` needs
-   no action. When `proposals_due` is not empty, start the `bee-evolving`
-   drafting entry (its step 7) for those keys and pass it the report and the
+   no action. When `proposals_due` is not empty, read
+   `bee-evolving/SKILL.md` by its path (its folder is next to the folder of this
+   skill; the Skill tool refuses it). Run its step 7, the drafting entry, for
+   those keys with the report and the
    PBI ids of step 4, so each record can carry `--pbi`. Start it once per pass.
    It drafts one proposal or one `no_change` per key through
    `bee eval proposal add` and stops there. Never pick a draft, never start its

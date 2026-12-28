@@ -53,10 +53,16 @@ const DEEP_RUN: &str = "states that the deep run owns this work and orders no st
 const BOUNDARY_NAME: &str = "a `Not for` or `that is` boundary that names the owner of other work and orders no start";
 const TO_THE_USER: &str = "tells the agent to point the user at the skill, and the user starts it";
 const ROUTE_ORDER: &str = "orders the agent to route to the skill when its own precondition is missing: a real order, open until repaired";
+const RULE_HOME: &str = "the one home of the rule for a skill that only the user starts, and the routing rows that point at it";
+const BY_PATH: &str = "names a file of the skill that the agent reads by its path, which needs no Skill call";
+const PAGE_PATH: &str = "the path of a knowledge area that has the same name, not a start of the skill";
 
 const LISTED_NAMES: &[(&str, &str, &str)] = &[
+    ("skills/bee-blast-radius/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-capturing/SKILL.md", "bee-knowledge-upkeep", BOUNDARY_NAME),
+    ("skills/bee-comment-review/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-curating/SKILL.md", "bee-knowledge-upkeep", BOUNDARY_NAME),
+    ("skills/bee-deep-verify/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-deploying/SKILL.md", "bee-deep-verify", DEEP_RUN),
     (
         "skills/bee-deploying/references/nightly-drive.sh.template",
@@ -64,6 +70,7 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "a failure message that the script writes to its log for a person",
     ),
     ("skills/bee-eval-upkeep/SKILL.md", "bee-curating", BOUNDARY_NAME),
+    ("skills/bee-eval-upkeep/SKILL.md", "bee-evolving", BY_PATH),
     ("skills/bee-evolving/SKILL.md", "bee-eval-upkeep", "names the skill that starts this one; a scheduled job or the owner starts that skill"),
     (
         "skills/bee-formal-upkeep/SKILL.md",
@@ -71,6 +78,30 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "tells the agent to direct the user to the skill, and reads a reference file of it by path",
     ),
     ("skills/bee-formal-verifying/SKILL.md", "bee-formal-upkeep", TO_THE_USER),
+    (
+        "skills/bee-herdr/SKILL.md",
+        "bee-herding",
+        "names the owner of the cockpit roles and points at the rule that has the agent read it by path",
+    ),
+    ("skills/bee-hive/SKILL.md", "bee-deploying", RULE_HOME),
+    (
+        "skills/bee-hive/SKILL.md",
+        "bee-eval-upkeep",
+        "names the skill that starts the drafting entry; a scheduled job or the owner starts that skill",
+    ),
+    ("skills/bee-hive/SKILL.md", "bee-evolving", RULE_HOME),
+    ("skills/bee-hive/SKILL.md", "bee-herding", RULE_HOME),
+    ("skills/bee-hive/SKILL.md", "bee-reviewing", RULE_HOME),
+    ("skills/bee-hive/references/gates-and-delegation.md", "bee-herding", BY_PATH),
+    ("skills/bee-hive/references/gates-and-delegation.md", "bee-reviewing", BY_PATH),
+    (
+        "skills/bee-hive/references/onboarding.md",
+        "bee-deploying",
+        "states that onboarding publishes the skill to the hub, and orders no start",
+    ),
+    ("skills/bee-hive/references/routing-and-contracts.md", "bee-herding", PAGE_PATH),
+    ("skills/bee-hive/references/routing-and-contracts.md", "bee-reviewing", BY_PATH),
+    ("skills/bee-interrogate/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-knowledge-setup/SKILL.md", "bee-knowledge-upkeep", ROUTE_ORDER),
     ("skills/bee-knowledge-upkeep/SKILL.md", "bee-knowledge-setup", ROUTE_ORDER),
     (
@@ -88,6 +119,8 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "bee-formal-verifying",
         "orders the agent to keep a model with the skill: a real order, open until repaired",
     ),
+    ("skills/bee-swarming/SKILL.md", "bee-herding", BOUNDARY_NAME),
+    ("skills/bee-swarming/references/swarming-reference.md", "bee-herding", PAGE_PATH),
     ("skills/bee-verify-upkeep/SKILL.md", "bee-verifying", ROUTE_ORDER),
     ("skills/bee-verifying/SKILL.md", "bee-verify-upkeep", TO_THE_USER),
 ];

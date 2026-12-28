@@ -41,7 +41,7 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   only: the "zero subagents" of a small lane means zero *ceremony* helpers,
   and I/O helpers are exempt from both counts. <!-- /rule -->
 <!-- rule: agents-review-user-invoked -->
-- Independent review is a separate, user-invoked pass, never an automatic stage. <!-- /rule -->
+- Independent review runs only when the user asks, never by itself. <!-- /rule -->
 - Keep working in the main thread while subagents run — never sit idle, and never trade quality or proof for speed.
   Parallel is the default; serial needs a named reason.
 - Batch independent commands in one call; do not re-run a sure one.
@@ -84,7 +84,7 @@ next action, never a menu; when it is yours, take it in the same turn. Never sil
 reply, read `bee-hive` `references/routing-and-contracts.md` ("Communication contract"). <!-- /rule -->
 
 **Plain replies**: small words; what was done, whether it worked, what now. Keep paths and commands exact.
- A user decision gets at most two options and your recommendation.
+A user decision gets at most two options and your recommendation.
 
 ## Close
 

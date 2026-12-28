@@ -124,7 +124,9 @@ function parseIdentity(root, skillDir) {
     throw new Error(`MALFORMED ${skillLabel}: empty description`);
   }
 
-  return { name, description };
+  const userOnly = frontmatter.some((line) => line.trimEnd() === 'disable-model-invocation: true');
+
+  return { name, description, userOnly };
 }
 
 function displayName(name) {
@@ -140,7 +142,7 @@ function render(identity) {
     `  display_name: ${JSON.stringify(displayName(identity.name))}`,
     `  short_description: ${JSON.stringify(identity.description)}`,
     'policy:',
-    '  allow_implicit_invocation: true',
+    `  allow_implicit_invocation: ${!identity.userOnly}`,
     '',
   ].join('\n');
 }

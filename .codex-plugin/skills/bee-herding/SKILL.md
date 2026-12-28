@@ -2,6 +2,7 @@
 name: bee-herding
 description: >-
   Drive the herding cockpit's four roles: bootstrap, dispatch, merge, route. Use when a human invokes bootstrap, or when bee herding control-loop runs one iteration as --role dispatch|merge|route, to work the backlog unattended in fresh worktrees. Not for feature work inside a worktree (bee-swarming).
+disable-model-invocation: true
 metadata:
   version: '0.2'
   ecosystem: bee

@@ -36,8 +36,8 @@ not a silent omission.
   landing a verified unit with `bee worktree merge` is bookkeeping the
   coordinator does itself, because queueing finished work behind an idle merger
   is how a deadline harvests nothing. Workers are started, resumed and drained
-  only through `bee dispatch prepare`, and the unattended loop is `bee-herding`
-  (`bee herding control-loop`).
+  only through `bee dispatch prepare`, and the unattended loop is
+  `bee herding control-loop`.
 - **Sub-coordinator.** Durable, one per track, and only when the program
   exceeds what one coordinator's drains can manage. A track the coordinator can
   drain itself needs no middle layer: each nested layer re-pays a full
