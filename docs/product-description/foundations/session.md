@@ -52,7 +52,7 @@ The human's prompt itself has a side effect: it clears any live waiting-on mark 
 
 ### Stopping
 
-The Stop hook runs a fixed sequence. First the bypass net: in mid-planning with a coverable pending gate it can hard-block the stop and tell the agent to approve the gate itself and continue — the one case where a stop is refused ([gates](gates.md)). Then the nudges, in order: the capture queue (with an OVERDUE wording once stale), then — at idle — a decision nudge, or — mid-phase with no handoff written — the warning:
+The Stop hook runs a fixed sequence. First the bypass net: in at a level other than `off`, mid-planning with the merged gate pending and no open scope stop, it can hard-block the stop and tell the agent to record the gate itself and continue — the one case where a stop is refused ([gates](gates.md)). Then the nudges, in order: the capture queue (with an OVERDUE wording once stale), then — at idle — a decision nudge, or — mid-phase with no handoff written — the warning:
 
 > bee session-close warning: session is ending mid-phase (phase: <p>) with no .bee/HANDOFF.json. You are about to leave the hive door open.
 

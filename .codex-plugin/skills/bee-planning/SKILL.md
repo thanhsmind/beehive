@@ -177,7 +177,7 @@ decision by its STORE id in `cell.decisions` — cite the contract decision even
 where the trap cannot see it, such as a `code`-role cell adding an inline test
 module to a source file it already touches (`docs/knowledge/areas/workflow-state/dispatch.md`).
 
-`standard` and `high-risk` features with code get one light tester cell: a
+`standard`, `high-risk` and hard-gate features with code get one light tester cell: a
 `role: test` cell that depends on each code cell, dispatched after the
 implementers cap, to a worker that shares no context with them (the Tester
 contract in `bee-swarming`). It runs the affected tests on the committed
@@ -185,7 +185,7 @@ candidate, tests the affected code only and never runs the full suite. The
 implementer owns only the existing test edits its change forces. The tester
 proves the result: it names the existing checks first, what each proves and
 what stays open, and adds only for a material gap
-(`.bee/expertise/tests.md`). `tiny` and `small` work takes no tester cell
+(`.bee/expertise/tests.md`). Other `tiny` and `small` work takes no tester cell
 (rule: agents-never-zero-execution-workers). A docs-only cell gets a second
 cell for its parity and pointer checks. The agent owns test scope (rule: agents-proof-at-cap) —
 scoping detail in `references/cells.md` ("Test scoping"). Test and design cells

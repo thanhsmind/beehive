@@ -27,7 +27,7 @@ That one run installs the whole frame into your project: `.bee/` (the vendored e
 
 ### What a session feels like
 
-You talk about the work; bee handles its own machinery. Describe what you want in plain words — you don't need a spec, a ticket, or any bee vocabulary. If the request has gray areas, bee interviews you first, one focused question at a time, and writes each answer down as a locked decision. It then shapes the work — the plan, the size, the reality check — and brings the shape back as a single plain-language question: *is this the right thing, and may I start editing files?* You answer gates and decision questions; the agent runs every bee command itself, so you never copy commands around or manage state by hand.
+You talk about the work; bee handles its own machinery. Describe what you want in plain words — you don't need a spec, a ticket, or any bee vocabulary. If the request has gray areas, bee interviews you first, one focused question at a time, and writes each answer down as a locked decision. It then shapes the work — the plan, the size, the reality check — and asks you once about the scope of larger or risky work: what is done, what is not. You answer that and the decision questions; the agent runs every bee command itself, so you never copy commands around or manage state by hand.
 
 ```text
 You:  Add CSV export to the report screen.
@@ -42,11 +42,11 @@ bee:  ▸ endpoint  ✓   ▸ button  ✓   ▸ tests  ✓
       land it on main, or ask for an independent review first.
 ```
 
-Ceremony scales with the work: a typo fix takes one merged question and a light touch, while an auth change gets the full interview and a slower, prove-everything path. And if a session runs long, bee pauses cleanly at a saved handoff point — the next session surfaces it and waits for you rather than resuming on its own.
+Ceremony scales with the work: a typo fix runs with no scope stop and a light touch, while an auth change gets the full interview and a slower, prove-everything path. And if a session runs long, bee pauses cleanly at a saved handoff point — the next session surfaces it and waits for you rather than resuming on its own.
 
 ### What bee does between your answers
 
-Once you approve the shape, bee cuts the work into small self-contained cells, dispatches workers to execute them inside the feature's own git worktree — your main checkout stays clean the whole time — and refuses to call any step done until its verification command actually passes. As behavior settles, bee writes it down as your project's memory under `docs/`: what each area does, what was decided and why, and what was learned along the way. Nothing you agreed on evaporates when the session ends.
+Once the shape is recorded, bee cuts the work into small self-contained cells, dispatches workers to execute them inside the feature's own git worktree — your main checkout stays clean the whole time — and refuses to call any step done until its verification command actually passes. As behavior settles, bee writes it down as your project's memory under `docs/`: what each area does, what was decided and why, and what was learned along the way. Nothing you agreed on evaporates when the session ends.
 
 ### How work lands
 
@@ -62,9 +62,9 @@ A feature closes when everything is implemented and verified green inside its wo
 | `docs/history/<feature>/` · `docs/backlog.md` | Per-feature decisions, plans, and reports; the live backlog |
 | `<repo>--wt--<feature>/` (branch `wt/<feature>`) | Sibling worktrees holding in-flight features until you land them |
 
-### Fewer approvals, when you're ready
+### Two stops
 
-Gates default to human approval, every time. Once you trust bee in a repo, opt-in gate bypass runs the pipeline with fewer stops — it has levels, from auto-approving only low-risk work up to stopping for nothing at all. `bee-hive`'s "Gates" section owns the levels; details in [The three gates](#the-three-gates).
+You stop bee twice: at the scope of `standard` and `high-risk` work (or a route with a hard-gate flag), and at the acceptance. The agent records the other gates; `tiny` and `small` work runs with no scope stop. Details in [The gates](#the-gates).
 
 ---
 
@@ -97,12 +97,12 @@ Letting an AI write code freely is fast until it isn't. The usual failure modes:
 
 bee's answer is four ideas working together:
 
-1. **Gates** — the human approves at three irreversible moments: what to build · how it will be built *and* whether the agent may start editing real files, which are approved together · whether to merge. Between gates the agent runs on its own; at a gate it stops.
+1. **Gates** — you answer the scope of larger or risky work and the acceptance. Between these stops the agent runs on its own.
 2. **Cells** — work is cut into small, self-contained task units, each with its own acceptance criteria and a real verify command. A cell **cannot be closed until its verification passes** — this is enforced by code, not by the agent's good intentions.
 3. **Lanes** — ceremony scales with risk. A typo fix is one cell and a light touch; an auth change gets mandatory proof and a slower path. Memory never scales down: even a one-line fix that changes behavior updates the spec.
 4. **Compounding** — finished work becomes durable knowledge: specs that survive a rewrite, a decision log, and "critical patterns" the next session reads first.
 
-The result is meant to be *trustworthy, not ceremonial*: every "done" is backed by recorded evidence, and every gate is something you can restate in your own words before you approve it.
+The result is meant to be *trustworthy, not ceremonial*: every "done" is backed by recorded evidence, and every stop asks something you can restate in your own words.
 
 ---
 
@@ -110,7 +110,7 @@ The result is meant to be *trustworthy, not ceremonial*: every "done" is backed 
 
 | Concept | What it is | Why it matters |
 |---|---|---|
-| **Gate** | One of three human approval points (decisions → shape+execution → merge) | You stay in control at the moments that are expensive to undo |
+| **Gate** | A recorded approval; two of them stop for you (scope, acceptance) | You keep control where an error is expensive |
 | **Cell** | A small JSON task unit: what to do, files, acceptance criteria, verify command, trace | The atom of work; can't be "capped" (closed) without proof it passed |
 | **Lane** | The size/risk class of the work: `tiny`, `small`, `standard`, `high-risk`, `spike` | Decides how much process the work gets — no epic ceremony for a typo |
 | **Spec** | A tech-agnostic, BA-grade description of an *area* (a screen, API, job, process) in `docs/specs/` | The system's meaning, understandable without the code and rebuildable on any stack |
@@ -162,15 +162,14 @@ bee routes every request into one of two flows. A nameable outcome lands in the 
         bee-shaping            asks the sharp questions (Explore), writes
                                 down the decisions (Lock)
            ▼
-   ▶ GATE 1  "Are these the right decisions?"        ← you approve
+   ▶ SCOPE   "Done: … Not done: …"                  ← you approve (standard, high-risk)
            │
         bee-planning           shapes the work: the plan, the approach,
                                 the reality check (SMALLER PATH) + review wave
         bee-shaping (Brief)    writes a human-readable implement plan
                                 (standard: on-demand; high-risk: always)
            ▼
-   ▶ GATE 2  "Is this the right thing, and may I start editing real files?"
-             ← you approve (shape + execution together, most critical)
+   ▶ GATE 2  shape + execution                      ← the agent records it
            │
         bee-planning (prep)    cuts the work into cells for the current slice
            ▼
@@ -207,7 +206,7 @@ bee routes every request into one of two flows. A nameable outcome lands in the 
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-Each gate is a single plain-language question with the machine detail linked, not dumped. You must be able to **restate what you're approving in your own words** — a gate you can't restate is worse than no gate.
+Each stop is one plain-language question with the detail linked. A question you can't **restate in your own words** is worse than none.
 
 Which artifacts get written scales with the work: `tiny`/`spike` write no `plan.md` at all — the cell is the micro-plan; `small` defaults to a logged scoping synthesis, with `plan.md` opt-in only when a durable multi-slice doc is genuinely needed; `standard`/`high-risk` produce `CONTEXT.md` + `plan.md` as a matter of course. Separate `discovery.md` / `approach.md` / `implement-plan.md` files appear only for deeper research (L2+) or `high-risk` work (decision 0009). No more four documents restating the same "current state".
 
@@ -256,33 +255,20 @@ The rules that make a cell trustworthy:
 
 ---
 
-## The three gates
+## The gates
 
-Gates are **human** approvals, and two of them are enforced by code — the agent physically cannot proceed past Gate 2's execution component without it being recorded.
+| Gate | Who answers | What it decides |
+|---|---|---|
+| Scope (`context`) | you, for `standard`, `high-risk` or a hard-gate flag | what is done and what is not |
+| `shape` + `execution` | the agent records it | source edits may start |
+| Review | you, only in a review you asked for | P1 findings block the merge |
+| Acceptance (`uat`) | you, for `standard`, `high-risk` | the product is accepted |
 
-| Gate | Asked after | What you're really deciding | If you get it wrong |
-|---|---|---|---|
-| **Gate 1** | exploring | Are these the decisions I meant? | Everything downstream builds on them — cheap to fix now, costly later |
-| **Gate 2** | planning shape + the reality check | Is this the right thing, at the right size, and may the agent start editing real files (this slice only)? | The most irreversible step — this is where code starts changing |
-| **Gate 3** | a user-invoked review session only — never automatic (decision 565e68d0) | Does this go into the main branch? | P1 findings ship broken code to users |
+Until `execution` is recorded, `bee cells claim` throws and the write-guard hook **denies source edits** (`.bee/`, `docs/`, `plans/` and `AGENTS.md` stay writable). The table of record is in [gates-and-delegation](skills/bee-hive/references/gates-and-delegation.md).
 
-Gate 2 used to be two separate approvals ("Is this the right thing" then "may I start editing") — validation-diet merged them into one call (`bee state gate --merge`) that flips `approved_gates.shape` and `approved_gates.execution` together; there is no standalone validating skill or `validating` phase left to earn a gate of its own. That merge is why bee has three gates rather than four, and why the review gate — numbered 4 back when the execution approval stood alone — is numbered 3 today.
+### Gate bypass (opt-in)
 
-Enforcement, not etiquette: until Gate 2's execution component is approved, `bee cells claim` throws and the write-guard hook **denies source edits** (while keeping `.bee/`, `docs/`, `plans/`, and `AGENTS.md` writable). Gate 3 never auto-merges past an open P1.
-
-### Gate bypass (opt-in autopilot)
-
-If you trust bee in a given repo and want speed, turn on **gate bypass** — `bee-hive`'s "Gates" section owns the toggle. It is a **level**, not a switch (`off` / `normal` / `full` / `total`), and the level decides how far it reaches.
-
-**The safety floor is real at `normal` — and you can deliberately lift it.** Earlier wording here called the floor "absolute and not configurable", which was wrong: `full` and `total` exist precisely to remove it, and saying otherwise made a safety promise the code does not keep.
-
-The level-by-level table (what each of `off`/`normal`/`full`/`total` auto-approves and still stops for) lives in one place — `skills/bee-hive/references/gates-and-delegation.md` ("Gate bypass mode") — read it there rather than a second copy here.
-
-- At **`normal`** the floor holds: high-risk/hard-gate work (auth, authorization, data loss, security, an external provider, validation removal, a database migration), Gate 3 UAT, P1 findings, and secret reads all still stop for you.
-- **`full`** lifts the high-risk floor. **`total`** lifts everything — no human checkpoint remains anywhere, including UAT, P1 findings, and reading `.env`/keys/credentials.
-- Raising to `full`/`total` is a deliberate act you take; bee never raises it for you, and the active level is printed loudly in the session preamble and `bee status`.
-
-Bypass is **not** the same as headless mode (headless still stops at every gate). It's off by default, persists per-repo, and is surfaced loudly in the session preamble and `bee status` with a level-specific banner (e.g. `⚡ GATE BYPASS: NORMAL`) so it's never silently in effect.
+`gate_bypass` is a level (`off` / `normal` / `full` / `total`). No level skips the scope or the acceptance stop. The level decides about secret-file reads and review P1 findings (only `total` passes them), and `full` or `total` is one arming condition of the unattended review of bee-herding. It is off by default and shown in the session preamble and `bee status`.
 
 ---
 
@@ -360,7 +346,7 @@ Every planning pass counts mechanical **risk flags** (auth · authorization · d
 | `tiny` | 0–1 flags, ≤2 product files, one direct task | one cell — the cell is the micro-plan, no `plan.md` — one-line trace, self-review + done-report (no auto reviewer) |
 | `small` | 0–1 flags, ≤3 product files, no gray areas | logged scoping synthesis + a cell or two; plan.md is opt-in, only when a durable multi-slice doc is genuinely needed; self-checks only (no auto reviewer) |
 | `standard` | 2–3 flags, or story-sized behavior | full cells + must_haves; a review session runs only if you ask for one |
-| `high-risk` | 4+ flags, or any hard-gate flag | opt-in-by-change-class spikes (migration/security/external-side-effect/no-precedent), strict trace, slower merged Gate 2; a review session runs only if you ask for one |
+| `high-risk` | 4+ flags, or any hard-gate flag | opt-in-by-change-class spikes (migration/security/external-side-effect/no-precedent), strict trace, a scope stop; a review session runs only if you ask for one |
 | `spike` | one yes/no question decides if the plan is real | a disposable experiment under `.bee/spikes/`, answers then discards |
 
 The rule that never bends: **lanes scale ceremony, never memory.** Even a `tiny` cell that changed behavior obliges a spec sync, and a settled decision is logged the moment it settles — in every lane.
@@ -498,14 +484,14 @@ open a session          →   hook prints the bee preamble       (reads .bee/sta
                             pending HANDOFF, bypass warning)
 "add feature X"         →   bee-hive routes by scope + risk
                             bee-shaping locks decisions        docs/history/X/CONTEXT.md
-you approve GATE 1      →
+you approve the scope   →   (standard, high-risk)
                             bee-planning shapes the work       plan.md (standard/high-risk; small opt-in;
                                                                 tiny/spike none — the cell is the micro-plan)
                             bee-shaping renders the brief      implement-plan.md (standard: on-demand;
                                                                 high-risk: always)
                             bee-planning proves feasibility    reality gate, spikes, cells
                             (reality check + review wave)
-you approve GATE 2      →   ← before this, source writes are DENIED by the write-guard
+the agent records the gate →   ← before this, the write-guard DENIES source writes
                             bee-swarming spawns workers;
                             each worker (Execute):             .bee/cells/<id>.json capped
                             implement → verify → cap              (verify output + before-state
@@ -610,12 +596,12 @@ bee is driven conversationally — you talk, the skills and helpers do the bookk
 | You say | What happens |
 |---|---|
 | "Onboard this repository for bee" | `bee-hive` runs `bee onboard` (plan first, asks before `--apply`) |
-| "Add CSV export to the report screen" | routed through the full chain, gated at 1–4 |
+| "Add CSV export to the report screen" | routed through the chain, with the stops of its lane |
 | "Fix the typo in the footer" | `tiny` lane: one cell, one worker, no epic ceremony |
 | "Research: what's the best way to do X here?" | `bee-researching` writes an evidence-labeled brief (every claim tagged Local/Upstream/Docs/Inference, reuse-first) |
 | "Chốt: we'll always soft-delete users" / "ship it" | settlement signal → `bee-capturing` captures it into the spec + decision log *same turn* |
 | "Review this branch" | `bee-reviewing`: multi-agent review, P1/P2/P3 findings, UAT |
-| "Turn on gate bypass" | `bee-hive` ("Gates") flips the bypass level → autopilot for low-risk gates (safety floor stays at `normal`) |
+| "Turn on gate bypass" | `bee-hive` ("Gates") sets the level; the two stops stay |
 | "Clean up tech debt" / "audit the hive" | `bee-grooming` hunts drift, dead work, stale reservations |
 | "What did we decide about auth?" | reads the decision log (`bee decisions search --text auth`) |
 
@@ -724,11 +710,11 @@ Recent additions, each gated by a decision record:
 - **The research scout** (0005; today `bee-researching`) — anti-reinvention research: evidence-labeled briefs, reuse-first recommendations.
 - **The beekeeper's brief** (0008; today `bee-shaping`'s "Brief" section) — one human-readable implement plan per feature, plus the post-ship walkthrough.
 - **Artifact scaling + cap-time before-state** (0009) — planning stops fanning out four overlapping documents for small work; capping a behavior change now requires a recorded "before".
-- **Gate bypass** (0010; today `bee-hive`'s "Gates" section) — opt-in autopilot with LEVELS: normal keeps the safety floor (high-risk/hard-gate, Gate 3 UAT, P1 and secrets still stop); full lifts the high-risk floor; total lifts everything and leaves no human checkpoint.
+- **Gate bypass** (0010; today `bee-hive`'s "Gates" section) — an opt-in level for secret reads and review P1 findings; the two stops stay.
 - **Capture-mode spine / scribing debt** (0011) — behavior_change cells capped since the last spec sync are counted as *scribing debt* and surfaced in `bee status`, the preamble, and the swarming nudge, so settled behavior reaches `docs/specs/` mid-flight instead of only when a human remembers.
 - **Runtime-keyed model tiers + scarcity signal** (0012) — a per-repo `team` map with one shared resolver; `bee status`/preamble warn when the session-model share runs high, keeping the strongest model scarce. (Superseded in part: the cost tiers became open-ended **roles** — a cell declares the job it is, and `ceiling` became the `bee cells escalate` flag. See “Model roles” above.)
 - **Grooming is project-first** (0014) — the hygiene pass hunts the *current project's* debt in plain language; `.bee/`, `.claude/`, `.codex/` and bee's own plumbing are out of scope (a harness bug becomes a one-line upstream note, not a project kill), and the entropy score is demoted to a short hive-housekeeping side-note. Also fixes two real bugs it caught: `capCell` now honors a cell's declared `behavior_change` even when the CLI flag is omitted, and the write-guard no longer misreads `2>&1` as a file write. (Note: this parenthetical is superseded by skill-sync above — `onboard --apply` now syncs `skills/*` into the host repo's own `.claude/skills/bee-*` and `.agents/skills/bee-*` by default, committed to the repo; downgrades refused by default. `--global-skills` extends the sync to the legacy global `~/.claude/skills` root (and, via the install scripts, `~/.codex/skills`); without it neither global root is touched.)
 
-**Known debt before 1.0** (recorded per skill in `docs/decisions/skills/*-creation-log.md`): the newer skills and the two most recent decisions have not yet been used on real work; the gate-bypass safety floor has not run on a real high-risk feature.
+**Known debt before 1.0** (recorded per skill in `docs/decisions/skills/*-creation-log.md`): the newer skills and the two most recent decisions have not yet been used on real work; the two stops have not run on a real feature.
 
 Try it: onboard a repo, scout with `bee status`, then ask the agent for a tiny fix and watch it route.

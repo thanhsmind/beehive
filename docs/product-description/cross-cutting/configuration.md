@@ -80,7 +80,7 @@ The value is used and forgotten. The next invocation, one millisecond later, rea
 | Key | Default when absent | What it changes | Bad value |
 | --- | --- | --- | --- |
 | `hooks.<name>` | enabled | `false` turns that one hook off. Names: `session-init`, `prompt-context`, `write-guard`, `model-guard`, `state-sync`, `chain-nudge`, `session-close`, `tools-logger`, `activity`, `codex-subagent-audit`. Only an explicit `false` disables; any other value, and any unknown name, reads as enabled. | reads as enabled |
-| `gate_bypass` | `false` (off) | The bypass level `bee state gate` may self-approve at: `"total"`→total, `"full"`→full, `true`/`"on"`/`"normal"`→normal, anything else→off. [gates](../foundations/gates.md) owns what each level opens. | reads as off |
+| `gate_bypass` | `false` (off) | `"total"`→total, `"full"`→full, `true`/`"on"`/`"normal"`→normal, anything else→off. [gates](../foundations/gates.md) owns what each level decides. | reads as off |
 | `team.claude.<role>`, `team.codex.<role>` | seeded: claude `code`=sonnet, `read`=haiku, `extraction`=haiku, `generation`=sonnet; codex all `null` | Which model each dispatched role runs on, and therefore what `bee dispatch prepare` returns and what the model guard repairs a mismatched dispatch to. Slot shapes: a plain string, `{model, effort}`, `{kind:"cli", …}`, `{kind:"herding", …}`, or `null`. [workers](../delegation/workers.md) owns roles and repair. Under `bee-plan/v2`, role assignments are planned and enforced at dispatch and native guard doors. | an unconfigured role name falls through and warns during ad hoc dispatches; under v2 plans, unconfigured or mismatched roles refuse |
 | `guards.idle_gate` | `true` | `false` lets source writes through at `idle` and `compounding-complete` without routing work first. Named as the last-resort opt-out in the intake gate's own deny. | anything but `false` reads as on |
 | `guards.auto_isolate` | `false` | `true` makes a second write-capable session create its own feature worktree instead of being refused by the write-policy guard. Same effect as passing `--isolate` per command. | anything but `true` reads as off |
@@ -137,7 +137,7 @@ A config read has no first side effect, so the usual two-column split collapses:
 
 ## Interactions with other systems
 
-**Gates and approval.** `gate_bypass` is the input that decides whether `bee state gate --actor auto --bypass-level <level>` is served or refused. Editing it is itself ungated — the switch that lets the agent skip the human's approval is protected only by the fact that a human has to want it. `bee-hive` records the bypass level as an opt-in the human sets, and the session preamble prints a banner at every level above off.
+**Gates and approval.** `gate_bypass` decides no plan gate and skips no stop. Editing it is itself ungated. `bee-hive` records the level as an opt-in the human sets, and the session preamble prints a banner at every level above off.
 
 **The store and history.** Config lives inside `.bee/` but is not CLI-owned: [the store](../foundations/store.md)'s two rules — CLI-only writes, total reads — apply only the second one here. The tracked file's history is git; the overlay has none by design.
 

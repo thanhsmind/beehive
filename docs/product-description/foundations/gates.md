@@ -2,14 +2,14 @@
 
 ## Summary
 
-A gate is the moment the human approves before the agent proceeds. Five are recorded — `context`, `shape`, `execution`, `review`, `uat` — but the flow presents three doors: Gate 1 (are these the decisions I meant), Gate 2 (the merged shape-plus-execution approval — the door to editing source), and Gate 3 (UAT — the door to main). Approvals are store records written by `bee state gate`, with the actor, time, reason, and bypass level stamped durably on the workflow record. Around the gates sit the *phases* — where a feature attempt stands — and the opt-in *gate bypass*, which lets the agent self-approve some gates at some levels with the self-approval recorded, never hidden. One rule outranks every level: **the UAT gate is never bypass-approved.** This document owns the gate verbs, the phase vocabulary, and the bypass ladder; what a phase physically blocks is [guards](guards.md).
+A gate is a recorded approval before the agent proceeds. Five are recorded — `context`, `shape`, `execution`, `review`, `uat` — but the flow presents three doors: Gate 1 (the scope), Gate 2 (the merged shape-plus-execution gate — the door to editing source), and Gate 3 (UAT — the door to main). The human stops twice: at the scope of `standard` and `high-risk` work or of a route with a hard-gate flag, and at the acceptance. Approvals are store records written by `bee state gate`, with the actor, time, reason, and bypass level stamped durably on the workflow record. Around the gates sit the *phases* — where a feature attempt stands — and the opt-in *gate bypass*, which decides about secret reads and review P1 findings. One rule outranks every level: **the UAT gate is never bypass-approved.** This document owns the gate verbs, the phase vocabulary, and the bypass ladder; what a phase physically blocks is [guards](guards.md).
 
 ## The simple case
 
-Planning is done; the shape is drafted. The agent asks the human the Gate 2 question in plain words. The human says yes. The agent records it:
+Planning is done; the human answered the scope (`context`). The agent records the merged gate:
 
 ```
-bee gate --merge --approved true
+bee gate --merge --approved true --actor auto --reason "<why>"
 ```
 
 bee answers `Gates "shape" and "execution" set to true.` — the one call sets both halves of the merged gate. The phase moves on, the write guard opens the source tree, and cells become claimable. Approving a single gate is the same shape with `--name`: `bee gate --name uat --approved true`. Revoking is `--approved false`.
@@ -23,8 +23,8 @@ One gate approval:
 ```mermaid
 stateDiagram-v2
     [*] --> asked : the gate question, in the human's terms
-    asked --> recording : human answers / bypass covers it
-    asked --> refused : auto without bypass, uat under auto, precondition failing
+    asked --> recording : human answers / agent records
+    asked --> refused : auto before the scope answer, uat under auto, precondition failing
     recording --> recorded : approved_gates + durable stamp written
     recorded --> [*] : phase machinery proceeds
     refused --> [*]
@@ -38,7 +38,9 @@ stateDiagram-v2
 
 The refusals, all before anything is written:
 
-- Self-approval without its paper trail: `gate: --actor auto requires both --bypass-level and --reason — an auto-approval must record the bypass level and the reason it did not stop (D2). FIX: pass --bypass-level <off|normal|full|total> and --reason "<text>".`
+- Auto without a reason: `gate: --actor auto requires --reason`. `--bypass-level` is optional.
+- Auto on `context`, or on `shape` and `execution` before the owner answered the scope: `GATE_SCOPE_PENDING`. Work in `tiny` and `small` with no hard-gate flag owes no scope answer.
+- Auto on a feature that touches an owner-first rigor-floor row: `GATE_OWNER_FIRST`.
 - UAT under auto, at any level: `gate: --name uat cannot be approved by --actor auto — the uat gate is never bypass-approved (uat-gate-before-merge D1). FIX: get the user's approval and record it with --actor user (the default).`
 - Two fail-closed preconditions on approving `execution` (alone or merged): a high-risk lane needs a non-stale advisor reference, and the lane's plan-time conflict review must exist, match the current plan revision, and carry a verdict for every candidate. Either missing refuses the approval with the gap named.
 
@@ -64,34 +66,27 @@ Where a feature attempt stands, projected from the workflow record into the lane
 
 ## The three doors in practice
 
-- **Gate 1 — the decisions.** Asked at the end of shaping, in the human's terms, one decision set. Recorded on the `context`/`shape` side of the ledger by the shaping flow.
-- **Gate 2 — the merged shape+execution approval.** "Is this the right thing, at the right size, and may the agent start editing real files (this slice only)?" The most irreversible step: until it is approved, `bee cells claim` throws and the write guard denies source edits. Approved as one `--merge` call, never as two separate questions.
+- **Gate 1 — the scope.** `context`: what is done and what is not, answered one time by the human on `standard`, `high-risk` and hard-gate work.
+- **Gate 2 — the merged shape+execution gate.** Until it is recorded, `bee cells claim` throws and the write guard denies source edits. The agent records it as one `--merge` call.
 - **Gate 3 — UAT.** User-invoked testing at staging or the feature worktree; the door through to main. `bee worktree merge` refuses while it is pending (escapable only by explicit config or flag on the merge side — never by bypass).
 
 The `review` gate exists for the user-invoked review flow and is not part of the automatic chain.
 
 ## Gate bypass
 
-An opt-in config level (`gate_bypass` in `.bee/config.json`), normalized `"total"`→total, `"full"`→full, `true`/`"on"`/`"normal"`→normal, anything else→off:
+An opt-in config level (`gate_bypass` in `.bee/config.json`), normalized `"total"`→total, `"full"`→full, `true`/`"on"`/`"normal"`→normal, anything else→off. No level skips the scope or the acceptance stop, and no level changes who records the plan gates. The level table is in `skills/bee-hive/references/gates-and-delegation.md`: `total` alone passes a secret-file read and a review P1 finding, and `full` or `total` is one arming condition of the unattended review of bee-herding.
 
-| Level | Covers | Still stops for the human |
-| --- | --- | --- |
-| `off` | Nothing. | Everything. |
-| `normal` | Gates 1–2 for `tiny`, `small`, `standard` lanes. | High-risk and hard-gated work, secret-file reads, Gate 3 UAT. |
-| `full` | Gates 1–2 in every lane. | Secret-file reads, a review P1 finding, Gate 3 UAT. |
-| `total` | Every stop the bypass machinery can cover. | UAT under `--actor auto` still refuses — see "Open questions". |
-
-Bypass never patches a hook and never approves anything silently. It is enforced at exactly two points: the gate verb (which demands `--bypass-level` and `--reason` for `--actor auto`, and stamps them), and the Stop-hook *bypass net* — mid-`planning`, with the merged gate pending and the level covering the lane, a Stop is hard-blocked and the agent is told to approve the gate itself and continue. The preamble banners the level (one line at `normal`, two at `full`/`total`), and each banner names what still stops.
+The Stop-hook net fires at each level other than `off`: mid-`planning`, with the merged gate pending and no open scope stop, a Stop is hard-blocked and the agent is told to record the gate and continue. The preamble shows the level.
 
 ## Modifiers
 
 | Modifier | Effect |
 | --- | --- |
 | `--json` | Standard contract on the gate verbs. |
-| Gate-bypass level | The subject of this document; see the ladder above. Config is re-read per invocation. |
+| Gate-bypass level | See the section above. Config is re-read per invocation. |
 | Store phase | Decides which gates are even displayed (review only in `reviewing`; uat only after execution; none at idle) and which preconditions bind. |
 | Where it runs | Gate state lives on the control plane; a granted worktree's session reads the same gates as main ([worktrees](worktrees.md)). |
-| Who runs it | The verb is the agent's; the *approval* is the human's. `--actor auto` is the recorded exception, and only with level and reason. |
+| Who runs it | The verb is the agent's; the *approval* is the human's. The agent records `shape` and `execution` with `--actor auto` and a reason. |
 
 ## Cancel and interrupt
 
@@ -119,9 +114,9 @@ Columns: before and after the approval is recorded.
 
 **Sibling sessions.** All read the same gate state; the bypass net only ever fires in the session that is stopping.
 
-**What the human sees.** The gate question in their own terms — never the mechanics; the preamble's gates line; the bypass banner; the `⚡` auto-approved progress mark when bypass covers a gate.
+**What the human sees.** The gate question in their own terms — never the mechanics; the preamble's gates line; the bypass banner; the `⚡` mark after an auto-recorded gate.
 
-**Configuration.** `gate_bypass` (the ladder), `uat_stop` and merge-side UAT config on the merge path, `hooks.<name>` toggles for the net's host hook.
+**Configuration.** `gate_bypass` (the level), `uat_stop` and merge-side UAT config on the merge path, `hooks.<name>` toggles for the net's host hook.
 
 **Output modes and exit codes.** Standard — [invocation](invocation.md).
 

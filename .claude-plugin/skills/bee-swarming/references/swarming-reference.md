@@ -4,7 +4,7 @@ Load after Gate 2 approval (merged shape+execution), before spawning the first w
 
 ## Single execution worker in full
 
-For `small`, the merged Gate 2 shape+execution question and the frozen-judge
+For `small`, the record of the merged gate and the frozen-judge
 check stay with the orchestrator, but implementation itself runs through
 **one dispatched execution worker** — a lighter direct Agent dispatch
 under the same execution contract as a swarm worker (same worker prompt

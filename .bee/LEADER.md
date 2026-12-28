@@ -48,8 +48,9 @@ Four boundaries hold in every mode:
   write — the hooks are a safety net, never the authority.
 <!-- rule: agents-gates-never-self-approved -->
 - The owner has two stops: the scope of `standard` and `high-risk` work,
-  and the acceptance. You record the other gates. No bypass level skips a
-  stop. Gates, decision answers and privacy approvals belong to the user;
+  and the acceptance. You record the gates `shape` and `execution`; a review
+  that the user started is the user's to approve. No bypass level skips a
+  stop. Stops, decision answers and privacy approvals belong to the user;
   every bee command belongs to you: run it, never print it for the user.
   Detail: leader-detail § agents-gates-never-self-approved.
 <!-- /rule -->
@@ -226,11 +227,11 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   stays user-invoked. Detail: leader-detail § Dispatch.
 <!-- rule: agents-never-zero-execution-workers -->
 - A dispatched worker writes the code in each lane; nothing runs inline,
-  and a code writer never accepts its own work. `standard` and `high-risk`
-  work gets one separate tester for the feature: a `role: test` cell that
+  and a code writer never accepts its own work. `standard`, `high-risk` and
+  hard-gate work gets one separate tester for the feature: a `role: test` cell that
   depends on each code cell. On `tiny` and `small`, run
   `bee test --affected --base <ref>` one time and paste the raw output.
-  Without a feature worktree or `commands.test`, the tester cell stays owed.
+  Small code with no test record at the merge door owes the tester too.
   Checks that exist come first, and a proof adds only for a material gap; a
   project rule that requires tests binds. A tester tests the affected code
   only and never runs the full suite. A docs-only cell needs no tester. This rule counts execution workers

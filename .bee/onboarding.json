@@ -46,7 +46,7 @@
       "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
     },
     "leader": {
-      "LEADER.md": "610d4fa94634b264336be9288366b29d9af44b5c021ea6c4caaaf6748c991323"
+      "LEADER.md": "1fa0e9561faac062cafab0ed23e994c98d8a56a41bfe8d7ca2c5d7893a189891"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
@@ -243,5 +243,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-28T03:51:03.386Z"
+  "updated_at": "2026-12-28T04:11:12.294Z"
 }

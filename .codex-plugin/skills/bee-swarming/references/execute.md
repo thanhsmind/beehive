@@ -103,10 +103,10 @@ applies. When that case applies to your work, open the principle with the
 ## Tester contract
 
 A code cell has an implementer, who writes the code and owns the existing
-test edits its change forces. On `standard` and `high-risk` work a separate
+test edits its change forces. On `standard`, `high-risk` and hard-gate work a separate
 tester, dispatched after the implementers cap and sharing no context with
 them, verifies the result: one `role: test` cell that depends on each code
-cell of the feature, assigned also when no file needs a change (tiny/small:
+cell of the feature, assigned also when no file needs a change (other work:
 agents-never-zero-execution-workers).
 
 - The tester works before the merge. It derives the expected behavior from

@@ -25,14 +25,20 @@
 | `areas/doctrine-layer/lane-and-working-discipline.md` | The small-lane approval is recorded, not asked. |
 | `areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md` | The rule index rows of the two changed rules, and the `tiny`/`small` gate sentence. |
 
+## Texts outside the knowledge pages
+
+A later round corrected texts that still said the opposite of the code: `README.md` (10164 to 9716 words), `packages/bee/LEADER.md` (the review gate, and the tester for hard-gate work and for small code with no test record), the tester sentences of `bee-planning`, `bee-swarming` and `bee-tdd`, and the gate sentences of the mini-brief template and the swarming reference.
+
+Pages of `docs/product-description/`: `foundations/gates.md`, `foundations/session.md`, `glossary.md`, `lifecycle/shaping.md`, `lifecycle/planning.md`, `reviews/reviewing.md`, `cross-cutting/configuration.md`, `cross-cutting/skills-layer.md`, and the rows of `verification/foundations.md`, `verification/lifecycle.md` and `verification/cross-cutting.md` that said a level approves a plan gate.
+
 ## Word counts
 
 The count is `wc -w` on the changed files of `packages/bee` and `skills`, before and after this cell.
 
 | Files | Before | After |
 |---|---|---|
-| all changed files | 56551 | 55055 |
-| `packages/bee/LEADER.md` | 3026 | 3002 |
+| all changed files | 56793 | 55325 |
+| `packages/bee/LEADER.md` | 3026 | 3019 |
 | `skills/bee-hive/references/gates-and-delegation.md` | 7364 | 6448 |
 | `skills/bee-hive/references/go-mode.md` | 1896 | 1531 |
 | `packages/bee/playbooks/leader-detail.md` | 1759 | 1869 |
@@ -45,3 +51,4 @@ The last two grew: they now hold the scope message and the merged command.
 - No leader followed these texts in a live run.
 - The herding loop did not run without a bypass level.
 - The `route` role did not run.
+- The changed verification rows of the product description did not run.

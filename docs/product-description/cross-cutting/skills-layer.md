@@ -109,7 +109,7 @@ Some skill rules have teeth in the binary; the rest are honor-system. The differ
 | Modifier | Effect on the skills layer | Can it differ mid-flow? |
 | --- | --- | --- |
 | `--json` | Not applicable to the skills themselves. It matters *inside* them: most skill steps read `--json` payloads (`bee orient --json`, `bee cells ready --json`) rather than parsing human text. | Per command. |
-| Gate-bypass level | Changes which gate presentations a skill actually stops at; `bee-hive` states that the level table lives in one reference and nowhere else, and that setting a level never approves a gate. Headless is not bypass — a headless run still stops at every gate. | Config is re-read per invocation. |
+| Gate-bypass level | Changes no gate presentation; `bee-hive` states that the level table lives in one reference and nowhere else. Headless is not bypass. | Config is re-read per invocation. |
 | Store phase | Drives `orient`'s recommendation: `exploring`→`bee-shaping`, `planning`→`bee-planning`, `swarming`→`bee-swarming`, `scribing`/`compounding`→`bee-capturing`, everything else→`bee-hive`, with one override — a fully idle pipeline plus an open discovery map recommends `bee-wayfinding` ([orient](../lifecycle/orient.md)). | Yes, at each orient. |
 | Where it runs | The skills assume the worktree rule and say so; a session in the main checkout is routed to open a worktree before execution work. `bee-evolving` refuses to run outside the bee repo at all. | Yes. |
 | Who runs it | A dispatched worker gets the executing half of `bee-swarming` and nothing else — its whole world is the one cell in its prompt. The orchestrator holds the deciding half. | — |
