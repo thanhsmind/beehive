@@ -1,8 +1,12 @@
+use super::{check_read, is_secret_path, resolve_max_read_lines, ReadVerdict};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
 const DEFAULT_LIMIT: u64 = 400;
 const MAX_BYTES: u64 = 25 * 1024 * 1024;
+const OUTLINE_MAX: usize = 25;
+const ENTRY_CHARS: usize = 80;
+const DISPATCH_OVER_LINES: usize = 2000;
 
 pub(crate) fn resolve_leader_read_max_lines(config: &Map<String, Value>) -> u64 {
     match config.get("leader_read_max_lines") {
@@ -100,7 +104,7 @@ pub(crate) fn unranged_target(
     }
 }
 
-pub(crate) fn count_lines(path: &Path) -> Option<usize> {
+fn read_text(path: &Path) -> Option<String> {
     let meta = std::fs::metadata(path).ok()?;
     if !meta.is_file() || meta.len() > MAX_BYTES {
         return None;
@@ -109,44 +113,168 @@ pub(crate) fn count_lines(path: &Path) -> Option<usize> {
     if bytes.iter().take(8000).any(|&b| b == 0) {
         return None;
     }
-    let newlines = bytes.iter().filter(|&&b| b == b'\n').count();
-    Some(match bytes.last() {
-        Some(&last) if last != b'\n' => newlines + 1,
-        _ => newlines,
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+struct ReadLimit {
+    first_refused: f64,
+    name: String,
+}
+
+fn read_limit(worker: bool, config: &Map<String, Value>) -> ReadLimit {
+    let general = resolve_max_read_lines(config);
+    let leader = resolve_leader_read_max_lines(config);
+    if !worker && leader != 0 && (leader as f64) < general {
+        return ReadLimit {
+            first_refused: leader as f64 + 1.0,
+            name: format!("leader_read_max_lines: {leader}"),
+        };
+    }
+    ReadLimit { first_refused: general, name: format!("guards.max_read_lines: {general}") }
+}
+
+fn opens_item(line: &str) -> bool {
+    const ITEMS: [&str; 10] =
+        ["fn", "func", "struct", "enum", "impl", "trait", "class", "def", "function", "interface"];
+    const MODIFIERS: [&str; 9] =
+        ["pub", "default", "async", "unsafe", "abstract", "declare", "public", "static", "final"];
+    if line.starts_with(char::is_whitespace) {
+        return false;
+    }
+    if line.starts_with("export ") {
+        return true;
+    }
+    let mut words = line
+        .split(|c: char| c.is_whitespace() || c == '<')
+        .skip_while(|word| MODIFIERS.contains(word) || word.starts_with("pub("));
+    match words.next() {
+        Some("const") => line.trim_end().ends_with(['{', '[', '(']) || words.next() == Some("fn"),
+        Some("type") => true,
+        Some(word) => ITEMS.contains(&word),
+        None => false,
+    }
+}
+
+fn outline(path: &Path, text: &str) -> Vec<(usize, String)> {
+    let name = path.to_string_lossy();
+    let markdown = [".md", ".mdx", ".markdown"].iter().any(|ext| name.ends_with(ext));
+    let code = crate::comments::guard_lang(&name, text.lines().next().unwrap_or("")).is_some();
+    let mut fenced = false;
+    text.lines()
+        .enumerate()
+        .filter(|(_, line)| {
+            if markdown {
+                if line.starts_with("```") || line.starts_with("~~~") {
+                    fenced = !fenced;
+                }
+                return !fenced
+                    && line.starts_with('#')
+                    && line.trim_start_matches('#').starts_with(' ');
+            }
+            code && opens_item(line)
+        })
+        .map(|(index, line)| (index + 1, line.trim_end().chars().take(ENTRY_CHARS).collect()))
+        .collect()
+}
+
+fn sections(entries: Vec<(usize, String)>, lines: usize) -> Vec<(usize, usize, String)> {
+    let starts: Vec<usize> = entries.iter().map(|(start, _)| *start).collect();
+    entries
+        .into_iter()
+        .enumerate()
+        .map(|(index, (start, text))| {
+            let end = starts.get(index + 1).copied().unwrap_or(lines + 1);
+            (start, end - start, text)
+        })
+        .collect()
+}
+
+fn largest_spread(all: &[(usize, usize, String)]) -> Vec<&(usize, usize, String)> {
+    let slots = all.len().min(OUTLINE_MAX);
+    (0..slots)
+        .filter_map(|slot| {
+            all[slot * all.len() / slots..(slot + 1) * all.len() / slots]
+                .iter()
+                .max_by_key(|section| section.1)
+        })
+        .collect()
+}
+
+fn secret_refusal(targets: &[PathBuf]) -> Option<String> {
+    targets.iter().find_map(|target| {
+        let real = std::fs::canonicalize(target).unwrap_or_else(|_| target.clone());
+        let secret = [target, &real]
+            .into_iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .find(|path| is_secret_path(path))?;
+        match check_read(&secret) {
+            ReadVerdict::Deny { reason, marker } => {
+                Some(std::iter::once(reason).chain(marker).collect::<Vec<_>>().join("\n"))
+            }
+            ReadVerdict::Allow => None,
+        }
     })
 }
 
-pub(crate) fn leader_read_refusal(
+pub(crate) fn read_refusal(
     tool_name: &str,
     tool_input: &Map<String, Value>,
     cwd: &Path,
     worker: bool,
-    mut line_count: impl FnMut(&Path) -> Option<usize>,
-    limit: u64,
+    config: &Map<String, Value>,
 ) -> Option<String> {
-    if worker || limit == 0 {
+    if worker && tool_name != "Read" {
         return None;
     }
     let targets = unranged_target(tool_name, tool_input, cwd)?;
-    let mut lines = 0usize;
-    for target in &targets {
-        lines += line_count(target)?;
-    }
-    if (lines as u64) <= limit {
+    let texts = targets.iter().map(|t| read_text(t)).collect::<Option<Vec<_>>>()?;
+    let counts: Vec<usize> = texts.iter().map(|text| text.lines().count()).collect();
+    let lines: usize = counts.iter().sum();
+    let limit = read_limit(worker, config);
+    if (lines as f64) < limit.first_refused {
         return None;
     }
-    let subject = match targets.as_slice() {
-        [one] => format!("\"{}\" is {lines} lines", one.display()),
-        many => format!(
-            "{} are {lines} lines together",
-            many.iter()
-                .map(|t| format!("\"{}\"", t.display()))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
+    if let Some(refusal) = secret_refusal(&targets) {
+        return Some(refusal);
+    }
+
+    let longest = (limit.first_refused.ceil() as usize).saturating_sub(1).max(1);
+    let shown_path = targets.first()?.display();
+    let mut out = Vec::new();
+    let mut example = (1, lines.min(longest));
+    if let [one] = targets.as_slice() {
+        out.push(format!(
+            "bee read guard: \"{}\" is {lines} lines ({}) and this read has no range.",
+            one.display(),
+            limit.name
+        ));
+        let all = sections(outline(one, &texts[0]), lines);
+        let shown = largest_spread(&all);
+        if let Some(largest) = shown.iter().max_by_key(|section| section.1) {
+            example = (largest.0, largest.1.min(longest));
+        }
+        out.extend(shown.iter().map(|(start, _, text)| format!("{start} {text}")));
+        if all.len() > shown.len() {
+            out.push(format!("({} more entries left out)", all.len() - shown.len()));
+        }
+    } else {
+        out.push(format!(
+            "bee read guard: these files are {lines} lines together ({}) and this read has no range.",
+            limit.name
+        ));
+        out.extend(
+            targets.iter().zip(&counts).map(|(t, n)| format!("\"{}\": {n} lines", t.display())),
+        );
+        example = (1, counts[0].min(longest));
+    }
+    let dispatch = if !worker && counts.iter().any(|&n| n > DISPATCH_OVER_LINES) {
+        "; or dispatch a read gather: .bee/bin/bee dispatch prepare --runtime claude --kind gather --role read --json"
+    } else {
+        ""
     };
-    Some(format!(
-        "bee leader read guard: {subject} (leader_read_max_lines: {limit}) and this read has no range, so the whole content would enter the leader context and be re-read on every later call. \
-FIX: read a range with offset and limit; or dispatch a read gather: .bee/bin/bee dispatch prepare --runtime claude --kind gather --role read --json"
-    ))
+    out.push(format!(
+        "FIX: Read with offset and limit, for example Read \"{shown_path}\" offset={} limit={}{dispatch}",
+        example.0, example.1
+    ));
+    Some(out.join("\n"))
 }

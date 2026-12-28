@@ -303,8 +303,8 @@ or in the decision log. The page is the one that anchors the file and has the
 fewest anchors, so the reader gets the most exact home. It reaches the host as
 exit 2 on stderr like every other write-guard deny.
 
-A herded worker (`BEE_HERDING_WORKER`) gets the reduced guard, which does not
-run this arm. To drive the arm by hand from a worker pane, unset that variable.
+A herded worker (`BEE_HERDING_WORKER`) gets the reduced guard, which also runs
+this arm: it calls the same `comment_write_denial` as the full guard.
 
 **The known limitation.** The comment predicate is a line predicate, not a
 parser: a line that STARTS with `//` or `#` inside a string literal counts as a
@@ -407,7 +407,7 @@ lowers the baseline (69326d15).
   the verb, the seed, the lower-only rule and the ratchet test live in
   `packages/bee-rs/crates/bee/src/devtools/comment_baseline.rs`; the committed
   counts live in `.bee/comment-baseline.json`. The arm itself is the
-  `no_code_comments` branch of `run_native_with_roots` with
+  `comment_write_denial` function in `write_guard/main.rs` with
   `first_added_comment` / `comment_guard_denial`
   (`packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs`), fed by
   `reconstruct_target_text` (same file), `heredoc_writes`

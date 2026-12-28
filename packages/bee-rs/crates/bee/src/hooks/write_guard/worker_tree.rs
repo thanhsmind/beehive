@@ -75,12 +75,21 @@ fn team_guard_denial(ctx: &HookContext) -> Option<String> {
             _ => Vec::new(),
         },
     };
-    raw_paths.into_iter().find_map(|raw| {
-        let rel = canonical_rel_path(&root, &cwd, Some(&Value::String(raw)))
-            .ok()
-            .flatten()?;
-        project_config_write_denial(&tool_name, &tool_input, &root_pb, &rel)
-    })
+    let rel_paths: Vec<String> = raw_paths
+        .into_iter()
+        .filter_map(|raw| {
+            canonical_rel_path(&root, &cwd, Some(&Value::String(raw)))
+                .ok()
+                .flatten()
+        })
+        .collect();
+    rel_paths
+        .iter()
+        .find_map(|rel| project_config_write_denial(&tool_name, &tool_input, &root_pb, rel))
+        .or_else(|| {
+            let config = read_config(&store_root_pb).ok()?;
+            comment_write_denial(&tool_name, &tool_input, &root_pb, &cwd, &rel_paths, &config)
+        })
 }
 
 fn unresolved(classified: &TreeVerbClass, reason: &str) -> String {

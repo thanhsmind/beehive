@@ -601,6 +601,17 @@ pub(crate) fn commit_main_bookkeeping(main_root: &Path, message: &str, pathspecs
     MainBookkeepingCommit::Committed { sha }
 }
 
+pub(crate) const PROJECT_CONFIG: &str = ".bee/config.json";
+
+pub(crate) fn project_config_exclude() -> String {
+    format!(":(exclude){PROJECT_CONFIG}")
+}
+
+pub(crate) fn project_config_dirty(root: &Path) -> bool {
+    let status = run_git(root, &["status", "--porcelain", "--", PROJECT_CONFIG]);
+    !js_trim(&status.stdout.unwrap_or_default()).is_empty()
+}
+
 /// The three-part "main was left byte-untouched" proof (decision D2-REVISED)
 /// required after EVERY `git merge --abort` this module runs. `Ok(())` is
 /// `{ok:true}`; `Err(reason)` is the `{ok:false, reason}` the caller folds
@@ -616,17 +627,6 @@ pub(crate) fn commit_main_bookkeeping(main_root: &Path, message: &str, pathspecs
 /// residual (git becoming unlaunchable mid-merge) is the same race class
 /// verbs/workspace_store.rs documents for a record going unreadable between
 /// its probe and its in-lock read.
-pub(crate) const PROJECT_CONFIG: &str = ".bee/config.json";
-
-pub(crate) fn project_config_exclude() -> String {
-    format!(":(exclude){PROJECT_CONFIG}")
-}
-
-pub(crate) fn project_config_dirty(root: &Path) -> bool {
-    let status = run_git(root, &["status", "--porcelain", "--", PROJECT_CONFIG]);
-    !js_trim(&status.stdout.unwrap_or_default()).is_empty()
-}
-
 pub(crate) fn main_untouched_proof(main_root: &Path, pre_merge_head: &str, merge_head_file: &Path, branch: &str) -> Result<(), String> {
     let head_now = js_trim(
         &run_git(main_root, &["rev-parse", "HEAD"]).stdout.unwrap_or_default(),

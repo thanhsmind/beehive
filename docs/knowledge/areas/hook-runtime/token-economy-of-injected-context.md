@@ -329,7 +329,7 @@ names all five roles (`dispatch`, `merge`, `route`, `supervisor`, `broker`).
   `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`; the report in
   `packages/bee-rs/crates/bee/src/verbs/report_context.rs`. The contract tests of
   these four parts were removed on 2026-12-25; no automatic check covers them now.
-- Tool call thrift: the multi-file `cat` in `leader_read_refusal` in
+- Tool call thrift: the multi-file `cat` in `read_refusal` in
   `packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs`; the batching rule in `packages/bee/LEADER.md` (Token efficiency block) and `packages/bee/playbooks/leader-detail.md`; the one-call-start rule in `packages/bee/LEADER.md` (Work in parallel block) only. Their contract tests were removed on 2026-12-25; no automatic check covers them now.
 - Locked decisions: `docs/history/token-thrift/CONTEXT.md`,
   `docs/history/lean-context/CONTEXT.md` (D1),

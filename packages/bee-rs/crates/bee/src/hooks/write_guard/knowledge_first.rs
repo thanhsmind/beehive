@@ -154,7 +154,7 @@ fn page_line(file: &str, rel: &str, grade: &Grade) -> String {
     let name = file.rsplit('/').next().unwrap_or(file);
     let verified = grade.verified_at.as_deref().map_or("never verified".to_string(), |at| format!("verified {at}"));
     let state = match grade.grade {
-        CONFIRMED => " The file needs no check since then.".to_string(),
+        CONFIRMED => " The page is up to date for this file.".to_string(),
         SUSPECT => format!(
             " Since then it changed in: {}. Check these against the code; the rest of the page holds.",
             grade.changed.iter().flat_map(|c| &c.names).take(NAME_MAX).cloned().collect::<Vec<_>>().join(", ")

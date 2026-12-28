@@ -153,6 +153,7 @@ fn is_tool_directive(lang: Lang, line: &str) -> bool {
     let trimmed = line.trim();
     let raw = trimmed.strip_prefix('{').unwrap_or(trimmed).trim_start();
     let text = comment_text(raw);
+    let body = raw.trim_start_matches(['/', '*']).trim_start();
     let starts = |directives: &[&str]| directives.iter().any(|d| text.starts_with(d));
     let coding = || {
         let rest = text.trim_start_matches("-*-").trim_start();
@@ -162,6 +163,8 @@ fn is_tool_directive(lang: Lang, line: &str) -> bool {
         Lang::Rust => false,
         Lang::Js => {
             raw.starts_with("/// <reference")
+                || body.starts_with("#__PURE__")
+                || body.starts_with("# sourceMappingURL")
                 || text
                     .strip_prefix("webpack")
                     .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_uppercase()))
@@ -175,11 +178,17 @@ fn is_tool_directive(lang: Lang, line: &str) -> bool {
                     "c8 ignore",
                     "v8 ignore",
                     "noinspection",
+                    "@flow",
+                    "global ",
+                    "globals ",
+                    "@__PURE__",
+                    "@vite-ignore",
                 ])
         }
         Lang::Go => {
             raw.starts_with("//go:")
                 || raw.starts_with("// +build")
+                || body.starts_with("#cgo")
                 || starts(&["nolint", "noinspection"])
         }
         Lang::Jvm => starts(&["noinspection", "ktlint-disable"]),
