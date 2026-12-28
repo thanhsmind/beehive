@@ -1,0 +1,234 @@
+{
+  "id": "bhr-3",
+  "feature": "better-hard-reminders",
+  "title": "Join the read guards and print an outline",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "bhr-2"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D7",
+    "D11"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/**",
+    "packages/bee-rs/crates/bee/src/state.rs",
+    "docs/knowledge/**",
+    ".bee/config-sample.json",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/generated/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "packages/bee/**",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/bin/prompts/**",
+    ".bee/onboarding.json",
+    ".bee/verify/verify-app/**",
+    ".agents/**",
+    ".claude/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".codex/**",
+    "skills/**"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-smallest-honest-shape"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Make one read guard in leader_read.rs. A leader session uses `leader_read_max_lines` (default 400); a worker uses `guards.max_read_lines` (default 800). Both config keys and their values of today keep working, and a leader whose limit is 0 falls back to guards.max_read_lines, which stops that leader today too. A leader value above 800 with no max_read_lines in the config keeps the 800 stop of today. Keep each comparison of today (leader: more than the limit; worker: at the limit or more). Remove check_read_size_denial and its call. The guard covers a Read with no range and a `cat` of one or more files, as today; a worker `cat` stays allowed as today. The refusal stays short: the size and the limit in one line, then an outline of at most 25 entries `<line> <text>`: for code the top-level items (fn, struct, enum, impl, trait, class, def, function, export, interface, type, const that opens a block), for markdown the headings, else no outline; when there are more, keep the largest sections evenly spread and say how many are left out. For several files give the line count of each file and no outline. The last line is the exact fix: Read with offset and limit, with one example range taken from the outline. Keep the dispatch command only when the file is over 2000 lines. The guard runs before the privacy check today: the outline must never print the content of a secret file, so test is_secret_path first and give that refusal instead. Rules of this repo: write no code comment and leave the existing ones as they are; read the root LEADER.md for cargo; run `bee dev regen` with the program of this checkout when a rendered source changes, and restore .claude/skills changes that are not yours; write STE prose in docs. Add no test, limit or check layer (D11); change an existing test only when the text it asserts changes. Prove the behavior by driving the built program (`bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hook ...` with a JSON payload on stdin) and put the input, output and exit code in the report. Update the knowledge page that owns the behavior in the same commit. MACHINE POLICY: never delete a folder, never `rm -rf`, clean up nothing. Commit one time on wt/better-hard-reminders with the trailer `cell: bhr-3`.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "A refused read shows where each part of the file starts",
+      "One guard answers for a leader and for a worker, each with its own limit",
+      "The refusal of a secret file shows no line of it"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-3",
+    "outcome": "Both read limits now apply and global directives pass only in block comments; commit 6250aa5ea9fbf0836009a9abffacf5ace59d33ba",
+    "files_changed": [
+      ".bee/config-sample.json",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "packages/bee-rs/crates/bee/src/comments.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+    ],
+    "deviations": [
+      "sync-ack: The leader read the diff: it changes the numbers of the read limits and one comment directive. The pages that own both changed in the same commit; the other anchored pages do not describe them."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-28T02:55:37.152Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; cargo test -p bee --bin bee -- devtools::comment_baseline — green:unit — touched leader_read.rs and comments.rs; behavior driven with hook write-guard in a scratch repo",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2026-12-28T02:51:04.750Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+    ],
+    "sync_ack": "The leader read the diff: it changes the numbers of the read limits and one comment directive. The pages that own both changed in the same commit; the other anchored pages do not describe them.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+        "changed": "kept the reach of the general limit and rewrote the leader rule"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "read_limit is a pure function; the caller resolves whether the general limit reaches the target"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "two optional limits and a minimum, no new guard or config key"
+      }
+    ],
+    "changed_lines": 73,
+    "report": {
+      "outcome": "Both read limits now apply and global directives pass only in block comments; commit 6250aa5ea9fbf0836009a9abffacf5ace59d33ba",
+      "commit": "6250aa5ea9fbf0836009a9abffacf5ace59d33ba",
+      "files": [
+        ".bee/config-sample.json",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "packages/bee-rs/crates/bee/src/comments.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; cargo test -p bee --bin bee -- devtools::comment_baseline — green:unit — touched leader_read.rs and comments.rs; behavior driven with hook write-guard in a scratch repo",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md — kept the reach of the general limit and rewrote the leader rule"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — read_limit is a pure function; the caller resolves whether the general limit reaches the target",
+        "bee-principle-smallest-honest-shape — two optional limits and a minimum, no new guard or config key"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "reproduction of the two defects on the old binary — not run before the edit"
+      ],
+      "patch_id": "4fbc7a87992bbb34769f5b697d02634d2cbdb9fc"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "reproduction of the two defects on the old binary — not run before the edit"
+    ],
+    "unknowns": null,
+    "warnings": [],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null,
+      "gap": "map_missing: no feature page has a bee-map block"
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A refused read shows where each part of the file starts",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          },
+          {
+            "requirement": "One guard answers for a leader and for a worker, each with its own limit",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          },
+          {
+            "requirement": "The refusal of a secret file shows no line of it",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:12:29.532Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A refused read shows where each part of the file starts",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          },
+          {
+            "requirement": "One guard answers for a leader and for a worker, each with its own limit",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          },
+          {
+            "requirement": "The refusal of a secret file shows no line of it",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:55:37.267Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-28T02:51:03.811Z",
+    "reopened_reason": "The tester (bhr-7) found that the leader read limit at 800 or more is weaker than on main, and that a prose comment that starts with global passes the comment guard."
+  },
+  "usage": {
+    "new": 193846,
+    "cached": 1895142,
+    "total": 2088988,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 193846,
+        "cached": 1895142,
+        "total": 2088988
+      }
+    },
+    "jobs": [
+      "job-1798423414508-15835-1",
+      "job-1798426268460-37080-1"
+    ]
+  }
+}

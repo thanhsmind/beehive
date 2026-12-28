@@ -1219,6 +1219,7 @@
     "overtest",
     "contract:undo-storage-budget",
     "lean-like-pstack",
-    "contract:lean-like-pstack"
+    "contract:lean-like-pstack",
+    "contract:better-hard-reminders"
   ]
 }

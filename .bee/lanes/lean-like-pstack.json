@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"lean-like-pstack\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at 46df1a9; reload the product and test \"lean-like-pstack\", then either approve uat (\"bee gate --name uat --approved true --lane lean-like-pstack\") or fix it in the worktree and merge again.",
+  "next_action": "Continue bee-exploring for \"lean-like-pstack\" (lane).",
   "created_at": "2026-12-27T15:37:42.118Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "gate",
-    "subject": "uat: lean-like-pstack",
-    "asked_at": "2026-12-27T16:25:31.666Z",
-    "session": "bee-worktree-merge-sessionless"
+    "kind": "question",
+    "subject": "sup-20261227-2fac: push main to GitHub, yes or no",
+    "asked_at": "2026-12-27T16:26:58.218Z",
+    "session": "dee971b3-3bf8-414f-9d17-6437153871b6"
   },
   "route": {
     "class": "refactor",

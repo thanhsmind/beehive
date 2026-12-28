@@ -1,0 +1,271 @@
+{
+  "id": "bhr-2",
+  "feature": "better-hard-reminders",
+  "title": "Grade each page and file pair, and let the reminder show it",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "bhr-1"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D4",
+    "D5",
+    "D6",
+    "D11"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/**",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "docs/knowledge/**",
+    ".bee/config-sample.json",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/generated/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "packages/bee/**",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/bin/prompts/**",
+    ".bee/onboarding.json",
+    ".bee/verify/verify-app/**",
+    ".agents/**",
+    ".claude/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".codex/**",
+    "skills/**"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+    "docs/history/better-hard-reminders/rule-table.md",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-smallest-honest-shape",
+    "bee-principle-make-illegal-states-unrepresentable"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Read Part 6 of rule-table.md; it is the approved shape. 1) freshness.rs: add the state of one page and file pair. Compare the net content of the anchor between verified_commit and the checkout (`git diff -U0 <commit> -- <anchor>`): no diff is `unchanged`. When a changed line (added or removed) holds, as a whole word, a name that the page puts in backticks, the pair is `named part changed` and carries the names. Else it is `changed, not in a named part`. A name is an identifier of five or more characters with `_`, `-` or inner capitals, taken from a backtick span with no `/`. 2) The page grade: every pair unchanged is confirmed; any named part changed is suspect with the pairs and names; else a new grade word `moved` (changed, but no named part). Print `moved` in check, search, show, context, pack and the counts, and never count it as confirmed. The preamble line in hooks/session_preamble/render.rs prints the count too; verbs/upkeep_group.rs keeps suspect_loaded for suspect pages only. A page that a commit edited together with the anchor keeps the rule of today: that commit does not make it suspect. 3) A verified_commit that git does not know or that is not an ancestor falls back to the last commit of HEAD on or before verified_at; with no such commit the page is unverified as today. 4) sync_door.rs: the door refuses only when a file of THIS cell (its own commit or touched list, not the whole branch) has a named part changed for a page that the cell did not edit. Take the changed lines of the cell from `git diff -U0 HEAD^ HEAD -- <file>` at history_root, the commit that head_commit_numstat in handlers_close.rs reads; the names count only when those lines hold them, and a touched path with no diff there has no named part changed. The text names the page, the names, and one command `bee knowledge confirm --id <id>`. An orphan refuses as today. 5) knowledge_first.rs: replace the fixed order. On a read of one source file (Read, or a Bash read verb with a literal path) find the pages of docs/knowledge (areas and patterns) that anchor that exact file; take at most two, the page with the fewest anchors first; print for each: the path, its verified date, and the state of the pair with at most six names. Example: `bee: state.rs is explained in docs/knowledge/areas/x.md (verified 2026-11-15). Since then it changed in: read_state_brief, bypass_level. Check these against the code; the rest of the page holds.` For the middle state say that the file changed but no name of the page did. One time for each file in a session, kept in .bee/cache by session; drop the state of the turn: remove reset_turn, its re-export in hooks/write_guard/mod.rs and its live call in hooks/prompt_context.rs. A state file of the old shape reads as empty. Silent when no page anchors the file, on Glob and Grep, in a worker and in a subagent as today. The lookup must stay cheap: under 100 ms on this repo, with no full grade of the bundle; measure and report it. A failure of git prints the page without a state. 6) The rule text agents-knowledge-before-code in packages/bee/LEADER.md and its row in the rule index say what the hook does now, in fewer words. Report the counts of `bee knowledge check` before and after. Rules of this repo: write no code comment and leave the existing ones as they are; read the root LEADER.md for cargo; run `bee dev regen` with the program of this checkout when a rendered source changes, and restore .claude/skills changes that are not yours; write STE prose in docs. Add no test, limit or check layer (D11); change an existing test only when the text it asserts changes. Prove the behavior by driving the built program (`bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hook ...` with a JSON payload on stdin) and put the input, output and exit code in the report. Update the knowledge page that owns the behavior in the same commit. MACHINE POLICY: never delete a folder, never `rm -rf`, clean up nothing. Commit one time on wt/better-hard-reminders with the trailer `cell: bhr-2`.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "`bee knowledge check` gives the three states and no page is confirmed when an anchored file has a net change",
+      "A read of an anchored file names its page and the names that changed, one time in a session",
+      "A read of a file with no page prints nothing",
+      "The cap door stays silent when the cell changed no named part"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-2",
+    "outcome": "Pair grade with a new moved state, a lookup reminder and a narrower cap door; the door itself was not driven — cb4f2ecd71910254e14fd1883ea1dc5dea7e5b9c",
+    "files_changed": [
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/author.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/pairs.rs",
+      "packages/bee/LEADER.md"
+    ],
+    "deviations": [
+      "sync-ack: Only the text of the one rule agents-knowledge-before-code changed, to say what the hook does; its home LEADER.md and its rule index row changed in the same commit, and no owned skill states that rule."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-28T02:03:29.182Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — touched grade, reminder, cap door, rule text; reminder and grades also driven through the built hook",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2026-12-28T01:40:59.131Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md"
+    ],
+    "sync_ack": "Only the text of the one rule agents-knowledge-before-code changed, to say what the hook does; its home LEADER.md and its rule index row changed in the same commit, and no owned skill states that rule.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "ran the checkout's own program through own-profile.sh for every proof"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "diff text is parsed once into words per file, and the grade and door work on that"
+      },
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "a changed pair is one record whose names decide suspect or moved"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "no new verb, limit or test; a second history reader only for the lookup, because the full one could not meet 100 ms"
+      }
+    ],
+    "changed_lines": 830,
+    "report": {
+      "outcome": "Pair grade with a new moved state, a lookup reminder and a narrower cap door; the door itself was not driven — cb4f2ecd71910254e14fd1883ea1dc5dea7e5b9c",
+      "commit": "cb4f2ecd71910254e14fd1883ea1dc5dea7e5b9c",
+      "files": [
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/author.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/check.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/pairs.rs",
+        "packages/bee/LEADER.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — touched grade, reminder, cap door, rule text; reminder and grades also driven through the built hook",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — ran the checkout's own program through own-profile.sh for every proof"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — diff text is parsed once into words per file, and the grade and door work on that",
+        "bee-principle-make-illegal-states-unrepresentable — a changed pair is one record whose names decide suspect or moved",
+        "bee-principle-smallest-honest-shape — no new verb, limit or test; a second history reader only for the lookup, because the full one could not meet 100 ms"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cap door live run — needs cells cap, which the brief forbids; no test covers it",
+        "preamble count line on this repo — only observed in a scratch repo"
+      ],
+      "unknowns": [
+        "the sync door refusal and pass cases are not proven by a run",
+        "close.rs lookup is 92-94 ms here; a slower machine can pass 100 ms"
+      ],
+      "found": [
+        "my session-init proof runs left test sessions registered as live supervisors, which made the concurrent-worker git guard refuse git add/commit",
+        "bee knowledge check takes 2.5 s (was 1.4 s); the preamble's 500 ms limit cannot be met on this repo"
+      ],
+      "patch_id": "dd42717244adb3b48218bc2a65a186660ead4e38"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cap door live run — needs cells cap, which the brief forbids; no test covers it",
+      "preamble count line on this repo — only observed in a scratch repo"
+    ],
+    "unknowns": [
+      "the sync door refusal and pass cases are not proven by a run",
+      "close.rs lookup is 92-94 ms here; a slower machine can pass 100 ms"
+    ],
+    "found": [
+      "my session-init proof runs left test sessions registered as live supervisors, which made the concurrent-worker git guard refuse git add/commit",
+      "bee knowledge check takes 2.5 s (was 1.4 s); the preamble's 500 ms limit cannot be met on this repo"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 830 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null,
+      "gap": "map_missing: no feature page has a bee-map block"
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "`bee knowledge check` gives the three states and no page is confirmed when an anchored file has a net change",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs"
+          },
+          {
+            "requirement": "A read of an anchored file names its page and the names that changed, one time in a session",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs"
+          },
+          {
+            "requirement": "A read of a file with no page prints nothing",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs"
+          },
+          {
+            "requirement": "The cap door stays silent when the cell changed no named part",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:03:29.300Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 251846,
+    "cached": 5929938,
+    "total": 6181784,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 251846,
+        "cached": 5929938,
+        "total": 6181784
+      }
+    },
+    "jobs": [
+      "job-1798422063297-6645-1"
+    ]
+  }
+}

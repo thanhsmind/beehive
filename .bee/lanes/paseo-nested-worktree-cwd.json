@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "The test programs compiled without errors, so the tester's run can use them straight away. The tester is still checking the result, and noth",
-    "asked_at": "2026-12-27T16:21:42.055Z",
-    "session": "dee971b3-3bf8-414f-9d17-6437153871b6"
+    "subject": "Trên bảng còn ba kết quả cũ chờ bạn nhận; `sup-20261227-2fac` vẫn hỏi có cho push main để chạy CI không. Khi leader báo kết quả hoặc hỏi thê",
+    "asked_at": "2026-12-28T02:01:06.318Z",
+    "session": "cf602764-8197-4f94-bfd6-19e3130eceac"
   },
   "route": {
     "class": "bugfix",

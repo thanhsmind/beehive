@@ -1,0 +1,178 @@
+{
+  "id": "bhr-6",
+  "feature": "better-hard-reminders",
+  "title": "Consolidate this feature's knowledge and write its delivery",
+  "lane": "high-risk",
+  "role": "writer",
+  "status": "capped",
+  "deps": [
+    "bhr-1",
+    "bhr-2",
+    "bhr-3",
+    "bhr-4",
+    "bhr-5"
+  ],
+  "decisions": [
+    "D1",
+    "D2"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/better-hard-reminders/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "docs/history/better-hard-reminders/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-one-fact-one-home"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Run `bee knowledge consolidate --feature better-hard-reminders`. Trim the changes that the cells wrote in docs/knowledge, never restate code, and write docs/history/better-hard-reminders/delivery.md with one line for each changed page and why. Confirm a page only when you read it against the code. Use STE and write no deferral word. One commit with the trailer `cell: bhr-6`.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "Each changed behavior has one home in docs/knowledge",
+      "delivery.md lists each changed page"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/better-hard-reminders/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": ".bee/bin/bee knowledge check",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-6",
+    "outcome": "Knowledge of the five cells trimmed and corrected, delivery.md written with 13 pages; commit 85edcb753283b8632a4a19d3d3e763308fe3587e",
+    "files_changed": [
+      "docs/history/better-hard-reminders/delivery.md",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/hook-runtime/governed-paths-and-the-intake-gate.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+    ],
+    "deviations": [
+      "sync-ack: The page governed-paths-and-the-intake-gate.md changed one pointer sentence; the rule hook-runtime-docs-lane-allowlist did not change."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-28T02:35:21.498Z",
+    "behavior_change": false,
+    "verification_evidence": ".bee/bin/bee knowledge check — green:static — docs only; exit 0, 0 OKF errors, 0 profile errors, 903 warnings",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-28T02:33:34.666Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/hook-runtime/governed-paths-and-the-intake-gate.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+    ],
+    "sync_ack": "The page governed-paths-and-the-intake-gate.md changed one pointer sentence; the rule hook-runtime-docs-lane-allowlist did not change.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "the reason for the comment arm in herded panes now lives only in write-guard-request-shapes.md"
+      }
+    ],
+    "changed_lines": 110,
+    "report": {
+      "outcome": "Knowledge of the five cells trimmed and corrected, delivery.md written with 13 pages; commit 85edcb753283b8632a4a19d3d3e763308fe3587e",
+      "commit": "85edcb753283b8632a4a19d3d3e763308fe3587e",
+      "files": [
+        "docs/history/better-hard-reminders/delivery.md",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+        "docs/knowledge/areas/hook-runtime/governed-paths-and-the-intake-gate.md",
+        "docs/knowledge/areas/hook-runtime/overview.md",
+        "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — .bee/bin/bee knowledge check — green:static — docs only; exit 0, 0 OKF errors, 0 profile errors, 903 warnings",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — the reason for the comment arm in herded panes now lives only in write-guard-request-shapes.md"
+      ],
+      "reaction": "confirm",
+      "unknowns": [
+        "Only the read guard page was read in full against the code; the other changed pages have no new confirm stamp"
+      ],
+      "found": [
+        "knowledge check with .bee/bin/bee prints '1 confirmed, 127 suspect' and no moved count; which build that binary is was not checked"
+      ],
+      "patch_id": "5193add0a6fff4fe3e4807b3c7f4f6e5fd735733"
+    },
+    "reaction": "confirm",
+    "unknowns": [
+      "Only the read guard page was read in full against the code; the other changed pages have no new confirm stamp"
+    ],
+    "found": [
+      "knowledge check with .bee/bin/bee prints '1 confirmed, 127 suspect' and no moved count; which build that binary is was not checked"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each changed behavior has one home in docs/knowledge",
+            "artifact": "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md"
+          },
+          {
+            "requirement": "delivery.md lists each changed page",
+            "artifact": "docs/history/better-hard-reminders/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:35:21.606Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 114276,
+    "cached": 611842,
+    "total": 726118,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 114276,
+        "cached": 611842,
+        "total": 726118
+      }
+    },
+    "jobs": [
+      "job-1798425219633-35002-1"
+    ]
+  }
+}

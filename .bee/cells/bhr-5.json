@@ -1,0 +1,252 @@
+{
+  "id": "bhr-5",
+  "feature": "better-hard-reminders",
+  "title": "Fill the handoff from state, print the note command, deny secret reads",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "bhr-4"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D9",
+    "D10",
+    "D11"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/**",
+    "packages/bee-rs/crates/bee/src/onboard/**",
+    ".claude/settings.json",
+    "docs/knowledge/**",
+    ".bee/config-sample.json",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/generated/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "packages/bee/**",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/bin/prompts/**",
+    ".bee/onboarding.json",
+    ".bee/verify/verify-app/**",
+    ".agents/**",
+    ".claude/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".codex/**",
+    "skills/**"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+    "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-smallest-honest-shape"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "1) memory_note.rs: the refusal prints one complete command with the text of the note in it, shell-quoted and cut at 600 characters: `waggledance dispatch --project beehive --leader --request-id note-<short hash of the note> --task '<text>'`. In the beehive repo itself, and for a rule of one project, it names the project's LEADER.md. Then one line shows the pointer note to write: `Home: <where>`. When the note holds a secret-shaped text (use the scanners of verbs/decisions) print the command with `<text>` in place of the note. The finding at stop uses the same command form. 2) `bee state handoff write` fills each field that the caller omits: feature, phase, mode, tree (branch, short sha, count of changed files), verified (the last five capped cells of the feature with their proof line), key files (CONTEXT.md and plan.md of the feature and the files of the claimed cell). A given flag always wins. The answer lists what was filled and which of next-action, gotchas, ruled-out and standing-orders are still empty. The two kinds and their refusals stay. 3) The mark line in prompt_context.rs shows at the first prompt past the mark, and again each 20,000 tokens, kept by session in the inject cache; a count that falls below the last value (after a compaction) starts again. The line names the short command and the fields that only the agent can give. 4) Secret files: add deny rules to the Claude settings baseline and to .claude/settings.json: Read(**/.env), Read(**/.env.local), Read(**/.env.*.local), Read(**/.env.development), Read(**/.env.production), Read(**/.env.staging), Read(**/.env.test), Read(**/*.pem), Read(**/*.p12), Read(**/*.key), Read(**/id_rsa*). An example file such as .env.example gets no deny rule. A host that already has some rules keeps its own. The privacy guard stays. Say in the report which kind of onboard writes the rules. `allowed_then_denied` must not report these by mistake. 5) The handoff playbook says what the verb fills, in fewer words. Rules of this repo: write no code comment and leave the existing ones as they are; read the root LEADER.md for cargo; run `bee dev regen` with the program of this checkout when a rendered source changes, and restore .claude/skills changes that are not yours; write STE prose in docs. Add no test, limit or check layer (D11); change an existing test only when the text it asserts changes. Prove the behavior by driving the built program (`bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hook ...` with a JSON payload on stdin) and put the input, output and exit code in the report. Update the knowledge page that owns the behavior in the same commit. MACHINE POLICY: never delete a folder, never `rm -rf`, clean up nothing. Commit one time on wt/better-hard-reminders with the trailer `cell: bhr-5`.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "A refused memory note prints a command that works as printed",
+      "A handoff written with only --kind pause and --next-action holds phase, feature, tree, proof and key files",
+      "The mark line does not repeat on each prompt",
+      "An onboarded project denies a read of .env, also through cat"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-5",
+    "outcome": "Note refusal prints a runnable command, handoff fills from state, mark line repeats each 20k, secret deny rules written, bare-path citation fix; cat denial in a real session not proven; commit 06a600bf8c2d3c8a28cc9c4a2f5feb779adcf327",
+    "files_changed": [
+      ".bee/onboarding.json",
+      ".bee/playbooks/handoff.md",
+      ".claude/settings.json",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+      "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+      "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/handoff_fill.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+      "packages/bee/playbooks/handoff.md"
+    ],
+    "deviations": [
+      "sync-ack: The playbook handoff.md and the knowledge pages of the note guard, the mark line, onboarding and sessions changed in the same commit; no owned skill states this behavior."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-28T02:33:33.355Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; plus cargo test -p bee and the built program driven in scratch repos — green:live — touched the note guard, handoff write, prompt hook, onboard baseline and citation check",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2026-12-28T02:19:58.431Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+      "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+      "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md"
+    ],
+    "sync_ack": "The playbook handoff.md and the knowledge pages of the note guard, the mark line, onboarding and sessions changed in the same commit; no owned skill states this behavior.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the mark decision is the pure function mark_line_due over the parsed count"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "reused the inject cache writer and the settings baseline deny list instead of new stores or merge paths"
+      }
+    ],
+    "changed_lines": 379,
+    "report": {
+      "outcome": "Note refusal prints a runnable command, handoff fills from state, mark line repeats each 20k, secret deny rules written, bare-path citation fix; cat denial in a real session not proven; commit 06a600bf8c2d3c8a28cc9c4a2f5feb779adcf327",
+      "commit": "06a600bf8c2d3c8a28cc9c4a2f5feb779adcf327",
+      "files": [
+        ".bee/onboarding.json",
+        ".bee/playbooks/handoff.md",
+        ".claude/settings.json",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/hook-runtime/overview.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md",
+        "docs/knowledge/areas/onboarding/host-project-artifacts.md",
+        "docs/knowledge/areas/workflow-state/sessions-lanes-and-identity.md",
+        "packages/bee-rs/crates/bee/src/hooks/activity.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs",
+        "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/handoff_fill.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs",
+        "packages/bee/playbooks/handoff.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test rule_index_parity --test critical_signatures --test skill_command_refs --test agents_block_render_parity && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; plus cargo test -p bee and the built program driven in scratch repos — green:live — touched the note guard, handoff write, prompt hook, onboard baseline and citation check",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-boundary-discipline — the mark decision is the pure function mark_line_due over the parsed count",
+        "bee-principle-smallest-honest-shape — reused the inject cache writer and the settings baseline deny list instead of new stores or merge paths"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "cat of .env denied in a real claude -p session — end-to-end run, left to the verifier bhr-7"
+      ],
+      "unknowns": [
+        "that a Claude Read deny rule also covers cat, as D10 states, was not observed here"
+      ],
+      "found": [
+        "a linked-worktree session gets no handoff mark line, as before",
+        "the secret scanners miss prose such as 'the password is x', so such a note is copied into the printed command",
+        "Codex gets no secret-file deny rules"
+      ],
+      "patch_id": "8f13cc7bd053a5dd58c536999439409669bba1d2"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "cat of .env denied in a real claude -p session — end-to-end run, left to the verifier bhr-7"
+    ],
+    "unknowns": [
+      "that a Claude Read deny rule also covers cat, as D10 states, was not observed here"
+    ],
+    "found": [
+      "a linked-worktree session gets no handoff mark line, as before",
+      "the secret scanners miss prose such as 'the password is x', so such a note is copied into the printed command",
+      "Codex gets no secret-file deny rules"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 379 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null,
+      "gap": "map_missing: no feature page has a bee-map block"
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A refused memory note prints a command that works as printed",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs"
+          },
+          {
+            "requirement": "A handoff written with only --kind pause and --next-action holds phase, feature, tree, proof and key files",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/handoff_fill.rs"
+          },
+          {
+            "requirement": "The mark line does not repeat on each prompt",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+          },
+          {
+            "requirement": "An onboarded project denies a read of .env, also through cat",
+            "artifact": "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:33:33.472Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 217482,
+    "cached": 5129268,
+    "total": 5346750,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 217482,
+        "cached": 5129268,
+        "total": 5346750
+      }
+    },
+    "jobs": [
+      "job-1798424402027-26627-1"
+    ]
+  }
+}

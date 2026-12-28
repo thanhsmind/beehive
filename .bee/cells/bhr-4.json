@@ -1,0 +1,242 @@
+{
+  "id": "bhr-4",
+  "feature": "better-hard-reminders",
+  "title": "Accept plain evidence at stop and give one message",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "bhr-3"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D8",
+    "D11"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_close/**",
+    "docs/knowledge/**",
+    ".bee/config-sample.json",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/generated/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "packages/bee/**",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/bin/prompts/**",
+    ".bee/onboarding.json",
+    ".bee/verify/verify-app/**",
+    ".agents/**",
+    ".claude/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".codex/**",
+    "skills/**"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-boundary-discipline",
+    "bee-principle-smallest-honest-shape"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "1) A reply counts as cited when it holds the numbered form of today, or evidence in plain prose: a `path` or `path:line` of a file that exists, or a backtick command that ran in the session. The uncited and the agreement checks use that rule. They lower the case of the reply today: test paths and commands in the original case, with the project root and the events of the session. A numbered reply that lacks its Sources, or Sources with no marker, still gets its finding only when the reply holds no plain evidence. 2) A false source stays a finding in both forms: a file that does not exist, a line past the end, a command that did not run. In plain prose a path that does not exist is not evidence and gives no finding by itself; only a backtick `path:line` whose file is missing or whose line is past the end is a false source there. 3) The search for the backtick text near a cited line stays when the source has a line number, and goes when the source names a whole file: there it refuses correct replies (session 7e7b7727, 2026-12-28: a branch name in the sentence was searched in the cited file). 4) One message for all findings of the turn, blocked and advisory: one opening line, then one line for each finding with its exact fix, then the instruction to reply with only the fix. The principle, playbook, owner-ask and memory-note findings keep their meaning; an advisory finding alone never blocks. Keep the rule ids in the text. Add no new kind of finding. 5) The rule text agents-verify-before-agreeing in packages/bee/LEADER.md, its detail and its index row allow plain evidence, in fewer words. Rules of this repo: write no code comment and leave the existing ones as they are; read the root LEADER.md for cargo; run `bee dev regen` with the program of this checkout when a rendered source changes, and restore .claude/skills changes that are not yours; write STE prose in docs. Add no test, limit or check layer (D11); change an existing test only when the text it asserts changes. Prove the behavior by driving the built program (`bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- hook ...` with a JSON payload on stdin) and put the input, output and exit code in the report. Update the knowledge page that owns the behavior in the same commit. MACHINE POLICY: never delete a folder, never `rm -rf`, clean up nothing. Commit one time on wt/better-hard-reminders with the trailer `cell: bhr-4`.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "A reply that names an existing path:line or a command that ran passes without a Sources list",
+      "A cited file that does not exist is still refused",
+      "All findings of one turn come in one message"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test rule_index_parity --test agents_block_render_parity --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-4",
+    "outcome": "Stop checks accept plain evidence and print one message; general read limit restored to its old reach; a39bf6514",
+    "files_changed": [
+      ".bee/LEADER.md",
+      ".bee/onboarding.json",
+      ".bee/playbooks/leader-detail.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs",
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+      "packages/bee/LEADER.md",
+      "packages/bee/playbooks/leader-detail.md"
+    ],
+    "deviations": [
+      "sync-ack: The rule text agents-verify-before-agreeing changed in its home LEADER.md, in leader-detail.md, in its index row and in the hook pages in one commit; no owned skill states it."
+    ],
+    "friction": null,
+    "capped_at": "2026-12-28T02:19:57.138Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test rule_index_parity --test agents_block_render_parity --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; plus the built hook driven on 17 stop and 5 read-guard cases — green:live — touched the stop checks, the read guard and rule text",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test rule_index_parity --test agents_block_render_parity --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2026-12-28T02:12:30.725Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+      "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+      "docs/knowledge/areas/hook-runtime/overview.md",
+      "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md"
+    ],
+    "sync_ack": "The rule text agents-verify-before-agreeing changed in its home LEADER.md, in leader-detail.md, in its index row and in the hook pages in one commit; no owned skill states it.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/overview.md",
+        "changed": "kept the loop guard and worker exemptions of B2c around the single message"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "one function reads and judges a cited file for numbered sources, plain evidence and plain false sources"
+      },
+      {
+        "slug": "bee-principle-smallest-honest-shape",
+        "changed": "reused the existing command-ran match and added one flag to the read limit, no new check layer"
+      }
+    ],
+    "changed_lines": 387,
+    "report": {
+      "outcome": "Stop checks accept plain evidence and print one message; general read limit restored to its old reach; a39bf6514",
+      "commit": "a39bf65147ebf1f571089189e6516c5af396203a",
+      "files": [
+        ".bee/LEADER.md",
+        ".bee/onboarding.json",
+        ".bee/playbooks/leader-detail.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md",
+        "docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md",
+        "docs/knowledge/areas/hook-runtime/overview.md",
+        "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/owner_ask_net.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs",
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs",
+        "packages/bee/LEADER.md",
+        "packages/bee/playbooks/leader-detail.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test rule_index_parity --test agents_block_render_parity --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test rule_index_parity --test agents_block_render_parity --test knowledge_ratchet --test pointer_integrity --test critical_signatures && bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings; plus the built hook driven on 17 stop and 5 read-guard cases — green:live — touched the stop checks, the read guard and rule text",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/overview.md — kept the loop guard and worker exemptions of B2c around the single message"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — one function reads and judges a cited file for numbered sources, plain evidence and plain false sources",
+        "bee-principle-smallest-honest-shape — reused the existing command-ran match and added one flag to the read limit, no new check layer"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and the full suite — not asked by the brief",
+        "herding-worker stop path and Codex transcript shape — not driven"
+      ],
+      "unknowns": [
+        "whether short backtick cites such as `mod.rs:12` in plain prose will be refused often in real replies"
+      ],
+      "found": [
+        "the write guard refused a Bash heredoc that only wrote a scratch driver: it read a `.config/beehive` path string in the text as a global config write"
+      ],
+      "patch_id": "04e2df6491eeb7e73e5954b1f9d76089269bc4e9"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and the full suite — not asked by the brief",
+      "herding-worker stop path and Codex transcript shape — not driven"
+    ],
+    "unknowns": [
+      "whether short backtick cites such as `mod.rs:12` in plain prose will be refused often in real replies"
+    ],
+    "found": [
+      "the write guard refused a Bash heredoc that only wrote a scratch driver: it read a `.config/beehive` path string in the text as a global config write"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 387 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "verify": {
+      "acceptance": "unverified",
+      "duties": [],
+      "quick": null,
+      "gap": "map_missing: no feature page has a bee-map block"
+    },
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A reply that names an existing path:line or a command that ran passes without a Sources list",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "A cited file that does not exist is still refused",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs"
+          },
+          {
+            "requirement": "All findings of one turn come in one message",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:19:57.250Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 149699,
+    "cached": 2177116,
+    "total": 2326815,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 149699,
+        "cached": 2177116,
+        "total": 2326815
+      }
+    },
+    "jobs": [
+      "job-1798423954400-18329-1"
+    ]
+  }
+}

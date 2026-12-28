@@ -1,0 +1,185 @@
+{
+  "id": "bhr-7",
+  "feature": "better-hard-reminders",
+  "title": "Prove each reminder on the candidate",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "bhr-1",
+    "bhr-2",
+    "bhr-3",
+    "bhr-4",
+    "bhr-5",
+    "bhr-6"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "ec0ac055-c082-4ccb-9ca8-227454e4a68b"
+  ],
+  "files": [
+    "docs/history/better-hard-reminders/CONTEXT.md"
+  ],
+  "read_first": [
+    "docs/history/better-hard-reminders/CONTEXT.md",
+    "docs/history/better-hard-reminders/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [
+    "bee-principle-prove-it-works"
+  ],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. On the committed candidate run `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main` one time. Then use the program of this checkout in ONE throwaway onboarded repo under .bee/tmp that has a TypeScript file, a knowledge page that anchors it, and `no_code_comments: true`. Drive one real case for each truth of bhr-1 to bhr-5 with a hook payload or the real verb, and one case where each reminder must stay silent: a tool directive in TypeScript, a file with no page, a second read of the same file, a read with a range, a reply with plain evidence, a second prompt past the mark. For the secret rule: read `.env` with `cat` in a real `claude -p` session with the onboarded settings when that works from here; else report D10 as failed. Read the diff against main and name each line that makes a guard weaker than CONTEXT.md allows, and each new test, limit or check layer. Report each entry point as passed, failed, missing or skipped, and if a red is red on main too. Change no product code and write no test. MACHINE POLICY: remove no folder and clean up nothing.",
+  "must_haves": {
+    "why": "The owner wants each hard reminder kept and made better.",
+    "out_of_scope": [
+      "a release",
+      "a new test, limit or check layer",
+      "the shorter LEADER.md",
+      "the tester rule and the gates"
+    ],
+    "truths": [
+      "Each reminder fires in its case and is silent in the other case",
+      "The affected tests are green",
+      "No reminder is gone and no check layer is new"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/better-hard-reminders/CONTEXT.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "No guard becomes weaker than CONTEXT.md allows",
+      "No kept test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-bhr-7",
+    "outcome": "Findings 1 and 2 are repaired, affected tests are green, and bhr-1, 2, 3 and 5 now pass; bhr-1's merge rule rests on the worker's drives; e0ae4bd8c325244d7f5f8372a33c5c66efb72fd9",
+    "files_changed": [
+      "docs/history/better-hard-reminders/evidence/drives.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-28T02:57:55.873Z",
+    "behavior_change": false,
+    "verification_evidence": "full scope on d06540220, 65 changed files; the evidence commit after it changes one docs file",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+    "claimed_at": "2026-12-28T02:55:38.231Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "bee worktree merge with a changed .bee/config.json — the worker's three drives and the code were read, as the brief orders",
+      "bee close with a changed .bee/config.json — never driven; the worker ran its pathspec with plain git and the code was read",
+      "real send of the memory-note command — it would message a live leader; a stub printed the arguments"
+    ],
+    "unknowns": null,
+    "found": [
+      "A plain merge of this branch does not exercise the new merge rule: main's .bee/bin/bee (2026-12-26) does not hold it, and .bee/config.json in main has no uncommitted change"
+    ],
+    "stopped": null,
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md",
+        "changed": "the drives test both limits on one leader, not one limit for each role"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "the raw session streams and the demo cell files were opened before the leader's summary was accepted"
+      }
+    ],
+    "changed_lines": 325,
+    "report": {
+      "outcome": "Findings 1 and 2 are repaired, affected tests are green, and bhr-1, 2, 3 and 5 now pass; bhr-1's merge rule rests on the worker's drives; e0ae4bd8c325244d7f5f8372a33c5c66efb72fd9",
+      "commit": "e0ae4bd8c325244d7f5f8372a33c5c66efb72fd9",
+      "files": [
+        "docs/history/better-hard-reminders/evidence/drives.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main — green:unit — full scope on d06540220, 65 changed files; the evidence commit after it changes one docs file",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/the-read-size-guard-on-inbound-file-reads.md — the drives test both limits on one leader, not one limit for each role"
+      ],
+      "principles_used": [
+        "bee-principle-prove-it-works — the raw session streams and the demo cell files were opened before the leader's summary was accepted"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee worktree merge with a changed .bee/config.json — the worker's three drives and the code were read, as the brief orders",
+        "bee close with a changed .bee/config.json — never driven; the worker ran its pathspec with plain git and the code was read",
+        "real send of the memory-note command — it would message a live leader; a stub printed the arguments"
+      ],
+      "found": [
+        "A plain merge of this branch does not exercise the new merge rule: main's .bee/bin/bee (2026-12-26) does not hold it, and .bee/config.json in main has no uncommitted change"
+      ],
+      "patch_id": "b492e6bd50b129852b2ca99cd270972a1ca11f86"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 325 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each reminder fires in its case and is silent in the other case",
+            "artifact": "docs/history/better-hard-reminders/evidence/drives.md"
+          },
+          {
+            "requirement": "The affected tests are green",
+            "artifact": "docs/history/better-hard-reminders/evidence/drives.md"
+          },
+          {
+            "requirement": "No reminder is gone and no check layer is new",
+            "artifact": "docs/history/better-hard-reminders/evidence/drives.md"
+          }
+        ],
+        "recorded_at": "2026-12-28T02:58:07.933Z",
+        "recorded_by": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 328865,
+    "cached": 4711926,
+    "total": 5040791,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 328865,
+        "cached": 4711926,
+        "total": 5040791
+      }
+    },
+    "jobs": [
+      "job-1798425335294-35560-1",
+      "job-1798426541461-39074-1"
+    ]
+  }
+}
