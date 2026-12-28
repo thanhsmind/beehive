@@ -9,6 +9,7 @@ use crate::hooks::adapter::{emit_hook_output, encode_block, log_crash, now_iso, 
 use crate::hooks::Outcome;
 use crate::jsjson::{self, js_to_string};
 use crate::state::{bypass_level, capture_queue_threshold, read_config_raw};
+use crate::verbs::state_group::{execution_by_auto, scope_pending, scope_pending_text};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -371,14 +372,22 @@ If not, carry on."
 
 // ─── maybeBypassBlock (GitHub #18) ─────────────────────────────────────────
 
-pub(crate) fn level_covers_gate(level: &str, mode: &Value) -> bool {
-    if level == "total" || level == "full" {
-        return true;
+fn session_record(root: &Path, session_id: Option<&str>) -> Map<String, Value> {
+    let control = control_root_for_root(root);
+    let bound = session_id
+        .and_then(|sid| read_session_record(root, sid))
+        .and_then(|s| s.get("lane").and_then(Value::as_str).map(str::trim).filter(|l| is_plain_id(l)).map(str::to_string));
+    if let Some(lane) = bound
+        && let ReadJson::Parsed(Value::Object(record)) =
+            read_json_failopen(&control.join(".bee").join("lanes").join(format!("{lane}.json")))
+        && record.get("feature").and_then(Value::as_str) == Some(lane.as_str())
+    {
+        return record;
     }
-    if level == "normal" {
-        return matches!(mode, Value::String(s) if matches!(s.as_str(), "tiny" | "small" | "standard"));
+    match read_json_failopen(&root.join(".bee").join("state.json")) {
+        ReadJson::Parsed(Value::Object(state)) => state,
+        _ => Map::new(),
     }
-    false
 }
 
 pub(crate) fn maybe_bypass_block(
@@ -392,9 +401,6 @@ pub(crate) fn maybe_bypass_block(
         return Ok(None);
     }
     let level = bypass_level(config);
-    if level == "off" {
-        return Ok(None);
-    }
     let pipeline = resolve_pipeline(root, ctx, session_id, stderr)?;
     let record = match pipeline {
         Pipeline::Ok { record } => *record,
@@ -403,14 +409,10 @@ pub(crate) fn maybe_bypass_block(
     let phase_val = if js_truthy(&record.phase) { record.phase.clone() } else { Value::String("idle".into()) };
     // PHASE_GATE property lookup coerces the key to a string.
     let phase = js_to_string(&phase_val);
-    if phase != "planning" {
+    if phase == "idle" || phase == "compounding-complete" {
         return Ok(None);
     }
     let gate = "execution";
-    let mode = if js_truthy(&record.mode) { record.mode.clone() } else { Value::Null };
-    if !level_covers_gate(level, &mode) {
-        return Ok(None);
-    }
     // Gate 2 is the MERGED shape+execution approval, so it has passed only
     // when BOTH components are true. Testing `execution` alone would let a
     // half-open merged gate slip past the very net that exists to close it:
@@ -419,8 +421,23 @@ pub(crate) fn maybe_bypass_block(
     let merged_passed = ["shape", gate]
         .iter()
         .all(|field| record.gates.get(*field) == Some(&Value::Bool(true)));
+    let target = session_record(root, session_id);
+    let store = control_root_for_root(root);
+    let pending = scope_pending(&store, &target);
     if merged_passed {
-        return Ok(None); // gate already passed — nothing to force
+        let promoted = matches!(pending, Ok(true)) && matches!(execution_by_auto(&store, &target), Ok(true));
+        let key = "scope-stop-net";
+        let hash = format!("{}:{phase}", session_id.unwrap_or("nosession"));
+        if !promoted || !should_inject(root, key, &hash)? {
+            return Ok(None);
+        }
+        mark_injected(root, key, &hash)?;
+        let lane = target.get("feature").and_then(Value::as_str);
+        let lane = lane.filter(|f| store.join(".bee").join("lanes").join(format!("{f}.json")).exists());
+        return Ok(Some(scope_pending_text(&target, lane)));
+    }
+    if level == "off" || phase != "planning" || !matches!(pending, Ok(false)) {
+        return Ok(None);
     }
     let key = "bypass-stop-net";
     let hash = format!("{}:{phase}:{gate}:{level}", session_id.unwrap_or("nosession"));
@@ -434,7 +451,7 @@ pub(crate) fn maybe_bypass_block(
     // into it. The gate field is never "shape" here — PHASE_GATE maps
     // planning→execution — so the label names the component being set.
     let gate_no = "2";
-    let consult_sentence = if mode == Value::String("high-risk".into()) {
+    let consult_sentence = if record.mode == Value::String("high-risk".into()) {
         // `bee state advisor-ref record` used to be prescribed here. It is
         // declared in the registry and NOT built into this binary (the R6
         // Node deletion took its only implementation), so this hook was
@@ -452,9 +469,9 @@ setting the gate. "
     };
     Ok(Some(format!(
         "⚡ GATE BYPASS ({level}): you are stopping mid-{phase} with Gate {gate_no} \
-(shape+execution) still pending, but bypass level \"{level}\" requires auto-approval at \
-this lane — do NOT ask the human. {consult_sentence}Set the gate yourself now: \
-bee state gate --merge --approved true --actor auto --bypass-level {level} --reason \"<why>\" (it \
+(shape+execution) still pending, and nothing here waits for the owner: the scope is answered or \
+not owed — do NOT ask the human. {consult_sentence}Set the gate yourself now: \
+bee gate --merge --approved true --actor auto --reason \"<why>\" (it \
 writes the audit row itself); post the short \"⚡ auto-approved \
 Gate {gate_no} (bypass)\" line; then CONTINUE to the next phase. Do not re-emit the \
 gate question. (If you genuinely need information only the human holds — not a \

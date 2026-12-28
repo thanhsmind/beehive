@@ -47,19 +47,13 @@ process that set it — do nothing. Record `tab_id` and `workspace_id`:
 everything below scopes to this workspace, and your `tab_id` is the **cockpit**
 tab you are physically running inside.
 
-### 2. Refuse to operate below `gate_bypass: full`
+### 2. The scope stop
 
-```
-bee status --json
-```
-
-This role may only pick up work when `gate_bypass_level` is exactly `full` or
-`total`. At `off` or `normal`: build nothing, classify nothing, spawn nothing —
-announce the refusal into the chat pane (§3) with the actual level and why (an
-auto-created worktree inherits this repo's level, and an unattended agent must
-never inherit `normal`'s latitude for hard-gate work), then end the iteration.
-Live check, every iteration — the level can change between polls. The level is
-the recorded exception this role runs on (rule: agents-gates-never-self-approved).
+Each `gate_bypass` level may dispatch. `tiny` and `small` work runs to the
+end. `standard` and `high-risk` work parks at the scope stop: its agent sends
+the scope message and waits for the owner; say so once in the chat pane (§3):
+`dispatch: <id> parked at the scope stop` (rule:
+agents-gates-never-self-approved).
 
 ### 3. Find the chat pane (nothing labels it)
 

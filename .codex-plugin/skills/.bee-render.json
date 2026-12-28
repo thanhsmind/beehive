@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-herding",
-      "sha256": "da29d70de194bcc1cdff9191c244f66e6aeae10580dc8933a7a195b6f9c2fb09"
+      "sha256": "7923f7fd8a7c51b6090db60d43c8548cf444d90b9164605d7e60337c12fe6bfc"
     },
     {
       "name": "bee-herdr",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "631d1a34c06845a35f40ed801240fd619ecd21f61e40857e9af22b7030793b96"
+      "sha256": "e03d0ce3ce6b3d066b8472cfcca704019b6c89761f80dc6b0be8e0ae70aeba29"
     },
     {
       "name": "bee-how",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "c8841d03479609a545e5da9dd78839b3790ab75db63197ff208a4b87cdc078ef"
+      "sha256": "ac9b981639dba23896ecee28e48ad095e296642828cebe6afb7c083978483418"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -264,7 +264,7 @@
     },
     {
       "name": "bee-shaping",
-      "sha256": "d1e1099656a1ec5a43a211e0a094d8a8515b830d351f752b3ad6b26546566a66"
+      "sha256": "5fa400a4e48f0007006048187f40de8d1bd02597fc89555964177fcb6575ef47"
     },
     {
       "name": "bee-show-me-your-work",
@@ -272,11 +272,11 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "af9643d1cab2d506b5abfe5f1a9ff41a4fdf9cf41a658afc1e62e8f6eb312f4c"
+      "sha256": "8a517bc6d4e9d4163dbcc568d3536013934a03df297d6bdf98cdae135ac56d1f"
     },
     {
       "name": "bee-tdd",
-      "sha256": "00e59e7863f4cbd2f2d1fbc1bdaf7924213ccdc024e278d60c062b77d70de385"
+      "sha256": "b67721e58f1a31b7f05bb849189df5edd463b60515dffde4b6b0364dd96faed9"
     },
     {
       "name": "bee-teach",

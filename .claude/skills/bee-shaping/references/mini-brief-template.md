@@ -1,6 +1,6 @@
 # Mini-Brief Template (`small` lane)
 
-Load when shaping's Brief move renders a `small`-lane feature. The mini-brief is the ~15-line record a human reviews at Gate 2 without opening `plan.md`. Same projection rules as the full template (`implement-plan-template.md`): render from the truth artifacts, author only the one-line Risk/Rollback, never invent, never claim un-run validation.
+Load when shaping's Brief move renders a `small`-lane feature. The mini-brief is the ~15-line record of a `small` feature, read without opening `plan.md`; the leader records its gate. Same projection rules as the full template (`implement-plan-template.md`): render from the truth artifacts, author only the one-line Risk/Rollback, never invent, never claim un-run validation.
 
 Path: `docs/history/<feature>/implement-plan.md` (same file, smaller body).
 

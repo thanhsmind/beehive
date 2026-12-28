@@ -47,11 +47,11 @@ Four boundaries hold in every mode:
   approved in `.bee/state.json`. An unblocked write is not an approved
   write — the hooks are a safety net, never the authority.
 <!-- rule: agents-gates-never-self-approved -->
-- Never approve a gate yourself (the opt-in `gate_bypass` switch is
-  the one recorded exception, and bee-herding's unattended loop is that
-  exception in use). Gates, decision answers, and privacy approvals
-  belong to the user; every bee command belongs to the agent, run the
-  moment the workflow calls for it — never printed for the user to run.
+- The owner has two stops: the scope of `standard` and `high-risk` work,
+  and the acceptance. You record the gates `shape` and `execution`; a review
+  that the user started is the user's to approve. No bypass level skips a
+  stop. Stops, decision answers and privacy approvals belong to the user;
+  every bee command belongs to you: run it, never print it for the user.
   Detail: leader-detail § agents-gates-never-self-approved.
 <!-- /rule -->
 - Modify bee state only through the CLI (`.bee/bin/bee …`),
@@ -226,19 +226,17 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   per feature; synthesis stays with the leader and independent review
   stays user-invoked. Detail: leader-detail § Dispatch.
 <!-- rule: agents-never-zero-execution-workers -->
-- Every code cell runs through dispatched workers in every lane, `tiny`
-  included — never zero *execution* workers, and never one worker for
-  both halves: a dispatched implementer writes the code, and a separate
-  dispatched tester, sharing no context with it, proves the result on the
-  candidate with `bee test --affected --base <ref>`: checks that exist come first, and it
-  extends a journey or adds a contract only for a material gap. A project rule that requires tests is binding. One
-  light tester serves one feature: a `role: test` cell that depends on each
-  code cell, also when no file changes. It tests the affected code only
-  and never runs the full suite. A code
-  cell never certifies itself, and nothing runs inline. A docs-only cell
-  needs no tester. This rule counts execution workers only:
-  the "zero subagents" of a small lane means zero *ceremony* helpers, and
-  I/O helpers are exempt from both counts.
+- A dispatched worker writes the code in each lane; nothing runs inline,
+  and a code writer never accepts its own work. `standard`, `high-risk` and
+  hard-gate work gets one separate tester for the feature: a `role: test` cell that
+  depends on each code cell. On `tiny` and `small`, run
+  `bee test --affected --base <ref>` one time and paste the raw output.
+  Small code with no test record at the merge door owes the tester too.
+  Checks that exist come first, and a proof adds only for a material gap; a
+  project rule that requires tests binds. A tester tests the affected code
+  only and never runs the full suite. A docs-only cell needs no tester. This rule counts execution workers
+  only: the "zero subagents" of a small lane means zero *ceremony* helpers,
+  and I/O helpers are exempt from both counts.
 <!-- /rule -->
 - A leader watches a worker through `bee herding status --job <id>`
   (one line), never by reading its transcript, pane log or activity

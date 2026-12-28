@@ -45,11 +45,7 @@ recorded as-is rather than reframed to look tidier.
 
 ### §2 — Gate-bypass check
 
-```
-$ .bee/bin/bee status --json
-```
-Real result (relevant field): `"gate_bypass_level": "full"`. `full` clears the `>= full`
-bar from §2 — the role may proceed to build a dispatchable set.
+This run checked a bypass level; dispatch no longer does.
 
 ### §3 — Find the chat pane
 

@@ -275,12 +275,11 @@ worktree merge`); the suite is one test then, so the cell carries a
 
 **Preview before persist.** Draft the cell(s) and run the SMALLER PATH
 check first, then present one merged question in place of the shape and
-execution gates: "Work shape + execution: I'm about to do [X] via [Y],
-verified by [Z]. Approve?" The draft cells render as a preview **in the
-gate message** — approval covers the exact previewed packet, and
-`cells add` runs only after it. Execution approval is never granted before
-the execution package exists. A SMALLER PATH FAIL is always surfaced to
-the human first, whatever the gate-bypass level; the hat wave never opens
+execution gates. The draft cells render as a preview in the report —
+the recorded approval covers the exact previewed packet, and `cells add` runs
+only after it. Execution approval is never granted before the execution
+package exists. A SMALLER PATH FAIL is always surfaced to the human first;
+the hat wave never opens
 for these lanes — the cold-pickup criteria are self-checked
 while writing the cells.
 

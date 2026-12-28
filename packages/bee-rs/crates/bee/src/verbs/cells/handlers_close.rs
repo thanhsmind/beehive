@@ -552,7 +552,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         }
         if f.inline_reason.is_some() && touches_code(&Value::Object(cell_map.clone())) {
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — an inline cap (--inline-reason) is not allowed on a code-touching cell: the worker that writes the code and the tester that verifies it are separate dispatched workers. FIX: dispatch the cell with `bee dispatch prepare --claim`, then cap it from that worker."
+                "capCell: cell \"{id}\" refused — an inline cap (--inline-reason) is not allowed on a code-touching cell: a dispatched worker writes the code, and that worker never accepts its own work. FIX: dispatch the cell with `bee dispatch prepare --claim`, then cap it from that worker."
             )));
         }
         let lane = match cell_map.get("lane") {

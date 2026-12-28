@@ -36,16 +36,10 @@ git -C <main-root> status --porcelain
   role runs inside main, so an unclean checkout makes every later merge fail
   once the loop starts.
 
-### 3. Pre-flight — `gate_bypass_level` must be `full` or `total`
+### 3. Tell the human what the loop does
 
-```
-bee status --json
-```
-
-Not `full` or `total` → stop and tell the human to raise it — never change it
-yourself; the bypass level is a user-owned safety posture. Below `full`, the
-dispatch loop refuses every cycle anyway (Dispatch role §2), so there is
-nothing to gain by bootstrapping.
+It runs `tiny` and `small` work, and parks `standard` and `high-risk` work at
+the scope stop. It needs no `gate_bypass` level; never change that setting.
 
 ### 4. Pre-flight — the four trust preconditions
 

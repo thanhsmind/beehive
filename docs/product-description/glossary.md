@@ -86,9 +86,9 @@ The vocabulary used across these documents. When a document uses one of these wo
 
 **Phase.** Where a feature attempt stands: `idle`, the gated phases `exploring` and `planning`, `swarming`, `reviewing`, `scribing`, `compounding`, `grooming`, `compounding-complete`. `idle` and `compounding-complete` are terminal; an unrecognized phase refuses writes. The phase decides what the *write guard* allows.
 
-**Gate.** A moment where the human approves before the agent proceeds. Five are recorded — `context`, `shape`, `execution`, `review`, `uat` — all false by default. The three doors in practice: Gate 1 (the decisions), Gate 2 (shape and execution merged — the door to editing source), Gate 3 (UAT — the door to main). Every approval stamps actor, time, reason, and bypass level on the workflow record.
+**Gate.** A recorded approval before the agent proceeds. Five are recorded — `context`, `shape`, `execution`, `review`, `uat` — all false by default. The three doors in practice: Gate 1 (the scope), Gate 2 (shape and execution merged — the door to editing source), Gate 3 (UAT — the door to main). Every approval stamps actor, time, reason, and bypass level on the workflow record.
 
-**Gate bypass.** An opt-in config level — `off`, `normal`, `full`, `total` — that lets `bee state gate` self-approve specific gates with the actor recorded as `auto`. `normal` covers Gates 1–2 for tiny/small/standard lanes. It never patches a hook, and the UAT gate refuses `--actor auto` at every level.
+**Gate bypass.** An opt-in config level — `off`, `normal`, `full`, `total` — that decides about secret reads and review P1 findings. It skips no stop, never patches a hook, and the UAT gate refuses `--actor auto` at every level.
 
 **Idle intake gate.** The write-guard rule at idle or a terminal phase: source writes outside `.bee/`, `docs/`, `plans/`, and `AGENTS.md` are refused until work is routed through the workflow.
 

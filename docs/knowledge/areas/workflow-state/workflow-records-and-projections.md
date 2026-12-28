@@ -393,8 +393,8 @@ via a second, still-lock-held `update_workflow_assuming_lock_with` patch,
 issued right after `write_through_projection` lands `approved`/`state` on
 the legacy `approved_gates` projection (which never carried `actor`/
 `reason` and gets nothing new). Per D2, `--actor auto` is REQUIRED to carry
-both `--bypass-level` and `--reason` — a call that omits either refuses
-outright, zero mutation, so a bypassed run can never end up LESS traceable
+`--reason`, and `--bypass-level` is optional (two-stops D8) — a call with no
+reason refuses outright, zero mutation, so a bypassed run can never end up LESS traceable
 than a stopped one; a plain `--approved false` keeps stamping
 `gate_revoked_at` exactly as before and additionally sets `state:
 "rejected"`. What each actor observes: `gate_bypass` no longer decides

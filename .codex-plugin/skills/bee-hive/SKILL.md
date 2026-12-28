@@ -54,16 +54,15 @@ current stop. Out-of-band requests, by flow:
 | `bee-herding` | — | The user invokes the cockpit: bootstrap, dispatch, or merge. |
 | `bee-hive` (Gates) | — | Turn `gate_bypass` on/off, widen it, or check it. |
 | `Resume session` | — | Check `.bee/HANDOFF.json` first (`references/routing-and-contracts.md`, "Resume Logic"). |
-| docs-only change | — | File-writing docs change: no pipeline — short brief + Gate 1, announce, write through `bee-technical-writing`, format-check, close with a capture line or "nothing settled" (rule: `agents-capture-line-at-close`). |
+| docs-only change | — | File-writing docs change: no pipeline — short brief, announce, write through `bee-technical-writing`, format-check, close with a capture line or "nothing settled" (rule: `agents-capture-line-at-close`). |
 | pure question | — | Writes no file: answer directly — no lane, no brief, no record. |
 
 **Surface-scope-earlier check** (before routing to `bee-shaping`): concrete acceptance criteria plus references to existing patterns → offer jumping straight to planning with a one-paragraph scoping synthesis whose decisions still carry D-IDs.
 
 ## Gates
 
-Three gates: **Gate 1** (exploring — approve `CONTEXT.md`), **Gate 2** (planning — `shape` + `execution` in one `bee gate --merge` call), **Gate 3** (reviewing — merge approval, user-invoked only; rule: `agents-review-user-invoked`).
-A separate stop, `uat`, is required for `standard`/`high-risk` features and never auto-approved at any `gate_bypass` level (`references/gates-and-delegation.md`, "The three gates").
-Gate bypass (`gate_bypass`: `off` · `normal` · `full` · `total` in `.bee/config.json`) is user-set only; setting a level never approves a gate, and bypass is not headless (`references/gates-and-delegation.md`, "Gate bypass mode").
+The owner has two stops, the scope of `standard`/`high-risk` work and the acceptance; the leader records the other gates (`references/gates-and-delegation.md`, "The gates").
+`gate_bypass` is user-set only, skips no stop, and is not headless (same file, "Gate bypass mode").
 
 ## Onboarding
 

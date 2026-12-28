@@ -126,14 +126,21 @@ pub(crate) fn emit_manifest_lint_warnings(cells: &[Value]) {
 
 pub(crate) fn emit_tester_pairing_warnings(root: &Path, cells: &[Value]) {
     for cell in cells {
-        if !needs_tester(cell) {
+        let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
+        let terms = tester_terms(root, feature);
+        if !needs_tester(cell, &terms) {
             continue;
         }
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("(unknown id)");
-        let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
         let Ok(mut all) = crate::verbs::drivers::list_cells_including_archive(root, feature, None) else { continue };
         all.extend(cells.iter().filter(|c| c.get("feature").and_then(Value::as_str) == Some(feature)).cloned());
         if has_dependent_with_role_test(&all, id, false) {
+            continue;
+        }
+        if !needs_tester(cell, &terms.with_worktree()) {
+            eprintln!(
+                "NOTE: cell \"{id}\" needs no tester when the feature merges from its worktree with a green `bee test` record; without a worktree, add a role test cell."
+            );
             continue;
         }
         let kind = if touches_code(cell) { "tester" } else { "checker" };
@@ -200,7 +207,7 @@ pub(crate) fn gated_add_refusal(root: &Path, feature: &str) -> MR<Option<String>
         return Ok(None);
     }
     Ok(Some(format!(
-        "addCells: feature \"{id}\" is gated (phase \"{}\") and its execution gate is not approved — D3: no cells before the gate. FIX: get the merged shape+execution gate approved (`bee state gate --merge --approved true`) for feature \"{id}\", then retry.",
+        "addCells: feature \"{id}\" is gated (phase \"{}\") and its execution gate is not approved — D3: no cells before the gate. FIX: get the merged shape+execution gate approved (`bee gate --merge --approved true --actor auto --reason \"<why>\"`) for feature \"{id}\", then retry.",
         jsjson::js_to_string(&phase)
     )))
 }
@@ -292,6 +299,31 @@ pub(crate) fn add_report_rows_value(rows: &[AddReportRow]) -> Value {
     )
 }
 
+pub(crate) fn add_cell_batch(root: &Path, batch: &[Value]) -> MR<Vec<Value>> {
+    let (ok, rows, normalized) = build_add_cells_report(root, batch)?;
+    if !ok {
+        let failing: Vec<&AddReportRow> = rows.iter().filter(|r| !r.ok).collect();
+        let named = failing
+            .iter()
+            .map(|r| format!("{} ({})", r.id, r.problems.join("; ")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(Fail::Thrown(format!(
+            "addCells: {} of {} cell(s) failed validation — {named}. Nothing written.",
+            failing.len(),
+            batch.len()
+        )));
+    }
+    let normalized = normalized.expect("ok report carries normalized cells");
+    for cell in &normalized {
+        write_cell(root, cell)?;
+    }
+    emit_manifest_lint_warnings(&normalized);
+    emit_design_gate_warnings(root, &normalized);
+    emit_tester_pairing_warnings(root, &normalized);
+    Ok(normalized)
+}
+
 pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<ExitCode> {
     if !rsv::keys_known(&flags, &["file", "stdin", "dry-run"]) {
         return None;
@@ -359,27 +391,7 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
             if batch.is_empty() {
                 return Err(Fail::Thrown("addCells: expected a non-empty JSON array of cells.".into()));
             }
-            let (ok, rows, normalized) = build_add_cells_report(&root, batch)?;
-            if !ok {
-                let failing: Vec<&AddReportRow> = rows.iter().filter(|r| !r.ok).collect();
-                let named = failing
-                    .iter()
-                    .map(|r| format!("{} ({})", r.id, r.problems.join("; ")))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                return Err(Fail::Thrown(format!(
-                    "addCells: {} of {} cell(s) failed validation — {named}. Nothing written.",
-                    failing.len(),
-                    batch.len()
-                )));
-            }
-            let normalized = normalized.expect("ok report carries normalized cells");
-            for cell in &normalized {
-                write_cell(&root, cell)?;
-            }
-            emit_manifest_lint_warnings(&normalized);
-            emit_design_gate_warnings(&root, &normalized);
-            emit_tester_pairing_warnings(&root, &normalized);
+            let normalized = add_cell_batch(&root, batch)?;
             let lines: Vec<String> = normalized.iter().map(|c| format!("Added {}", summarize_cell(c))).collect();
             return Ok(Out::Emit(Value::Array(normalized), lines.join("\n"), 0));
         }
@@ -2039,11 +2051,11 @@ pub(crate) fn claim_cell_cross_session_ex(
                 if !approved {
                     let message = match (&lane_gates, &cell) {
                         (Some(_), Some(c)) => format!(
-                            "claimCell: lane \"{}\" gate \"execution\" is not approved — cells of this feature cannot be claimed before ITS lane passes Gate 2 (D2: only the lane's own approvals authorize its cells — the default pipeline's gate never does). Surface Gate 2 to the user for lane \"{}\" and set its approved_gates.execution once approved.",
+                            "claimCell: lane \"{}\" gate \"execution\" is not approved — cells of this feature cannot be claimed before ITS lane passes Gate 2 (D2: only the lane's own approvals authorize its cells — the default pipeline's gate never does). The leader records it with `bee gate --merge --approved true --actor auto --reason \"<why>\" --lane {}`; standard and high-risk work needs the answer of the owner on the scope first.",
                             js_string_or_undefined(c.get("feature")),
                             js_string_or_undefined(c.get("feature"))
                         ),
-                        _ => "claimCell: gate \"execution\" is not approved — cells cannot be claimed before execution is approved. Surface Gate 2 to the user (\"Work shape is ready. Approve before current-work preparation?\" — the merged shape+execution question) and set approved_gates.execution once approved. The opt-in gate_bypass switch may self-approve: level \"normal\" covers tiny/small/standard non-hard-gate work only; levels \"full\" and \"total\" also self-approve high-risk/hard-gate execution (decision 0010, total-autopilot dcf01d7b).".to_string(),
+                        _ => "claimCell: gate \"execution\" is not approved — cells cannot be claimed before execution is approved. The leader records it with `bee gate --merge --approved true --actor auto --reason \"<why>\"`; standard and high-risk work needs the answer of the owner on the scope first.".to_string(),
                     };
                     return Err(Fail::Thrown(message));
                 }

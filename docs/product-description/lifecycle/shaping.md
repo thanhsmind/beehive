@@ -55,14 +55,14 @@ The harness enforces the anchor's existence, not just its shape: when work is ac
 - **`bee shape` is a pure alias.** One implementation, two names; the flow name exists so the lifecycle reads naturally.
 - **Decisions** are logged as they settle, each with `--relation supersedes:<id>|touches:<id>|none` — the relation is required. Locked decisions are cited from CONTEXT.md, never re-derived. The mechanics are [decisions](../memory/decisions.md).
 - **Discovery hand-in.** A fog-state ask goes through wayfinding first: `bee discovery stub --effort <slug> --from "<text>"` creates `docs/discovery/<slug>/MAP.md` and its tickets directory. There is deliberately no CLI verb that hands a finished map into shaping — the only mechanical link is orient's override recommending `bee-wayfinding` while frontier tickets stand ([orient](orient.md), [wayfinding](../discovery/wayfinding.md)).
-- **Gate 1** is recorded through the gate verb; under a covering bypass level it is auto-approved with the `⚡` mark and the stamp naming actor `auto`, level, and reason.
+- **Gate 1** is recorded through the gate verb. The human answers it on `standard`, `high-risk` and hard-gate work; no level and no `--actor auto` call sets it.
 
 ## Modifiers
 
 | Modifier | Effect |
 | --- | --- |
 | `--json` | Standard contract on the intent verbs. |
-| Gate-bypass level | Decides whether Gate 1 stops for the human or self-approves with a stamp. |
+| Gate-bypass level | No effect on Gate 1. |
 | Store phase | Shaping is the `exploring` phase's work; the write guard holds source closed meanwhile, leaving `.bee/`, `docs/history/`, `plans/`, `AGENTS.md` open — exactly the shaping surfaces. |
 | Where it runs | The anchor and decisions are store records; CONTEXT.md is a docs/history file — all writable in the gated phase, in main or the feature's worktree. |
 | Who runs it | Shaping is decide-altitude: the interview and the anchor stay with the orchestrator; gathers may be delegated, the deciding never is. |

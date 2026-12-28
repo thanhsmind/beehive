@@ -12,7 +12,7 @@ Scope is locked. The agent classifies the work:
 bee route --set --class feature --lane standard --flags multi-domain --files 7
 ```
 
-drafts `docs/history/<feature>/plan.md` at the lane's ceremony level, derives the conflict candidates (`bee state plan-conflicts derive --lane <feature>`), records a verdict for each (`compatible`, `conflicts`, or `retires-prior`), and asks the human the Gate 2 question in one breath: right thing, right size, may the agent start editing real files. On approval — `bee gate --merge --approved true` — the write guard opens the source tree, and the agent creates the whole first slice in one batched `bee cells add`. Planning is done; [execution](execution.md) begins.
+drafts `docs/history/<feature>/plan.md` at the lane's ceremony level, derives the conflict candidates (`bee state plan-conflicts derive --lane <feature>`), records a verdict for each (`compatible`, `conflicts`, or `retires-prior`), and, on `standard`, `high-risk` and hard-gate work, asks the human one time about the scope. It then records the merged gate — `bee gate --merge --approved true --actor auto --reason "<why>"` — the write guard opens the source tree, and the agent creates the whole first slice in one batched `bee cells add`. Planning is done; [execution](execution.md) begins.
 
 ## The interaction, event by event
 
@@ -59,14 +59,14 @@ Gate 2 approved (its preconditions — complete current conflict review; for hig
 
 ## Lanes
 
-The lane is planning's one word for size and risk, and everything scales off it: ceremony (a `tiny` fix is one cell and one merged question; `high-risk` takes the full chain and an advisor), knowledge budgets, worker requirements at cap ([execution](execution.md)), judge tier, and bypass coverage (`normal` covers only `tiny|small|standard`). The lane vocabulary here (`docs|tiny|small|spike|standard|high-risk`) is the route's; the glossary's five-lane list is the planning subset most documents mean.
+The lane is planning's one word for size and risk, and everything scales off it: ceremony (a `tiny` fix is one cell with no scope stop; `high-risk` takes the full chain and an advisor), knowledge budgets, worker requirements at cap ([execution](execution.md)), judge tier, and the scope stop. The lane vocabulary here (`docs|tiny|small|spike|standard|high-risk`) is the route's; the glossary's five-lane list is the planning subset most documents mean.
 
 ## Modifiers
 
 | Modifier | Effect |
 | --- | --- |
 | `--json` | Standard on every verb here; `plan-conflicts derive --json` returns the candidate list. |
-| Gate-bypass level | Decides whether Gate 2 stops for the human (`normal` covers it for tiny/small/standard; high-risk always stops). The Stop-hook bypass net can even refuse to *stop* mid-planning while a coverable gate is pending. |
+| Gate-bypass level | No effect on who records Gate 2. At each level other than `off`, the Stop-hook net refuses to stop mid-planning while the merged gate is pending with no open scope stop. |
 | Store phase | Planning is the `planning` phase; the gated allow-list keeps writes to `.bee/`, `docs/history/`, `plans/`, `AGENTS.md` — the planning surfaces exactly. |
 | Where it runs | Route, conflicts, and revisions are lane-scoped control-plane records. The plan document is docs/history. A code-touching lane triggers the worktree-first guard for what comes after. |
 | Who runs it | Decide-altitude: lane choice, plan, verdicts, and the gate conversation stay with the orchestrator; research gathers delegate. |

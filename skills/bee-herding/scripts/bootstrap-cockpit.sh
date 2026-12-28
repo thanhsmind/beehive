@@ -49,8 +49,8 @@
 # here too is what keeps the stale-stop-file guard below and the loop's own
 # check talking about the same file. `bee herding control-loop` is also
 # started with this same --main-root, for the same reason. That stop-file
-# guard is this script's ONLY pre-flight; main-clean and the bypass level
-# are the bootstrap ROLE's pre-flights, checked before this script runs.
+# guard is this script's ONLY pre-flight; main-clean is the bootstrap
+# ROLE's pre-flight, checked before this script runs.
 #
 # Not idempotent by accident: before building anything, this script refuses
 # if a pane already carries the label `dispatch` - that label is only ever

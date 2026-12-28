@@ -42,8 +42,8 @@ pub(crate) struct ProofCheck {
     /// the same key — the `"none"` sentinel (and an empty string) is dropped
     /// HERE, so a cap that never recorded a commit is absent rather than
     /// carrying an uncomparable value that a caller could measure as stale.
-    /// Store data only: whether a commit is old is a git question, and this
-    /// module runs no git.
+    /// Store data only: whether a commit is old is a git question the caller
+    /// answers.
     pub(crate) commits: Vec<(String, String)>,
     pub(crate) patch_ids: Vec<(String, String)>,
     pub(crate) unpaired: Vec<String>,
@@ -83,10 +83,74 @@ pub(crate) fn touches_code(cell: &Value) -> bool {
     !files.is_empty() && !files.iter().all(|f| is_docs_path(f))
 }
 
-pub(crate) fn needs_tester(cell: &Value) -> bool {
+pub(crate) fn lane_owes_tester(lane: &str) -> bool {
+    !matches!(lane, "tiny" | "small" | "docs" | "spike")
+}
+
+pub(crate) fn needs_merge_door(cell: &Value) -> bool {
+    cell.get("lane").and_then(Value::as_str).is_some_and(|lane| !lane_owes_tester(lane)) && touches_code(cell)
+}
+
+pub(crate) struct TesterTerms {
+    root: std::path::PathBuf,
+    feature_owes: bool,
+    has_worktree: bool,
+}
+
+impl TesterTerms {
+    pub(crate) fn with_worktree(self) -> Self {
+        Self { has_worktree: true, ..self }
+    }
+}
+
+fn landed_through_merge_door(root: &Path, commit: &str) -> bool {
+    let merges = crate::verbs::worktree::run_git(root, &[
+        "log", "--ancestry-path", "--merges", "--reverse", "--format=%H", "--fixed-strings",
+        "--grep=via bee worktree merge", &format!("{commit}..HEAD"),
+    ]);
+    let Some(merge) = merges.stdout.as_deref().filter(|_| merges.status == Some(0)).and_then(|out| out.lines().next()) else {
+        return false;
+    };
+    crate::verbs::worktree::run_git(root, &["merge-base", "--is-ancestor", commit, &format!("{merge}^1")]).status == Some(1)
+}
+
+pub(crate) fn tester_terms(root: &Path, feature: &str) -> TesterTerms {
+    let lanes = super::rigor_floor::feature_lanes(root, feature);
+    TesterTerms {
+        root: root.to_path_buf(),
+        feature_owes: lanes.is_empty() || lanes.iter().any(|lane| lane_owes_tester(lane)),
+        has_worktree: crate::verbs::status_full::find_granted_worktree_for_feature(root, feature).is_some(),
+    }
+}
+
+fn proof_files(cell: &Value) -> Vec<String> {
+    let recorded: Vec<String> = cell
+        .get("trace")
+        .and_then(|t| t.get("files_changed"))
+        .and_then(Value::as_array)
+        .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default();
+    if recorded.is_empty() {
+        return cell_files(cell).into_iter().map(str::to_string).collect();
+    }
+    recorded
+}
+
+fn merge_door_holds(cell: &Value, terms: &TesterTerms) -> bool {
+    let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
+    crate::verbs::worktree::merge_asks_test_record(&terms.root, &proof_files(cell))
+        && match super::finish_support::commit_with_trailer(&terms.root, id) {
+            Some(commit) => landed_through_merge_door(&terms.root, &commit),
+            None => terms.has_worktree,
+        }
+}
+
+pub(crate) fn needs_tester(cell: &Value, terms: &TesterTerms) -> bool {
+    let lane = cell.get("lane").and_then(Value::as_str).unwrap_or("");
     cell.get("tester_rule").and_then(Value::as_bool) == Some(true)
         && cell.get("role").and_then(Value::as_str) != Some("test")
         && !cell_files(cell).is_empty()
+        && (terms.feature_owes || lane_owes_tester(lane) || (needs_merge_door(cell) && !merge_door_holds(cell, terms)))
 }
 
 pub(crate) fn has_dependent_with_role_test(cells: &[Value], id: &str, capped_only: bool) -> bool {
@@ -115,8 +179,9 @@ pub(crate) fn feature_proof_check(
     let mut legacy_count = 0usize;
     let mut unpaired: Vec<String> = Vec::new();
     let all = crate::verbs::drivers::list_cells_including_archive(root, feature, None)?;
+    let terms = tester_terms(root, feature);
     for cell in all.iter().filter(|c| c.get("status").and_then(Value::as_str) == Some("capped")) {
-        if needs_tester(cell) {
+        if needs_tester(cell, &terms) {
             let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
             if !has_dependent_with_role_test(&all, id, true) {
                 unpaired.push(id.to_string());

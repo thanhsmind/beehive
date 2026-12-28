@@ -56,7 +56,7 @@ the flow: a nameable outcome goes to Main flow, fog goes to Discovery flow. The 
 `skills/bee-planning/SKILL.md` `## Route`: classify from the request text plus at most two targeted
 reads, count risk flags and product files, and land in one row of the lane table (`docs`, `tiny`,
 `small`, `standard`, `high-risk`, `spike`). A `docs` row writes, format-checks and captures, with no
-plan, cells or gates; `tiny` and `small` fold Gate 1 into the merged shape-and-execution gate.
+plan, cells or gates; `tiny` and `small` record one merged shape-and-execution gate with no owner stop.
 
 **Resolving uncertainty upward.** Triage lanes the work from the request text alone, and uncertainty
 resolves *upward* — toward the heavier lane (`skills/bee-hive/references/scout-and-ticks.md:61`).
@@ -238,7 +238,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`
 - `agents-never-zero-execution-workers` (packages/bee/LEADER.md § Work in parallel, coordinate through the store):
-  spoken: hand every code cell, tiny included, to a dispatched implementer and then a separate dispatched tester, one light tester for each feature — nothing runs inline and no code cell certifies itself
+  spoken: a dispatched worker writes each code cell; standard and high-risk work gets one separate tester, tiny and small work one `bee test --affected` run — nothing runs inline and no writer accepts its own work
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`
     - `skills/bee-hive/references/gates-and-delegation.md`
@@ -284,7 +284,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-swarming/references/swarming-reference.md`
     - `skills/bee-swarming/references/worker-details.md`
 - `agents-gates-never-self-approved` (packages/bee/LEADER.md § Bee workflow):
-  spoken: never approve your own gate — gates, decision answers and privacy calls belong to the user
+  spoken: the owner has two stops, scope and acceptance; you record the other gates; decision answers and privacy calls belong to the user
   - applied_at:
     - `skills/bee-herding/README.md`
     - `skills/bee-herding/references/role-dispatch.md`

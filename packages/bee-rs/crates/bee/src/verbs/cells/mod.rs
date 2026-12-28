@@ -473,6 +473,7 @@ mod handlers_write;
 mod handlers_select;
 mod handlers_close;
 mod handlers_meta;
+pub(crate) use self::handlers_write::add_cell_batch;
 pub(crate) use self::read::*;
 pub(crate) use self::util::*;
 pub(crate) use self::claims::*;
