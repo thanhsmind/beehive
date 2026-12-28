@@ -92,7 +92,8 @@ Pick one, and say which:
      no fault either.
 
 5. **Send a serious fault at once.** A fault is serious when it loses data,
-   opens a security hole or breaks an install. File it (step 6), then send:
+   opens a security hole or breaks an install; the owner decides on its patch release,
+   other faults go into the next one. File it (step 6), then send:
    `waggledance mail send --to wd --corr <corr> --kind progress --body-file <file>`.
    `<corr>` is the correlation id of the task that started the run; a run with
    no task uses `deep-verify-<to>`. The body gives the commit, the command, its

@@ -115,6 +115,11 @@ The profile records trust only through `bee.sources` and
 `bee.decisions`; there is no generated/verified field. State the
 evidence in the source line instead of inventing a flag.
 
+**A why that would have been a code comment** goes here: the concept names the
+file in its Pointers, and a public item's description lives in the owning
+concept. A workaround is fixed, or filed with `bee backlog add` and cited from
+the concept, never from the code.
+
 ## 4. Relate — no orphans
 
 A concept nobody links to is found by search alone, and search is a

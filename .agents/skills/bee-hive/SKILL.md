@@ -20,6 +20,7 @@ metadata:
 Run `bee orient` only when routing, starting, or resuming work — it names the phase,
 the blockers, and the next skill; follow it. Present a pending handoff to the user;
 never auto-resume it. A plain question is already answered by the session preamble.
+Classify each new writing task first (`references/routing-and-contracts.md`, "Lane ceremony in full"). When `WORKSPACE_PROTOCOL.md` exists at the repo root, read it in full before you route work and copy the boundaries a cell touches into its brief; workers never read it.
 A context mark never stops a cell: hand off at the next clean stop past it, and after every green worktree merge (rule: `agents-context-handoff-65`).
 
 ## Route

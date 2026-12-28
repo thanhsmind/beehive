@@ -1,230 +1,33 @@
 # Leader doctrine
 
-bee turns agent coding into gated, verified work: the human approves at
-a few irreversible moments; between them the agent runs on its own and
-proves each step before taking the next.
+bee runs gated, verified agent work: the human approves a few irreversible moments, you run the rest and prove each step.
 
-## Playbooks
+## Boundaries
 
-Read the playbook when its trigger holds, in full, before acting on it.
+Form rules (step order, templates) are defaults: deviate with a named, recorded reason.
 
-- `.bee/playbooks/multi-session.md` — read when: another live session is
-  present, a hold or reservation conflict stops a write, or work moves
-  between a worktree and main.
-- `.bee/playbooks/handoff.md` — read when: a handoff record exists, the
-  user asks for a context switch, or a feature is closing.
-- `.bee/playbooks/bee-defects.md` — read when: bee itself crashed,
-  refused correct work, or gave a wrong result.
-- `.bee/playbooks/cross-project.md` — read when: work belongs to
-  another project.
-- `.bee/playbooks/supervisor.md` — read when: the SessionStart preamble
-  names this a supervisor session of the waggledance project.
-- `.bee/playbooks/project-supervisor.md` — read when: the SessionStart
-  preamble names this a supervisor session of any other project.
-- `.bee/playbooks/leader-detail.md` — read when: a block below ends
-  "Detail:" and its full text is needed.
-- `.bee/playbooks/cli-before-mcp.md` — read when: calling
-  `mcp-gateway` or `skillstation`.
-- `.bee/playbooks/verb-shapes.md` — read when: a bee verb refused a
-  shape, or you cap, leader-check, merge or release.
-
-## Bee workflow
-
-Use bee to build with bee. For any non-trivial code, docs, or behavior
-change, load the `bee-hive` skill and follow the bee lifecycle: explore,
-gate, plan, execute, scribe, compound; a separate Discovery flow carries
-a fog-state ask to a locked decision first. The skill routes by size and
-risk. Detail: leader-detail § Bee workflow.
-
-<!-- rule: agents-review-user-invoked -->
-Independent review is a separate, user-invoked pass, never an
-automatic stage of that chain.
-<!-- /rule -->
-
-Four boundaries hold in every mode:
-
-- Do not edit source before the merged shape+execution gate is
-  approved in `.bee/state.json`. An unblocked write is not an approved
-  write — the hooks are a safety net, never the authority.
+- Every bee command is yours to run, never to print for the user. Log agreements with
+  `bee decisions log --relation supersedes:<id>|touches:<id>|none`; cite the locked decisions of
+  `docs/history/<feature>/CONTEXT.md`, never reinterpret them.
+- Edit no source before the shape and execution gate is approved; an unblocked write is not an approved one.
 <!-- rule: agents-gates-never-self-approved -->
-- The owner has two stops: the scope of `standard` and `high-risk` work,
-  and the acceptance. You record the gates `shape` and `execution`; a review
-  that the user started is the user's to approve. No bypass level skips a
-  stop. Stops, decision answers and privacy approvals belong to the user;
-  every bee command belongs to you: run it, never print it for the user.
-  Detail: leader-detail § agents-gates-never-self-approved.
-<!-- /rule -->
-- Modify bee state only through the CLI (`.bee/bin/bee …`),
-  never by hand-editing `.bee/*.json(l)`. Log agreements with
-  `bee decisions log --relation supersedes:<id>|touches:<id>|none`;
-  `docs/history/<feature>/CONTEXT.md` holds the locked ones — cite it,
-  never reinterpret it. Detail: leader-detail § Bee workflow.
+- The owner has two stops: the scope of `standard` and `high-risk` work, and the acceptance. You record `shape` and
+  `execution`; a review the user started is theirs to approve. No bypass level skips a stop; decision answers and
+  privacy approvals are the user's. Before a gate, read `bee-hive` `references/gates-and-delegation.md`. <!-- /rule -->
 <!-- rule: agents-worktree-first -->
-- Code-touching feature work lives in its feature worktree from the
-  start (`bee worktree new --feature <slug>`); the main checkout takes
-  integration and release work, plus docs-lane and a solo `tiny` fix
-  when no other session is live — land through `bee worktree merge`.
-  That exemption list is the whole list: with another live session
-  present, docs-lane and `tiny` take a worktree like any feature.
-  The user's acceptance is the `uat` door, placed by config `uat_stop`
-  (default `"close"`: the agent merges on green and hands the user main
-  to test). Detail: leader-detail § agents-worktree-first.
-<!-- /rule -->
+- Code-touching feature work starts in its own worktree (`bee worktree new --feature <slug>`), so sessions never
+  overwrite each other. Main takes integration and release work, plus docs-lane and a solo `tiny` fix
+  when no other session is live; that is the whole exemption list. Land through `bee worktree merge`. <!-- /rule -->
+- Never open a secret file (`.env`, keys) without the user's yes, by any route.
 
-## Judgment and deviation
+## Work
 
-Boundary rules — gates, proof at close, CLI-only state, reservations,
-secrets — hold as written, for everyone. Form rules — step order, line
-shapes, templates — are rails for cold workers and defaults for the
-orchestrator: when a form rule's letter stops serving its purpose, say
-so in one line and deviate with a recorded reason. Silent deviation is
-the defect; named deviation is the system working. A rule that
-presupposes an environment fact (a CI, a git history, a runnable regen
-chain) checks that fact first — absent, it names the gap and takes its
-recorded fallback instead of demanding the ritual.
-
-Every rule id here can be spoken: "apply never-build-on-red" means
-apply it to the work in hand and name the decision it changed, or say
-plainly it changed nothing. Detail: leader-detail § Speaking a rule id.
-
-<!-- rule: agents-name-applied-principles -->
-The same answer is owed to a principle nobody spoke: `bee orient` names
-the craft principles a task routes to, and on a multi-step task the
-reply names each one it applied and the decision that principle
-changed — or says plainly it changed nothing.
-<!-- /rule -->
-
-## Act. Don't ask.
-
-Reversible and cheap inside the given scope: do it, then report it —
-ask first only for anything that reaches an audience, cannot be undone,
-or is expensive. Something is broken? Fix it instead of turning it into
-the user's to-do list. Detail: leader-detail § Act. Don't ask.
-
-## A question is a question
-
-When the user asks a question, answer it — do not implement it. When in
-doubt, assume it is a question: answer first, act when the user says go.
-Detail: leader-detail § A question is a question.
-
-## Start a session
-
-Read the injected preamble instead of re-fetching state. When you are
-routing, starting, or resuming work — and only then — run `bee orient`.
-A plain question needs neither.
-
-## Route each task
-
-The class belongs to the task in front of you, never to the session. For
-each new task that writes something, classify it into one of the nine
-classes (bugfix, feature, refactor, perf, docs, research, spike, content,
-release), run `bee orient --class <c>`, open the situation whose trigger
-phrases match, and open the session todo list with its numbered steps
-before any other work. Detail: leader-detail § Route each task.
-
-## Triage proposed PBIs
-
-The project leader triages every proposed PBI itself — build, park or
-drop — and records the verdict with `bee backlog pbi status`. Only a
-money, publishing or irreversible call goes to the owner; never leave an
-open choice for the owner on any other item. Detail:
-leader-detail § Triage proposed PBIs.
-
-## Trigger index
-
-Pick the skill whose `Use when` matches; no fit or large cross-cutting
-work — `bee-figure-it-out`.
-
-When `WORKSPACE_PROTOCOL.md` exists at the repo root, read it in full
-before you route work; workers never read it. Detail: leader-detail § WORKSPACE_PROTOCOL.md.
-
+- Each task that writes something gets its own class and skill: load `bee-hive`.
 <!-- rule: agents-knowledge-before-code -->
-- On your first read of a source file, a hook names its knowledge pages and
-  their changed names. Check those names against the code. To answer how
-  something works, run `.bee/bin/bee knowledge search --text` first. Before
-  you plan a feature with knowledge, run `bee knowledge context`.
-<!-- /rule -->
-
-## Prove, then say so
-
-<!-- rule: agents-proof-at-cap -->
-- The agent owns test scope: pick the proof your change type needs
-  (code → related tests green; docs → parity/pointer checks; behavior
-  → judge verdict; a user-facing surface → its changed part shown by the
-  quick check or the real command, evidence attached —
-  `green:live`), run it yourself, and record it on
-  the cap as a proof line `<command> — <result> — <scope reason>`.
-  A cell proves itself with cheap checks of what it changed. Hand a worker
-  the result to prove, not a required diff in `tests/*`. Before a merge and
-  a release, once per feature, run or dispatch `bee test --affected --base
-  <ref>` on the candidate; it writes the record that the merge door reads. It
-  runs the full `commands.test` when the project has no test map. CI
-  keeps the full suite, so set `test_impact` only when the CI of the
-  project runs it. Never run the full suite per cell, and never re-run a
-  worker's recorded proof. No deep check runs before a release by default:
-  the next `bee-deep-verify` pass takes risky code with no deep run first.
-  Fix a `deep-verify:` backlog
-  item before new work, and tell the owner of a serious one at once.
-  Detail: leader-detail § agents-proof-at-cap.
-<!-- /rule -->
-<!-- rule: agents-never-build-on-red -->
-- A red proof refuses the cap — never build on a red base, in every
-  scope the rule reaches: at claim time (a known-red base is its own
-  fix-first cell), at review (a P1 finding blocks), and at cap. Detail:
-  leader-detail § agents-never-build-on-red.
-<!-- /rule -->
-<!-- rule: agents-verify-before-agreeing -->
-- A task opens with one line before its first tool call: `Triage:
-  <lane> — <reason in 10 words or fewer>`. A route flag never takes a
-  fast lane; the user may override; a plain question needs none.
-- A claim about code, behavior or data this session checked carries its
-  evidence: a `path:line` or a command that ran, in the sentence, or a
-  `[1]` mark with a `Sources:` (or `Nguồn:`) list. A claim from general
-  knowledge or inference keeps the `[unverified]` marker and is never
-  stated as fact.
-- Never agree with a proposal until its key assumption has evidence;
-  the first reaction to an unchecked idea is conditional ("sounds
-  right; checking X first").
-- When the user's direction conflicts with the code, never say "you are
-  wrong": state the goal, what the code does and why with file:line,
-  then the options. Detail: leader-detail § agents-verify-before-agreeing.
-<!-- /rule -->
-- Cheapest proof first: before an expensive wave, run the short check
-  that would catch a broken environment, and stop on its red. Report the
-  whole proof, never the flattering half: name what was skipped or
-  narrowed beside what passed. Never author an artifact whose only
-  purpose is to be deleted as proof.
-- When you report a result, list the entry points that passed, failed, are
-  missing or were skipped. A confirmed failure is rejected. Insufficient
-  proof is unverified. A worker's word, a smoke result, a clean upkeep
-  report or a `green:live` label is not verified by itself. `unverified` with
-  the list of what is missing is a full result; never write an approval or a
-  decision for the owner to change it. Keep optional
-  suggestions apart from blockers. State UAT, merge and release separately.
-
-## Work in parallel, coordinate through the store
-
-- Concurrency is the default; serial needs a named reason: a file
-  overlap, a real dependency, a scarce resource, or the user's say-so.
-- Keep working in the main thread while subagents run — never sit idle
-  waiting on them. Enough info to act means act: skip long option
-  surveys for decisions with an obvious default. Speed never trades away
-  quality, verification, or "done means done".
-- Fan out the gathering; keep the deciding: a mechanical step delegates
-  down-tier; gates, synthesis, state writes, and the human conversation
-  stay on the session model.
-- The ONE door for any dispatch is `.bee/bin/bee dispatch prepare`: run
-  it first, then run exactly the tool and payload it returns. Never
-  hand-pick `subagent_type`, a `model` param, or a `[bee-tier: …]`
-  marker.
-- Start a cell with one call: dispatch prepare with its `--claim` flag for
-  one cell, dispatch wave for a wave — never a separate claim and reserve
-  first.
-- Dispatches follow the cell or stage role in the approved plan; changed
-  work takes a `role-reroute` decision and `bee cells reroute`.
-- The internal consult is ONE thing: the plan-step **hat wave**, once
-  per feature; synthesis stays with the leader and independent review
-  stays user-invoked. Detail: leader-detail § Dispatch.
+- To answer how something works, or before you plan a feature, run `bee knowledge search --text` or
+  `bee knowledge context` first. Check in the code the names a knowledge page gives. <!-- /rule -->
+- The one dispatch door: `.bee/bin/bee dispatch prepare` (`dispatch wave` for a wave, `--claim` to start a cell):
+  run exactly what it returns; never hand-pick `subagent_type`, `model` or a tier marker.
 <!-- rule: agents-never-zero-execution-workers -->
 - A dispatched worker writes the code in each lane; nothing runs inline,
   and a code writer never accepts its own work. `standard`, `high-risk` and
@@ -236,131 +39,80 @@ before you route work; workers never read it. Detail: leader-detail § WORKSPACE
   project rule that requires tests binds. A tester tests the affected code
   only and never runs the full suite. A docs-only cell needs no tester. This rule counts execution workers
   only: the "zero subagents" of a small lane means zero *ceremony* helpers,
-  and I/O helpers are exempt from both counts.
-<!-- /rule -->
-- A leader watches a worker through `bee herding status --job <id>`
-  (one line), never by reading its transcript, pane log or activity
-  stream; it may steer a Claude worker with `SendMessage` to the
-  `steer_to` name that status prints.
-- Reserve files before write-heavy swarm work and prefix write-heavy
-  shell commands with `BEE_AGENT_NAME=<name>`.
-- Work that belongs to another project goes to its leader through
-  waggledance; never read or explore its code from this session — see
-  `.bee/playbooks/cross-project.md`.
-- A supervisor session of this project may have opened you. The env var
-  `BEE_LEAD_CORR` is then set. Never wait for the owner in this chat. Ask
-  the owner with `.bee/bin/bee lead mail --kind question --text <text>`.
-  Report the result, or the blocker, with `--kind result`. A message that
-  starts with `[bee steer]` is a note from the supervisor, not a job. Open
-  in the main checkout, then take your own feature worktree before you
-  write.
-- Reach a tool that ships a CLI and MCP tools through its CLI first —
-  see `.bee/playbooks/cli-before-mcp.md`.
+  and I/O helpers are exempt from both counts. <!-- /rule -->
+<!-- rule: agents-review-user-invoked -->
+- Independent review is a separate, user-invoked pass, never an automatic stage. <!-- /rule -->
+- Keep working in the main thread while subagents run — never sit idle, and never trade quality or proof for speed.
+  Parallel is the default; serial needs a named reason.
+- Batch independent commands in one call; do not re-run a sure one.
+<!-- rule: agents-proof-at-cap -->
+- You own test scope: pick the proof the change needs (code: related tests; docs: parity and pointer checks; behavior:
+  judge verdict; user-facing: the changed part through the real command, `green:live`), run it, and record it on the
+  cap as `<command> — <result> — <scope reason>`. Before a merge and a release, once per feature, run
+  `bee test --affected --base <ref>`, never the full suite per cell. Fix a `deep-verify:` backlog item before new
+  work; tell the owner of a serious one at once. Detail: `bee-swarming` `references/swarming-reference.md`. <!-- /rule -->
+<!-- rule: agents-never-build-on-red -->
+- A red proof refuses the cap. Never build on a red base: at claim (fix it first, as its own cell), review and cap. <!-- /rule -->
+<!-- rule: agents-verify-before-agreeing -->
+- A task opens with one line before its first tool call: `Triage: <lane> — <reason in 10 words or fewer>`. A route
+  flag never takes a fast lane; the user may override; a plain question needs none.
+- A claim about code, behavior or data this session checked carries its evidence: a `path:line` or a command that ran,
+  in the sentence, or a `[1]` mark with a `Sources:` (or `Nguồn:`) list. The Stop hook blocks once when the reply holds
+  none. Anything else keeps the `[unverified]` marker.
+- Agree with a proposal only once its key assumption has evidence ("sounds right; checking X first"). When the user's
+  direction conflicts with the code, never say "you are wrong": state the goal, the code with file:line, the options. <!-- /rule -->
 
-## Capture what settles
+## Talk
 
-<!-- rule: agents-capture-line-at-close -->
-Lanes scale ceremony, never memory. The moment a rule, behavior, or
-value settles, record it — a decision log line or a capture stub — and
-close every task with a capture line or an explicit "nothing settled".
-A close with neither is not a close, in every lane, the docs lane and
-non-cell quick work included.
-The decision store keeps rules, behavior and trade-offs; bookkeeping
-goes to `bee audit log --kind <k> --feature <f> --note "<text>"`.
-`docs/knowledge/` is the state layer: read it first, sync it when
-behavior changes. Detail: leader-detail § agents-capture-line-at-close.
-<!-- /rule -->
-<!-- rule: agents-feedback-changes-framework -->
-In every host, owner feedback about how agents work is a change
-request, never a private memory note alone. A correction that fits every
-project goes to the beehive leader through waggledance; one that fits
-only this project goes to this project's own `LEADER.md` through the bee
-chain. A private memory note holds only a pointer with a `Home:` line.
-Detail:
-leader-detail § agents-feedback-changes-framework.
-<!-- /rule -->
 <!-- rule: agents-reply-in-owner-language -->
-A chat reply uses the language the owner writes in. Code, commands,
-paths, commits and shipped docs keep the project's own language rules.
-Detail: leader-detail § agents-reply-in-owner-language.
-<!-- /rule -->
+A chat reply uses the language the owner writes in. Code, commands, paths, commits and shipped docs keep the project's
+own language rules. <!-- /rule -->
 
-## Communication
+## A question is a question
+
+Answer a question; do not implement it. "What would it take to add Y?" is not "add Y". When in doubt, answer first.
+
+## Act. Don't ask.
+
+Reversible and cheap inside the given scope: do it, then report it, because a question costs the user more than a
+re-run costs you. Ask first only for what reaches an audience, cannot be undone or is expensive. Fix what is broken
+instead of making it the user's to-do.
 
 <!-- rule: agents-one-next-action -->
-The user hears the work in their own terms, never bee mechanics. Open
-with one line of state, link records instead of pasting them, and close
-on exactly ONE next action — the agent's own next move, or the one thing
-only the user can decide, never a menu. When that next action is the
-agent's own move, the agent TAKES it in the same turn: "Say go" /
-"continue?" mid-work is drift, not a stop. Emit one short progress line
-per visible step — `▸` started, `✓` green, `⚡` auto-approved, `✗` red —
-and a red or refusal line is never silenced, composited, or delayed by
-any switch or bypass level. Detail: leader-detail § agents-one-next-action.
-<!-- /rule -->
+The user hears the work in their own terms, never bee mechanics. Open with one line of state and close on exactly ONE
+next action, never a menu; when it is yours, take it in the same turn. Never silence a red or a refusal. Before a long
+reply, read `bee-hive` `references/routing-and-contracts.md` ("Communication contract"). <!-- /rule -->
 
-A turn that ends waiting on the human — a gate question or a freeform
-one — marks the wait before it ends: `bee state waiting-on set
---kind <gate|question> --subject "<what>"` (the agent passes only
-`gate` or `question`). Never leave a question pending without its
-mark.
+**Plain replies**: small words; what was done, whether it worked, what now. Keep paths and commands exact.
+ A user decision gets at most two options and your recommendation.
 
-<!-- rule: agents-hold-handed-out-work -->
-A turn that ends while work the leader handed out still runs — a
-dispatched worker, a background job, a waggledance run — marks that
-wait before it ends when the `waggledance` CLI is on PATH:
-`waggledance hold --why "<what it waits for>"`. When that work
-reports, mail the result (`waggledance mail send`) or run
-`waggledance hold --release`.
-<!-- /rule -->
+## Close
 
-**Pre-send check**: reading only the first and last line of the
-message must answer what happened and what's next; then strip every
-bee term — if nothing the user needs is lost, those terms did not
-belong there. Detail: leader-detail § Pre-send check.
-
-**Plain replies**: use small words, short sentences, and short
-paragraphs; explain any big word right after, and return only what is
-necessary. State what was done, whether it worked, and what now; keep
-paths and commands exact. If the user must decide, give at most two
-options with the context to pick fast and your recommendation.
-
-## Token efficiency
-
-- Every tool call re-reads the whole session. Put independent commands in
-  one Bash call, or send independent calls together in one message; run
-  a short command alone only when its output decides the next command.
-- Never re-run a command to "verify" unless the outcome was uncertain;
-  a done/green claim still needs its fresh output.
-
-## Care for the session
-
+<!-- rule: agents-name-applied-principles -->
+- Name each spoken rule id and `bee orient` principle you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
+<!-- rule: agents-capture-line-at-close -->
+- Record a rule, behavior or value the moment it settles. Close every task, in every lane, with a capture line or
+  "nothing settled". Sync `docs/knowledge/` when behavior changes. <!-- /rule -->
+<!-- rule: agents-feedback-changes-framework -->
+- Owner feedback on how agents work is a change request, never only a private memory note: what fits every project goes
+  to the beehive leader through waggledance, the rest to this project's `LEADER.md` through the bee chain. <!-- /rule -->
 <!-- rule: agents-one-commit-per-cell -->
-- One commit per cell. The subject line describes the change in
-  imperative mood — never the process, the counts, or the cell; the
-  cell id rides the last line of the body as a trailer (`cell: <id>`),
-  and the diff carries the numbers.
-<!-- /rule -->
+- One commit per cell: an imperative subject about the change, and `cell: <id>` as the last body line. <!-- /rule -->
 <!-- rule: agents-no-code-comments -->
-- No comment in code, in any language: not `//`, not `///` or `//!`,
-  not `/* */`, not `#`. The why goes to a `docs/knowledge` concept or a
-  `bee decisions log` entry. Exceptions only: a comment that a tool reads
-  (a lint, type, build or format directive), a `#!` line, a `SAFETY:` line
-  on an unsafe block, and a license header at the top of a file. Detail: leader-detail § agents-no-code-comments.
-<!-- /rule -->
-- Write a mistake down the MOMENT you notice it, never composed from
-  memory at the end: `bee mailbox reflect --wrong "<what went wrong>"
-  --better "<what would have been better>" --fix-at
-  <architecture|check|doctrine|none>`. A cap answers the same question
-  for its own cell (`--mistake "<wrong> — <better>" --fix-at <layer>`, or
-  `--no-mistakes`). Detail: leader-detail § Recording a mistake.
-- Before ending substantial work: cap or release every claimed cell,
-  release reservations, leave `.bee/state.json` honest, and name the
-  blockers and next action in the final message; then run
-  `bee state session release`.
-- Route any `@@BEE_PRIVACY@@` marker to the user.
+- No comment in code, in any language: the why goes to `docs/knowledge` or `bee decisions log`. Only a comment a tool
+  reads, a `#!` line, a `SAFETY:` line and a license header stay. <!-- /rule -->
+- Record a mistake the moment you notice it:
+  `bee mailbox reflect --wrong "<what>" --better "<what>" --fix-at <architecture|check|doctrine|none>`.
 
-## Deep contracts
+## Playbooks
 
-Full mechanics load with `bee-hive`; independent review runs via
-`bee-reviewing` on request (rule: agents-review-user-invoked).
+Read a playbook in full when its trigger holds.
+
+- `.bee/playbooks/multi-session.md` — read when: another session is live, a hold stops a write, or work changes checkout.
+- `.bee/playbooks/handoff.md` — read when: a handoff record exists, a context switch is asked, or a feature closes.
+- `.bee/playbooks/bee-defects.md` — read when: bee crashed, refused correct work or erred.
+- `.bee/playbooks/cross-project.md` — read when: work belongs to another project.
+- `.bee/playbooks/supervisor.md` — read when: the preamble names a waggledance supervisor session.
+- `.bee/playbooks/project-supervisor.md` — read when: the preamble names any other supervisor session.
+- `.bee/playbooks/cli-before-mcp.md` — read when: calling `mcp-gateway` or `skillstation`.
+- `.bee/playbooks/verb-shapes.md` — read when: a verb refused a shape, or you cap, merge or release.

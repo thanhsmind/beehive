@@ -16,7 +16,7 @@
     },
     {
       "name": "bee-capturing",
-      "sha256": "1741816ff8d2160d809f6090dfeb9431d83bc59721b201e489340ab2df1eeb94"
+      "sha256": "e0713744e4049b9729fba28ca70918301a3e7a36738c6b44d1ecf523c4e8caa5"
     },
     {
       "name": "bee-comment-review",
@@ -28,7 +28,7 @@
     },
     {
       "name": "bee-deep-verify",
-      "sha256": "bd01c36ef92108c4de53257f538e6b4bb9617ca12705683634a58e2c97c4ecdf"
+      "sha256": "a2e6fa5c0aed0102e7defa239b135af8ddf6484fcf07ae687bce8ad3b916f124"
     },
     {
       "name": "bee-deploying",
@@ -68,11 +68,11 @@
     },
     {
       "name": "bee-herdr",
-      "sha256": "c7a74093acccdb17909efdb4909866d36f025615fb4a4bfa91470da47dd3f737"
+      "sha256": "1489d13a287fbbf98c62ca88b923f3e92915f767c96d604e6a624b76ad2f3ae1"
     },
     {
       "name": "bee-hive",
-      "sha256": "6a5d03b4b39282924df6c361389a655500b3ba1acd5530e89c38b7d85baad6c3"
+      "sha256": "40e36b0751ca9bfb94239a9864cff476fc39c01103b3e351261f523990b5f248"
     },
     {
       "name": "bee-how",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "ac9b981639dba23896ecee28e48ad095e296642828cebe6afb7c083978483418"
+      "sha256": "296701146907755d4b9960fa159de3577ccffdeb1c7756d16131afb5920f11e3"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -264,7 +264,7 @@
     },
     {
       "name": "bee-shaping",
-      "sha256": "5fa400a4e48f0007006048187f40de8d1bd02597fc89555964177fcb6575ef47"
+      "sha256": "c572060320076623de186fe22467d69f168787a3ecbee275ba10fe66dcd58cec"
     },
     {
       "name": "bee-show-me-your-work",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "b56a3d085664829112921b32816a15f5a6c2831bb7e432a196466e01866f42bf"
+      "sha256": "d1b147d504558c1c1eeb988dc1ccd0475e457f1905342a52d7cf12b0a23554fb"
     },
     {
       "name": "bee-tdd",

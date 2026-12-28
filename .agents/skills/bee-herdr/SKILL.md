@@ -41,7 +41,7 @@ are different facts, and only one of them is written down.
 - Start proof: `job.json` plus `ack-N.json` in the mailbox (and, where the
   host writes one, a `dispatch.jsonl` row under `.bee/logs/`). Absent
   artifacts = not started, whatever the pane shows; a log file the host
-  never writes names a gap, never a verdict (`.bee/LEADER.md`, environment-fact
+  never writes names a gap, never a verdict (`bee-hive/references/gates-and-delegation.md`, environment-fact
   rule).
 
 ## Recover — a stall is retryable, blind Enter is not

@@ -317,7 +317,7 @@ authority call, a dissent, a plan conflict.
 | Silent worker, unsure if stuck | Probe read-only: `bee cells list`, `bee reservations list`, the pane or job record. Never resume or re-prompt it to find out — a resume restarts an idle worker. |
 | Context or budget cap hit | Re-dispatch with a smaller scope: split the cell or narrow its files. The same brief hits the same cap. |
 | Transport drop — pane died, connection lost | Re-dispatch the same brief once. |
-| Tool error the worker could not route around | Re-dispatch on a different configured role or transport, with a logged `role-reroute` decision. |
+| Tool error the worker could not route around | Re-dispatch on a different configured role or transport, with a logged `role-reroute` decision and `bee cells reroute` (never an ad hoc role). |
 | Unknown failure | Retry once, then apply the two-retries rule below. |
 | Late return — a worker reports after its cell was re-dispatched or capped | Reconcile against the current cell state first. A unique finding is salvaged through a fresh cell, never a blind accept — the late report was written against a base that has moved. |
 
@@ -349,11 +349,22 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
   record.
 - **Once per feature:** a cell proves itself with cheap checks; the
   affected tests run at the feature's end, as `bee test --affected
-  --base <ref>`. When the project has no `test_impact` map or the map cannot
-  bound the change, it runs the full suite. A code-touching
+  --base <ref>`, run or dispatched; `<ref>` is the branch that takes the merge,
+  and before a release the last release tag. When the project has no
+  `test_impact` map or the map cannot bound the change, it runs the full suite;
+  CI keeps that suite, so set `test_impact` only when the project's CI runs it.
+  The three times to verify: `.bee/expertise/behavior-acceptance.md`. A code-touching
   feature merges only on a fresh green record at the current head — `bee
   worktree merge` reads it and spawns nothing; a refusal ends with a `FIX:`
   line, and `--full-suite-waiver "<reason>"` is the audited escape.
+- **Proof habits:** hand a worker the result to prove, not a required diff in
+  `tests/*`. Cheapest proof first: before an expensive wave, run the short check
+  that would catch a broken environment, and stop on its red. Never quote a
+  narrowed check as the whole one. Evidence is what the build already emits;
+  never author an artifact whose only purpose is to be deleted as proof. Enough
+  information to act means act: no long option survey for an obvious default.
+  Before you end, cap or release each claimed cell, release its reservations and
+  run `bee state session release`.
 - **The proof line:** required on every `cells finish --report`,
   `<command> — <result> — <scope reason>` — three non-empty segments
   (split on the first two ` — ` separators, so the reason may itself
@@ -379,8 +390,8 @@ supersedes the boundary-auto-run half of test-cadence-boundary, decision
   A flake gets one re-run; red again, it is not a flake. A stale base —
   main moved under the merge — gets a sync with main and a fresh proof. A
   failure in the diff's own code is a fix-first cell, plus the captured
-  learning on why the proof scope missed it (`.bee/playbooks/leader-detail.md`
-  § agents-never-build-on-red).
+  learning on why the proof scope missed it. No rule asks for a full-suite run
+  before a claim.
 
 ## Native worktree integration
 

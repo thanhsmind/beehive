@@ -174,7 +174,7 @@ slice's demo posts as a PR comment.
 **This file is the declared home of the tick rule's substance** — the fixed format
 `<glyph> <event>: <what> — <key fact>`, the glyph table, and the only two switches that
 produce silence (`quiet`, which never silences the `✗` line, and `ship_visibility`, which
-reaches only the two PR ticks) are catalogued below. `LEADER.md` ("Communication")
+reaches only the two PR ticks) are catalogued below. `routing-and-contracts.md` ("Communication contract")
 states the rule bare — one short chat line per perceivable pipeline step, on by default,
 four glyphs, never silenced by a bypass level — and points here for the full
 form. This section shows the shape of a line, not whether a tick is owed.
