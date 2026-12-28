@@ -5019,7 +5019,7 @@
     },
     {
       "path": "packages/bee/playbooks/handoff.md",
-      "sha256": "29b8c140177b58e42501299646b0d40a7d796d785e6abfb6b1608bbaa85df4a9",
+      "sha256": "dc2a3bd8c0cfa9cbbae66eeabd422afb9719d29df9e5c1bd519d8ce3fb42eba2",
       "mode": "644",
       "role": "package_payload",
       "packagePath": "packages/bee/playbooks/handoff.md"

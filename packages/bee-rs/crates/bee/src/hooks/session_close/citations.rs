@@ -34,7 +34,9 @@ pub(crate) fn citation_source_warnings(root: &Path, events: &[Value]) -> Vec<Str
         let (path, Some(range)) = split_line_range(span) else {
             continue;
         };
+        let unplaced = !path.contains('/') || path.starts_with('~');
         if looks_like_path(path)
+            && !(unplaced && !root.join(path).exists())
             && !failures.iter().any(|(_, source, _)| source == span)
             && let Err(reason) = read_cited(root, path, Some(range))
         {

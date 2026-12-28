@@ -196,6 +196,7 @@ fn opt_strict_eq(a: Option<&Value>, b: Option<&Value>) -> bool {
 // ─── tests ─────────────────────────────────────────────────────────────────
 
 mod flags;
+mod handoff_fill;
 // `pub(crate)` for `store` and `waiting_on`: the activity hook
 // (hooks/activity.rs, agent-activity-hook D5) sets the SAME waiting mark this
 // group's verbs set, through these same functions rather than a second writer.

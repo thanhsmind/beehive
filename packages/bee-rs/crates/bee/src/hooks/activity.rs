@@ -318,7 +318,7 @@ fn note_reason(
     if notes.is_empty() {
         return None;
     }
-    Some(crate::hooks::write_guard::unhomed_memory_notes_reason(&notes))
+    Some(crate::hooks::write_guard::unhomed_memory_notes_reason(ctrl, &notes))
 }
 
 const NOTE_SNAPSHOT_KEY: &str = "memory_notes_snapshot";

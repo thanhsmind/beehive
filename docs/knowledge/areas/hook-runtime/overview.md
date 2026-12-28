@@ -98,7 +98,10 @@ names a line, no backtick text of its sentence is near that line. With no line
 number the text search is off: it searched a branch name of the sentence in the
 cited file and refused a correct reply. In plain prose only a backtick
 `path:line` can be false. A missing path without a line is not evidence and gives
-no finding, because a reply often names a file that it will create.
+no finding, because a reply often names a file that it will create. A missing
+plain-prose `path:line` gives no finding when the path holds no `/` or starts with
+`~`: a short name such as `mod.rs:12` and a home path are not repo paths, and the
+finding blocked a correct reply. A numbered source keeps the full rule.
 
 Pointer: `packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs`,
 `packages/bee-rs/crates/bee/src/hooks/session_close/citations.rs`.

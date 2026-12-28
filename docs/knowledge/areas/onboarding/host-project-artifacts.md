@@ -113,8 +113,8 @@ Trigger: any onboard run against a repo whose `.claude/settings.json` is
 missing, and whose planned baseline merge would change a byte. What blocks it:
 nothing. What changes: one add-only merge writes the owner's Claude settings
 baseline into the host repo's OWN settings file — `permissions.defaultMode`
-`bypassPermissions`, `EnterWorktree` and `ExitWorktree` allowed, thirteen tools
-denied, and six top-level switches — appending allow and deny names after the
+`bypassPermissions`, `EnterWorktree` and `ExitWorktree` allowed, the baseline
+tools and the `Read(...)` rules for secret files denied, and six top-level switches — appending allow and deny names after the
 existing entries in baseline order, writing `defaultMode` only when
 `permissions` carries none, and writing a top-level key only when it is absent.
 Every other key, entry and order stays in place, and no value the project
@@ -122,6 +122,12 @@ already set is overwritten. A parse failure, a non-object top level, a
 non-object `permissions`, or a non-array `allow` or `deny` leaves the text
 unchanged and plans nothing, so a broken host file never turns a default into
 a blocked install. Re-runs converge: a second apply plans nothing.
+
+The secret-file rules are deny rules because a Claude `Read` rule also covers
+`cat` (better-hard-reminders D10); a script that opens the file is not covered,
+and the privacy guard stays. An example file such as `.env.example` has no rule.
+`--verify-only` and `--no-claude-settings` write no deny rule. A `Read(...)` rule
+in a project's allow list is not named as a tool that the baseline denies.
 
 **That projection is a permission-mode change, so it announces itself.** Every
 plan or apply that includes the full baseline emits one notice: permission

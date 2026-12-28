@@ -137,7 +137,8 @@ and takes the latest request context (input + cache read + cache creation tokens
 as statusline `context_and_turns` computes it). When that value is at or above
 `handoff_context_tokens` from `.bee/config.json` (integer; absent or not a number
 means 120000 (leader-context-thrift D1 lowered it from 200000); 0 turns the check off), the injected context carries exactly one extra line:
-`context <N>k tokens (mark <T>k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session`.
+`context <N>k tokens (mark <T>k): hand off at the next clean stop (a capped cell or a merged worktree), then continue in this session.`, then the short write command and the fields that only the agent can give.
+The line shows at the first prompt at or past the mark, then one time for each 20000 tokens more (better-hard-reminders D9): on each prompt it was noise that the agent read past. The last shown count is kept by session in the inject cache. A count below it means a compaction, so the steps start again. A linked worktree session gets no line, because the hook delegates there before the plan.
 The line is a directive, not advice: the leader writes the handoff record at the next clean stop, never mid-cell, and keeps working in the same session (`own-project-handoff` D2; before it, the line sent the leader to a new session, now superseded).
 It replaced the context-mark-advisory line `keep working; hand off only on the user's word or at feature close`
 and the 150000 default, because two survey-platform leader sessions ran about 4.5 hours with
