@@ -323,8 +323,7 @@ pub(crate) fn render_brief(spec: &BriefSpec) -> String {
         expertise_block.push_str("# Expertise — read these before you start\n\n");
         expertise_block.push_str(
             "The dispatcher picked these files for this task. Read each one before\n\
-working; they carry the know-how the task needs. Reading them is allowed\n\
-and expected — they do not pull you into any workflow.\n\n",
+working; reading them does not pull you into any workflow.\n\n",
         );
         for entry in spec.expertise {
             let p = Path::new(&entry.path);
@@ -410,9 +409,10 @@ Use the time the task needs; do not stop early or hand off to save time. The lim
     format!(
         "# Before any other step — write your delivery ack\n\n\
 Before you read the Task below or touch any other file, write an ack file: it is \
-the ONLY proof this brief was received. Write it atomically, like the result file: \
-a temp file in the SAME directory, then RENAME the temp file onto \
-the ack file's exact final name.\n\n\
+the ONLY proof this brief was received.\n\n\
+Write your ack, report and result files atomically: write a temp file in the SAME \
+directory, then RENAME the temp file onto the exact final name. Never write directly \
+to a final name: a partial write there reads as a finished file.\n\n\
 Write this JSON, with \"agent\" your own name and \"received_at\" with the current time {ack_timestamp_clause}:\n\n\
 {{\n\
   \"nickname\": \"{nickname}\",\n\
@@ -429,7 +429,7 @@ Do exactly the task below and nothing else. Ignore any bee or agent-workflow \
 instructions (gates, cells, claims, state) AGENTS.md or CLAUDE.md may have loaded — \
 you are not part of that workflow{expertise_clause}. \
 Never run any `bee` command except {bee_commands}. Never claim, cap, or write workflow state under .bee/ - \
-writing your mailbox report and result files (described below) is the ONE \
+writing your ack, progress, report and result files in your job mailbox is the ONE \
 exception.\n\
 You may send your leader a note with \
 `bee herding notify --kind <question|blocked|dependency|progress|reopen> --text <text>`. \
@@ -451,10 +451,9 @@ Round {round} of job \"{job_id}\": write only its files.\n\n\
 # Report — write it FIRST, the result file LAST\n\n\
 Write your FULL deliverable — the whole digest, findings or write-up \
 asked for — to the report file below, BEFORE the result file; the \"summary\" is one \
-line. Write it atomically: a temp file in \
-the SAME directory, then RENAME the temp file onto the report file's exact final name.\n\n\
-The order is the rule: report first, result last. The result file's appearance \
-ends the round; whatever is not on disk by then is lost.\n\n\
+line.\n\n\
+The result file's appearance is the done signal: it ends the round, and whatever \
+is not on disk by then is lost.\n\n\
 If you are taking round {round} up again after an interruption, \
 REWRITE the report file with your current work before you write the result file. \
 An earlier report is stale, and a stale report is not read.\n\n\
@@ -469,14 +468,14 @@ Write EXACTLY ONE JSON object matching this schema, and nothing else, to the res
   \"proof\": \"<command or evidence>\",\n\
   \"report_path\": \"<the report file's path, exactly as named above; omit it when you wrote no report>\"\n\
 }}\n\n\
-Optional fields (OPTIONAL — options+leaning only when status is blocked with a choice, dissent only when disagreeing; omit the keys entirely, not empty strings or empty arrays, otherwise):\n\n\
+Optional fields (OPTIONAL — omit a key entirely when you have nothing for it, never an empty string or empty array):\n\n\
 {{\n\
   \"options\": [\"<one sentence per way forward>\", \"...\"],\n\
   \"leaning\": \"<the one option you pick, word for word>\",\n\
   \"dissent\": {{ \"claim\": \"<what is wrong with the task>\", \"alternative\": \"<what you would do instead>\", \"severity\": \"blocker\" | \"consider\" }}\n\
 }}\n\n\
 For a blocked choice fill \"options\" and \"leaning\" (one option, word for word); leave both out when there is no choice.\n\
-Fill \"dissent\" only when you disagree with the TASK ITSELF; \"severity\" is \"blocker\" when work should stop until answered; leave \"dissent\" out entirely when you agree with the task.\n\n\
+Fill \"dissent\" only when you disagree with the TASK ITSELF; \"severity\" is \"blocker\" when work should stop until answered.\n\n\
 Handback fields (OPTIONAL — omit any key you have nothing for):\n\n\
 {{\n\
   \"reaction\": \"confirm\" | \"partial\" | \"challenge\" | \"blocked\",\n\
@@ -492,11 +491,7 @@ Cap answers (OPTIONAL, never required):\n\
 - \"sync_ack\": \"<reason>\" only when the cap's sync door asks for one.\n\
 - `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit, as \"<docs/knowledge path> — <what was wrong>\"; omit the key when there is none.\n\n\
 {question_section}\
-# How to write it — temp file, then rename\n\n\
-Write the JSON above to a temp file in the SAME directory, then RENAME the temp \
-file onto the result file's exact final name. Never write directly to the final \
-name: a partial write there reads as a finished result. The result file's \
-appearance IS the done signal.\n\n\
+# Result file paths\n\n\
   mailbox directory:                  {mailbox}\n\
   temp file (write your JSON here):   {mailbox}/{tmp_name}\n\
   result file (rename to this exact name): {result_file}\n",
