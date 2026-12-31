@@ -1225,6 +1225,8 @@
     "contract:two-stops",
     "contract:lean-prompt",
     "contract:hat-once",
-    "contract:release-2-142-0"
+    "contract:release-2-142-0",
+    "contract:task-names",
+    "task-names"
   ]
 }

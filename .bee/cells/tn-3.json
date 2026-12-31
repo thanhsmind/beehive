@@ -1,0 +1,137 @@
+{
+  "feature": "task-names",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "id": "tn-3",
+  "title": "Write the new names into the knowledge pages",
+  "role": "writer",
+  "deps": [
+    "tn-1"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "d9c35ca5-da7a-4afd-846b-2846d62c49e8"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/task-names/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/task-names/CONTEXT.md",
+    "docs/history/task-names/plan.md",
+    "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "docs/knowledge/areas/bee-herding/own-project-supervisor.md"
+  ],
+  "behavior_change": false,
+  "action": "Run `bee knowledge consolidate --feature task-names`. Correct the sentences that state the old names: claude-session-transport.md (the name line and the steer_to paragraph), the-paseo-channel.md (the --title line) and own-project-supervisor.md if it names the leader title. Add the leader rename at feature start and its limits (D1, D5). Search docs/knowledge for other statements of the old form. Write docs/history/task-names/delivery.md with one line for each changed page. Write in ASD-STE100 Simplified Technical English. MACHINE POLICY: remove only single files by explicit path, never a folder. Work only in the worktree. No push, no merge. No code comment. One commit with the body line `cell: tn-3`.",
+  "must_haves": {
+    "why": "A page with the old name sends the next reader to a session that does not exist.",
+    "out_of_scope": [
+      "code",
+      "skills/"
+    ],
+    "truths": [
+      "No live knowledge page states the old name form"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/task-names/delivery.md",
+        "substantive": "the delivery record"
+      }
+    ],
+    "key_links": [
+      "The delivery lands in the same merge as the code"
+    ],
+    "prohibitions": [
+      "No copy of code in a page"
+    ],
+    "open_choices": []
+  },
+  "verify": ".bee/bin/bee knowledge check",
+  "tester_rule": true,
+  "trace": {
+    "worker": "tn-writer",
+    "outcome": "Knowledge pages and delivery.md now state the new session names; commit 78533d88c",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+      "docs/history/task-names/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-31T13:50:04.504Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only; 0 OKF errors, 0 profile errors, 907 warnings",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2026-12-31T13:48:53.962Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+      "docs/knowledge/areas/bee-herding/the-paseo-channel.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "put the name forms in one section and linked to it from the Paseo page"
+      }
+    ],
+    "changed_lines": 46,
+    "report": {
+      "outcome": "Knowledge pages and delivery.md now state the new session names; commit 78533d88c",
+      "commit": "78533d88c771a03c902d8144eec46a02468952e3",
+      "files": [
+        "docs/knowledge/areas/bee-herding/claude-session-transport.md",
+        "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+        "docs/history/task-names/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only; 0 OKF errors, 0 profile errors, 907 warnings",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — put the name forms in one section and linked to it from the Paseo page"
+      ],
+      "skipped": [
+        "bee knowledge confirm — not allowed by the brief; the two edited pages still grade stale_anchor"
+      ],
+      "found": [
+        "A guard refused rm /tmp/tn3.py (my own edit script, outside the workspace); the file is still there"
+      ],
+      "patch_id": "9012e88500e79137667b0983bf9d9e1129b2906c"
+    },
+    "skipped": [
+      "bee knowledge confirm — not allowed by the brief; the two edited pages still grade stale_anchor"
+    ],
+    "found": [
+      "A guard refused rm /tmp/tn3.py (my own edit script, outside the workspace); the file is still there"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 66927,
+    "cached": 369238,
+    "total": 436165,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 66927,
+        "cached": 369238,
+        "total": 436165
+      }
+    },
+    "jobs": [
+      "job-1798724937729-82053-1"
+    ]
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "feature": "task-names",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "id": "tn-1",
+  "title": "Name each leader and worker session after its task",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "d9c35ca5-da7a-4afd-846b-2846d62c49e8"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs"
+  ],
+  "read_first": [
+    "docs/history/task-names/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+    "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs"
+  ],
+  "behavior_change": true,
+  "action": "Build one pure name function family in herding/claude_session.rs and use it at every place that names a session. (1) session_name (claude_session.rs) today returns `bee-<cell|seat|run>-<job tail>`. Per D2 to D4 it returns `<cell id> · <role> · <cell title> · <tail>` with a cell, and `<seat, else role, else run> · <feature> · <tail>` with no cell. A part that is unknown is left out with its separator. The title is cut to 40 characters (characters, not bytes; the last one is `…` when it is cut). Collapse line breaks, control characters and repeated spaces to one space, and never start a name with `-`. The tail is the last two `-` groups of the job id, for example `53392-1`; a job id of another shape uses its last 12 safe characters as today. (2) run.rs: both callers (near 3880 and 4136) pass the role, the feature and the title. The role is the --role flag, else the `role` of the cell record; the title and the role come from `.bee/cells/<id>.json` of the main root, the same read that resolve_job_feature does. A missing or bad record gives a shorter name and no failure. Give the other Paseo runs (no claude_session) the same name, so that every `--title` that run.rs sends uses it; keep the bee_job, bee_agent and bee_cell labels. (3) parse_backgrounded (claude_session.rs:155) splits on each `·` and keeps part three, so it cuts the new names. Make the name everything after the second separator. steer_to must equal the full name on both routes; read how the Paseo route finds the name (run.rs near 3944, claude_session.rs near 268) and keep it right. named_agent_in_ls compares the title with the listed name: keep that match right. (4) lead_group.rs open_leader: the title becomes `<project> · <first line of the task, cut to 40>` in place of `leader <corr>`; the project is the folder name of the main root. (5) Leader rename per D1 and D5: a helper that takes the main root and the feature, runs `paseo agent update <PASEO_AGENT_ID> --name \"<project> · <feature>\"` through the existing Paseo client with a time limit of 5 seconds, and drops every error with no output on stdout. It does nothing when PASEO_AGENT_ID is empty or when BEE_HERDING_WORKER marks a worker. Call it after a successful `bee feature start` (feature_group.rs) and a successful `bee state start-feature` (policy.rs, default and lane). Add no test file: this repository dropped its unit tests. Update a check that exists only when the change forces it. MACHINE POLICY: remove only single files by explicit path, never a folder. Work only in the worktree. No push, no merge. No code comment. One commit on wt/task-names with the body line `cell: tn-1`.",
+  "must_haves": {
+    "why": "The Paseo list shows only `beehive leader` and job numbers, so the owner cannot tell which session does which task.",
+    "out_of_scope": [
+      "a change in waggledance",
+      "a rename when a feature closes",
+      "tmux and herdr pane labels",
+      "a merge, a push or a release"
+    ],
+    "truths": [
+      "A worker with a cell is named `<cell id> · <role> · <title> · <tail>`",
+      "A worker with no cell is named `<seat or role> · <feature> · <tail>`",
+      "steer_to is the full name and is never cut at a `·`",
+      "Two runs of one cell have two names",
+      "bee feature start and bee state start-feature rename the Paseo session of a leader",
+      "A start still succeeds with the same output when Paseo is missing, fails or hangs",
+      "A worker never renames its own session or its leader"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+        "substantive": "the name functions, no stub"
+      }
+    ],
+    "key_links": [
+      "every --title and --name that bee sends for a session comes from the one name family"
+    ],
+    "prohibitions": [
+      "No label changes",
+      "No new config key or flag"
+    ],
+    "open_choices": [
+      "The exact helper names"
+    ]
+  },
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "tn-coder",
+    "outcome": "Leader and worker sessions are now named after their task; clippy green and stub run checked; commit 8b7995f2f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+      "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs"
+    ],
+    "deviations": [
+      "sync-ack: The bee-herding skill states no session name form; tn-3 updates the knowledge pages"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T13:48:52.855Z",
+    "behavior_change": true,
+    "verification_evidence": "leader ran cargo test --release --no-fail-fast with every test target on 8b7995f2f: 0 failed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2026-12-31T13:42:56.048Z",
+    "knowledge_delta": [],
+    "sync_ack": "The bee-herding skill states no session name form; tn-3 updates the knowledge pages",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 132,
+    "report": {
+      "outcome": "Leader and worker sessions are now named after their task; clippy green and stub run checked; commit 8b7995f2f",
+      "commit": "8b7995f2fda76be756adbc501b7e07ecc23f1e62",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/claude_session.rs",
+        "packages/bee-rs/crates/bee/src/herding/paseo.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/lead_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:unit — leader ran cargo test --release --no-fail-fast with every test target on 8b7995f2f: 0 failed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — tn-2 runs it",
+        "seat name, two runs side by side, empty PASEO_AGENT_ID, default-lane start-feature — left to tn-2",
+        "knowledge pages — owned by tn-3"
+      ],
+      "unknowns": [
+        "whether Paseo passes the title to the Claude session name that steer_to reads on the Paseo route"
+      ],
+      "found": [
+        "a feature start with a real PASEO_AGENT_ID renames that session even in a throwaway repo",
+        "scratch left: /tmp/tn1-edit.py (safe-rm refused) and /tmp/tmp.6aEOCAWurn"
+      ],
+      "patch_id": "e430f9f77d3506dd728a6bcde5e1dde2bc7d0027"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — tn-2 runs it",
+      "seat name, two runs side by side, empty PASEO_AGENT_ID, default-lane start-feature — left to tn-2",
+      "knowledge pages — owned by tn-3"
+    ],
+    "unknowns": [
+      "whether Paseo passes the title to the Claude session name that steer_to reads on the Paseo route"
+    ],
+    "found": [
+      "a feature start with a real PASEO_AGENT_ID renames that session even in a throwaway repo",
+      "scratch left: /tmp/tn1-edit.py (safe-rm refused) and /tmp/tmp.6aEOCAWurn"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 107036,
+    "cached": 1681698,
+    "total": 1788734,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 107036,
+        "cached": 1681698,
+        "total": 1788734
+      }
+    },
+    "jobs": [
+      "job-1798724593792-67889-1"
+    ]
+  }
+}

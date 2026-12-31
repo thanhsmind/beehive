@@ -1,0 +1,126 @@
+{
+  "feature": "task-names",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "id": "tn-2",
+  "title": "Prove the names with the real program",
+  "role": "test",
+  "deps": [
+    "tn-1",
+    "tn-3"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "d9c35ca5-da7a-4afd-846b-2846d62c49e8"
+  ],
+  "files": [
+    "docs/history/task-names/reports/tn-2.md"
+  ],
+  "read_first": [
+    "docs/history/task-names/CONTEXT.md",
+    "docs/history/task-names/plan.md"
+  ],
+  "behavior_change": false,
+  "action": "You did not write the code. Build the committed candidate of wt/task-names and prove the test matrix of plan.md in a throwaway repository. Put a small stub program in place of paseo and of claude that records its arguments and prints a normal reply; the config keys herding.claude_command and the Paseo command key point bee at it. Never call the real Paseo daemon and never start a real agent. Prove: the --name and --title of a run with a cell, with a seat, and with a role only; two runs of one cell; a cell title with Vietnamese text longer than 40 characters; steer_to in the job record equal to the full name; the rename call at feature start and state start-feature; no rename when BEE_HERDING_WORKER=1 or PASEO_AGENT_ID is empty; a stub that exits 1 and a stub that sleeps 30 seconds, where the start still succeeds and ends in time. Check that the changed knowledge pages state the names that you saw. Then run `bee test --affected --base main` one time in the worktree. Write the result with raw output in docs/history/task-names/reports/tn-2.md with a verdict PASS or FAIL, and list every blocking defect of the round together. Fix no product code and add no test file. MACHINE POLICY: remove only single files by explicit path, never a folder. Work only in the worktree. No push, no merge. No code comment. One commit with the body line `cell: tn-2`.",
+  "must_haves": {
+    "why": "A cut name sends a leader message to nobody.",
+    "out_of_scope": [
+      "product code",
+      "the full test suite"
+    ],
+    "truths": [
+      "Each row of the test matrix has raw output",
+      "The affected checks are green on the candidate"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/task-names/reports/tn-2.md",
+        "substantive": "verdict with raw output for each row"
+      }
+    ],
+    "key_links": [
+      "The report names the commit that it tested"
+    ],
+    "prohibitions": [
+      "No real Paseo or Claude call"
+    ],
+    "open_choices": []
+  },
+  "verify": "test -s docs/history/task-names/reports/tn-2.md",
+  "tester_rule": true,
+  "trace": {
+    "worker": "tn-tester",
+    "outcome": "PASS: every row of the test matrix holds on 78533d88c with stub programs, no blocking defect; commit b17bc22426275d843681b215ac85a8bb5e7a7c1a",
+    "files_changed": [
+      "docs/history/task-names/reports/tn-2.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-31T13:54:52.840Z",
+    "behavior_change": false,
+    "verification_evidence": "bee test --affected --base main — green:unit — 20 commands for the 11 changed files of the candidate; the names were read from stub paseo and claude programs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+    "verify_command": "test -s docs/history/task-names/reports/tn-2.md",
+    "claimed_at": "2026-12-31T13:50:08.536Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 300,
+    "report": {
+      "outcome": "PASS: every row of the test matrix holds on 78533d88c with stub programs, no blocking defect; commit b17bc22426275d843681b215ac85a8bb5e7a7c1a",
+      "commit": "b17bc22426275d843681b215ac85a8bb5e7a7c1a",
+      "files": [
+        "docs/history/task-names/reports/tn-2.md"
+      ],
+      "tests": "test -s docs/history/task-names/reports/tn-2.md — green:unit — bee test --affected --base main — green:unit — 20 commands for the 11 changed files of the candidate; the names were read from stub paseo and claude programs",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "confirm",
+      "unknowns": [
+        "The real Claude list shows a Paseo session under its --title: the stub assumes it, so steer_to on the Paseo route is proven only against the stub"
+      ],
+      "found": [
+        "The throwaway repository and stubs remain in /tmp/tn2-NcKIib, because the machine policy forbids removing a folder",
+        "The write guard refused one shell edit of the throwaway .bee/config.json; the edit was then made with the Edit tool as its FIX line says. An earlier Python script had already written that throwaway file and the guard did not refuse it"
+      ],
+      "patch_id": "6665d5ce3f7b33a403683acc70eb53951629f6c3"
+    },
+    "reaction": "confirm",
+    "unknowns": [
+      "The real Claude list shows a Paseo session under its --title: the stub assumes it, so steer_to on the Paseo route is proven only against the stub"
+    ],
+    "found": [
+      "The throwaway repository and stubs remain in /tmp/tn2-NcKIib, because the machine policy forbids removing a folder",
+      "The write guard refused one shell edit of the throwaway .bee/config.json; the edit was then made with the Edit tool as its FIX line says. An earlier Python script had already written that throwaway file and the guard did not refuse it"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 300 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 111847,
+    "cached": 1108701,
+    "total": 1220548,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 111847,
+        "cached": 1108701,
+        "total": 1220548
+      }
+    },
+    "jobs": [
+      "job-1798725012270-82779-1"
+    ]
+  }
+}
