@@ -1223,6 +1223,7 @@
     "contract:lean-like-pstack",
     "contract:better-hard-reminders",
     "contract:two-stops",
-    "contract:lean-prompt"
+    "contract:lean-prompt",
+    "contract:hat-once"
   ]
 }

@@ -2114,3 +2114,8 @@
 {"id":"54d1f86a-9fc3-4f3d-8942-b9655c95ac70","ts":"2026-12-31T05:31:15.018Z","kind":"gate","feature":"lean-prompt","note":"gate uat set to true by user","source":"bee gate"}
 {"id":"add9a18c-55dd-4058-a867-08a28d93f8e4","ts":"2026-12-31T05:48:11.273Z","kind":"leader-check-deferral","feature":"release-2-141-0","note":"rel21410-1: scripts/release.sh makes the release commit with no cell trailer. The leader read the final OK, the sha256, the tag and both manifests by hand.","source":"bee audit log"}
 {"id":"92fad5a8-4adb-4cf6-8310-5b5cae3661c1","ts":"2026-12-31T05:49:53.281Z","kind":"doc-deferral","feature":"release-2-141-0","note":"Line 97 of the check report describes the order of two finished runs. It promises no later work.","source":"bee audit log"}
+{"id":"a6930383-e02e-475a-94ca-4ea78084a4be","ts":"2026-12-31T10:52:01.847Z","kind":"gate","feature":"hat-once","note":"gate context set to true by user","source":"bee gate"}
+{"id":"cf32f478-bd42-44b6-9125-2d52b077912c","ts":"2026-12-31T10:52:07.708Z","kind":"gate","feature":"hat-once","note":"gate shape set to true by auto","source":"bee gate"}
+{"id":"1d8ec4d4-529b-4b22-becc-81a7fd02ab2f","ts":"2026-12-31T10:52:07.712Z","kind":"gate","feature":"hat-once","note":"gate execution set to true by auto","source":"bee gate"}
+{"id":"04df3041-14b5-4173-9c3f-c33c4ea131ee","ts":"2026-12-31T10:52:07.714Z","kind":"gate-bypass","feature":"hat-once","note":"gate shape, execution set to true by auto: Owner approved the scope of A and B on 2026-12-31; five hats answered and the plan holds the synthesis","source":"bee gate"}
+{"id":"1d6f39bc-86fc-4359-b61d-be4d1d1b6fe9","ts":"2026-12-31T13:01:20.482Z","kind":"gate","feature":"hat-once","note":"gate uat set to true by user","source":"bee gate"}

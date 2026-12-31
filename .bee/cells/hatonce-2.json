@@ -1,0 +1,233 @@
+{
+  "id": "hatonce-2",
+  "feature": "hat-once",
+  "title": "Ask the hats once before the solution and lead each reminder there",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [
+    "hatonce-1"
+  ],
+  "decisions": [
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10"
+  ],
+  "files": [
+    "skills/bee-hive/references/gates-and-delegation.md",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/nudges.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/obligations.rs",
+    "packages/bee/LEADER.md",
+    "packages/bee/prompts/advisor.md",
+    "skills/bee-hive/SKILL.md",
+    "skills/bee-hive/references/go-mode.md",
+    "skills/bee-hive/references/routing-and-contracts.md",
+    "skills/bee-planning/**",
+    "skills/bee-shaping/SKILL.md",
+    "skills/bee-architect/SKILL.md",
+    "skills/bee-swarming/SKILL.md",
+    "docs/handbook/**",
+    "docs/04-skills-spec.md",
+    "docs/knowledge/**",
+    ".bee/LEADER.md",
+    ".bee/playbooks/**",
+    ".bee/onboarding.json",
+    ".bee/bin/prompts/**",
+    ".agents/skills/**",
+    ".claude-plugin/**",
+    ".claude/skills/**",
+    ".codex-plugin/**",
+    ".pi/**",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    "expertise/thinking.md",
+    "expertise/planning.md",
+    ".bee/expertise/**",
+    "skills/bee-principle-exhaust-the-design-space/SKILL.md",
+    "skills/bee-arena/SKILL.md",
+    "skills/bee-blast-radius/SKILL.md",
+    "skills/bee-figure-it-out/SKILL.md"
+  ],
+  "read_first": [
+    "docs/history/hat-once/PRD.md",
+    "docs/history/hat-once/CONTEXT.md",
+    "docs/history/hat-once/hat-synthesis.md",
+    "skills/bee-hive/references/gates-and-delegation.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "FIX ROUND 4, 2026-12-31 (only this is left to do). (1) skills/bee-architect/SKILL.md:4: the description has 310 characters and the limit is 300, so the test skill_descriptions_fit_the_budget is red; make it shorter and keep its triggers and the owner ask for lanes. (2) skills/bee-architect/SKILL.md:60: bee-interrogate over the sketch opens with no owner ask, against D7; the leader presses on the sketch alone one time with the hardest objection and answers it in the rationale, and bee-interrogate runs only when the owner asks. (3) skills/bee-hive/references/go-mode.md, the sentence \"Optional at the scope stop and Gate 3: a cross-model second opinion\": say that it runs only when the owner asks. Also run `--test skill_triggers` with the verify: a skill description has a limit of 300 characters. Then run `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen` so the generated copies follow, restore hub-served skills under .claude/skills that are not part of this change (git restore only, delete nothing), run the verify, and commit one time. No Rust change, no new test, no other wording work. The work of the earlier commits stays as it is. MACHINE POLICY: remove no folder.\n\nEARLIER WORK, DONE: FIX ROUND 3, 2026-12-31 (only this is left to do). The second independent check found that texts still open lanes, arenas or a critique with no owner ask, against D7. Correct the whole set in one pass. (1) Root: skills/bee-arena/SKILL.md, at the start of Phase A, gets the same limit that skills/bee-architect/SKILL.md has: the call of the user is the order to open runners; when a playbook or another skill reached it, open no runner unless the owner asked, and the leader writes the candidates alone, one after the other, in the same turn. Its description must not start it only because one attempt could lock in a wrong shape. (2) skills/bee-figure-it-out/SKILL.md:47: for a one-way-door design the leader runs bee-architect, sketches the candidates alone, and opens lanes only when the owner asked; drop the lane commands there, their home is gates-and-delegation.md. (3) skills/bee-planning/playbooks/feature/feature.md:20 and :58-61, skills/bee-planning/playbooks/refactor/refactoring.md:35, skills/bee-planning/playbooks/session/orchestrate.md:134: no parallel design exploration and no bee-arena by itself; compare shapes alone, runners only when the owner asks. When work is large or high-risk, the one hat round of the plan step already gives the outside views. (4) skills/bee-planning/playbooks/bugfix/bug-fix.md:35 and :42 and feature.md:98: bee-interrogate over a contested plan or design runs only when the owner asks. (5) skills/bee-blast-radius/SKILL.md:47: the leader checks a wide change alone, runners only when the owner asks. Do not change playbooks/research/eval.md (the comparison is the task) or a skill that the user calls by name. Then search skills, expertise, packages/bee and docs/handbook one time for bee-arena, bee-interrogate, lane-1 and parallel design, and correct each other order of the same kind; name in `found` what you left and why. Then run `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen` so the generated copies follow, restore hub-served skills under .claude/skills that are not part of this change (git restore only, delete nothing), run the verify, and commit one time. No Rust change, no new test, no other wording work. The work of the earlier commits stays as it is. MACHINE POLICY: remove no folder.\n\nEARLIER WORK, DONE: FIX ROUND 2026-12-31 (only this is left to do). The independent tester found live texts that still open blind lanes with no owner ask, against D7: expertise/thinking.md:294 orders the candidates out as blind lanes, and expertise/planning.md:84 (Design it twice) orders 2-3 parallel workers for each open standard or high-risk shape. Make both agree with gates-and-delegation.md: the leader sketches candidates of a different shape alone in the same turn; blind lanes or parallel workers run only when the owner asks, and then as the procedure there says. Keep the three constraints, the comparison and the example, with words that fit both cases. Also correct skills/bee-planning/references/plan-artifact.md:277-281: the heading and the first sentence say that the plan check IS the hat wave, but the wave answers on the sketch before the plan, and the plan check is the one self-check of the leader. Keep each heading that another text points to, or change its pointers too. Then run `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen` so the generated copies follow, restore hub-served skills under .claude/skills that are not part of this change (git restore only, delete nothing), run the verify, and commit one time. No Rust change, no new test, no other wording work. The work of the earlier commits stays as it is. MACHINE POLICY: remove no folder.\n\nEARLIER WORK, DONE: Part B. PRD section 4.5 is the contract; read it in full. (1) gates-and-delegation.md section `Hat wave` is the one home. Rewrite the plan-step part: the leader first writes a sketch (goal, scope, limits, facts, pass criteria, open questions, no favourite solution, no full plan), then opens the seats before it chooses a solution. When: tiny, clear small and simple low-risk standard work gets no wave; the number of files never opens one; standard work with an important trade-off, large work or an unclear method gets three seats; high-risk gets all five, also when the owner approved the scope and under every gate bypass level. All seats get the same sketch and one own question, run in parallel, answer one time, never read each other, write no plan, give out no work and open no spike; nothing to add is a valid answer. The leader alone writes one plan, records in short why it took or dropped an important point, and makes one self-check of the plan. That self-check now owns MANDATE 1 Structure and the claims-table audit, because a sketch has no plan to audit; reword the seat rows so that each seat asks about the sketch. Delete the shuffled scoring of hat answers, the one permitted re-run and the hand-off to blind lanes. Order of the record: the last decisions log, the last plan edit, the advisor ref, the gate. The digest names in its first 500 characters the scope, the seats that answered and the seats that did not. A ref that is old because the plan took in the answers, or because a decision of another lane moved the anchor, is recorded again on the final plan from the same answers. Only an important scope change by the owner opens a new round. No answer at all is no consult: no digest, no record. A prepare record is not an answer. A silent seat is named in the gate message; when proof on a major risk is missing, the dependent part stops and the owner hears it. After an upgrade a fresh old ref stays valid; a stale one that did not come from hats opens the five seats one time. Keep the 10 minute limit, the Pi block and the seat description text. (2) Blind lanes and the pre-Lock critique open only when the owner asks; change only the opening rules (also bee-architect Phase B and design-sketch.md Candidates and its hat paragraph), not the procedure. (3) Remove the second blocker pass and the file-count scaling in plan-artifact.md, routing-and-contracts.md:97-98, go-mode.md, bee-planning/SKILL.md, bee-shaping/SKILL.md, lane-and-working-discipline.md R16b, advisor-protocol/triggers.md and the handbook. These pages point to the home and do not repeat it. (4) set_gate.rs high_risk_advisor_refusal, nudges.rs consult_sentence and obligations.rs message and user_notice: change texts only, never a condition, a key or a kind. One meaning in all three: if the hats already answered for this scope, finish the plan and record their synthesis with `bee state advisor-ref record`, no new run; if no seat answered, run the five hats one time. Say that bee cannot see which one is true. Keep the lane tail and the `No gate was changed` sentence. nudges.rs stops naming `bee decisions log` as the record; remove the false comment above it. The owner notice promises no five new runs. (5) packages/bee/LEADER.md gets one line in `Work`: high-risk or unclear large work asks the hats one time after the sketch and before the solution, the leader decides, home `bee-hive` gates-and-delegation. The size of the file stays near 118 lines. (6) Spike: SKILL.md of bee-planning, go-mode.md, playbooks/spike.md and prototype.md follow PRD 4.5: the four kinds of work, one YES/NO question, a time limit said before, one try, the four results, no follow-up spike for the same question; a prototype that the user asked for stays allowed, but no variant that nobody asked for. (7) Tests and data: one short place in bee-planning (Test scoping in cells.md) states the PRD rule for a new test, the reuse of a valid result, the limit on copied data, and the stop point. The tester rule and the proof floors stay as they are. (8) bee-swarming/SKILL.md:69: remove the promise of `Prove these behaviors:` and `map_action`, because no program text holds them. Search all live texts for sentences that now contradict this, fix them, and list what you left and why. Write prose in ASD-STE100 Simplified Technical English and add no code comment. MACHINE POLICY: remove single files by explicit path only, never a folder, and clean up nothing. Edit sources, then make the generated copies with `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen` from this worktree; commit under .claude/skills only files that git already tracks, restore tracked files there that the change did not need with `git restore <path>`, and leave untracked ones uncommitted. Add no test file and no unit test. Do not run the full suite. One commit on wt/hat-once with the cell trailer. No push, no merge. The installed program is still 2.141.0, so its cap can ask for a principle answer: pass --no-principle-used or the real one.",
+  "must_haves": {
+    "why": "The gate text sends a leader to one advisor and a plan edit sends it round again.",
+    "out_of_scope": [
+      "phases 2 to 4 of the PRD",
+      "a change of how principles are selected or shown",
+      "a release, a merge or a push"
+    ],
+    "truths": [
+      "The gate refusal, the bypass text and the Stop text all name the hats and `bee state advisor-ref record`, and none sends the leader to one advisor or to a second run",
+      "One page defines when the hats open; no live text opens them by file count or after a finished plan",
+      "High-risk work gets five seats also with an approved scope or a gate bypass",
+      "No live text opens blind lanes, the pre-Lock critique, a second blocker pass or a follow-up spike without the owner",
+      "The gate still refuses a missing or stale ref"
+    ],
+    "artifacts": [
+      {
+        "path": "skills/bee-hive/references/gates-and-delegation.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D10",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No proof check, gate condition or owner stop becomes weaker",
+      "No test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test pointer_integrity --test rule_index_parity --test knowledge_ratchet --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity --test agent_text_unhobbled",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hatonce-2-fix",
+    "outcome": "Round 4 texts fixed: description 289 chars, interrogate and second opinion only on owner ask; 60 passed; a5b863a665f1c88464f54a17a5f61ae7487f3812",
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-architect/SKILL.md",
+      ".agents/skills/bee-hive/references/go-mode.md",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-architect/SKILL.md",
+      ".claude-plugin/skills/bee-hive/references/go-mode.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-architect/SKILL.md",
+      ".claude/skills/bee-hive/references/go-mode.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-architect/SKILL.md",
+      ".codex-plugin/skills/bee-hive/references/go-mode.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "skills/bee-architect/SKILL.md",
+      "skills/bee-hive/references/go-mode.md"
+    ],
+    "deviations": [
+      "sync-ack: text-only correction of the same decision D7"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T12:57:19.964Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test pointer_integrity --test rule_index_parity --test knowledge_ratchet --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity --test agent_text_unhobbled --test skill_triggers — green:unit — the cell's targets plus skill_triggers, 60 passed, 1 ignored, after regen",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test pointer_integrity --test rule_index_parity --test knowledge_ratchet --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity --test agent_text_unhobbled",
+    "claimed_at": "2026-12-31T12:53:32.296Z",
+    "knowledge_delta": [],
+    "sync_ack": "text-only correction of the same decision D7",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 62,
+    "report": {
+      "outcome": "Round 4 texts fixed: description 289 chars, interrogate and second opinion only on owner ask; 60 passed; a5b863a665f1c88464f54a17a5f61ae7487f3812",
+      "commit": "a5b863a665f1c88464f54a17a5f61ae7487f3812",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-architect/SKILL.md",
+        ".agents/skills/bee-hive/references/go-mode.md",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-architect/SKILL.md",
+        ".claude-plugin/skills/bee-hive/references/go-mode.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-architect/SKILL.md",
+        ".claude/skills/bee-hive/references/go-mode.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-architect/SKILL.md",
+        ".codex-plugin/skills/bee-hive/references/go-mode.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "skills/bee-architect/SKILL.md",
+        "skills/bee-hive/references/go-mode.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test pointer_integrity --test rule_index_parity --test knowledge_ratchet --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity --test agent_text_unhobbled — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test instruction_laws --test pointer_integrity --test rule_index_parity --test knowledge_ratchet --test skill_command_refs --test verb_doctrine_home --test agents_block_render_parity --test agent_text_unhobbled --test skill_triggers — green:unit — the cell's targets plus skill_triggers, 60 passed, 1 ignored, after regen",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — the cell forbids it",
+        "advisor consult — three ruled text edits, no open choice"
+      ],
+      "patch_id": "b71e4c1aaef01f2011b9e533c8ec16ceec3a2703"
+    },
+    "skipped": [
+      "full suite — the cell forbids it",
+      "advisor consult — three ruled text edits, no open choice"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-31T12:51:45.751Z",
+    "reopened_reason": "The independent tester found live texts that still break D7",
+    "no_knowledge_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The gate refusal, the bypass text and the Stop text all name the hats and `bee state advisor-ref record`, and none sends the leader to one advisor or to a second run",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "One page defines when the hats open; no live text opens them by file count or after a finished plan",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "High-risk work gets five seats also with an approved scope or a gate bypass",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "No live text opens blind lanes, the pre-Lock critique, a second blocker pass or a follow-up spike without the owner",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          },
+          {
+            "requirement": "The gate still refuses a missing or stale ref",
+            "artifact": "skills/bee-hive/references/go-mode.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T13:01:37.112Z",
+        "recorded_by": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 360929,
+    "cached": 3327483,
+    "total": 3688412,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 360929,
+        "cached": 3327483,
+        "total": 3688412
+      }
+    },
+    "jobs": [
+      "job-1798714783742-20324-1",
+      "job-1798715316033-21284-1",
+      "job-1798720223555-12923-1",
+      "job-1798720780930-22355-1",
+      "job-1798721614338-40387-1"
+    ]
+  }
+}

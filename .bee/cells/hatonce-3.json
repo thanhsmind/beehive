@@ -1,0 +1,219 @@
+{
+  "id": "hatonce-3",
+  "feature": "hat-once",
+  "title": "Prove the silent cap, the gate texts and the separate undo",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "hatonce-1",
+    "hatonce-2"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D6",
+    "D9",
+    "D10",
+    "61aa256f-064d-43ec-98d4-c4fe310dbc7a"
+  ],
+  "files": [
+    "docs/history/hat-once/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/hat-once/CONTEXT.md",
+    "docs/history/hat-once/hat-synthesis.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "RECHECK 3, 2026-12-31 (only this is left to do). The candidate is now a5b863a665f1c88464f54a17a5f61ae7487f3812. An independent tester wrote the current docs/history/hat-once/delivery.md for 317e881c7 with the verdict FAIL and the open defects 4, 5 and 6. The commits after 2f5486075 correct them. You did not write them. (1) Check that defects 4, 5 and 6 are gone, with each caller of bee-arena, bee-architect and bee-interrogate, in the source and in the generated copies, and that the corrected texts agree with gates-and-delegation.md. (2) Search the live texts one more time for D1 and D7 orders: skills, expertise, packages/bee, docs/handbook, docs/knowledge/areas and the copies. (3) Show with git diff 2f5486075 that only texts and generated files changed, so the program evidence of the first check still holds; if a Rust source changed, run its steps again. (4) Run `bee test --affected --base main` one time on this candidate with the program of this checkout, because the merge door reads that record. (5) Try the undo of A alone (134eb19a3 and the newer hatonce-1 commits) and of B alone (its commits) with git revert --no-commit, then restore; name only source conflicts as a defect. Reuse the other results of the first check and say so. Update delivery.md: the verdict at the top, the new candidate, and the correction of each defect. Run no other step again. Commit one time.\n\nFIRST CHECK, DONE: RECHECK 2026-12-31 (only this is left to do). The candidate is now 71c10caafa152ecf03d6f7fcb623122a55c7c659. An independent tester wrote the current docs/history/hat-once/delivery.md for af916f5f9 with the verdict FAIL and two defects. The two commits after 410c980da correct the texts. You did not write them. (1) Check that each named defect is gone in the source and in the generated copies, and that the corrected texts agree with gates-and-delegation.md. (2) Search the live texts one more time for D1 and D7 orders: skills, expertise, packages/bee, docs/handbook, docs/knowledge/areas and the copies. (3) Show with git diff 410c980da that only texts and generated files changed, so the program evidence of the first check still holds; if a Rust source changed, run its steps again. (4) Run `bee test --affected --base main` one time on this candidate with the program of this checkout, because the merge door reads that record. (5) Try the undo of A alone (134eb19a3 and the newer hatonce-1 commit) and of B alone (its three commits) with git revert --no-commit, then restore; name only source conflicts as a defect. Reuse the other results of the first check and say so. Update delivery.md: the verdict at the top, the new candidate, and the correction of each defect. Run no other step again. Commit one time.\n\nFIRST CHECK, DONE: You did not write the code. Build the program of this checkout and work in ONE small throwaway project that you onboard under .bee/tmp/hat-once-proof of this worktree; copy no repo, history, skill set or cache into other places. With the real program show: (a) for a prepare record with principles_arm full, summary and principles, a cap with valid proof and no principle answer passes, and its trace has neither principles_used nor no_principles_used; (b) a cap that names a real principle but has no valid proof is refused; (c) --no-principle-used and --principle-used still record what they did; (d) `bee knowledge report` keeps a silent cell apart from a cell that answered none, and still reads an old record; (e) a high-risk execution gate with no ref is refused and the text leads to the hats; record a ref, edit plan.md, see the refusal again with the text that needs no new run, record the same digest again, and see that the advisor check passes; (f) the Stop hook text for a stale ref and for the bypass, through the real hook command; (g) a reply after `bee orient` that names no principle gives no principle warning, while the playbook warning still appears. Then run `bee test --affected --base main` one time with this program. Then revert hatonce-1 alone and hatonce-2 alone with `git revert --no-commit` in this worktree, one after the other, each followed by `git revert --abort` or a restore of the exact files, and say for each if a source file conflicts; a conflict in a generated file is expected and named as such. Compare the diff with main: name each changed source line that is outside parts A and B. If a check is red, look if it is red on main too. Change no product code and add no test. Write docs/history/hat-once/delivery.md in ASD-STE100 English: what each step showed with the command and its output line, what is not proven (Codex and Windows, real leader behavior, time saved), and the size of the throwaway project. MACHINE POLICY: remove no folder and clean up nothing; report the path of the throwaway project. Commit delivery.md one time with the cell trailer. ADDED 2026-12-31: The candidate is the commit af916f5f9 of wt/hat-once. The delivery.md on the branch was written by the leader; it is a claim and not proof. Do each step yourself and replace that file with your own results. Use a new small throwaway project at .bee/tmp/hat-once-tester. Also check part B in the texts that agents read, source and generated copies: (h) the hats open after the sketch and before the solution, each seat answers one time, the leader writes one plan, high-risk opens five seats also with an approved scope or a bypass, the file count opens nothing, and the ref is recorded after the last plan edit; (i) no live text orders one advisor in place of the hats, a second round, a second blocker pass, an automatic blind lane, a follow-up spike or a principle name; (j) the diff weakens no proof floor and no gate condition. Give one clear verdict at the top of delivery.md: PASS, or FAIL with each defect as path:line, what is wrong and how to see it. A wording preference is not a defect.",
+  "must_haves": {
+    "why": "No existing check covers the cap, the gate text or the hook text.",
+    "out_of_scope": [
+      "phases 2 to 4 of the PRD",
+      "a change of how principles are selected or shown",
+      "a release, a merge or a push"
+    ],
+    "truths": [
+      "Each pass criterion of CONTEXT.md has a command and its output, or is named as not proven",
+      "The affected checks pass on the candidate, or each red one is named with its state on main",
+      "The undo of A alone and of B alone is tried"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/hat-once/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D10",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No proof check, gate condition or owner stop becomes weaker",
+      "No test is skipped or made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "tester_rule": true,
+  "trace": {
+    "worker": "hatonce-tester-4",
+    "outcome": "PASS on a5b863a66: defects 4-6 corrected, affected checks green, A and B revert alone without source conflict; commit f6f2a2418081237205b54fff9e3fcb2be9446a03",
+    "files_changed": [
+      "docs/history/hat-once/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-31T13:01:11.330Z",
+    "behavior_change": false,
+    "verification_evidence": "only delivery.md changed; the full affected suite was also green on a5b863a66",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2026-12-31T12:57:49.583Z",
+    "attempts": [
+      {
+        "n": 1,
+        "at": "2026-12-31T12:26:39.982Z",
+        "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "claimed_at": "2026-12-31T12:26:06.959Z",
+        "acquired_at": "2026-12-31T12:17:53.134Z",
+        "worker": "hatonce-tester",
+        "verdict": "blocked",
+        "failure_signature": "284bf1f1ef30",
+        "note": "Tester verdict FAIL at 410c980da: three live texts break D1 and D7; fix in hatonce-1 and hatonce-2, then recheck that part"
+      },
+      {
+        "n": 2,
+        "at": "2026-12-31T12:39:37.107Z",
+        "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "claimed_at": "2026-12-31T12:39:06.664Z",
+        "acquired_at": "2026-12-31T12:34:22.514Z",
+        "worker": "hatonce-tester-2",
+        "verdict": "blocked",
+        "failure_signature": "b2a0a3273132",
+        "note": "Second check FAIL at e41df592b: texts still open arenas with no owner ask; fix in hatonce-2"
+      },
+      {
+        "n": 3,
+        "at": "2026-12-31T12:48:54.698Z",
+        "claim_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "claimed_at": "2026-12-31T12:48:25.883Z",
+        "acquired_at": "2026-12-31T12:43:50.336Z",
+        "worker": "hatonce-tester-3",
+        "verdict": "blocked",
+        "failure_signature": "8a0efceaa46b",
+        "note": "Third check FAIL at 2f5486075: defects 4, 5 and 6; fix in hatonce-1 and hatonce-2"
+      }
+    ],
+    "blocked_reason": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [
+      "Steps (a) to (g) of the first check — reused as the cell orders, no Rust source changed since af916f5f9",
+      "bee test --affected on f6f2a2418 — the cell asks for one run on the candidate a5b863a66; the later commit adds only delivery.md",
+      "Build or test of the reverted trees — the cell asks only for source conflicts"
+    ],
+    "unknowns": [
+      "Codex and Windows",
+      "Real leader behavior and time saved",
+      "That a digest came from hats",
+      "The stale-ref text in a live Pi session"
+    ],
+    "found": [
+      "skills/bee-architect/SKILL.md:90 says 'open the lanes again' after a scrap; Phase B at line 42 forbids lanes without an owner ask, so it is a wording note and not a defect"
+    ],
+    "stopped": null,
+    "dropped_reason": null,
+    "reopened_at": "2026-12-31T12:57:20.808Z",
+    "reopened_reason": "The text defects are corrected; check that part again",
+    "budget_resets": [
+      {
+        "reset_at": "2026-12-31T12:57:47.731Z",
+        "reason": "Each of the three tester runs ended with different real defects, and all six are corrected (5e9d50c64, 71c10caaf, 317e881c7, 54d68aec7, a5b863a66). The owner ordered on 2026-12-31 that the tester confirms the part again after a fix. One more run confirms defects 4 to 6.",
+        "by_session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "by_actor": "beehive leader"
+      }
+    ],
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 56,
+    "report": {
+      "outcome": "PASS on a5b863a66: defects 4-6 corrected, affected checks green, A and B revert alone without source conflict; commit f6f2a2418081237205b54fff9e3fcb2be9446a03",
+      "commit": "f6f2a2418081237205b54fff9e3fcb2be9446a03",
+      "files": [
+        "docs/history/hat-once/delivery.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — only delivery.md changed; the full affected suite was also green on a5b863a66",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "Steps (a) to (g) of the first check — reused as the cell orders, no Rust source changed since af916f5f9",
+        "bee test --affected on f6f2a2418 — the cell asks for one run on the candidate a5b863a66; the later commit adds only delivery.md",
+        "Build or test of the reverted trees — the cell asks only for source conflicts"
+      ],
+      "unknowns": [
+        "Codex and Windows",
+        "Real leader behavior and time saved",
+        "That a digest came from hats",
+        "The stale-ref text in a live Pi session"
+      ],
+      "found": [
+        "skills/bee-architect/SKILL.md:90 says 'open the lanes again' after a scrap; Phase B at line 42 forbids lanes without an owner ask, so it is a wording note and not a defect"
+      ],
+      "patch_id": "a05e7815c56bea6a64700adc3dfc214acc2219fa"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each pass criterion of CONTEXT.md has a command and its output, or is named as not proven",
+            "artifact": "docs/history/hat-once/delivery.md"
+          },
+          {
+            "requirement": "The affected checks pass on the candidate, or each red one is named with its state on main",
+            "artifact": "docs/history/hat-once/delivery.md"
+          },
+          {
+            "requirement": "The undo of A alone and of B alone is tried",
+            "artifact": "docs/history/hat-once/delivery.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T13:01:37.145Z",
+        "recorded_by": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 715546,
+    "cached": 10835694,
+    "total": 11551240,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 715546,
+        "cached": 10835694,
+        "total": 11551240
+      }
+    },
+    "jobs": [
+      "job-1798719493644-3429-1",
+      "job-1798720463461-21688-1",
+      "job-1798721031300-30874-1",
+      "job-1798721870443-53392-1"
+    ]
+  }
+}
