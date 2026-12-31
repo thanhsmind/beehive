@@ -88,7 +88,7 @@ your recommendation.
 ## Close
 
 <!-- rule: agents-name-applied-principles -->
-- Name each spoken rule id and `bee orient` principle you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
+- Name each spoken rule id you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
   Find a spoken rule id at its `rule: <id>` marker, here or in `.bee/playbooks/`.
 <!-- rule: agents-capture-line-at-close -->
 - Record a rule, behavior or value the moment it settles. Close every task, in every lane, with a capture line or

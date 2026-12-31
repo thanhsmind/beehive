@@ -522,11 +522,6 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
                     "capCell: cell \"{id}\" refused — its proof result \"{proof_result}\" is weaker than this cell's floor {floor}. Run the proof that {floor} asks for, or say why in a deviation and ask the leader. Never write a result that no run showed: the cell may stay open as unverified with the list of what is missing.{live_way}"
                 ));
             }
-        if principles_used_answer == PrinciplesUsedAnswer::Silent && prepare_put_in_principles_arm(root, id) {
-            problems.push(format!(
-                "capCell: cell \"{id}\" refused — its prepare record put it in the principles arm, so the cap must answer which principle changed a decision: pass --principle-used \"<slug> — <the decision it changed>\", or --no-principle-used (a report may carry a principles_used array, [] for none)."
-            ));
-        }
         let mut trace = merge_trace(cell_map.get("trace"))?;
         trace = guard_claim_ownership(
             root,
@@ -1379,17 +1374,6 @@ pub(crate) fn read_principles_used_answer(
 
 fn known_slugs(root: &Path) -> Vec<String> {
     crate::principles::all_principles(root).into_iter().map(|p| p.slug).collect()
-}
-
-pub(crate) fn prepare_put_in_principles_arm(root: &Path, id: &str) -> bool {
-    let path = root.join(".bee").join("logs").join("dispatch.jsonl");
-    let Ok(text) = std::fs::read_to_string(path) else { return false };
-    text.lines()
-        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .filter(|v| v.get("cell").and_then(Value::as_str) == Some(id))
-        .filter_map(|v| v.get("principles_arm").and_then(Value::as_str).map(str::to_string))
-        .next_back()
-        .is_some_and(|arm| matches!(arm.as_str(), "full" | "summary" | "principles"))
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

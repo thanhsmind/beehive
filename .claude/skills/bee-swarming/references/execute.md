@@ -89,10 +89,7 @@ applies. When that case applies to your work, open the principle with the
    output when you have it. `bee close` and `bee worktree merge`
    check that recorded proof at the boundary; they run nothing
    themselves. CI runs the full declared command on every push — the
-   one deterministic net. When the dispatch prompt carries a Principles
-   block, the cap names each principle you applied and the decision it
-   changed (`--principle-used '<slug> — <decision>'`), or says plainly it
-   changed none (`--no-principle-used`).
+   one deterministic net.
 7. Return exactly one token, first thing in your final message, and the
    Result form beside it — never in place of it:
    `[DONE]` (outcome, files, commit) · `[BLOCKED]` (what, why, your
@@ -143,4 +140,3 @@ agents-never-zero-execution-workers).
   tester runs only the failed check and the checks that the new diff
   affects; the other evidence stays good.
 - The tester returns one judge block for each code cell it tested beside its test report; the leader records them with `bee cells judge-record` (tier table: `bee-hive/references/gates-and-delegation.md`).
-- The tester's cap answers the principle question like any other cell's.

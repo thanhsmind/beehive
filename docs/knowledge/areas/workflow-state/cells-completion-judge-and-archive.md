@@ -864,13 +864,13 @@ the silent cells.
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs`, where the
   key is also accepted among `REPORT_OPTIONAL_KEYS`.
 
-## The cap names its principles and meets a proof floor (per-task-router, 2026-11-14)
+## The cap records principle answers and meets a proof floor (per-task-router, 2026-11-14)
 
-Read when: a cap is refused for a missing principle answer, or for a proof result weaker than the cell's floor.
+Read when: you look for the refusal of a missing principle answer, or a cap is refused for a proof result weaker than the cell's floor.
 
 Why the floor exists and how it pairs with the tester refusal: [per-task route, tester pairing and proof floors](../doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md).
 
-- A cap's principle answer (`--principle-used`, `--no-principle-used`, or a report `principles_used` array) is required only when the cell's latest prepare record in `.bee/logs/dispatch.jsonl` has `principles_arm` `full` or `summary`, or `principles`, the old name, kept so that a cell prepared before the rename still owes its answer. Arm `none` (the prompt held no principle), the old `holdout` arm and a record with no arm are never refused for silence, because a worker cannot answer for text it did not get. The answer takes principles only, never another skill, and a principle the leader chose in the cell's `skills` is never marked `off_route` (`principles-full-text` D2, D4). The knowledge-used obligation is untouched and stays never-refused.
+- A principle answer (`--principle-used`, `--no-principle-used`, or a report `principles_used` array) is optional in every arm (hat-once D1): a worker with good proof lost a turn to a formality. A given answer is checked against the known principles. The trace keeps three states, a list, an explicit none and nothing, and silence never reads as none (D3), so the delivery report judges a principle only on cells that answered. The answer takes principles only, never another skill, and a principle the leader chose in the cell's `skills` is never marked `off_route` (`principles-full-text` D4).
 - The proof floor covers every cell with declared files, checked in order: a docs-only cell (every path `.md` or under `docs/`, whatever its role) takes static, a test-role cell takes its route class's floor, any other cell takes unit. A cell with no files and a non-test role keeps no floor, so roleless fixtures stay legal. The accept rule is in `finish_support.rs`; find the class table there rather than copying it here. Decision `2ea86071`.
 - Rejected: keying the floor on roles code and test only — a docs-only checker cell (role test) would refuse its own static parity proof, and a design or writer cell with code files took no floor.
 - Guess: a docs-only cell with an empty declared file list gets no docs-only floor, since vacuous truth would grant it the weakest one.
@@ -884,4 +884,4 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 
 Read when: a cap refused for several missing answers at once, or a needs-revision cap with an override left no audit row.
 
-The cap door gathers its missing-answer refusals (mistakes, principles, principles arm, proof floor, finish commit trailer, sync door) into one refusal that names each fix; state refusals still refuse first and alone. The list and its rationale live in [One refusal for every missing cap answer](claims-and-ownership.md#one-refusal-for-every-missing-cap-answer); this page owns the consequence for the judge door: the override decision is logged only after every check has passed, so a cap refused for a missing answer leaves no override row, and the retry that finally passes writes it once. Pointers: `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs` (`cap_cell_from_flags`).
+The cap door gathers its missing-answer refusals (mistakes, malformed principles answer, proof floor, finish commit trailer, sync door) into one refusal that names each fix; state refusals still refuse first and alone. The list and its rationale live in [One refusal for every missing cap answer](claims-and-ownership.md#one-refusal-for-every-missing-cap-answer); this page owns the consequence for the judge door: the override decision is logged only after every check has passed, so a cap refused for a missing answer leaves no override row, and the retry that finally passes writes it once. Pointers: `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs` (`cap_cell_from_flags`).

@@ -190,11 +190,7 @@ fn citation_gap(text: &str) -> Option<&'static str> {
     (!entries.iter().any(|(n, _)| inline.contains(&n.as_str()))).then_some(NO_MARKER_WARNING)
 }
 
-const PRINCIPLE_WARNING: &str = "this routed reply names no bee-principle- slug and states no principle changed anything — rule agents-name-applied-principles: name each applied principle and the decision it changed, or say plainly that none did.";
-
 const PLAYBOOK_WARNING: &str = "bee orient named a situation file and this turn never opened a playbooks/ file — open the situation whose triggers match and make the todo list from its numbered steps.";
-
-const NO_PRINCIPLE_STATEMENTS: &[&str] = &["no principle", "không principle", "không có principle"];
 
 #[derive(Default)]
 struct TurnTools {
@@ -217,15 +213,8 @@ pub(crate) fn routed_reply_warnings(events: &[Value]) -> Vec<String> {
         .filter(|(id, _)| tools.orient_ids.contains(id) || (id.is_empty() && tools.orient_without_id))
         .map(|(_, text)| text.as_str())
         .collect();
-    let listed_principles = orient_outputs.iter().any(|t| t.contains("Principles (class="));
     let listed_situation = orient_outputs.iter().any(|t| t.lines().any(|l| l.trim_start().starts_with("situation:")));
-    let text = last_turn_assistant_text(turn).to_lowercase();
-    let names_principle =
-        text.contains("bee-principle-") || NO_PRINCIPLE_STATEMENTS.iter().any(|s| text.contains(s));
     let mut warnings = Vec::new();
-    if listed_principles && !names_principle {
-        warnings.push(PRINCIPLE_WARNING.to_string());
-    }
     if listed_situation && !tools.opened_playbook {
         warnings.push(PLAYBOOK_WARNING.to_string());
     }

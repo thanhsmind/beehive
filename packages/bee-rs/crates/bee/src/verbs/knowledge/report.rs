@@ -534,9 +534,16 @@ pub(crate) fn build_principle_delivery(root: &Path) -> (Value, Vec<String>) {
         }
     }
 
+    let mut closed = std::collections::HashSet::new();
+    let mut answered = std::collections::HashSet::new();
     for cell in closed_cells(root) {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or_default();
         let used = cell.get("trace").and_then(|t| t.get("principles_used")).and_then(Value::as_array);
+        let none = cell.get("trace").and_then(|t| t.get("no_principles_used")).and_then(Value::as_bool);
+        closed.insert(id.to_string());
+        if used.is_some() || none == Some(true) {
+            answered.insert(id.to_string());
+        }
         for slug in used.into_iter().flatten().filter_map(|e| e.get("slug").and_then(Value::as_str)) {
             ids.entry(slug.to_string()).or_default().used.insert(id.to_string());
         }
@@ -544,7 +551,8 @@ pub(crate) fn build_principle_delivery(root: &Path) -> (Value, Vec<String>) {
 
     let mut totals = [0usize; 5];
     let mut rows = Vec::new();
-    let mut never_used: Vec<(&String, usize)> = Vec::new();
+    let mut never_used: Vec<(&String, usize, usize)> = Vec::new();
+    let mut silent = std::collections::BTreeSet::new();
     for (id, delivery) in &ids {
         let counts = [
             delivery.given.len(),
@@ -558,8 +566,12 @@ pub(crate) fn build_principle_delivery(root: &Path) -> (Value, Vec<String>) {
         }
         let [given, listed, loaded, loaded_no_cell, used] = counts;
         rows.push(json!({"id": id, "given": given, "listed": listed, "loaded": loaded, "loaded_no_cell": loaded_no_cell, "used": used}));
-        if given > 0 && used == 0 && id.starts_with(PRINCIPLE_ID_PREFIX) {
-            never_used.push((id, given));
+        if id.starts_with(PRINCIPLE_ID_PREFIX) {
+            silent.extend(delivery.given.iter().filter(|c| closed.contains(*c) && !answered.contains(*c)));
+            let heard = delivery.given.intersection(&answered).count();
+            if heard > 0 && used == 0 {
+                never_used.push((id, given, heard));
+            }
         }
     }
     never_used.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
@@ -568,14 +580,17 @@ pub(crate) fn build_principle_delivery(root: &Path) -> (Value, Vec<String>) {
     let mut lines = vec![format!(
         "principle delivery: {given} given in full, {listed} listed only, {loaded} loaded, {used} used (cell and id pairs), {loaded_no_cell} load(s) with no cell"
     )];
-    for (id, given) in never_used.iter().take(NEVER_USED_PRINCIPLE_LINES) {
-        lines.push(format!("given, never used: {id} — given to {given} cell(s)"));
+    let silent = silent.len();
+    lines.push(format!("principle delivery: {silent} given cell(s) closed silent about principles"));
+    for (id, given, heard) in never_used.iter().take(NEVER_USED_PRINCIPLE_LINES) {
+        lines.push(format!("given, never used: {id} — given to {given} cell(s), {heard} answered"));
     }
 
     let section = json!({
         "ids": rows,
         "totals": {"given": given, "listed": listed, "loaded": loaded, "loaded_no_cell": loaded_no_cell, "used": used},
-        "never_used": never_used.iter().map(|(id, given)| json!({"id": id, "given": given})).collect::<Vec<_>>(),
+        "never_used": never_used.iter().map(|(id, given, heard)| json!({"id": id, "given": given, "answered": heard})).collect::<Vec<_>>(),
+        "silent": silent,
     });
     (section, lines)
 }

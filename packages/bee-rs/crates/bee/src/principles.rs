@@ -296,7 +296,7 @@ fn render_lines(body: &str, class: &str, hub: bool, hints: &Hints, cap: usize) -
         return Vec::new();
     }
     let mut header =
-        format!("- Principles (class={class}) — name each one you apply and the decision it changed:");
+        format!("- Principles (class={class}):");
     if hub {
         header.push_str(" Load each one with skillstation skill show <slug> --json (its content field); the skillstation MCP tool skill_get, the slug as skill_id, is the fallback.");
     }

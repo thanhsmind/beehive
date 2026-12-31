@@ -99,7 +99,9 @@ text match on transcripts: it reads the dispatch log's own records and the cap's
 not rows, so a repeated dispatch or load does not inflate a number; a load with no cell cannot be
 deduplicated and is counted apart. Low `used` against high `given` is not proof a principle did nothing:
 `used` comes only from a cap's own answer. The JSON keeps every delivered id, non-principle skills
-included, but the never-used list holds principles only, since the cap answer takes no other skill.
+included, but the never-used list holds principles only, since the cap answer takes no other skill. A silent cell is not a cell that used
+nothing (hat-once D3): the never-used list judges a principle only on given cells that answered, and the
+section counts the silent ones apart.
 
 **The use measure — which concepts answered, and which were loaded and never used (knowledge-useful-rules
 D5).** The outcome signals above say whether a brief helped; this section says which concept did. It reads

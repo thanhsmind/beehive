@@ -331,7 +331,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-planning/SKILL.md`
     - `skills/bee-swarming/SKILL.md`
 - `agents-name-applied-principles` (packages/bee/LEADER.md § Close):
-  spoken: name each principle you applied and the decision it changed — or say plainly it changed nothing
+  spoken: name each spoken rule id you applied and the decision it changed — or say it changed nothing
   - applied_at:
 - `agents-knowledge-before-code` (packages/bee/LEADER.md § Work):
   spoken: the hook names the knowledge pages for a source file on its first read and what changed; to answer how something works, search the knowledge store before `docs/history` (cite-knowledge-first D2)
@@ -365,10 +365,10 @@ A cap or finish refuses a `principles_used` entry whose slug is no row here or w
 known slug outside the routed list is accepted. It gets `off_route: true` unless the leader chose it in the `skills`
 field of the cell (same file, D5).
 
-Two rules complete the layer. The reply must name each principle it applied
-and the decision that principle changed, or say plainly that it changed
-nothing — the `agents-name-applied-principles` rule above, widening the
-invocation law to router-selected principles (expertise-principles D3). And
+Two rules complete the layer. No reply, cap or report must name a principle
+(hat-once D1): a duty to name one cost a worker with good proof a turn. An
+answer that somebody gives is still checked and recorded. This replaces the
+naming duty of expertise-principles D3. And
 the set is the CRAFT half only: `thinking`, `planning`, `architecture`,
 `decisions`, `tests`, `review`, `documentation`, `knowledge`, `debugging`,
 `merges`. The six domain guides — `data`, `apis`, `security`, `operations`,

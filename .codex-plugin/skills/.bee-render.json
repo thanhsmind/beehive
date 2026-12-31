@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "5a24479f84cb8909ce40df19f4aba2363a24cb4cadd405cfa505986cb70559f8"
+      "sha256": "1158fa5c3f747779660f94731f70369216b5cd3a56e5e720eaefd5267c349b99"
     },
     {
       "name": "bee-how",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "4ed5b894b191e1d640236c3454c1a09f3f7ac710be21c27f64c74e18b7b0c6cb"
+      "sha256": "8cf305b025e47865527c657d4b9c4fcfb0f8cabff0436c15e3afeb9bd51e7732"
     },
     {
       "name": "bee-tdd",
