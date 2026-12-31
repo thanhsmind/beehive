@@ -1,0 +1,112 @@
+{
+  "id": "rel21430-1",
+  "feature": "release-2-143-0",
+  "title": "Publish release 2.143.0 through the sanctioned script",
+  "lane": "small",
+  "role": "deploy",
+  "deps": [],
+  "decisions": [
+    "f16d9e65-4c2f-454b-a5d7-faf9b2e56177"
+  ],
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/release-2-143-0/CONTEXT.md",
+    "scripts/release.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Run `scripts/release.sh 2.143.0` one time with BEE_DISPATCH_ID set to the id of your deployment dispatch. Do not set CARGO_TARGET_DIR and do not set VERIFY_HOME: the script puts the smoke folder in the workspace. No other cargo build may run at the same time. The script warns about risky code with no deep run and goes on; that warning is expected. It bumps both plugin manifests, runs the regen chain, runs the affected tests and the live smoke, makes the release commit, pushes main, tags v2.143.0, pushes the tag and waits for the publish job. It does not wait for macOS. Never walk those steps by hand. When the script ends red, change nothing and report its last lines. The regen obligation on .claude-plugin/plugin.json is discharged inside the script's own regen chain, which is why the release manifest rides this cell's files.",
+  "verify": "bash scripts/release.sh 2.143.0 && bee dev release-manifest --check",
+  "must_haves": {
+    "truths": [
+      "both plugin manifests report 2.143.0",
+      "tag v2.143.0 exists locally and on the remote",
+      "the GitHub release for v2.143.0 is public and carries the Linux and Windows files and SHA256SUMS",
+      "CI and Windows were green on the pushed main commit before the script started, and end green on the release commit",
+      "the script printed its final OK line"
+    ],
+    "artifacts": [
+      {
+        "path": ".claude-plugin/plugin.json",
+        "substantive": "version 2.143.0"
+      },
+      {
+        "path": ".codex-plugin/plugin.json",
+        "substantive": "version 2.143.0"
+      }
+    ],
+    "key_links": [
+      "the pushed tag is what triggers release-binaries.yml"
+    ],
+    "prohibitions": [
+      "Do not hand-walk bump, tag or push",
+      "Do not skip the test gate"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel2143-deploy",
+    "outcome": null,
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The script ran with --wait-ci, which the generated brief and the cell do not name: the owner ordered to wait for CI, and the flag only adds a wait",
+      "The owner allowed one stash: docs/history/task-names/plan.md was stashed as d0dfa42830efbaa51c414bfc32a930b890684659 for the clean-tree check and restored after the release commit with the same sha256 e7e2589c",
+      "The claim and the holds came from closed session 1c4234f7, whose worker never started; they were released before the stash",
+      "The macOS files were not there at the final OK, and the CI and Windows runs of the tag were not finished",
+      "sync-ack: Two version fields moved; no rule or verb changed"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T17:22:07.331Z",
+    "behavior_change": false,
+    "verification_evidence": "the script printed its final OK; https://github.com/thanhsmind/beehive/actions/runs/53006271752",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "ac831df8-df83-463c-a430-e60dbc165617",
+    "verify_command": "bash scripts/release.sh 2.143.0 && bee dev release-manifest --check",
+    "claimed_at": "2026-12-31T17:22:07.080Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Two version fields moved; no rule or verb changed",
+    "no_mistakes": true,
+    "commit_pending": "The release commit is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "bee 2.143.0 is public: tag v2.143.0 at 74d4460e4, CI and Windows green on that commit before the tag",
+      "commit": "74d4460e436f3ce94ed44106a2f60688d4380923",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.143.0 && bee dev release-manifest --check — green:live — the script printed its final OK; https://github.com/thanhsmind/beehive/actions/runs/53006271752",
+      "deviations": [
+        "The script ran with --wait-ci, which the generated brief and the cell do not name: the owner ordered to wait for CI, and the flag only adds a wait",
+        "The owner allowed one stash: docs/history/task-names/plan.md was stashed as d0dfa42830efbaa51c414bfc32a930b890684659 for the clean-tree check and restored after the release commit with the same sha256 e7e2589c",
+        "The claim and the holds came from closed session 1c4234f7, whose worker never started; they were released before the stash",
+        "The macOS files were not there at the final OK, and the CI and Windows runs of the tag were not finished"
+      ],
+      "mistakes": [],
+      "patch_id": "f6f8d17a4a05084c4da0098cdbf2bbd1e2ce83c5"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
+}

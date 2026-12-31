@@ -31,20 +31,68 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
+    "worker": "rel2143-check",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      "docs/history/release-2-143-0/reports/rel21430-1c.md"
+    ],
+    "deviations": [
+      "bee test --affected was not run by the checker: only a report file changed",
+      "sync-ack: a report file only"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-31T17:24:07.377Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "verification_evidence": "six assets read; evidence in docs/history/release-2-143-0/evidence/release-view.json",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "ac831df8-df83-463c-a430-e60dbc165617",
+    "verify_command": "gh release view v2.143.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-31T17:22:11.514Z",
+    "knowledge_delta": [],
+    "sync_ack": "a report file only",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "downloaded and ran the published Linux file instead of trusting the asset list"
+      }
+    ],
+    "changed_lines": 162,
+    "report": {
+      "outcome": "All six checks of the published 2.143.0 release hold; the macOS x86_64 build was not finished",
+      "commit": "34a4cde205f4c0bfb24d2eb85df9cb69eb4e98ed",
+      "files": [
+        "docs/history/release-2-143-0/reports/rel21430-1c.md"
+      ],
+      "tests": "gh release view v2.143.0 --json assets --jq '.assets | length' — green:live — six assets read; evidence in docs/history/release-2-143-0/evidence/release-view.json",
+      "deviations": [
+        "bee test --affected was not run by the checker: only a report file changed"
+      ],
+      "mistakes": [],
+      "patch_id": "130b40bc6be1d434d4daf8b1fc844be6649abb5d"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 162 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 35566,
+    "cached": 138632,
+    "total": 174198,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 35566,
+        "cached": 138632,
+        "total": 174198
+      }
+    },
+    "jobs": [
+      "job-1798737741297-4347-1"
+    ]
   }
 }
