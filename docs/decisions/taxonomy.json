@@ -1224,6 +1224,7 @@
     "contract:better-hard-reminders",
     "contract:two-stops",
     "contract:lean-prompt",
-    "contract:hat-once"
+    "contract:hat-once",
+    "contract:release-2-142-0"
   ]
 }

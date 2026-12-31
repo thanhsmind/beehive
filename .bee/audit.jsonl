@@ -2119,3 +2119,6 @@
 {"id":"1d8ec4d4-529b-4b22-becc-81a7fd02ab2f","ts":"2026-12-31T10:52:07.712Z","kind":"gate","feature":"hat-once","note":"gate execution set to true by auto","source":"bee gate"}
 {"id":"04df3041-14b5-4173-9c3f-c33c4ea131ee","ts":"2026-12-31T10:52:07.714Z","kind":"gate-bypass","feature":"hat-once","note":"gate shape, execution set to true by auto: Owner approved the scope of A and B on 2026-12-31; five hats answered and the plan holds the synthesis","source":"bee gate"}
 {"id":"1d6f39bc-86fc-4359-b61d-be4d1d1b6fe9","ts":"2026-12-31T13:01:20.482Z","kind":"gate","feature":"hat-once","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"596a28f1-220c-4a7e-9419-4bce82cf1929","ts":"2026-12-31T13:02:21.997Z","kind":"gate","feature":"release-2-142-0","note":"gate shape set to true by auto","source":"bee gate"}
+{"id":"ad7b27d5-d2b6-412d-8bec-2dac15891a6f","ts":"2026-12-31T13:02:22.000Z","kind":"gate","feature":"release-2-142-0","note":"gate execution set to true by auto","source":"bee gate"}
+{"id":"91a995bd-bb7b-461d-887a-6e8d0f5cbdc7","ts":"2026-12-31T13:02:22.003Z","kind":"gate-bypass","feature":"release-2-142-0","note":"gate shape, execution set to true by auto: The owner ordered the merge, the push and the release on 2026-12-31 when the tester passes; the tester passed; two manifests move through the one release script","source":"bee gate"}
