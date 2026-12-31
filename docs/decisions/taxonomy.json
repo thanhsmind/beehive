@@ -1230,6 +1230,7 @@
     "task-names",
     "prompt-shrink",
     "contract:prompt-shrink-guides",
-    "contract:listed-refused-names"
+    "contract:listed-refused-names",
+    "contract:release-2-143-0"
   ]
 }
