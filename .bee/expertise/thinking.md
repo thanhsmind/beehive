@@ -291,15 +291,14 @@ implementation where the pattern is established, a bug fix or refactor with a
 clear target state, or a change where the constraints leave one viable
 approach; there the fan-out only confirms what is already fixed.
 
-In bee the candidates go out as blind lanes, each as
-`bee dispatch prepare --runtime claude --kind advisor --role lane-1 --json`,
-then `--role lane-2` and `--role lane-3` for a third. The judge goes out as
-`--kind reviewer`, and `bee blind check` checks the blind brief before the
-lanes run. The lane constraints, the four things each lane returns and the
-comparison on depth, locality and seam placement are in Design it twice in
-`planning.md`; `bee-architect` and `bee-arena` run the procedure. A throwaway
-prototype is the cheapest candidate when the question is feel (Experience
-First). End with a verdict and a reason, never a menu.
+In bee the leader sketches the candidates alone, in the same turn, and makes
+each one a different shape from the others. Blind lanes run only when the owner
+asks, and then as the procedure in `bee-hive/references/gates-and-delegation.md`
+("Blind lanes and convergence") says. The three constraints, the four parts of
+each candidate and the comparison on depth, locality and seam placement are in
+Design it twice in `planning.md`. A throwaway prototype is the cheapest
+candidate when the question is feel (Experience First). End with a verdict and a
+reason, never a menu.
 
 ### Experience First
 

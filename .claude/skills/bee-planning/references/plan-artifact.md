@@ -275,10 +275,11 @@ the high-risk default, with feasibility proof named per epic. Never force
 }
 ```
 
-## Plan check — the hat wave
+## Plan check — one self-check
 
-Planning's plan check for standard/high-risk IS the hat wave. **The
-procedure lives in one home** —
+Planning's plan check for standard/high-risk is the leader's one self-check of
+the plan. The hat wave answers on the sketch, before the plan exists. **The
+procedure of both lives in one home** —
 `bee-hive/references/gates-and-delegation.md` ("Hat wave"): firing point,
 seats and instruments, the one round, the record, headless, and
 communication. This section is what planning consumes, by pointer; it never

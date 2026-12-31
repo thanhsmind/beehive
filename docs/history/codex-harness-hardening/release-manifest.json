@@ -92,7 +92,7 @@
     },
     {
       "path": ".bee/expertise/planning.md",
-      "sha256": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
+      "sha256": "7ffa9286a2677c9af59e0bf3a6c1825b4085e54bea79b685836cd2742b8de7a3",
       "mode": "644",
       "role": "runtime_expertise"
     },
@@ -134,7 +134,7 @@
     },
     {
       "path": ".bee/expertise/thinking.md",
-      "sha256": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab",
+      "sha256": "e883d88a66c1a05ce6c038b3b7b467fda5b050901b0596d9d8f6ad328e0397fd",
       "mode": "644",
       "role": "runtime_expertise"
     },
@@ -154,7 +154,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "8fa71eb8828646b24899899f7e2263b371b94b7e0ec30e2165bbcdb2411ae429",
+      "sha256": "880f9ce0f0d255bb83c2f2b94709575eb1857675d487bb851cb0ed089b1031e4",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -973,7 +973,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-planning/references/plan-artifact.md",
-      "sha256": "6f13e7bd9d30d73f2fb862b53a97b23a584978fad6f2dffe141a416cb140d57e",
+      "sha256": "8ac5a9df4f68b7097a27296d8a7c931b21a1ee2948f3935681f2ed6e8f51f941",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-planning/references/plan-artifact.md"
@@ -994,7 +994,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-planning/SKILL.md",
-      "sha256": "652d4532466745f9bd310e82c006957ac777af17681b171ae690e73b96c8d674",
+      "sha256": "a1a4e61ca3b8895f35ed85c1a88e74bf4665561222c91b22e8676ef5ae0823fb",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-planning/SKILL.md"
@@ -1869,7 +1869,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "ff5bc16f0258fef9a6276da39b49192ed43a0fc5a4dece114c6233b8d462c8ad",
+      "sha256": "f6e8df37daf3c577458af04e8e7137406ebe0941d25da117c180dce77686041b",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2688,7 +2688,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-planning/references/plan-artifact.md",
-      "sha256": "6f13e7bd9d30d73f2fb862b53a97b23a584978fad6f2dffe141a416cb140d57e",
+      "sha256": "8ac5a9df4f68b7097a27296d8a7c931b21a1ee2948f3935681f2ed6e8f51f941",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-planning/references/plan-artifact.md"
@@ -2709,7 +2709,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-planning/SKILL.md",
-      "sha256": "652d4532466745f9bd310e82c006957ac777af17681b171ae690e73b96c8d674",
+      "sha256": "a1a4e61ca3b8895f35ed85c1a88e74bf4665561222c91b22e8676ef5ae0823fb",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-planning/SKILL.md"
@@ -3774,7 +3774,7 @@
     },
     {
       "path": "expertise/planning.md",
-      "sha256": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
+      "sha256": "7ffa9286a2677c9af59e0bf3a6c1825b4085e54bea79b685836cd2742b8de7a3",
       "mode": "644",
       "role": "expertise_guide"
     },
@@ -3816,7 +3816,7 @@
     },
     {
       "path": "expertise/thinking.md",
-      "sha256": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab",
+      "sha256": "e883d88a66c1a05ce6c038b3b7b467fda5b050901b0596d9d8f6ad328e0397fd",
       "mode": "644",
       "role": "expertise_guide"
     },
@@ -5934,7 +5934,7 @@
     },
     {
       "path": "skills/bee-planning/references/plan-artifact.md",
-      "sha256": "6f13e7bd9d30d73f2fb862b53a97b23a584978fad6f2dffe141a416cb140d57e",
+      "sha256": "8ac5a9df4f68b7097a27296d8a7c931b21a1ee2948f3935681f2ed6e8f51f941",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-planning/references/plan-artifact.md"
@@ -5955,7 +5955,7 @@
     },
     {
       "path": "skills/bee-planning/SKILL.md",
-      "sha256": "652d4532466745f9bd310e82c006957ac777af17681b171ae690e73b96c8d674",
+      "sha256": "a1a4e61ca3b8895f35ed85c1a88e74bf4665561222c91b22e8676ef5ae0823fb",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-planning/SKILL.md"

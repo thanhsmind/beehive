@@ -108,7 +108,7 @@ PATH question — the `hat-alternatives` seat cites it, never copies it.
 Some standard work and all high-risk work ask the hats one time, on a sketch,
 before the shape is chosen. When they open and how:
 `bee-hive/references/gates-and-delegation.md` ("Hat wave"). What planning
-checks after it: `references/plan-artifact.md` ("Plan check — the hat wave").
+checks after it: `references/plan-artifact.md` ("Plan check — one self-check").
 When new code has an open shape on standard or high-risk work — several
 whole shapes viable and no pattern in the repo to copy — load
 `references/design-sketch.md` before the gate; the design sketch lands in the plan.
