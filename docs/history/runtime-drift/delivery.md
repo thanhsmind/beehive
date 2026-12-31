@@ -83,10 +83,6 @@ The owner found the first version (six bullets, 340 words) too long. The section
 
 These clauses of main are no longer written out in the section: a successful command alone proves no user outcome; a check of the test proves no criterion; high risk alone does not widen the scope; use one folder again. The header line points to `behavior-acceptance.md` for the detail, and bullets 1 and 2 still limit the scope.
 
-| 7 | A successful command alone proves no user outcome | 1 |
-
-No clause is without a home.
-
 ## Criterion 6: the reflect example (D6)
 
 The script reads both commands from the `AGENTS.md` that onboarding wrote in the throwaway project and runs them with no change. The project had two capped cells, `auth-3` and `auth-4`.
