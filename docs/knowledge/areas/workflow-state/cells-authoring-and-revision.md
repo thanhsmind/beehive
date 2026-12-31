@@ -53,10 +53,10 @@ revisable at all once its gate is granted.
 ## Behaviors & Operations
 
 **One-verb regen chain (workflow-lessons wfl-2, 2026-08-11).** `bee dev regen`
-runs the three-step regen chain (render-skill-trees → onboard --repo-root .
+runs the four-step regen chain (render-skill-trees → render-codex-agents → onboard --repo-root .
 --apply → release-manifest --write) in fixed order through the in-process
 entry points, stopping at the first red with that step named; the
-REGEN_OBLIGATION refusal text routes to the verb (three steps kept in
+REGEN_OBLIGATION refusal text routes to the verb (the skill-tree, onboard and manifest steps kept in
 parentheses for cold readers). The remembered-sequence failure mode — source
 shipped without the chain — is closed by construction. The chain writes
 byproducts beyond a cell's named scope by design (cell-preflight cpf-1,

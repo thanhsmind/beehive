@@ -146,11 +146,14 @@ row shows branch `wt/ho2-spawn-rt`, the throwaway worktree.
 
 ## Teardown (back to starting state)
 
+> Recorded as run with `--force`. That flag is retired: the plain command
+> refuses a tree with unsaved work, and that refusal is the reason to look.
+
 ```
 herdr pane close w4:pB
 herdr tab close w4:tA
 herdr tab focus w4:t1
-git worktree remove --force /home/thanhsmind/projects/goglbe/beehive--wt--ho2-spawn-rt
+git worktree remove /home/thanhsmind/projects/goglbe/beehive--wt--ho2-spawn-rt
 git branch -d wt/ho2-spawn-rt
 .bee/bin/bee worktree unregister --id beehive--wt--ho2-spawn-rt
 ```

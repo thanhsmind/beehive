@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "bee_version": "2.143.0",
   "managed": {
-    "agents_block": "598462a2ae82a22c9b4e3f6b49f96ffd3999b2a7c9048615c5197f2596983cbf",
+    "agents_block": "b2860531b7437b13fd4fbb2f3e20f9213455943772f938096fed7eb8b128715f",
     "gitignore_block": "c5efd7e81989bcc2c0d1c44855d6c6c08d32ef94330fe1ffe6b21aead19d744b",
     "gitattributes_block": "fa8225074440b32beb1e4876ec40b0d3b7c0bc09ed04e98a9c344b3bc9e8414d",
     "helpers": {},
@@ -42,8 +42,8 @@
       "advisor.md": "4cd98b3fc4ce233b6888b06d736ff8c0df56d925eb2f1d9af82c36ce1e0afc6d",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "978de9f0bcb69e00e78ca8209ae209988f50eea842035f546292b1671f278b66",
-      "reviewer.md": "ddd72aaf9f86a085a1826ba580ce33cb08267f10668c8936df80788deff6770c",
-      "worker-cell.md": "dc795fac19aef203e93464c9825394b7ae4e716b997794651286f451f2fd88c1"
+      "reviewer.md": "fed4f0957690fa54379459d83307cd619282d6b09a0fda7c69e9a31682cd1e05",
+      "worker-cell.md": "b8b75d51fe33bb12231f79ed7c7ead31501e45364ddf62a7f8e0ab780e0f82ce"
     },
     "leader": {
       "LEADER.md": "fe4827ecca41d1c40c82d9ab779dfafc5bb8f916e597d02a98c7fe3629a22abf"
@@ -242,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-31T17:06:43.339Z"
+  "updated_at": "2026-12-31T18:24:08.773Z"
 }

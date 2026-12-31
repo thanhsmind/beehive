@@ -752,19 +752,20 @@ pub(crate) fn class_packet(root: &Path, class: &str) -> JMap {
     packet
 }
 
-const PLANNING_SKILL_DIRS: [&str; 3] = [
-    "skills/bee-planning",
-    ".claude/skills/bee-planning",
-    ".agents/skills/bee-planning",
-];
+const PLANNING_SKILL_ROOTS: [&str; 3] = ["skills", ".claude/skills", ".agents/skills"];
+
+pub(crate) fn skill_file_ref(root: &Path, skill: &str, file: &str, skill_roots: &[&str]) -> Option<String> {
+    skill_roots
+        .iter()
+        .map(|skills| format!("{skills}/{skill}/{file}"))
+        .find(|rel| root.join(rel).is_file())
+}
 
 fn playbook_ref(root: &Path, rel: &str) -> String {
-    match PLANNING_SKILL_DIRS.iter().find(|d| root.join(d).join("playbooks").join(rel).is_file()) {
-        Some(dir) => format!("{dir}/playbooks/{rel}"),
-        None => format!(
-            "skill bee-planning: playbooks/{rel} — load bee-planning with skill_get and open this file under its local.path"
-        ),
-    }
+    let file = format!("playbooks/{rel}");
+    skill_file_ref(root, "bee-planning", &file, &PLANNING_SKILL_ROOTS).unwrap_or_else(|| {
+        format!("skill bee-planning: {file} — load bee-planning with skill_get and open this file under its local.path")
+    })
 }
 
 pub(crate) fn render_class_text(packet: &JMap) -> String {

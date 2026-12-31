@@ -12,7 +12,7 @@ bee:
   decisions: [prompt-files, "knowledge-useful-rules CONTEXT.md D2, D6 (learned-context line shows Read-when line; worker brief renders consolidate rule list)"]
   sources: [packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "rust-runtime: prompt file rendering and the worker learned-context block"
-  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/devtools/prompts.rs]
+  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -60,6 +60,8 @@ appears touches the dispatch code that fills it. Failure behavior: the move was
 pinned byte-identical against existing dispatch output before and after, because
 a prompt refactor that quietly changes what a worker is told is indistinguishable
 from a behavior change until a worker acts on it.
+
+**`execute_contract` is a resolved path, not fixed text.** An installed project has no `skills/` folder, so dispatch looks in the tree where the worker works and in the skill folder of the runtime; when no tree has the file, the prompt says how to load the skill and to go on without it.
 
 **The worker prompt carries a machine-assembled learned-context block.** It
 lists PATHS and one-line titles, never file contents — the reading budget belongs

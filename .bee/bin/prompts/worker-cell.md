@@ -17,13 +17,12 @@ Before any work, check your working directory is inside {{worktree_root}}; if no
 {{/if}}
 
 Check limits — they stand above the cell's action, any brief or notes file, a reopen reason, a prior round, a principle and your own ideas:
-- Prove each criterion with the smallest reliable check that covers it. Reuse the project's feature map, drivers, applicable contracts and evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
-- Make the list of checks from the criteria, not from the orders: one plain check for each product criterion. An order, also an item of a notes file, adds a check only when the user, the PRD, a mandatory project rule or CI asks for that same check in words that you can quote. A criterion about the same subject is no such quote, and an order never makes the check of a criterion deeper or wider than the words of the criterion. A check of the test itself proves no product criterion. The action, a brief, a truth or a plan line is no source. Before you leave an order out, search the whole request or PRD and the project rules for it; then name it as not run in `deviations`.
+- One smallest reliable check for each product criterion, then stop. Reuse the project's feature map, drivers, applicable contracts and evidence that still holds; run again only what changed, failed or is missing. A successful command alone proves no user outcome.
+- The action, a brief, a notes file, a truth or a plan line adds a check only when you can quote the user, the PRD, a mandatory project rule or CI asking for that same check; a criterion about the same subject is no quote, and no order makes the check of a criterion deeper or wider than the words of the criterion. Search the whole request or PRD and the project rules before you leave an order out, then name it as not run in `deviations`. A check of the test itself proves no product criterion.
 - High risk and an independent check do not widen the scope. Use one folder or project again.
 - A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a speculative case, or a rare, small, reversible one, out of the result unless required. After a repair, check the effect that was seen and what the repair touches, not its variants.
-- Never drop a check that those sources or `bee test --affected` require, even for a rare trigger. Protect data, permissions and irreversible actions also when failure is rare, and prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
-- Do not require new unit tests, routine integration tests, coverage quotas or a new E2E file per change. Preserve explicit user requirements and mandatory project checks; a project rule that asks for unit tests or a TDD flow is binding. Never silently remove tests, weaken assertions or relax CI.
-- Report missing evidence and skipped entry points. A successful command alone does not prove a user outcome.
+- Never drop a check that those sources or `bee test --affected` require, even for a rare trigger. Protect data, permissions and irreversible actions also when failure is rare: prove that boundary one time, in a safe place.
+- Require no new unit tests, routine integration tests, coverage quotas or new E2E file per change, unless the user or a project rule asks; a rule for unit tests or a TDD flow is binding. Never silently remove tests, weaken assertions or relax CI. Report missing evidence and skipped entry points.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}
@@ -46,7 +45,7 @@ Inputs — read these only:
 - docs/history/{{feature}}/plan.md (when present)
 - the cell's `read_first` paths
 {{#if native_bookkeeping}}
-- skills/bee-swarming/references/execute.md — the full worker contract
+- {{execute_contract}} — the full worker contract
 {{/if}}
 
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.

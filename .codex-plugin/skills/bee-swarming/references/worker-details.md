@@ -45,7 +45,7 @@ Startup runs ZERO of these: the dispatch prompt inlines the cell JSON and the st
 
 ```text
 .bee/bin/bee reservations reserve --agent "<name>" --cell "<id>" --path "<path>" --ttl 3600
-.bee/bin/bee finish --id <id> --report '<json with the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
+.bee/bin/bee cells finish --id <id> --report '<json with the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
 .bee/bin/bee decisions active --recent 3
 ```
 

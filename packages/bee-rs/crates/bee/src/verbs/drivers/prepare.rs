@@ -1579,8 +1579,32 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
     lines
 }
 
+fn execute_contract(root: &Path, worktree_root: &str, control_root: &str, runtime: &str) -> String {
+    const SKILL: &str = "bee-swarming";
+    const FILE: &str = "references/execute.md";
+    let (own, other) = if matches!(runtime, "codex" | "pi" | "agy") {
+        (".agents/skills", ".claude/skills")
+    } else {
+        (".claude/skills", ".agents/skills")
+    };
+    let skill_roots = ["skills", own, other];
+    let find = |tree: &Path| crate::verbs::status_full::skill_file_ref(tree, SKILL, FILE, &skill_roots);
+    let tree = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
+    if let Some(rel) = find(tree) {
+        return rel;
+    }
+    if !worktree_root.is_empty() {
+        let control = if control_root.is_empty() { root } else { Path::new(control_root) };
+        if let Some(rel) = find(control) {
+            return control.join(rel).display().to_string();
+        }
+    }
+    format!("skill {SKILL}: {FILE} — load {SKILL} with skill_get and open this file under its local.path; when that does not open it, go on from this prompt")
+}
+
 pub(crate) fn prompt_body_for(
     root: &Path,
+    runtime: &str,
     kind: &str,
     cell: Option<&Value>,
     worker: Option<&str>,
@@ -1657,6 +1681,7 @@ pub(crate) fn prompt_body_for(
     // (possibly bundle-less, possibly stale) checkout.
     let bundle_root: &Path = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
     let learned = cell_learned_context(root, bundle_root, cell)?.1.join("\n");
+    let execute_contract = execute_contract(root, worktree_root, control_root, runtime);
     let principles = skills.map_or("", |block| block.text.as_str());
     let answered = crate::verbs::cells::park_answers(cell)
         .into_iter()
@@ -1710,6 +1735,7 @@ pub(crate) fn prompt_body_for(
             ("knowledge_rules", &knowledge_rules),
             ("role_build", role_build),
             ("role_test", role_test),
+            ("execute_contract", &execute_contract),
         ],
     ))
 }
@@ -2970,6 +2996,7 @@ pub(crate) fn prepare_dispatch_wire_out(
     };
     let prompt_body = match prompt_body_for(
         root,
+        runtime,
         kind,
         cell.as_ref(),
         resolved_worker.as_deref(),
