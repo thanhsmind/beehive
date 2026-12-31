@@ -131,9 +131,10 @@ fresh with consolidated scope.
    verification inline, landing as you go, and none of the register or pilot
    machinery below. Schedule landing against the budget: by roughly 70% of it,
    stop spawning and land what is verified, because finished-but-unlanded work
-   counts as zero. Name the tracks per project. A contested decomposition or
-   one-way door goes through `bee-arena` before the pilot, because the split
-   cannot be redrawn cheaply once units have landed. Present the framing once;
+   counts as zero. Name the tracks per project. For a contested decomposition or
+   one-way door, compare candidate splits yourself before the pilot, because the
+   split cannot be redrawn cheaply once units have landed. `bee-arena` runs only
+   when the owner asks. Present the framing once;
    reversible prep proceeds without waiting.
 2. **Install the program record.** Create the folder above, write the standing
    orders before any spawn, and seed `units.tsv` from the cells and worktrees

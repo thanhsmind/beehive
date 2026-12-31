@@ -1,7 +1,7 @@
 ---
 name: bee-architect
 description: >-
-  Sketch types, signatures and module structure before code, design it twice through blind lanes, then fill in against the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
+  Sketch types, signatures and module structure before code, design it twice (blind lanes when the owner asks), then fill in against the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
 metadata:
   version: '0.1'
   ecosystem: bee
