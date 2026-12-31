@@ -13,16 +13,15 @@ plain research path.
 
 ## Two Modes
 
-Exactly two — never a third, never an upfront copy/improve/port flag.
+Exactly two — never a third.
 
 | Mode | Default when | Produces |
 |---|---|---|
 | `xia` | intent reads as understanding or discussion | Distill report: strengths, weaknesses, what this repo already has, recommendation — ends in discussion, builds nothing |
 | `port` | intent reads as bringing the feature in | Idiomatic rewrite path whose findings feed shaping or planning |
 
-Copy-vs-improve depth is a challenge verdict (below), never an
-upfront flag — the Challenge step decides how much of the source
-survives translation, not a mode selector.
+Copy-vs-improve depth is a challenge verdict (step 5), never an
+upfront flag.
 
 ## Source Manifest
 

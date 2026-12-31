@@ -16,23 +16,22 @@ metadata:
 
 # Knowledge upkeep — keep the bundle honest
 
-A concept is true when it is written and drifts the day the code moves. This is
+This is
 the upkeep loop for a bundle built by `bee-knowledge-setup` (or any
 `docs/knowledge/` bundle). The unit of work is the concept the signals point at,
 not the whole bundle: read a few concepts against their own sources, and fix
 what the sources prove wrong.
 
 Read `.bee/expertise/knowledge.md` for the craft ("Retire out loud" covers
-retiring) and `bee knowledge consolidate` for the printed writing rules. This
-skill restates neither.
+retiring) and `bee knowledge consolidate` for the printed writing rules.
 
 ## Outcomes
 
 Pick one, and say which:
 
 - **clean** — every picked concept held against its sources; nothing worth
-  shipping. No worktree, no cell.
-- **changed** — one worktree and one cell ship proven corrections to concepts.
+  shipping.
+- **changed** — proven corrections to concepts ship.
 - **blocked** — a reader could not finish or a proven fix could not ship safely.
   Say exactly what blocked it.
 
@@ -66,9 +65,8 @@ owner schedules runs.
 2. **Pick.** At most 5 concepts, ranked: wrong count, then orphan, then
    suspect-and-loaded, then loaded-never-used. Pick only from concepts that were
    loaded for work. Name the candidates left over for the next run. The limit
-   is 5 because a measured result shows revision gain flat from 5 to 20
-   concepts and falling beyond, from needless revision and drift (ReHarness,
-   arXiv 2610.12668).
+   is 5 because more concepts per run add no gain and needless revision adds
+   drift (ReHarness, arXiv 2610.12668).
 
 3. **Source wave.** One read-only reader per picked concept, launched
    concurrently through `bee dispatch prepare --runtime <rt> --kind gather --json`,
@@ -95,7 +93,7 @@ owner schedules runs.
 
 6. **Ship or stop.** For changed: one worktree and one cell of proven
    corrections, landed with `bee worktree merge`. For clean or blocked: no
-   worktree; report the outcome and the coverage honestly, the candidates left
+   worktree and no cell; report the outcome and the coverage honestly, the candidates left
    over included.
 
 7. **Record the run.** Last, on every outcome — clean, changed or blocked:
