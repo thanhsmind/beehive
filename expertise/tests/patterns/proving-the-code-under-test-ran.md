@@ -6,8 +6,7 @@ When the system has a way to produce the right answer *without* the code you
 are testing: a delegate to an older implementation, a retry, a cache, a
 default, an environment fallback. The test asserts an outcome, the outcome
 is correct, and the test passes — while the path you meant to exercise never
-executed. The suite reports coverage it does not have, and the day the
-fallback is removed, every one of those tests turns red at once.
+executed.
 
 ## Mechanism
 

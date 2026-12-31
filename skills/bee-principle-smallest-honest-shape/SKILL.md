@@ -5,15 +5,13 @@ description: "Apply when you size an incoming request — how much planning, rev
 
 # The Smallest Honest Shape
 
-Size the work from its touched surfaces, never from its tone. A one-line
-config change described in an excited paragraph is still a one-line config
-change; a "quick tweak" to session handling is not quick.
+Size the work from its touched surfaces, never from its tone.
 
-"Honest" is the load-bearing word. The smallest shape is not the one with the
-least process — it is the smallest one that still covers what the work
-actually endangers. Skipping a design pass on a rename is honest. Skipping it
-on a schema change is not smaller, it is deferred and more expensive. Default
-to the light end, then escalate on evidence.
+The smallest shape is not the one with the least process — it is the smallest
+one that still covers what the work actually endangers. Skipping a design pass
+on a rename is honest. Skipping it on a schema change is not smaller, it is
+deferred and more expensive. Default to the light end, then escalate on
+evidence.
 
 **Check:** can you name the surfaces the work touches, and does the shape you
 picked cover what each one can break — no more?

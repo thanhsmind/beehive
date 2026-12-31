@@ -4,10 +4,8 @@
 
 When a second implementation must match an existing one: a port to another
 language, a rewrite behind a flag, a cache beside its source of truth, a
-fast path beside the slow path it replaces. Hand-written expectations are
-the wrong tool here — you would be asserting what you *believe* the old
-implementation does, and every belief you got wrong ships as a silent
-behavior change.
+fast path beside the slow path it replaces. Do not hand-write the
+expectations.
 
 ## Mechanism
 
@@ -62,14 +60,7 @@ assert_eq!(parse(&new.stdout)["phase"], parse(&old.stdout)["phase"]);
 
 ## Notes
 
-A differential harness earns more than parity: it is a bug detector for the
-*old* implementation too. When the two disagree, read the difference before
-assuming the new side is wrong — a sort that looked fine until two
-implementations disagreed, an error message that interpolated a converted
-value instead of the raw one, a spawn that resolved to a different binary
-than intended. Each of those is a real defect the oracle was hiding, and the
-diff is what made it visible.
+When the two disagree, read the difference before assuming the new side is
+wrong: the harness also finds defects in the *old* implementation.
 
-Keep the harness running until the old implementation is deleted. It is the
-only thing standing between "the new path works on the cases I imagined" and
-"the new path answers identically on the cases that actually occur."
+Keep the harness running until the old implementation is deleted.

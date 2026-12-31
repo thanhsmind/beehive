@@ -34,8 +34,7 @@ Strengthen a type only where partiality shows up: a runtime assertion, a null
 check or a "cannot happen" panic marks where the type is too weak. Push that
 check into the type, then stop. Prefer total functions — a sum of an empty
 list is zero, so it takes the plain list; the first element has no answer, so
-it demands the non-empty one. Extra precision beyond that costs reuse and buys
-no safety.
+it demands the non-empty one.
 
 **Check:** which two arguments or fields share a primitive type but mean
 different things? Where did this cast or forced unwrap come from — trace it to
@@ -48,7 +47,6 @@ cost. Then validate once at the boundary and record why in the
 owning concept. Nor when nothing would otherwise panic: keep the plain type.
 
 **Why:** a runtime check protects the paths someone remembered to test; a
-type protects every path, including the ones not written yet. Defining the
-special case out of existence beats writing a handler for it.
+type protects every path, including the ones not written yet.
 
 **Depth:** `.bee/expertise/architecture.md` § Make Illegal States Unrepresentable.

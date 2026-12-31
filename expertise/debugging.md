@@ -35,9 +35,8 @@ the change and passes after it" is.
 
 Reproduce first gets the failure happening once. This step turns that
 one-off into a command: something you can run over and over, that goes
-red on this bug and green once it's fixed. Before any hypothesis work,
-build that command — bisection, instrumentation, and hypothesis-testing
-all just consume it; without it, none of them converge.
+red on this bug and green once it's fixed. Before any hypothesis work, build
+that command.
 
 A command, journey or contract that exists already is enough when it goes red
 for the reported reason. Otherwise rank the ways to build one and pick the
@@ -72,10 +71,7 @@ minutes), and **runnable by you alone**, unattended.
 
 **Hard gate: no red-capable command, no hypothesis work.** If you catch
 yourself reading code to build a theory before this command exists,
-stop — that is the exact failure this step prevents. "State the
-hypothesis before the fix" and "Instrument before guessing" both assume
-the loop already exists; they consume it, they do not replace it. If you
-genuinely cannot build one after working down the ladder, say so
+stop. If you genuinely cannot build one after working down the ladder, say so
 explicitly — do not quietly start guessing instead.
 
 **Flaky bugs get a rate, not a repro.** When the failure is
@@ -90,39 +86,26 @@ added for this investigation one unique prefix, e.g. `[DEBUG-a4f2]` — so
 cleanup (see "Cleanup" below) becomes a single grep for that prefix
 instead of a manual re-read of the diff.
 
-Example: a report says "the export sometimes drops rows." A failing
-test can't reach it — rows only drop under load. Ladder rungs 1–4 don't
-fit; rung 6 does: a property loop running the exporter against 500
-randomly-sized inputs and asserting `output.length == input.length`
-catches the drop about 8% of the time — not debuggable yet. Adding
-concurrency to the loop (run the export while another job writes the
-same table) raises the rate to 60%. That command is now the loop: run
-it, watch it go red, and test every hypothesis against it in seconds.
-
 ## Minimize the repro
 
 Then minimize. Strip the reproduction to the smallest input and shortest
 path that still fails: delete half the input and re-run; if it still
-fails, delete half again. A 3-line repro is worth an hour of shrinking,
-because every element that remains is now evidence — if removing a field
-makes the bug vanish, that field is implicated. A minimized repro often
-names the culprit before you open the code.
+fails, delete half again. Every element that remains is evidence — if removing
+a field makes the bug vanish, that field is implicated.
 
 ## Read the error before forming theories
 
-The error message is the cheapest evidence you will ever get, and it is
-routinely skimmed. Read all of it, literally. "Cannot read property 'id'
-of undefined" says an object is missing — the question is which object and
-why, not anything about `id`. "ENOENT: ./config/app.yaml" names the exact
-path it tried; compare it character by character with the path you think
-it should be using.
+Read all of the error message, literally. "Cannot read property 'id' of
+undefined" says an object is missing — the question is which object and why,
+not anything about `id`. "ENOENT: ./config/app.yaml" names the exact path it
+tried; compare it character by character with the path you think it should be
+using.
 
 In the stack trace, **find the deepest frame that is your code** — the
 frames inside libraries usually mark where your bad value was finally
 noticed, not where it was made. And in a stream of output, **scroll to
 the first failure**: errors cascade, and the twelfth message is usually
-debris from the first. Fixing the last error on screen is treating a
-symptom of a symptom.
+debris from the first.
 
 ## Crash site versus fault site
 
@@ -147,23 +130,18 @@ discipline. It forces a mechanism (Y), a specific change (Z), and a
 falsifiable prediction (W). If the prediction fails, the hypothesis is
 dead and you have learned something precise. A change you cannot phrase
 this way is not a fix; it is a guess, and a guess that happens to make the
-symptom vanish is the most dangerous outcome available — the fault is
-still there and you have stopped looking.
+symptom vanish leaves the fault in place.
 
 **For a hard bug, generate 3–5 before testing any.** Rank them by how
 well they explain the evidence, state each in the X-because-Y-so-Z-
-produces-W shape, then test the top-ranked one first. A single hypothesis
-anchors on the first plausible idea and stops looking; the ranked set
-forces you to consider alternatives the first idea would have hidden.
-Compare candidate fixes only after diagnosis lands on one cause — never
-propose a menu of fixes from the symptom alone.
+produces-W shape, then test the top-ranked one first. Compare candidate fixes
+only after diagnosis lands on one cause — never propose a menu of fixes from
+the symptom alone.
 
 ## Instrument before guessing
 
 When the cause is unclear → resist the speculative edit — the "maybe it's
-this" change made in hope. Speculative edits mutate the crime scene: after
-three of them you no longer know whether the behavior you see is the bug,
-your edits, or an interaction between them.
+this" change made in hope.
 
 Instead, add observation aimed at a question:
 
@@ -171,16 +149,13 @@ Instead, add observation aimed at a question:
   believe it goes wrong — with enough context (which iteration, which id)
   to interpret it. One precise log line beats twenty scattered ones.
 - **Assertions**: assert the invariant you believe holds ("this list is
-  sorted here", "this id is never empty") at the point you believe it. A
-  firing assertion converts belief into evidence and moves the detected
-  fault earlier, closer to its origin.
+  sorted here", "this id is never empty") at the point you believe it.
 - **Input probing**: vary one aspect of the input at a time and watch what
   the failure does.
 
 **One experiment, one hypothesis.** Each experiment has a predicted
 outcome before you run it. If you change two things and the behavior
 shifts, you have learned almost nothing — you cannot attribute the shift.
-Slow, single steps converge; broad flailing loops.
 
 ## Bisection: three axes
 
@@ -191,8 +166,8 @@ are cheapest to test.
 - **Over history — which change?** If it worked before and fails now, the
   bug entered in a specific change. Binary-search the revision history
   (most version control systems automate this): test the midpoint, keep
-  the failing half, repeat. Thirty changes need five tests. The guilty
-  change is a spotlight — the fault is in that diff.
+  the failing half, repeat. Thirty changes need five tests. The fault is in
+  that diff.
 - **Over input — which part?** Feed half the failing input; if it still
   fails, halve again; if it passes, the trigger is in the other half.
   This is the minimization from "Minimize the repro," used as a search.
@@ -281,9 +256,7 @@ When a symptom matches a remembered failure → treat the match as a
 hypothesis, not a diagnosis. "Last time this timeout meant the proxy
 config" — the same symptom has many causes. Verify that the evidence in
 front of you supports *this* failure being that cause (does the log show
-the proxy path at all?) before applying last time's fix. Familiarity is
-where experienced debuggers lose the most time: they skip the verification
-step precisely because they have seen it before.
+the proxy path at all?) before applying last time's fix.
 
 ## Attack the premise
 
@@ -308,8 +281,7 @@ Only then start the next fix. Record the premise and its verdict
 
 ## The fix is not done at "it works"
 
-"It works now" is the beginning of the end, not the end. Before closing,
-answer three questions:
+Before closing, answer three questions:
 
 - **Why did it break?** Name the mechanism, all the way down to the fault
   site. If you cannot explain why the old code failed, you do not know
@@ -323,8 +295,7 @@ answer three questions:
 - **What now prevents regression?** Usually a test that reproduces the
   original failure and fails without the fix. Sometimes it is an
   assertion that makes the invalid state impossible to construct, or a
-  type that rules it out. If the answer is "nothing," the bug is on a
-  round trip.
+  type that rules it out. If the answer is "nothing," the bug will come back.
 
 **Then look sideways once:** does the same mechanism exist elsewhere? A
 bug found in one call site of a pattern usually has siblings in the
@@ -339,10 +310,8 @@ started and justify every remaining line as part of the fix. If every
 temporary probe carried its `[DEBUG-xxxx]` prefix ("Build the feedback
 loop first"), start with a single grep for that prefix — it should
 return nothing — then confirm the diff read catches anything untagged.
-A hardcoded
-"user-123" or a check disabled "just while testing" that ships is not
-residue; it is the next bug, planted by the person best positioned to
-prevent it.
+A hardcoded "user-123" or a check disabled "just while testing" that ships is
+the next bug.
 
 **Two kinds of instrumentation may stay, deliberately:** an assertion
 that documents a real invariant, and a log line at a boundary you will

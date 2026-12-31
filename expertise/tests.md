@@ -38,12 +38,10 @@ risks count").
 
 A test exists to buy confidence to change code. Each test encodes one
 scenario and one expectation: "given this input and this state, the system
-does that." When the suite is green, you should be able to refactor, extend,
-or delete with the assurance that every encoded scenario still holds. A test
-that does not buy confidence — because it duplicates another test, asserts
-nothing meaningful, or fails randomly — is not neutral. It costs maintenance
-and erodes trust in the suite. Judge every test you write by the confidence
-it adds, not by the coverage number it moves.
+does that." A test that does not buy confidence — because it duplicates
+another test, asserts nothing meaningful, or fails randomly — is not neutral.
+It costs maintenance and erodes trust in the suite. Judge every test you write
+by the confidence it adds, not by the coverage number it moves.
 
 ## The coverage audit
 
@@ -56,10 +54,7 @@ by file and by case name:
     - range.test: "rejects reversed bounds"
     Gap: no case for a single-point range (min == max).
 
-Then write only the gap. Duplicated coverage is not "extra safety"; it is
-the same scenario paying two maintenance bills, and when the behavior
-legitimately changes, every duplicate breaks at once and someone has to
-decide which assertions still express intent.
+Then write only the gap. Duplicated coverage is not "extra safety".
 
 **"No new test needed" needs the citation.** It is a legitimate verdict —
 but only when backed by the citation above. "It's probably covered" is not
@@ -72,8 +67,7 @@ Test what the code observably does — its return values, its emitted events,
 its persisted effects — not how it is internally arranged. **The refactor
 litmus:** a refactor that preserves behavior must not break tests. If
 renaming a private function, inlining a helper, or reordering internal
-calls turns the suite red, the tests were pinned to structure, and they now
-punish exactly the improvements they were supposed to enable.
+calls turns the suite red, the tests were pinned to structure.
 
 ```rust
 // Good — asserts the contract: invalid input is refused, and the refusal
@@ -88,10 +82,8 @@ assert_eq!(validate_calls.get(), 1);
 
 The common ways structure-coupling creeps in:
 
-- **Asserting call counts and call order on your own code.** Checking that
-  `save()` called `validate()` exactly once tests the implementation's
-  choreography, not its contract. Assert the outcome instead: invalid input
-  was rejected, valid input was persisted.
+- **Asserting call counts and call order on your own code.** Assert the
+  outcome instead: invalid input was rejected, valid input was persisted.
 - **Testing private functions directly.** If a private is complex enough to
   demand its own tests, that is a signal it wants to be a module with a
   public contract. Otherwise, test it through the public surface that uses
@@ -116,11 +108,8 @@ influence — a known literal, a hand-worked example, the written spec.
 Never recompute the expected value the same way the code under test
 computes it: a test whose assertion mirrors the implementation's own
 arithmetic passes by construction, because a bug shared by both sides
-cancels itself out. When the code and the test derive the answer
-through the same steps, the test cannot catch a mistake in those steps
-— it can only catch a disagreement between the code and itself, which
-never happens. Name this the **tautological test**: it moves the
-coverage number without buying any confidence.
+cancels itself out. Name this the **tautological test**: it moves the coverage
+number without buying any confidence.
 
 ```rust
 // Bad — the expected value is recomputed the way the code computes it.
@@ -154,23 +143,17 @@ outcome. When setup grows long, lift it into a helper so the body stays the
 scenario; when several tests build near-identical worlds, give the helper
 defaults and let each test override the one field it cares about.
 
-**Readable beats dry.** Tests are read far more often than written, and
-they are read under pressure — a red line at the end of a long run. A
-reader must be able to tell what a test asserts from the test body alone,
-without chasing a shared fixture, a base class, or a helper three files
-away. So a helper earns its place only when it *shortens* the scenario;
-the moment factoring out duplication hides which value makes this case
-different, keep the duplication. The rule that makes production code
-better makes tests worse: deduplicating tests couples them, and coupled
-tests fail together and get rewritten together.
+**Readable beats dry.** A reader must be able to tell what a test asserts from
+the test body alone, without chasing a shared fixture, a base class, or a
+helper three files away. So a helper earns its place only when it *shortens*
+the scenario; the moment factoring out duplication hides which value makes
+this case different, keep the duplication.
 
 ## Pick the cheapest level that can fail
 
 Before TDD on a new surface, confirm one question first: what is the
 public interface, and which seams do we test? Agree the seams up front,
-then test only at those seams — a test written before the interface is
-settled ends up pinned to whatever shape the first draft happened to
-take.
+then test only at those seams.
 
 Match the level to the failure you are trying to catch, and prefer the
 cheapest level that can actually catch it:
@@ -192,9 +175,7 @@ cheapest level that can actually catch it:
   someone else's suite. Reach for it only where the sides genuinely ship
   apart; inside one deployable, an integration test already covers the seam.
 
-No level substitutes for another. A suite of only unit tests never sees the
-seams; a suite of only end-to-end tests is slow, and its failures point at
-"something in the pipeline."
+No level substitutes for another.
 
 ## Fakes over stubs over mocks
 
@@ -219,18 +200,14 @@ falls through to a catch-all branch produces side effects in the wrong
 context, and the resulting failure surfaces two layers away from the cause.
 
 **A double at a seam that crosses a process boundary exercises the seam,
-never the parse behind the real implementation** — the extraction that
-turns an external tool's actual reply into a value the code acts on. A
-fake returns whatever the test configured, so that extraction is the one
-thing no test through the fake can falsify, and a whole suite stays green
-while it is wrong. A suite of over two thousand tests stayed green while a
-real extraction read the wrong path out of an external tool's JSON reply
-and returned nothing every time, so every live call through that path
-failed. When a change adds a call to an external tool, capture one real
-reply and pin the extraction to that captured text in a test, writing the
-extraction as a pure function over a string so the test needs no process.
-A green suite over a faked seam is not evidence that the path crossing the
-real boundary works.
+never the parse behind the real implementation** — the extraction that turns
+an external tool's actual reply into a value the code acts on. A fake
+returns whatever the test configured, so that extraction is the one thing no
+test through the fake can falsify. When a change adds a call to an external
+tool, capture one real reply and pin the extraction to that captured text in
+a test, writing the extraction as a pure function over a string so the test
+needs no process. A green suite over a faked seam is not evidence that the
+path crossing the real boundary works.
 
 **If a test needs many doubles, the code under test has too many
 dependencies.** Fix the design, not the test.
@@ -270,11 +247,10 @@ the differential-testing pattern.
 
 ## Flaky is worse than missing
 
-A flaky test is worse than a missing test: a missing test is a known blind
-spot, while a flaky test trains everyone to ignore red — and an ignored red
-is how real regressions ship. When a test flakes → stop and fix the
-nondeterminism now, or delete the test and record the lost coverage as a
-gap. Never retry-until-green, and never leave it flaking "for later."
+A flaky test is worse than a missing test: it trains everyone to ignore red.
+When a test flakes → stop and fix the nondeterminism now, or delete the test
+and record the lost coverage as a gap. Never retry-until-green, and never
+leave it flaking "for later."
 
 ## Choosing cases
 
@@ -289,16 +265,13 @@ path needs, at the smallest input that demonstrates it:
   modes the code claims to handle. Assert what the caller observes — the
   error type and message contract — not merely "it throws."
 
-**Smallest demonstrating size** matters: a bug in pagination shows up with
-three items and a page size of two. A 500-item fixture proves nothing more
-and hides the intent of the case.
+**Smallest demonstrating size:** a pagination bug shows up with three items
+and a page size of two; a 500-item fixture proves nothing more.
 
 **Compose rather than multiply.** When behavior varies along independent
 dimensions — say, three formats and four locales — do not write twelve
 tests. Test each dimension's variants where the other is held fixed, then
-add one test proving the dimensions are wired together. Combinatorial
-suites look thorough but bury the one interaction case that actually
-matters under repetition no one reads.
+add one test proving the dimensions are wired together.
 
 ## Properties, when examples multiply
 
@@ -323,14 +296,10 @@ Reach for a property when the input space is large and the rule is short:
 round-trips, invariants preserved across an operation, ordering and
 idempotence, equivalence between a fast path and a reference path (see the
 differential-testing pattern). Stay with examples when the interesting
-inputs are few and named — the boundary values, the three error cases —
-because a generator will spend its budget on inputs you already know are
-uninteresting.
+inputs are few and named — the boundary values, the three error cases.
 
-**A property test still owes you a seed.** A generated failure that cannot
-be replayed is a rumor. Record the failing case as its own example test the
-moment the generator finds one: the generator's job is discovery, the
-example's job is regression.
+**A property test still owes you a seed.** Record the failing case as its own
+example test the moment the generator finds one.
 
 ## Red before green
 
@@ -363,9 +332,7 @@ not a result. If you have not run it, say so.
 When a task is finished and you are about to call it done → ask how you would
 prove it works, then check the real thing directly. Do not infer from a
 proxy: "it compiles", a file's modification time, an output that looks fresh,
-a cached screenshot, or an agent's account of what it did. The indirect check
-feels cheaper than looking at the source, and acting on a wrong inference
-costs far more than the look.
+a cached screenshot, or an agent's account of what it did.
 
 Check the real thing, not something derived from it:
 
@@ -382,10 +349,9 @@ For code and features, in order:
 2. Run it and exercise the actual feature path.
 3. Follow the data from input to output on that path.
 
-**Delegated work: trust artifacts, not self-reports.** Open the diff, the file
-contents or the running behavior, never the delegate's summary: an agent
-reports what it meant to do, which is not always what happened. When the check
-itself goes to someone else, the reviewer goes out as
+**Delegated work: trust artifacts, not self-reports.** Open the diff, the
+file contents or the running behavior, never the delegate's summary. When
+the check itself goes to someone else, the reviewer goes out as
 `bee dispatch prepare --runtime claude --kind reviewer` and is handed the
 artifact, not your account of it. The cap's proof line is this principle's
 record: the command you ran and the scope it covered.
@@ -394,10 +360,6 @@ record: the command you ran and the scope it covered.
 it again instead of taking your word. Write a script only when the same
 comparison must run many times, such as in a big port or migration (the
 `bee-show-me-your-work` skill).
-
-Two sections sit beside this one. Red before green holds that "green" is
-written only beside fresh output, and Test the real code, never the twin keeps
-the check pointed at the code that ships.
 
 ## Test the real code, never the twin
 
@@ -443,15 +405,12 @@ stubs over mocks.
 Do not spend tests on:
 
 - **Framework and library behavior**: that the router routes, that the ORM
-  saves, that a JSON parser parses. Their authors test that; your test
-  would only re-verify your mock of them.
+  saves, that a JSON parser parses.
 - **Third-party internals**: assert your integration — that you call the
   boundary with the right contract and handle its documented outcomes —
   not how the dependency behaves inside.
 - **Trivial pass-throughs**: getters, setters, constructors that only
-  assign, one-line delegations with no logic. A test that restates the
-  line it tests can only fail when the line changes deliberately — it
-  detects edits, not bugs.
+  assign, one-line delegations with no logic.
 
 The moment any of these grows a branch, a transformation, or a default, it
 has logic, and logic needs proof.
@@ -466,25 +425,17 @@ them up is an argument for a better harness, never for skipping the proof.
 
 ## Fast, automated, unattended
 
-A suite is only worth what it is worth *running*. Two things decide that,
-and both are properties of the suite, not of any one test.
-
-**Slow suites stop being run.** Past the point where you hesitate before
-running it, you start batching changes, and a red no longer names which
-change caused it — the whole feedback loop the suite was built for is
-gone. When a single test is slow, suspect the design before the test: code
-that needs a live service, a full migration, or a heavy fixture to
-exercise one branch is telling you the logic wants to come out where it
-can be reached directly. Fixing that is a production change, and it is the
-right one.
+**Slow suites stop being run.** When a single test is slow, suspect the design
+before the test: code that needs a live service, a full migration, or a heavy
+fixture to exercise one branch is telling you the logic wants to come out
+where it can be reached directly. Fixing that is a production change, and it
+is the right one.
 
 **Every test judges itself.** No manual setup step, no "then look at the
-screenshot," no case that passes when a human squints at the output. A
-test that needs a person to rule on it does not run in CI, does not run on
-a teammate's machine, and in practice does not run. If the output is
-genuinely visual or generative, assert the part that is machine-checkable
-— the invariant, the shape, the diff against a reviewed snapshot — and
-say plainly what remains unasserted.
+screenshot," no case that passes when a human squints at the output. If the
+output is genuinely visual or generative, assert the part that is
+machine-checkable — the invariant, the shape, the diff against a reviewed
+snapshot — and say plainly what remains unasserted.
 
 ## Running tests
 
@@ -513,10 +464,8 @@ paying for a rerun.
 **Read the run you already have before buying another.** Most runners
 keep per-case stdout and stderr on disk after the run — look for "test
 output" or "log directory" in the runner's docs, and read the failing
-case's log directly. Re-running a suite to see what a test printed pays
-full wall-clock for output that is already sitting in a file. If the
-runner discards per-case output by default, turn that on once; it is
-cheaper than every rerun it saves.
+case's log directly. If the runner discards per-case output by default, turn
+that on once.
 
 **Use a runner with per-test isolation and real parallelism.** Isolation
 puts each test in its own process so env vars, temp state, and in-process
@@ -541,9 +490,8 @@ silently disappears. See the environment-limited-tests pattern.
 
 When a failure's cause is not obvious from its output → add one or two
 targeted prints on the suspect path, including inside any test double, run
-once, and read the new evidence. One instrumented run beats three
-hypothetical fixes, each of which changes two things and teaches you
-nothing. Remove the instrumentation once the cause is understood.
+once, and read the new evidence. Remove the instrumentation once the cause is
+understood.
 
 If reading the output requires a debugger, the test is too coarse: it
 exercises so much that its red line cannot point anywhere. When several
