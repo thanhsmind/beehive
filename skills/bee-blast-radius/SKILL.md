@@ -10,7 +10,7 @@ metadata:
       kind: command
       command: .bee/bin/bee
       missing_effect: degraded
-      reason: The knowledge search and the wide-change arena go out through the vendored bee binary and its dispatch door. Absent, the leader reads the sources inline and the account says so.
+      reason: The knowledge search and the arena the owner asked for go out through the vendored bee binary and its dispatch door. Absent, the leader reads the sources inline and the account says so.
 ---
 
 # Blast radius
@@ -44,7 +44,7 @@ Any safety fact you can't get to step 4, say so out loud. Don't write it up as s
 3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, one runtime versus another. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream. For this repo, add the files bee copies into a host project and the records it persists: a changed skill, hook, gate or record shape reaches every project that vendored the old one.
 4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed; list the ones you checked and cleared separately. Same rules as `bee-why`. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
 5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened. If you can't prove it cheaply, mark it unproven. Don't round up.
-6. For a big or wide change, run it through `bee-arena`. Ask several runners the same question and merge the answers. Each runner goes out through `bee dispatch prepare --runtime claude --kind advisor --role lane-1 --json`, then `--role lane-2` and `--role lane-3`, each payload used exactly as returned. Never pick a model or a subagent type by hand: which model a lane runs on is a setting of the bee team table. Different models catch different real bugs.
+6. For a big or wide change, check it yourself, one question after the other. Only when the owner asks, run it through `bee-arena`: ask several runners the same question and merge the answers. Each runner goes out through `bee dispatch prepare --runtime claude --kind advisor --role lane-1 --json`, then `--role lane-2` and `--role lane-3`, each payload used exactly as returned. Never pick a model or a subagent type by hand: which model a lane runs on is a setting of the bee team table.
 
 ## What to hand back
 

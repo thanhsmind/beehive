@@ -182,7 +182,7 @@ The reviewer uses one worktree at the PR head. Drive through the `verify-app` sk
 
 ## Appendix D. Links and reading list
 
-<Docs to read before editing. Which PRs get a `bee-how` gather first and a `bee-interrogate` pass. The decision trail per `bee-show-me-your-work`, under `docs/history/<feature>/`.>
+<Docs to read before editing. Which PRs get a `bee-how` gather first, and a `bee-interrogate` pass when the owner asked for one. The decision trail per `bee-show-me-your-work`, under `docs/history/<feature>/`.>
 ````
 
 Reply: the plan path, the PR ids with their dependencies and the review-gated

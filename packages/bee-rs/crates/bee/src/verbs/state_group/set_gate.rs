@@ -642,8 +642,9 @@ fn high_risk_advisor_refusal(
     Some(format!(
         "gate: execution approval refused for high-risk work \u{2014} the advisor consult is missing or stale (AO3/AO13). \
          Reason(s): {}. \
-         FIX: resolve the advisor from config (team.<runtime>.advisor), run it read-only with the evidence bundle on stdin, \
-         then record the consult: bee state advisor-ref record --advisor \"<identity>\" --digest-file <path>{lane_tail}. No gate was changed. A non-stale advisor_ref must exist first.",
+         FIX: if the hats already answered for this scope, finish the plan and record their synthesis, with no new run: \
+         bee state advisor-ref record --advisor \"<identity>\" --digest-file <path>{lane_tail}. \
+         If no seat answered, run the five hats one time (bee-hive, \"Hat wave\"), then record. bee cannot see which of the two is true. No gate was changed. A non-stale advisor_ref must exist first.",
         staleness.reasons.join("; "),
     ))
 }

@@ -29,9 +29,10 @@ decision log — plus one verb that checks the document at the end.
 
 ## Behaviors & Operations
 
-**B1 — The agent opens lanes on its own judgment.** Lanes open when a decision
-is both high-stakes AND ambiguous, and the reason is logged at open time — no
-approve-each-lane wait. The human may also order lanes directly at any point.
+**B1 — Lanes open only when the owner asks** (hat-once D7, 2026-12-31; it
+supersedes the own-judgment opening of slp-blind-lanes D1). The reason is logged
+at open time. The rejected rule let the agent open lanes for a high-stakes and
+ambiguous decision: a round that nobody asked for delayed the usable result.
 A convergence that produces no chosen answer hands the human the dossier
 unchanged; it never resolves itself by coin flip (slp-blind-lanes D1).
 
@@ -152,9 +153,9 @@ against whatever it happened to say.
   procedure.
 - A second, sibling plan-step consult now lives beside blind lanes at that
   same home: the **hat wave** — fixed-perspective advisor dispatches, one per
-  hat seat role: three seats by default, all five on high-risk work. Its default window is the plan step, where the wave
-  builds the implementation plan; a discretionary pre-Lock window critiques a
-  drafted big spec. Its home is the same file, section "Hat wave"
+  hat seat role. Its default window is the plan step, where the seats answer a
+  sketch one time; a pre-Lock window critiques a drafted spec when the owner
+  asks. Its home is the same file, section "Hat wave"
   (`skills/bee-hive/references/gates-and-delegation.md`). The foreign-origin
   spec-drop intake (corr-id as PBI id, provenance in CoS, proposed-until-shaped)
   is documented separately, in `skills/bee-shaping/SKILL.md` ("Qualify").

@@ -18,9 +18,10 @@ imports, what it calls, what comes back. Derive the types from that usage.
 When the two disagree, change the sketch to fit the usage, never the
 reverse: the caller's experience is the spec.
 
-At the plan step, `hat-facts-gaps` reads this usage block against the plan's
-`## Shape`, per `bee-hive/references/gates-and-delegation.md` ("Hat wave").
-A call site the types cannot serve is a Structure BLOCKER.
+In the leader's one self-check of the plan
+(`bee-hive/references/gates-and-delegation.md`, "Hat wave"), read this usage
+block against the plan's `## Shape`. A call site the types cannot serve is a
+Structure BLOCKER.
 
 ## Sketch
 
@@ -41,11 +42,12 @@ overreaches.
 
 ## Candidates
 
-When several whole shapes are viable, run the candidates as blind lanes, per
-`bee-hive/references/gates-and-delegation.md` ("Blind lanes and convergence")
-— it holds when lanes open, the moves, and the record. Every dispatch reads
-`--runtime <rt>`. A candidate is a whole shape, never a point fix inside one
-shape.
+When several whole shapes are viable, write the second candidate yourself, as a
+deliberate break from the first. Blind lanes run the candidates only when the
+owner asks, per `bee-hive/references/gates-and-delegation.md` ("Blind lanes and
+convergence") — it holds when lanes open, the moves, and the record. Every
+dispatch reads `--runtime <rt>`. A candidate is a whole shape, never a point fix
+inside one shape.
 
 The lanes' shared brief carries this runner discipline:
 
@@ -113,8 +115,8 @@ headings:
 - **Shape** — data structures first, then the flow through the signatures.
   Name the load-bearing decisions, the invariants the types encode, where
   validation lives, and what the system does not do. State what complexity
-  the public surface hides and why it is no larger. Cite the principle
-  behind each decision; never restate it.
+  the public surface hides and why it is no larger. Give the reason for
+  each decision.
 - **Synthesis decision** — taken from the blind-lane dossier: its chosen
   answer as the base, what the design took from each other proposal, and its
   rejected set with the reasons. When no lanes ran, say why.

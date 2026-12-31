@@ -6255,9 +6255,6 @@ enum PostflightCapResult {
 
 fn settle_command(cell_id: &str, job_id: &str, proof_res: &str, refusal: &str) -> String {
     let mut cmd = format!("bee cells finish --id {cell_id} --from-job {job_id} --proof-result {proof_res} --no-mistakes");
-    if refusal.contains("--principle-used") {
-        cmd.push_str(" --principle-used \"<slug> — <the decision it changed>\"");
-    }
     if refusal.contains("--sync-ack") {
         cmd.push_str(" --sync-ack \"<reason>\"");
     }

@@ -27,6 +27,8 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   `bee knowledge context` first. Check in the code the names a knowledge page gives. <!-- /rule -->
 - The one dispatch door: `.bee/bin/bee dispatch prepare` (`dispatch wave` for a wave, `--claim` to start a cell):
   run exactly what it returns; never hand-pick `subagent_type`, `model` or a tier marker.
+- High-risk work, and large work with an unclear method, asks the hats one time, after the sketch and before the
+  solution; you decide. Home: `bee-hive` `references/gates-and-delegation.md` ("Hat wave").
 <!-- rule: agents-never-zero-execution-workers -->
 - A dispatched worker writes the code in each lane; nothing runs inline,
   and a code writer never accepts its own work. `standard`, `high-risk` and
@@ -88,7 +90,7 @@ your recommendation.
 ## Close
 
 <!-- rule: agents-name-applied-principles -->
-- Name each spoken rule id and `bee orient` principle you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
+- Name each spoken rule id you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
   Find a spoken rule id at its `rule: <id>` marker, here or in `.bee/playbooks/`.
 <!-- rule: agents-capture-line-at-close -->
 - Record a rule, behavior or value the moment it settles. Close every task, in every lane, with a capture line or

@@ -17,8 +17,9 @@ This is for new or changed behavior, built from a named data shape.
    (`bee-principle-model-the-domain`). Core
    types and the state concurrent actors share are the part that is expensive
    to change later, so they are decided first and decided on purpose. Run
-   `bee-architect` for parallel design exploration of that shape, because one
-   design drawn alone is the only one anybody compared. Skipping stays as
+   `bee-architect` and compare candidate shapes yourself, because the first
+   design drawn is otherwise the only one anybody compared. Runners open only
+   when the owner asks. Skipping stays as
    `architect skipped: <reason>`; do not fold the design decision silently into
    implementation, because a choice nobody recorded is a choice nobody can
    review.
@@ -56,9 +57,9 @@ This is for new or changed behavior, built from a named data shape.
    with a specific scope: the file paths, the named data shape from step 2 and
    its organizing structure, and success criteria. Review its diff yourself.
    When the implementation admits several valid shapes (error handling,
-   abstraction layer, test structure), run `bee-arena` instead, so the runners
-   surface the alternatives and the cross-judge guards the pick, because the
-   first shape a single worker reaches is rarely the one weighed against others.
+   abstraction layer, test structure), compare the shapes yourself before you
+   dispatch, because the first shape a single worker reaches is rarely the one
+   weighed against others. Run `bee-arena` only when the owner asks.
    - Build a walking skeleton end to end first, with no stub left on that path,
      because wiring breaks then show up first, while they are still cheap.
    - Build the CURRENT slice only. A cell for a later slice is planned on
@@ -95,10 +96,9 @@ This is for new or changed behavior, built from a named data shape.
    (`bee-principle-sequence-verifiable-units`), so a failure points at one unit and a
    reviewer reads the story bottom-up. Each cap commit ends with the
    `cell: <id>` trailer.
-11. When the design is contested, run `bee-interrogate` over the change before
-    shipping, because the reviewers that did not write it find what its author
-    anchored past, and a contested design that ships unreviewed is found at the
-    owner's acceptance.
+11. When the design is contested, tell the owner before shipping, because a
+    contested design that nobody named is found at the owner's acceptance. Run
+    `bee-interrogate` over the change only when the owner asks.
 12. Land through the bee path in `playbooks/session/opening-a-pr.md`: the draft
     PR the `ship_visibility` rule opens on the first cap, `bee worktree merge`
     on green, and the `uat` door of `bee close`, which stays the owner's.

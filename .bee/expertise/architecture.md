@@ -1,9 +1,9 @@
 # How to structure code
 
 Named principles for structural decisions at any scale — a function, a
-module, a service. Each entry is a handle: cite the principle you are
-applying or the anti-pattern you are naming, so a structural argument
-is about a known trade-off rather than taste.
+module, a service. A principle name or an anti-pattern name is an
+optional handle. The reason is what counts, so that a structural argument
+is about a known trade-off and not about taste.
 
 ## Routing: situation → principle
 

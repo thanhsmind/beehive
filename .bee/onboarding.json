@@ -11,7 +11,7 @@
       "INDEX.md": "80c4f4d1b7a9c01381cfc2ccc62ff5da77aa854a02317fc7332cb1e2c5a5097b",
       "README.md": "764bdb9ea0e5b908e7b7393ed989bfd946a5e51525233cc8497e3b6cdbdb5b03",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
-      "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
+      "architecture.md": "b1838bca6b4f2a2ad6e61efd1b15975a22f9cb09e0bbc0c69bb7748c26d12bdd",
       "behavior-acceptance.md": "2464009d8bacd24c7b084da1975ba796c5fea1138ea4e78c34630611023108f3",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
@@ -24,7 +24,7 @@
       "merges.md": "bca07c0dce2296d5d1b1b4b5d2714bd92085371589de6383037ca13d4277af1d",
       "operations.md": "7a54b9ee2287523cdce215c2a263d6a0a1b1b608f7a1b09cc3bed7f3d181c165",
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
-      "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
+      "planning.md": "7ffa9286a2677c9af59e0bf3a6c1825b4085e54bea79b685836cd2742b8de7a3",
       "review-author.md": "beb672166d30e844fdf50591c22c5a31de70e9fa32ac5fb1b936e36c65485f1d",
       "review.md": "73fea0e1cbed4a8506e0c290a10a851e95404dabe1aa1cfbadf299475000a721",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
@@ -36,17 +36,17 @@
       "tests/patterns/environment-limited-tests.md": "b55575b8822948848f355abe62508388c3a3f2d50ba59a6d06bfedf8aafcc72e",
       "tests/patterns/pinning-against-a-live-oracle.md": "c6251f5fd518cdc1ef7d323ddc7e2b5b6ae9a6cda810cb15cc76d2c43e3a2928",
       "tests/patterns/proving-the-code-under-test-ran.md": "50180b04bb49ce7f717f26c2adf89f7ecad51c2ade268c0754ccc71bfe21afe3",
-      "thinking.md": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab"
+      "thinking.md": "e883d88a66c1a05ce6c038b3b7b467fda5b050901b0596d9d8f6ad328e0397fd"
     },
     "prompts": {
-      "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
+      "advisor.md": "4cd98b3fc4ce233b6888b06d736ff8c0df56d925eb2f1d9af82c36ce1e0afc6d",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "978de9f0bcb69e00e78ca8209ae209988f50eea842035f546292b1671f278b66",
       "reviewer.md": "ddd72aaf9f86a085a1826ba580ce33cb08267f10668c8936df80788deff6770c",
-      "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
+      "worker-cell.md": "a0628d4437270dc32926743dd4b53aa06f3ae8540b220d9db0780544cc984080"
     },
     "leader": {
-      "LEADER.md": "d789e4c7408988f34c6e2cbc87842b673848d764e28183027a362f29c42acee8"
+      "LEADER.md": "fe4827ecca41d1c40c82d9ab779dfafc5bb8f916e597d02a98c7fe3629a22abf"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
@@ -56,7 +56,7 @@
       "multi-session.md": "8fa960018e5a26f2a8b90b2a568fefe278edea0310c5c27a1efd75e0560dcff3",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "829b4c6fb81cf32b9418968b93de28d7f371cf613ff3b67b77027ee7ae19f502"
+      "verb-shapes.md": "f0a505245b944985ddfd627de5e2f46d461aee425378f8fe1cf48434fc05a91a"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -242,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-31T05:34:13.262Z"
+  "updated_at": "2026-12-31T12:31:40.849Z"
 }

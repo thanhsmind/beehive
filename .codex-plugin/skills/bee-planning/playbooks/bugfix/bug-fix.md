@@ -32,16 +32,15 @@ discipline holds for a perf defect, where the evidence is the trace
    ("Instrument before guessing")). When program state is unclear, add
    instrumentation or logging and read it as the code runs. Do not guess.
    Confirm the surviving mechanism with runtime evidence before the
-   `bee-architect` and `bee-interrogate` fan-out of step 4; a design grounded
+   design work of step 4; a design grounded
    on a plausible but unconfirmed cause can be unanimously wrong while the real
    cause sits one subsystem over.
 4. Plan the fix, then fix the mechanism — a guard at the symptom leaves the
    cause free to strike again. When the fix crosses a function boundary, run
    `bee-architect` first and write down the contract the fix keeps, because a
    boundary change decided in the diff alone is decided without a second
-   design to compare. Run `bee-interrogate` over the plan when it is
-   contested, because independent reviewers catch the cause the planner
-   anchored on. Dispatch the implementation as a cell
+   design to compare. Run `bee-interrogate` over a contested plan only
+   when the owner asks. Dispatch the implementation as a cell
    (`bee dispatch prepare --kind cell`) with a specific scope, and review the
    diff.
 5. Re-run the same reproduction, on the same surface, because only that run

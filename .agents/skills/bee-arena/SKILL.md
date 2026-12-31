@@ -1,7 +1,7 @@
 ---
 name: bee-arena
 description: >-
-  Fan out N parallel candidates at one task, pick a base, graft the strongest parts of the losers into it. Use when the user types /bee-arena, says arena this, or when one attempt at a non-trivial artifact would lock in the wrong shape. Not for design dossiers (blind lanes) or review waves.
+  Fan out N parallel candidates at one task, pick a base, graft the strongest parts of the losers into it. Use when the user types /bee-arena, says arena this, or asks for parallel candidates. Not for design dossiers (blind lanes) or review waves.
 metadata:
   version: '0.1'
   ecosystem: bee
@@ -29,6 +29,8 @@ Open a task list with one entry per phase before launching anything. The arena r
 6. Verify
 
 ## Phase A: Frame
+
+When the user invoked this skill, that is the order to open runners. When a playbook or another skill reached it, open no runner unless the owner asked. Write the candidates yourself, one after the other, each as a deliberate break from the ones before, in the same turn.
 
 The N candidates will receive the same prompt, so the prompt is the contract. Get it right before dispatching anything.
 

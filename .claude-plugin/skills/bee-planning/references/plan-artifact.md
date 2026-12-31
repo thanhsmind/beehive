@@ -275,40 +275,32 @@ the high-risk default, with feasibility proof named per epic. Never force
 }
 ```
 
-## Plan check — the hat wave
+## Plan check — one self-check
 
-Planning's plan check for standard/high-risk IS the hat wave. **The
-procedure lives in one home** —
+Planning's plan check for standard/high-risk is the leader's one self-check of
+the plan. The hat wave answers on the sketch, before the plan exists. **The
+procedure of both lives in one home** —
 `bee-hive/references/gates-and-delegation.md` ("Hat wave"): firing point,
-seats and instruments, budget, quorum, idempotence, headless, and
+seats and instruments, the one round, the record, headless, and
 communication. This section is what planning consumes, by pointer; it never
 restates that procedure.
 
-The wave opens the moment the shape is drafted, concurrent with the SMALLER
-PATH check — the stage costs `max(wave, planning)`, never the sum. Findings
-block nothing until the gate presentation, and the gate never happens while
-the wave is outstanding.
+When the wave opens, what the seats see and how many rounds run are all in
+that home. The gate never happens while a wave is outstanding.
 
-**Scaling.** `standard` with ≤5 product files and zero hard-gate flags: no
-dispatch — the session model runs both mandates inline, same vocabularies,
-same caps. A hard-gate flag, a 6th product file, or doubt about self-review
-independence opens the wave at its three default seats. `high-risk` always
-opens it, at all five seats. Dedupe findings, then split into auto-fix
-(apply, record) and present-for-decision.
-
-**One shot, then at most one blocker pass.** Before the gate, no cell
-exists yet: WARNINGs and mechanically fixable findings are applied to the
-plan's cells preview table. Only unresolved BLOCKERs earn a second, final,
-blocker-scoped pass; a BLOCKER still open after it escalates to the user
+**Findings.** After the plan is written, the leader applies WARNINGs and
+mechanically fixable findings to the plan's cells preview table. A BLOCKER that
+the leader cannot solve goes to the user
 with both positions. All CRITICAL cell flags are fixed before the gate;
-MINOR ships with a recorded note. On slice 2+ the plan is frozen and was
-checked on slice 1: the scope is the new or changed persisted cells only.
+MINOR ships with a recorded note. On slice 2+
+the plan is frozen and was checked on slice 1: the scope is the new or changed
+persisted cells only.
 
-**MANDATE 1 — Structure.** The leader folds these criteria into the
-`hat-facts-gaps` seat's prompt body, over `docs/history/<feature>/CONTEXT.md`,
-approach.md, and plan.md with its cells preview table — on slice 2+, the
-persisted new cells (`.bee/bin/bee cells list --feature <feature>`). Assume
-the work is flawed until proven so. Verify exactly 5 dimensions:
+**MANDATE 1 — Structure.** Part of the leader's one self-check of the plan,
+over `docs/history/<feature>/CONTEXT.md`, approach.md, and plan.md with its
+cells preview table — on slice 2+, the persisted new cells
+(`.bee/bin/bee cells list --feature <feature>`). Assume the work is flawed
+until proven so. Verify exactly 5 dimensions:
 
 1. Requirement/decision coverage — every locked decision lands in at least one cell.
 2. Cell completeness — each cell has files, read_first, directive action, must_haves

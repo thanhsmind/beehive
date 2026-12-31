@@ -109,15 +109,12 @@ Pointer: `packages/bee-rs/crates/bee/src/hooks/session_close/claims.rs`,
 **B2b — Routed-reply warnings (Stop).** Beside B2, the same Stop reads the last
 turn's tool calls and results (Claude `tool_use`/`tool_result` and Codex
 `function_call`/`function_call_output`, linked by call id). When the turn ran
-`bee orient --class` and its output listed principles, yet the final reply
-carries no `bee-principle-` slug and no plain no-principle statement ("no
-principle", "không principle", "không có principle"), it adds a finding naming
-rule `agents-name-applied-principles`. When that output listed a `situation:`
+`bee orient --class` and its output listed a `situation:`
 line and the turn neither `Read` nor `cat`/`sed`/`head`-ed a path under
-`/playbooks/`, it adds a finding saying the playbook was never opened. Both are
-advisory: alone they never block. And a turn without `bee orient --class` adds
-neither (orient-host-playbook D2). The match is on fixed text, so a
-reworded orient header silently disables the principle line. Pointer:
+`/playbooks/`, it adds a finding saying the playbook was never opened. It is
+advisory: alone it never blocks. A turn without `bee orient --class` adds
+nothing (orient-host-playbook D2). A reply that names no principle gets no
+finding (hat-once D1). Pointer:
 `routed_reply_warnings` in the same `claims.rs`.
 
 **B2c — Stop claim findings block once (owner-rules-enforced D1, D2).** A Stop

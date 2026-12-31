@@ -32,9 +32,9 @@ coordinated reshape of many subsystems, is not this playbook: it belongs to
    be if built today (`bee-principle-foundational-thinking`,
    `bee-principle-redesign-from-first-principles`), because a move with no
    target is churn. If the target
-   crosses a function boundary, run `bee-architect` for parallel design
-   exploration of the shape before the move, and write down the contract it
-   keeps before dispatching, so the workers share one definition of
+   crosses a function boundary, run `bee-architect` and compare candidate
+   shapes yourself before the move (runners only when the owner asks), and
+   write down the contract it keeps before dispatching, so the workers share one definition of
    "unchanged".
 5. Subtract first (`bee-principle-subtract-before-you-add`) — every later step
    then moves less: an early cell deletes dead weight, collapses one-caller

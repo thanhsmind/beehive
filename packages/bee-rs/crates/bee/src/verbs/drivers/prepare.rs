@@ -1322,7 +1322,7 @@ pub(crate) fn cell_principles(root: &Path, bundle_root: &Path, cell: &Value) -> 
     if has_principle {
         let class = class.map(|c| format!(" (class={c})")).unwrap_or_default();
         parts.push(format!(
-            "Principles of this cell's class (machine-assembled):\n- Principles{class} — name each one you apply and the decision it changed. Name principles only, never another skill."
+            "Principles of this cell's class (machine-assembled):\n- Principles{class}"
         ));
     } else if !texts.is_empty() || !missing.is_empty() {
         parts.push("Skills of this cell (machine-assembled):".to_string());

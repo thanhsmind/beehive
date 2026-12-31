@@ -81,9 +81,12 @@ probably fine" earns nothing.
 
 When a standard or high-risk shape has an interface that is genuinely
 open — no locked decision and no existing pattern already dictates it →
-do not commit to the first idea. Fan out 2-3 parallel read-only workers,
-each forced into a radically different constraint, so the results
-disagree instead of converging on the same shape three times:
+do not commit to the first idea. Sketch 2-3 candidates alone, in the same
+turn. Force each candidate into a radically different constraint, so the
+shapes differ and are not the same shape three times. Blind lanes or parallel
+workers run only when the owner asks, and then as the procedure in
+`bee-hive/references/gates-and-delegation.md` ("Blind lanes and convergence")
+says. The constraints are:
 
 - **Minimize the interface.** Fewest entry points, most leverage per
   call.
@@ -92,7 +95,7 @@ disagree instead of converging on the same shape three times:
 - **Ports and adapters.** Design around the seam so the far side can be
   swapped without touching callers.
 
-Each worker returns the same four things, so the comparison is apples to
+Each candidate has the same four parts, so the comparison is apples to
 apples: an interface sketch, a usage example, what it hides behind the
 seam, and its tradeoffs.
 
@@ -103,16 +106,15 @@ one, with a stated reason. An opinionated read beats a menu; three
 options with no verdict just moves the decision instead of making it.
 
 Skip the move entirely when the interface is not actually open — a
-locked decision or an existing pattern already dictates the shape, and
-running three workers to confirm what is already fixed just spends the
-fan-out for nothing.
+locked decision or an existing pattern already dictates the shape, and more
+candidates that confirm what is already fixed only spend time.
 
 Example: an order-export module's public surface could return raw rows,
-a formatted string, or a writer that takes a destination. Worker A
-minimizes to `exportOrders(filter) -> Csv`; worker B optimizes the
+a formatted string, or a writer that takes a destination. Candidate A
+minimizes to `exportOrders(filter) -> Csv`; candidate B optimizes the
 common case with `exportOrdersToFile(filter, path)` plus a second,
 rarely-used `exportOrdersToStream` for the one caller that needs it;
-worker C designs an `ExportWriter` port so a future format is a new
+candidate C designs an `ExportWriter` port so a future format is a new
 adapter, not a new function. Recommendation: B — the common case is one
 call with zero setup, and the rare stream caller costs one extra
 function rather than architecture every caller pays for.

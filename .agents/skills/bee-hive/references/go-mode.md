@@ -21,9 +21,8 @@ User: "/go [feature]"
 [STEP 2] bee-planning (shape) → plan.md (frozen at Gate 2 once approved); discovery.md/approach.md
                                  only for L2+ discovery or high-risk, else plan.md sections
          bee-shaping (Brief)   → implement-plan.md  (high-risk always; standard/small on-demand)
-         SMALLER PATH check inline + the plan-step hat wave (the plan check;
-         `--kind advisor` hat seats, procedure home gates-and-delegation.md)
-         run before the gate below
+         SMALLER PATH check inline; the hats, when they are due, on a sketch
+         before the plan (home: gates-and-delegation.md, "Hat wave")
        ▼
 [GATE 2] ← the leader records `shape` AND `execution` in one call (`bee gate --merge
           --actor auto`); no stop
@@ -61,7 +60,7 @@ Before invoking `bee-shaping`:
 
 Fixed gate questions live in `gates-and-delegation.md` ("The gates").
 
-Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
+Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3, and only when the owner asks: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
 
 ## Gate Presentations
 
@@ -103,9 +102,9 @@ A context mark never stops a cell: past it, land first (cap and close the curren
 
 ## Fallback Paths
 
-- **Spike returns NO** (opt-in by change class — migration, security, external side effect, or no in-repo precedent): STOP before Gate 2. Present "Spike [id] failed: [reason]. Current work is blocked." Options: revise approach / descope the risky part / change mode or boundaries. A workaround that "probably works" is not a path — plausibility is not evidence.
+- **Spike result** (a spike opens only for migration, security, an external side effect, or work with no in-repo precedent, on one YES/NO question, with a time limit said before, and one try): YES — continue in the approved scope. NO — stop that direction; change the approach inside the approved scope, or ask the owner when the scope must change. Unclear with a significant risk — do not build that direction, and name what is missing. Unclear with a low risk — take the direction that is easy to undo and name the unknown. No follow-up spike for the same question. A workaround that "probably works" is not a path — plausibility is not evidence.
 - **SMALLER PATH check fails:** default is to redraft the shape before presenting Gate 2, rather than persist-then-preview.
-- **A hat-wave BLOCKER still open after its one permitted re-run** (`gates-and-delegation.md`, "Hat wave" — Idempotence): escalate — present both positions to the user and ask "Return to planning with these specific concerns?".
+- **A BLOCKER that the leader cannot solve after the hats** (`gates-and-delegation.md`, "Hat wave"): no new round; present both positions to the user and ask "Return to planning with these specific concerns?".
 - **A handoff trigger fires mid-swarm** (rule: `agents-context-handoff-65`: the context mark, a green worktree merge, or the user asking for a switch)**:** past the context mark, write `.bee/HANDOFF.json` with `bee state handoff write` at the next clean stop, probe it once with a cold read, and continue in the same session; nothing refuses a claim, a wave, or `feature start`. After a green merge, `bee feature start` opens the next feature in the same session. A `[handoff_check]` line is a report of unmet merges: run `bee state handoff check` and finish each merge yourself, and never ask the owner for "go". Never hand off through waggledance and never tell the user to open a new session. Show the handoff and wait only when a user-owned gate or decision is pending. After a compaction or a `/clear`, the session triages each in-flight cell per `bee-swarming/references/swarming-reference.md` ("Fresh-session handoff in full").
 - **User rejects at any gate:** identify what feels wrong, return to the owning stage, update the artifact in place, re-present the same gate.
 

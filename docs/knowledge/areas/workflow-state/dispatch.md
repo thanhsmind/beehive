@@ -179,7 +179,7 @@ is owned by
 render both carry it: follow a principle's Depth line, or route `.bee/expertise/INDEX.md` and read
 only the one guide section it names. Rejected: injecting `tests.md` and `debugging.md` into every
 code cell (about 950 lines per brief, repeats the principle texts); `--expertise` stays the
-leader's explicit choice. The herding render also asks for a `principles_used` array in the result file whenever a Principles block is present (peer-brief-craft D4). The block's content and ranking are owned by [router triage and the duplication boundary](../doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md), and the cap's answer by [completion teeth](cells-completion-judge-and-archive.md).
+leader's explicit choice. The herding render offers `principles_used` as an optional result field (hat-once D1). The block's content and ranking are owned by [router triage and the duplication boundary](../doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md), and the cap's answer by [completion teeth](cells-completion-judge-and-archive.md).
 
 **A cell may not run against an unsettled or retired contract decision
 (slp-contract-original-request, cell scor-4, 2026-08-29).** The cell's

@@ -1,7 +1,7 @@
 ---
 name: bee-architect
 description: >-
-  Sketch types, signatures and module structure before code, design it twice through blind lanes, then fill in against the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
+  Sketch types, signatures and module structure before code, design it twice (lanes on owner ask), then fill in the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
 metadata:
   version: '0.1'
   ecosystem: bee
@@ -37,9 +37,9 @@ Skip Phase A only when the work is greenfield with no surrounding system to inte
 
 ## Phase B: Sketch
 
-Fan the design out to blind lanes, with the task and the Phase A grounding artifacts as the lanes' read diet. The procedure is the one in `bee-hive/references/gates-and-delegation.md`, section "Blind lanes and convergence". It is the only fan-out mechanism here; never invent a second one.
+When the owner asked for lanes, fan the design out to blind lanes, with the task and the Phase A grounding artifacts as the lanes' read diet. The procedure is the one in `bee-hive/references/gates-and-delegation.md`, section "Blind lanes and convergence". It is the only fan-out mechanism here; never invent a second one.
 
-- When the user invoked this skill, that is the order to open lanes. When a playbook or another skill reached it, open lanes only if the decision is both high-stakes and ambiguous, and log the reason with `bee decisions log` at open time. Otherwise write the two candidates yourself, one after the other, the second as a deliberate break from the first.
+- When the user invoked this skill, that is the order to open lanes; log the reason with `bee decisions log` at open time. When a playbook or another skill reached it, open no lane unless the owner asked. Write the two candidates yourself, one after the other, the second as a deliberate break from the first.
 - Frame first. Write the rubric into the dossier before any lane runs: one gradeable criterion per screen in `references/design-red-flags.md`, plus interface depth and caller usage. A rubric written after the proposals arrive is fitted to them.
 - One brief, the same bytes for every lane: the task, the grounding artifacts by path, and `references/runner-prompt.md` as the discipline each lane applies. A lane answers with one design package shaped per `references/rationale-template.md`: the caller's usage written first, then the type sketch, function signatures, module map and prose rationale derived from it.
 - Lane runners go out as `bee dispatch prepare --runtime claude --kind advisor --role lane-1 --json`, then `--role lane-2`, and `--role lane-3` for a third. Use the payload it returns exactly as it returns it. Never pick a model or a subagent type by hand: each lane's model comes from the `lane-1` to `lane-3` roles of the bee team table, so a different model per lane is a team setting.
@@ -57,7 +57,7 @@ Default: proceed directly to implementation with the synthesized design. No huma
 
 Opt in to a checkpoint when the invoker explicitly asks: "/bee-architect with checkpoint", "stop and show me before implementing", or similar. Then surface the synthesized design and pause for sign-off. An unattended run never opts in.
 
-The synthesis can ship as its own commit either way. That is the scaffold-first mode of `bee-principle-foundational-thinking`: get the data shapes and the contract right first, so later commits read as filling in bodies against a stable contract. Planned and scoped breakage during fill-in is fine, because the outcome is what is held fixed, not every intermediate state (`bee-principle-outcome-oriented-execution`). For adversarial pressure on the design before implementing, run `bee-interrogate` over the synthesized sketch: press on it with the hardest objection you can build, and answer it in the rationale.
+The synthesis can ship as its own commit either way. That is the scaffold-first mode of `bee-principle-foundational-thinking`: get the data shapes and the contract right first, so later commits read as filling in bodies against a stable contract. Planned and scoped breakage during fill-in is fine, because the outcome is what is held fixed, not every intermediate state (`bee-principle-outcome-oriented-execution`). Before implementing, the leader presses on the sketch alone, one time, with the hardest objection, and answers it in the rationale. `bee-interrogate` runs over the sketch only when the owner asks.
 
 If the human pushes back on the shape, in a checkpoint or after the fact, treat that as Phase A evidence. Re-ground and re-run Phase B before writing more code.
 

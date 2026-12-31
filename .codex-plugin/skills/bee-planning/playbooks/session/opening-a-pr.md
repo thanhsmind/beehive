@@ -59,8 +59,8 @@ close` are the way it lands. This playbook is what you do inside that path.
    for each new PR stalls the build and spends checks on commits that later
    waves restart. Push back when review feedback drifts from the intent.
 8. **A worker that pushes returns the URL and nothing more.** It runs
-   `bee-interrogate` and `bee-comment-review` over its diff, returns the PR URL
-   and does not babysit. Return to the parent, because the lead owns the
+   `bee-comment-review` over its diff (`bee-interrogate` only when the owner
+   asks), returns the PR URL and does not babysit. Return to the parent, because the lead owns the
    frontier and two agents on one PR is the failure `babysit` step 3 names.
 
 Reply: the PR URL and its state from `gh pr view`, the commits in order, and
