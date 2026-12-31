@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Nếu đồng ý, anh/chị trả lời \"nghiệm thu cả ba, bỏ câu 7\" để tôi dọn bảng.",
-    "asked_at": "2026-12-31T01:04:43.462Z",
-    "session": "b0bf5f5d-9dc3-4fe5-a9be-82dd460b876b"
+    "subject": "Việc còn chờ anh/chị vẫn là xác nhận đóng đợt phát hành chung `run-c7315ec3fa17abc1` và chỉ đi tiếp với 2.141.0.",
+    "asked_at": "2026-12-31T05:31:19.139Z",
+    "session": "570b0572-27b9-491e-87ed-d14624b0a2d5"
   },
   "route": {
     "class": "bugfix",

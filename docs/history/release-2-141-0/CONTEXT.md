@@ -9,6 +9,8 @@
 
 The owner answered «5A» to question 005 on 2026-12-28: accept both features, push main and publish 2.141.0. The question named the 42 commits of main that were not pushed.
 
+The owner answered «8 xong» and «9a» on 2026-12-31. «8 xong» says that the new Waggledance is installed. «9a» accepts the third feature, `lean-prompt`, and puts all three features in 2.141.0. On that day `main` had 59 commits that were not pushed.
+
 ## What will be done
 
 Publish 2.141.0 from `main` through `scripts/release.sh --wait-ci`, under an authorized deployment dispatch.
@@ -28,9 +30,12 @@ The released version is 2.140.0. This release changes how the gates and the hard
 
 - `better-hard-reminders`: each hard reminder is more exact, and secret files have deny rules.
 - `two-stops`: the owner stops at the scope and at the acceptance; small work needs no separate tester when the merge door holds a green test record.
+- `lean-prompt`: a shorter `LEADER.md`, one hook process before a tool and one after it, a default model for a bare Agent call, and four skills that only the user starts.
 - `main` also holds the 12 commits that waited for a push before this request.
 
-The owner accepted the first two features in the same answer.
+The owner accepted the first two features with «5A» and the third with «9a».
+
+D1 and C1 do not depend on the number of features, so they stay as they are.
 
 ## Read set
 

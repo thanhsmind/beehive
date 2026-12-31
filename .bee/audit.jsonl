@@ -2110,3 +2110,5 @@
 {"id":"e898cbf5-f26e-4cc7-ae09-0b4f2a647a9e","ts":"2026-12-28T09:37:11.432Z","kind":"gate","feature":"lean-prompt","note":"gate shape set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"511890fc-9500-4a1c-91c4-041488f79dfd","ts":"2026-12-28T09:37:11.435Z","kind":"gate","feature":"lean-prompt","note":"gate execution set to true by auto","source":"bee gate","bypass_level":"full"}
 {"id":"d74d099a-c277-4240-b012-926720801aca","ts":"2026-12-28T09:37:11.438Z","kind":"gate-bypass","feature":"lean-prompt","note":"gate shape, execution set to true by auto: The owner approved the scope (6A); two consults and plan check done, 12 findings answered in the plan","source":"bee gate","bypass_level":"full"}
+{"id":"13fa74a9-5cf1-465c-9c18-dade010b498c","ts":"2026-12-31T01:31:30.803Z","kind":"waiting-on","feature":"lean-prompt","note":"waiting on \"Question 9: accept lean-prompt and include it in 2.141.0\" (kind \"question\")","source":"bee state waiting-on set"}
+{"id":"54d1f86a-9fc3-4f3d-8942-b9655c95ac70","ts":"2026-12-31T05:31:15.018Z","kind":"gate","feature":"lean-prompt","note":"gate uat set to true by user","source":"bee gate"}
