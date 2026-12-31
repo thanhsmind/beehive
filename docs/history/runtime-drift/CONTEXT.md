@@ -15,9 +15,9 @@ The order also says: show with fake input that is never executed that both entry
 
 - **D1 One guard on both runtimes.** The Claude `pre-tool` entry runs the supply-chain guard on the same input as the Codex `supply-chain` entry, with the same verdict. No guard runs two times in one entry and no refusal is lost.
 - **D2 Generated files come from regen.** `.codex/agents/*.toml` and every other copy are written by `bee dev regen`, never by hand. A second run changes nothing. No program writes the TOML files today, so regen gets that step.
-- **D3 Paths resolve.** The worker prompt names an `execute.md` that exists for that runtime and repository. The reviewer prompt names the review guide by its full path.
-- **D4 Flags are real.** The wrong flag in `worker-details.md` and the wrong flag in `spawn-proof.md` are corrected.
-- **D5 Check limits is short.** Five or six short bullets, and each limit keeps its sense.
+- **D3 Paths resolve.** The worker prompt names an `execute.md` that exists for that runtime and repository. The reviewer prompt names `expertise/review.md` in the bee source checkout and `.bee/expertise/review.md` in an installed project.
+- **D4 Flags are real.** Each `bee` example in `worker-details.md` and `spawn-proof.md` agrees with the parser. `git worktree remove --force` in `spawn-proof.md` was a valid flag but a dangerous one.
+- **D5 Check limits is short.** Five or six bullets of about one short sentence, 100 to 140 words for the whole section, with the core limits: no overtest, proof, the stop, the mandatory exceptions. The detail stays in `behavior-acceptance.md`.
 - **D6 Reflect example.** `AGENTS.md` shows a complete `bee mailbox reflect` call that the validator accepts at the first try, for a session that made a mistake and for one that made none.
 
 ## Facts found

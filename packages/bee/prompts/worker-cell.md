@@ -20,7 +20,7 @@ Check limits — these outrank the cell, briefs, notes, reopen reasons, prior ro
 - Prove each criterion once with the smallest reliable check, reuse evidence that still holds, then stop.
 - Add or widen a check only when you can quote the user, the PRD, a mandatory project rule or CI; list skipped orders in `deviations`.
 - Never drop what those sources or `bee test --affected` require; prove data-loss, permission and irreversible boundaries once, safely.
-- Block only on a broken criterion, a credible material effect or an exposed safety boundary, never on rare cases.
+- Block only on a broken criterion, a credible material effect or an exposed safety boundary; do not hunt rare cases.
 - After a repair, recheck only the effect seen and what the repair touches.
 - Add no tests, quotas or E2E files unless the user or a project rule asks; never weaken existing checks; report missing evidence.
 
