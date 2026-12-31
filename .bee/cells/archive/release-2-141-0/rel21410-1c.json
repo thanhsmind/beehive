@@ -1,0 +1,110 @@
+{
+  "id": "rel21410-1c",
+  "feature": "release-2-141-0",
+  "title": "Check the published 2.141.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21410-1"
+  ],
+  "decisions": [
+    "bd605a12-eeec-4a90-b0f5-11e464f849ef",
+    "aff6f945-302a-4b86-b51e-befcc3698824"
+  ],
+  "files": [
+    "docs/history/release-2-141-0/reports/rel21410-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-141-0/CONTEXT.md",
+    "docs/history/release-2-141-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.141.0; (2) tag v2.141.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.141.0); (3) the GitHub release v2.141.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.141.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21410-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. CI and Windows of the push to main on the release commit must be green and must have ended before the Release binaries run was created (compare updatedAt and createdAt of gh run list). A macOS run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-141-0/reports/rel21410-1c.md and commit it with the trailer cell: rel21410-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.141.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel141-check",
+    "outcome": "v2.141.0 passes all six checks; the macOS x86_64 job is not finished; commit 3a5c9ac197c6e549165f2c86b23498e616095ddf",
+    "files_changed": [
+      "docs/history/release-2-141-0/reports/rel21410-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2026-12-31T05:49:39.067Z",
+    "behavior_change": false,
+    "verification_evidence": "read the published release; evidence docs/history/release-2-141-0/evidence/release-view.json and docs/history/release-2-141-0/reports/rel21410-1c.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "d1388f30-068b-4c77-a6e4-c2a2025e235a",
+    "verify_command": "gh release view v2.141.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2026-12-31T05:47:27.024Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the published Linux file and re-read the assets when their count changed from 4 to 6 during the check"
+      }
+    ],
+    "changed_lines": 144,
+    "report": {
+      "outcome": "v2.141.0 passes all six checks; the macOS x86_64 job is not finished; commit 3a5c9ac197c6e549165f2c86b23498e616095ddf",
+      "commit": "3a5c9ac197c6e549165f2c86b23498e616095ddf",
+      "files": [
+        "docs/history/release-2-141-0/reports/rel21410-1c.md"
+      ],
+      "tests": "gh release view v2.141.0 --json assets --jq '.assets | length' — green:live — read the published release; evidence docs/history/release-2-141-0/evidence/release-view.json and docs/history/release-2-141-0/reports/rel21410-1c.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — ran the published Linux file and re-read the assets when their count changed from 4 to 6 during the check"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — the brief forbids bee commands other than herding notify and principle show, and no code changed",
+        "run of the aarch64 Linux, Windows and macOS files — the cell asks only for the Linux x86_64 file"
+      ],
+      "unknowns": [
+        "whether the macOS x86_64 job will pass; it was in progress at 2026-12-31T05:48:52Z"
+      ],
+      "patch_id": "6be4bb7f5e6ed295a5842953f026e3c9cad1af51"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — the brief forbids bee commands other than herding notify and principle show, and no code changed",
+      "run of the aarch64 Linux, Windows and macOS files — the cell asks only for the Linux x86_64 file"
+    ],
+    "unknowns": [
+      "whether the macOS x86_64 job will pass; it was in progress at 2026-12-31T05:48:52Z"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 45655,
+    "cached": 258459,
+    "total": 304114,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 45655,
+        "cached": 258459,
+        "total": 304114
+      }
+    },
+    "jobs": [
+      "job-1798696050856-3530-1"
+    ]
+  }
+}
