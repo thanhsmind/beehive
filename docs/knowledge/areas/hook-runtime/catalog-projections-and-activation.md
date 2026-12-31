@@ -258,7 +258,7 @@ another, and the old hook names keep working (lean-prompt D6).
 - The Codex projection stays unjoined, because Codex skips a changed command
   until the owner trusts it (B6).
 - The plugin manifest stays unjoined, because the marketplace updates it
-  without the program, and its guards differ (`supply-chain`).
+  without the program.
 - The parts run at the same time, one thread for each, because run one after
   the other they were slower on the clock than the separate processes. The
   replies join in the order of the table. `state-sync` and `activity` share a

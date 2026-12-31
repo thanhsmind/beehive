@@ -2,7 +2,7 @@
 type: bee.area
 title: "Hook Runtime — the supply-chain hook, OSV check on package installs, fail-open and the persistence audit"
 description: "Why `bee hook supply-chain` denies only a pinned package with a MAL- advisory, what it sends to api.osv.dev, why every network failure allows, and why the persistence audit reports a changed git hook, rc file or authorized key without ever denying."
-timestamp: 2026-12-11
+timestamp: 2027-01-01
 bee:
   id: hook-runtime-supply-chain-hook
   lifecycle: active
@@ -11,7 +11,7 @@ bee:
   decisions: [talos-guards D5-D11a, talos-guards D15]
   sources: ["talos-guards cells tg-5, tg-6, tg-9, tg-10, tg-11, tg-12, tg-13 (docs/history/talos-guards/delivery.md)"]
   authoritative_for: "hook-runtime: the supply-chain hook and its persistence audit"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/parse.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/osv.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/persist.rs, packages/bee-rs/crates/bee/src/devtools/hook_manifests.rs, packages/bee-rs/crates/bee/src/hooks/combined.rs]
   verified_at: 2026-12-11
 ---
 
@@ -44,7 +44,14 @@ The audit is information only and never denies. A git hook, rc line or authorize
 
 ## Registration
 
-The catalog holds it as a command-only group on Bash for PreToolUse and PostToolUse, on both runtimes, with no `.mjs` shim and no entry in the vendored-hook lists. Render the manifests with a binary built from the branch: an installed binary older than the catalog change reports them in sync.
+The catalog holds it as a command-only group on Bash for PreToolUse and PostToolUse, on both runtimes, with no `.mjs` shim and no entry in the vendored-hook lists. The joined Claude entries that onboarding writes, `bee hook pre-tool` and `bee hook post-tool`, run the guard too. Without this, a Claude session with only those settings installs a package that Codex stops.
+
+Two limits apply:
+
+- The snapshot stays in `.bee/cache` when a different guard refuses the call, because the tool does not run. It also stays when the command fails, because Claude then sends `PostToolUseFailure`. The Codex entry has the same limits. No sweeper removes old snapshots.
+- A project with the plugin and the project settings runs the guard two times for one call. The verdict is the same.
+
+Render the manifests with a binary built from the branch: an installed binary older than the catalog change reports them in sync.
 
 Only the Claude and Codex belts run it (D15, decision 32fbf9f8). The Pi extension carries no supply-chain hook: the locked scope named the rendered manifests only, and wiring the Pi belt is separate belt work. This is a Claude-and-Codex-only exception. Rejected: wiring the other belts inside that feature, because that is new belt code outside the locked scope. The parity test that held the exception was removed on 2026-12-25 (remove-old-tests D2). No automatic check fails now when the Pi belt starts to route a tool to the hook, or when the hook stops being a blocking rule on Claude and Codex; none covers what the hook decides for a package.
 

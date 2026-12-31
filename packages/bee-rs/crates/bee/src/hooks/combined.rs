@@ -1,6 +1,6 @@
 use super::{
     activity, herding_worker_marker_set, marker_short_circuits, emit_undecidable, model_guard, state_sync,
-    tools_logger, worker_guard, write_guard, Outcome, Reply,
+    supply_chain, tools_logger, worker_guard, write_guard, Outcome, Reply,
 };
 use serde_json::{Map, Value};
 
@@ -9,6 +9,7 @@ pub(crate) const MODEL_GUARD_MATCHER: &str = "Agent|Task";
 pub(crate) const WORKER_GUARD_MATCHER: &str =
     "Edit|Write|MultiEdit|NotebookEdit|Bash|Monitor|EnterWorktree|ExitWorktree|mcp__.*";
 pub(crate) const STATE_SYNC_MATCHER: &str = "update_plan|TaskCreate|TaskUpdate|TodoWrite";
+const SUPPLY_CHAIN_MATCHER: &str = "Bash";
 const EVERY_TOOL: &str = "";
 
 #[derive(Clone, Copy)]
@@ -39,11 +40,13 @@ impl Phase {
                 &[(Part::WriteGuard, WRITE_GUARD_MATCHER)],
                 &[(Part::ModelGuard, MODEL_GUARD_MATCHER)],
                 &[(Part::WorkerGuard, WORKER_GUARD_MATCHER)],
+                &[(Part::SupplyChain, SUPPLY_CHAIN_MATCHER)],
                 &[(Part::Activity, EVERY_TOOL)],
             ],
             Phase::PostTool => &[
                 &[(Part::StateSync, STATE_SYNC_MATCHER), (Part::Activity, EVERY_TOOL)],
                 &[(Part::ToolsLogger, EVERY_TOOL)],
+                &[(Part::SupplyChain, SUPPLY_CHAIN_MATCHER)],
             ],
         }
     }
@@ -59,6 +62,7 @@ enum Part {
     Activity,
     StateSync,
     ToolsLogger,
+    SupplyChain,
 }
 
 impl Part {
@@ -70,6 +74,7 @@ impl Part {
             Part::Activity => "activity",
             Part::StateSync => "state-sync",
             Part::ToolsLogger => "tools-logger",
+            Part::SupplyChain => "supply-chain",
         }
     }
 
@@ -84,6 +89,7 @@ impl Part {
             Part::Activity => Ok(activity::reply(argv, stdin)),
             Part::StateSync => silent(state_sync::run(argv, stdin)),
             Part::ToolsLogger => silent(tools_logger::run(argv, stdin)),
+            Part::SupplyChain => Ok(supply_chain::reply(stdin)),
         }
     }
 }

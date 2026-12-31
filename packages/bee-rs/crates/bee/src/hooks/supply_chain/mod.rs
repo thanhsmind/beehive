@@ -4,13 +4,12 @@ mod persist;
 
 use crate::fsutil::{read_json, write_json_atomic, ReadJson};
 use crate::hooks::adapter::{bee_installed, read_hook_context};
-use crate::hooks::Outcome;
+use crate::hooks::{deliver, Outcome, Reply};
 use crate::state::read_config_raw;
 use osv::{CurlClient, OsvClient, Query};
 use parse::{parse_command, InstallSpec, SpecKind};
 use serde_json::{json, Map, Value};
 use std::path::Path;
-use std::process::ExitCode;
 
 const HOOK_NAME: &str = "supply-chain";
 const VERDICT_TTL_SECS: u64 = 24 * 60 * 60;
@@ -26,15 +25,12 @@ pub struct Output {
 }
 
 pub fn run(_argv: &[String], stdin: &str) -> Outcome {
+    deliver(Ok(reply(stdin)))
+}
+
+pub(crate) fn reply(stdin: &str) -> Reply {
     let out = evaluate(stdin, &CurlClient, now_secs());
-    use std::io::Write;
-    if !out.stdout.is_empty() {
-        let _ = std::io::stdout().write_all(out.stdout.as_bytes());
-    }
-    if !out.stderr.is_empty() {
-        let _ = std::io::stderr().write_all(out.stderr.as_bytes());
-    }
-    Outcome::Done(ExitCode::from(out.code))
+    Reply { code: out.code, stdout: out.stdout, stderr: out.stderr }
 }
 
 fn now_secs() -> u64 {
