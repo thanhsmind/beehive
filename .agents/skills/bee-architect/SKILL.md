@@ -1,7 +1,7 @@
 ---
 name: bee-architect
 description: >-
-  Sketch types, signatures and module structure before code, design it twice (blind lanes when the owner asks), then fill in against the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
+  Sketch types, signatures and module structure before code, design it twice (lanes on owner ask), then fill in the chosen sketch. Use when the user types /bee-architect or asks to architect or design non-trivial work. Not for cell planning (bee-planning) or locking decisions (bee-shaping).
 metadata:
   version: '0.1'
   ecosystem: bee
@@ -57,7 +57,7 @@ Default: proceed directly to implementation with the synthesized design. No huma
 
 Opt in to a checkpoint when the invoker explicitly asks: "/bee-architect with checkpoint", "stop and show me before implementing", or similar. Then surface the synthesized design and pause for sign-off. An unattended run never opts in.
 
-The synthesis can ship as its own commit either way. That is the scaffold-first mode of `bee-principle-foundational-thinking`: get the data shapes and the contract right first, so later commits read as filling in bodies against a stable contract. Planned and scoped breakage during fill-in is fine, because the outcome is what is held fixed, not every intermediate state (`bee-principle-outcome-oriented-execution`). For adversarial pressure on the design before implementing, run `bee-interrogate` over the synthesized sketch: press on it with the hardest objection you can build, and answer it in the rationale.
+The synthesis can ship as its own commit either way. That is the scaffold-first mode of `bee-principle-foundational-thinking`: get the data shapes and the contract right first, so later commits read as filling in bodies against a stable contract. Planned and scoped breakage during fill-in is fine, because the outcome is what is held fixed, not every intermediate state (`bee-principle-outcome-oriented-execution`). Before implementing, the leader presses on the sketch alone, one time, with the hardest objection, and answers it in the rationale. `bee-interrogate` runs over the sketch only when the owner asks.
 
 If the human pushes back on the shape, in a checkpoint or after the fact, treat that as Phase A evidence. Re-ground and re-run Phase B before writing more code.
 

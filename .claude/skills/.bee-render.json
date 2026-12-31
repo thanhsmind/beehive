@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "bee-architect",
-      "sha256": "877b0ff79c739bb7e3be9e17b3533ab4ad9e1d522e5b903dc5f9a72142084ad0"
+      "sha256": "d969cb3994b4c23d589439d4078367180a28b609f5daff616477d33d93438c12"
     },
     {
       "name": "bee-arena",
@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "3d20f04ee33f24bad0e862ed807102983223330dd7c8fb32e2265512e8ee2d5d"
+      "sha256": "3199589bdf70de2f40c764c562f784bf05deb1e208343df426b39e07b759fbe8"
     },
     {
       "name": "bee-interrogate",

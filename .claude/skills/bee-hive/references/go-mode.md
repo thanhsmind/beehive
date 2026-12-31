@@ -60,7 +60,7 @@ Before invoking `bee-shaping`:
 
 Fixed gate questions live in `gates-and-delegation.md` ("The gates").
 
-Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
+Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3, and only when the owner asks: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
 
 ## Gate Presentations
 
