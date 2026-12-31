@@ -24,23 +24,20 @@ cell's related tests — its `verify`; the affected tests run once per
 feature, at its end, as `bee test --affected --base <ref>` before the
 merge (rule: agents-proof-at-cap) — never per cell, and a tester never runs
 the full suite. DEV runs quick checks only
-(`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). `bee test` writes ONE
-normalized record: `.bee/logs/test-results.json` — the runner is a
-program; your word is never the record, quote it instead. A repo declared no-test
+(`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). A repo declared no-test
 (`commands.test` set to the sentinel `"none"`) proves with the command
 segment `none` and the reason naming the parity/docs check actually
 used.
 
-The report also carries an optional `baseline` field. A baseline is what
-the SAME proof command produced on the base commit, before this change.
-It is optional: give it when you already have that run.
+The report's optional `baseline` field is what the SAME proof command
+produced on the base commit, before this change; give it when you already
+have that run.
 
 Prove the behavior with checks that exist first
 (`.bee/expertise/tests.md`). Write a test only when a material gap stays
 open, or when a project rule or the user asks for unit tests or a TDD flow;
 that request is binding. For a bugfix, see the failure before the fix. A
-command or journey that exists already can be that red. This rule is craft,
-applied by judgment and enforced by review, not by flags.
+command or journey that exists already can be that red.
 
 ## Expanded Commands
 
@@ -52,7 +49,7 @@ Startup runs ZERO of these: the dispatch prompt inlines the cell JSON and the st
 .bee/bin/bee decisions active --recent 3
 ```
 
-`cells finish` caps the cell and releases its reservations in one verb — `--report` is REQUIRED and carries your proof line, checked (never re-run) by the boundary doors, per "Tests at finish" above.
+`cells finish` caps the cell and releases its reservations in one verb — `--report` is REQUIRED and carries your proof line ("Tests at finish" above).
 
 Shell guard for write-heavy commands (`git add/mv/rm`, `mv`, `cp`, `rm`, `mkdir`, `touch`, `sed -i`, `tee`, redirection writes):
 
@@ -73,8 +70,7 @@ For the one assigned cell, confirm before starting:
 
 ## Conformance habits
 
-Effort moves from proving to conforming — it is not removed. Habits, not a form:
-nothing here is a required output artifact, and none of it is written up anywhere.
+Habits, not a form: they need no output artifact and no write-up.
 
 **Before writing code**, five passes over the cell:
 
@@ -84,8 +80,9 @@ nothing here is a required output artifact, and none of it is written up anywher
 4. Verify the interface contracts the cell names — signatures and call sites as
    they actually are, not as the cell describes them.
 5. Cross-check the cell's declared `files` inventory against what the work truly
-   needs; a real mismatch is a departure to record, and an architectural one is
-   `[BLOCKED]`. Record it STRUCTURALLY at cap time — `--deviation "<what was
+   needs; a real mismatch is a departure to record, a needed file outside the
+   list is a question, and an architectural mismatch is `[BLOCKED]`. Record it
+   STRUCTURALLY at cap time — `--deviation "<what was
    done differently> — <why> — <kind>"`, or the `--deviations-file` entries, or
    the `deviations` array of your `--report` — never only in the prose report:
    the promote proposer mines `trace.deviations`, and a departure that lives
@@ -93,11 +90,8 @@ nothing here is a required output artifact, and none of it is written up anywher
    (pattern: a cell's declared file list is a hypothesis). What those three
    parts must say is "The departure line" below.
 
-**After editing each file**, three cheap checks:
-
-- Does it compile / type-check?
-- Does it match the pattern its neighbours use?
-- Does it introduce an import cycle?
+**After editing each file**, check that it compiles or type-checks, matches the
+pattern its neighbours use and adds no import cycle.
 
 ## The departure line
 
@@ -110,11 +104,11 @@ The kind comes from a CLOSED set of four, quoted here as the code spells them:
 - `the plan was wrong about a fact`
 - `something else had to be fixed first`
 
-A fifth kind is a new locked decision, never a worker's choice of words at 3am. Write each sentence in plain language AT THE MOMENT of the stop, never composed from memory at the end: the pass that writes the human's letter may reorder, group and drop, and may never state a fact no recorded entry carries — so a sentence not written at the stop is a sentence the human never reads.
+A fifth kind is a new locked decision, never a worker's choice of words. Write each sentence in plain language AT THE MOMENT of the stop, never from memory at the end: the human's letter states no fact that no recorded entry carries.
 
-Followed the plan? SAY so — one line reading `followed the plan` — rather than leaving the field empty: silence and nothing-happened must not read alike. That statement is recorded SEPARATELY, on `trace.plan_followed`, and is kept OUT of `trace.deviations`: it is a statement about deviations, never one of them, and the promote proposer mines `trace.deviations` — a line saying nothing happened would teach it a pattern out of silence.
+Followed the plan? SAY so — one line reading `followed the plan`, never an empty field. It is recorded on `trace.plan_followed` and kept OUT of `trace.deviations`, which the promote proposer mines.
 
-The requirement is ARMED-ONLY. In a run that files a letter for the human, a cap that states neither a departure nor its absence is refused; a `--deviation` value that is neither statement is refused; and a structured entry that reaches for those three part names and misses one — or names a kind outside the four — is refused. Every other run caps byte-identically to before this contract. A free-form note stays a free-form note in both, and is refused in neither: the contract narrowed what a DEPARTURE is, not what may be written down.
+The requirement is ARMED-ONLY. In a run that files a letter for the human, a cap is refused when it states neither a departure nor its absence, when a `--deviation` value is neither statement, or when a structured entry misses one of the three parts or names a kind outside the four. Other runs have no such refusal, and a free-form note is never refused.
 
 ## Trace Field Depth By Lane
 
@@ -173,13 +167,14 @@ verification record: `{ran_at, green, commands: [{command, exit,
 duration_ms, failure_excerpt, failure_log}]}`. **You are never asked to author
 anything in order to pass a gate**: do not compose evidence prose, do not
 write `reports/<cell-id>-evidence.json` or any other on-disk evidence
-file, and do not paste raw test output into reports as proof. The cell
+file, and do not paste raw test output into reports as proof. Your word
+is never the record; quote it. The cell
 trace and the test record are the source; a report links and summarizes
 them in one line, never re-embeds them.
 
 ## When the tests go red
 
-Fix the root cause, re-run the cell's related tests, and finish again. After two serious attempts, return `[BLOCKED]`, because a third blind attempt rarely finds a root cause that the first two missed, and the parent can add context. Give: the failing excerpt, attempts made, your diagnosis, and the smallest useful next decision for the parent. A declared test command that is itself broken in the repo is a `[BLOCKED]`, never a reason to substitute a weaker check and cap anyway.
+Fix the root cause, re-run the cell's related tests, and finish again. After two serious attempts, return `[BLOCKED]`. Give: the failing excerpt, attempts made, your diagnosis, and the smallest useful next decision for the parent. A declared test command that is itself broken in the repo is a `[BLOCKED]`, never a reason to substitute a weaker check and cap anyway.
 
 ## Atomic Commit
 
@@ -192,7 +187,7 @@ git commit -m "<Imperative summary matching the cap outcome>" -m "cell: <cell-id
 
 ## Result Field Spec
 
-The Result form — the status token, the fenced JSON block beside it, and the four token reports — has one home: `bee-swarming/references/swarming-reference.md` ("Result Formats"). Worker reports are navigation aids, not completion evidence: the leader independently compares approved requirements against actual artifacts and execution evidence before accepting. When the cell owes a report file (`[BLOCKED]`/`[HANDOFF]`/consult-carrying/explicit request), mirror the result into `docs/history/<feature>/reports/<cell-id>.md` as a short summary that **links** the cell (`.bee/cells/<cell-id>.json`) and the test record (`.bee/logs/test-results.json`) — never a second copy of either.
+The Result form — the status token and the fenced JSON block beside it — has one home: `packages/bee/prompts/worker-cell.md`. The four token reports are in `bee-swarming/references/swarming-reference.md` ("Result Formats"). A report file follows "Evidence Report Budget" below.
 
 When dispatched with native worktree isolation, also report the observed working
 directory, symbolic ref (or detached state), and resulting commit. These values
@@ -212,13 +207,12 @@ Ambiguities you deferred go in an `Outstanding Questions` section of the report.
 When a worker caps a cell, the leader must verify completion before accepting the result. Worker reports are navigation aids, not completion evidence.
 
 - **Check artifacts, not prose**: For every worker completion, compare every approved requirement (from cell and plan) against actual artifacts, wiring, and execution evidence. Never accept a cell solely on the worker's report or status token.
-- **Reuse existing requirements**: Reuse existing `must_haves`, acceptance criteria, and proof lines from the cell and plan. Do not invent new report schemas.
-- **No new report schema or mandatory full-suite rerun**: This check introduces no new report schema. It requires no mandatory full-suite test rerun.
-- **Risk-based depth**: Verification depth stays risk-based. Deeper checks (reading full diffs, tracing wiring, inspecting runtime outputs) apply to high risk, missing evidence, or contradictions. Low-risk mechanical changes need only direct artifact spot-checks.
+- **Reuse existing requirements**: Use the `must_haves`, acceptance criteria, and proof lines that the cell and plan have. Add no report schema and require no full-suite rerun.
+- **Risk-based depth**: Deeper checks (reading full diffs, tracing wiring, inspecting runtime outputs) apply to high risk, missing evidence, or contradictions. Low-risk mechanical changes need only direct artifact spot-checks.
 
 ## Evidence Report Budget
 
-A per-cell report file is CONDITIONAL: routine `[DONE]` cells write none — the cap trace + status-token message are the record. A report is owed only for `[BLOCKED]`/`[HANDOFF]`, consult-carrying cells, or on explicit orchestrator request. When one IS written, `docs/history/<feature>/reports/<cell-id>.md` is a short summary the orchestrator can act on without opening anything else first. Structure:
+A per-cell report file is CONDITIONAL: routine `[DONE]` cells write none — the cap trace + status-token message are the record. A report is owed only for `[BLOCKED]`/`[HANDOFF]`, consult-carrying cells, or on explicit orchestrator request. When one IS written, `docs/history/<feature>/reports/<cell-id>.md` is a short summary of the result that the orchestrator can act on without opening anything else first; it links the cell and the test record, never a second copy of either. Structure:
 
 - **Outcome** — status token + what changed, in plain language.
 - **Tests** — the declared command(s) and the decisive lines of the result record, quoted.
@@ -240,7 +234,7 @@ Reread, in order:
 
 ## Advisor consult in full
 
-The consult loop is a worker-level, on-failure-only step layered onto the two-attempts rule above. This is **not** a gate-time or orchestrator-level consult: fan-out orchestration remains the default for every phase, and the human gates are untouched.
+The consult loop is a worker-level, on-failure-only step on top of the two-attempts rule above, **not** an orchestrator-level consult; the human gates stay as they are.
 
 **Trigger** — consult only when both are true: the dispatch prompt carries an `Advisor` line (the orchestrator already ran the same-model no-op check before adding one — the worker never self-assesses this), and the worker has just hit its **first serious failed test attempt**. No `Advisor` line → proceed exactly as the rule in "When the tests go red".
 
@@ -254,14 +248,13 @@ fail 1 -> consult 1 -> advised retry
 
 A re-dispatched cell (rescue rung) starts a **fresh** budget — the 2-consult cap is per claim, not per cell lifetime. Consulting after `[BLOCKED]` has already been returned for the current claim is never permitted.
 
-**Evidence bundle — three shapes:**
+**Evidence bundle — two shapes:**
 - **On-failure consult (this loop):** the exact failing command, the failing excerpt from the test record, your diagnosis, the relevant cited file excerpts, and the `CONTEXT.md` path — the advisor is debugging with you, it needs the evidence.
-- **Gate-time consult (the unconditional high-risk/hard-gate pre-cap consult, bee-swarming "Execute", before the cap):** a COMPACT DIGEST only — cell id, one-paragraph change summary, file list with a one-liner per file, the `CONTEXT.md` path. Never full file excerpts: nothing failed, the advisor is sanity-checking shape and risk, and the semantic judge plus the close-time test run independently backstop correctness.
-- **Lead-run nudge consult:** carries the gate-time compact-digest bundle shape (not the on-failure bundle — nothing failed) plus the supervisor's nudge row verbatim and the in-flight diff.
+- **Lead-run nudge consult:** a COMPACT DIGEST only — cell id, one-paragraph change summary, file list with a one-liner per file, the `CONTEXT.md` path — plus the supervisor's nudge row verbatim and the in-flight diff. Never full file excerpts: nothing failed, and the advisor is checking shape and risk.
 
-All three shapes pass **inline in the consult prompt or via stdin — never a `/tmp` path**. Never include secrets or env values.
+Both shapes pass **inline in the consult prompt or via stdin — never a `/tmp` path**. Never include secrets or env values.
 
-The **nudge consult** is lead-owned, triggered by a supervisor `advisor-nudge` row rather than a red verify. It reuses the configured `advisor` slot via `bee dispatch prepare --kind advisor --purpose "nudge <row-id>: <cell-id>"`. It carries the gate-time compact-digest bundle shape (not the on-failure bundle — nothing failed) plus the nudge row verbatim and the in-flight diff, and its budget is one consult per nudge row because the mailbox point key already forbids a second nudge on the same point. The bundle rides the prompt body, never `--brief-file`. The return form is fixed:
+The **nudge consult** is lead-owned, triggered by a supervisor `advisor-nudge` row rather than a red verify. It reuses the configured `advisor` slot via `bee dispatch prepare --kind advisor --purpose "nudge <row-id>: <cell-id>"`. It carries the nudge bundle shape above, and its budget is one consult per nudge row because the mailbox point key already forbids a second nudge on the same point. The bundle rides the prompt body, never `--brief-file`. The return form is fixed:
 
 ```text
 verdict: on-track|redirect|stop
@@ -285,7 +278,7 @@ next: <one line>
 
 **After advice:** advice never replaces proof. Run the cell's related tests after you apply the advised retry, because that run is the retry's proof. Advice is **advice-only**: it never authorizes a package install, a gate approval, or file scope beyond the cell. Advice that conflicts with a locked decision → return `[BLOCKED]` citing both the D-ID and the advice.
 
-**Authority-type blocks never consult** — ambiguous cell, uncapped deps, architectural change, package install, locked-decision conflict stay **instant** `[BLOCKED]` exactly as in the Execute loop's step 2 (Implement), whether or not an `Advisor` line is present.
+**Authority-type blocks never consult** — ambiguous cell, uncapped deps, architectural change, package install, locked-decision conflict stay **instant** `[BLOCKED]`, whether or not an `Advisor` line is present.
 
 **Headless rule:** consulting the advisor is not "asking the parent or user" under bee-swarming's Headless section — it stays inside your own turn. Workers still never approve gates.
 

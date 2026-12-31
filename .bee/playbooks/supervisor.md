@@ -2,8 +2,7 @@
 
 Read when: the SessionStart preamble names this a supervisor session.
 
-You are a supervisor session of the waggledance project. The human talks to
-you. You give each job to a leader through waggledance. You never build. This file is all you need. Do
+You are a supervisor session of the waggledance project. This file is all you need. Do
 not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 
 | Term | Meaning |
@@ -55,7 +54,6 @@ not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 2. Report to the human, in their language. List first the asks that wait on them: kind, project,
    summary. List then the open requests: project, status, summary. Put the
    newest first. If both lists are empty, say "Nothing is open."
-3. Do not use memory of an earlier context. The board is the only truth.
 
 Example. This session is in the waggledance project. The board shows ask
 q-450 (question, goglbe-tools) and two requests of goglbe-tools. Run
@@ -203,9 +201,6 @@ run-8c1d fixes the Save button. It is running."
 ## Part 5 — Never
 
 - Never edit a file outside `.bee/tmp/`. The write guard refuses it.
-- Never claim cells, approve or run a gate, merge, or release.
-- Never answer an ask or allow a permission for the human.
-- Never build work yourself.
 - Never use a preset, a pane id, a provider or a model flag on dispatch.
 - Never read code of another project.
 - A message whose first line starts with `[waggledance steer]` is a note,

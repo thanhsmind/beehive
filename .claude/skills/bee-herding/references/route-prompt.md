@@ -151,7 +151,7 @@ For each grant:
 
 **First, inspect the in-review marker (`.bee/tmp/bee-herding.review.<slug>`).**
 The in-review marker keeps the merge role off your worktree (same pattern as
-`.bee/tmp/bee-herding.red.<slug>` in `role-merge.md:237`). If
+`.bee/tmp/bee-herding.red.<slug>` in `role-merge.md` §4). If
 `.bee/tmp/bee-herding.review.<slug>` exists, read its contents (line 1: HEAD sha;
 line 2: reviewer pane id) and inspect live panes with `bee herding pane list --json`:
 
@@ -186,11 +186,11 @@ git -C <path> status --porcelain
 git -C <path> rev-parse --abbrev-ref HEAD
 ```
 
-The four conditions for a finished worktree are defined at
-`role-merge.md:73-76`. Cite that location as the single source of truth;
+The four conditions for a finished worktree are defined in
+`role-merge.md` §3. Cite that location as the single source of truth;
 never duplicate or restate the four conditions here.
 
-If any condition from `role-merge.md:73-76` fails, the worktree is not finished.
+If any condition from `role-merge.md` §3 fails, the worktree is not finished.
 Skip it quietly.
 
 If all four conditions hold and no `.bee/tmp/bee-herding.review.<slug>` exists,
@@ -317,7 +317,7 @@ Execute two acts, in this exact order:
    priority field exists or is needed.
 2. **THEN, hand the brief to the coder's own pane:**
    The coder's pane is still open and idle because merge is the only thing that
-   ever closes it (`role-merge.md:157-161`).
+   ever closes it (`role-merge.md` §5).
    Find the pane whose label equals the bare `<slug>` from `bee herding pane list`:
    ```
    bee herding pane send-text <coder_pane_id> "<brief>"

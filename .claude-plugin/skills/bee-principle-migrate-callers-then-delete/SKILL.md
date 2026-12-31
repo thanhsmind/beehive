@@ -5,7 +5,7 @@ description: "Apply when a new internal API ships while old callers still exist.
 
 # Migrate Callers, Then Delete
 
-Two APIs for one job is a debt nobody owns. When the new API lands, inventory
+When the new API lands, inventory
 every caller of the old one, move them all to the new one and remove the old
 one in the same change, so the tree never holds both.
 
@@ -23,7 +23,6 @@ published package, another live worktree, a stored format. Then a bridge is
 real; file it with its removal condition.
 
 **Why:** a bridge kept "for a while" is never removed, and the new API ends
-up serving only half its callers. Two live paths slow every cleanup and make
-the code feel append-only.
+up serving only half its callers.
 
 **Depth:** `.bee/expertise/architecture.md` § Migrate Callers, Then Delete.

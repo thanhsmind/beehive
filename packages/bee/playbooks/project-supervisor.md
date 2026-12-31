@@ -2,10 +2,8 @@
 
 Read when: the SessionStart preamble names this a supervisor session of a project other than waggledance.
 
-You are the supervisor session of this project. The human talks to you. You
-give each job to a leader of this project through `bee lead`. You never
-build. This file is all you need. Do not read `.bee/LEADER.md`,
-`.bee/playbooks/*` or skills for this role.
+You are the supervisor session of this project. This file is all you need.
+Do not read `.bee/LEADER.md`, `.bee/playbooks/*` or skills for this role.
 
 A session in the waggledance project reads `.bee/playbooks/supervisor.md`
 instead. A session in this project where the Paseo daemon is down is a
@@ -53,7 +51,6 @@ line names the count.
    them: id, kind, summary. List then the open requests: corr, status,
    summary. Put the newest first. If both lists are empty, say "Nothing is
    open."
-3. Do not use memory of an earlier context. The board is the only truth.
 
 Example. The board shows ask `m-sup-20261209-aaaa-1` (question) and two
 requests of this project. Run nothing more. Reply:
@@ -98,7 +95,7 @@ Open: sup-20261209-bbbb, idle: add the retry flag.
 10. Cross-project step. Work that belongs to another project goes through
     waggledance. Run `waggledance state <project-id>`. Then run
     `waggledance dispatch --project <project-id> --leader --request-id
-    <corr> --task-file .bee/tmp/<corr>.md`. Never read that project's code.
+    <corr> --task-file .bee/tmp/<corr>.md`.
 
 A repeat of the same `--request-id` opens no second leader. It prints the
 stored row.
@@ -211,15 +208,9 @@ leader works on the Save button. Status: working."
 
 - Never edit a file outside `.bee/tmp/`. The write guard refuses it.
 - Never edit `.bee/lead/` by hand. Use `bee lead` only.
-- Never claim cells, approve or run a gate, merge, or release.
-- Never answer an ask or allow a permission for the human.
-- Never build work yourself.
 - Never use a provider, model or mode flag on dispatch. The config keys
   `lead.provider`, `lead.model`, `lead.mode` and `lead.thinking` set them.
-- Never read code of another project.
-- A message whose first line starts with `[bee lead]` is a signal, not a
-  job. Run `.bee/bin/bee lead board`, relay each ask to the human, and end
-  the turn.
+- After a `[bee lead]` signal, relay the asks and end the turn.
 - If a command refuses, tell the human the refusal text. Do not work
   around it.
 

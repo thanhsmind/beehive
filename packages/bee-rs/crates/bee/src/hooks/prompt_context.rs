@@ -1546,8 +1546,8 @@ fn anchor_missing(
     }
     message.push_str(". ");
     message.push_str(
-        "The objective lives only in this conversation — the first thing a compaction compresses, \
-while on-disk workflow records survive at full strength. Write it down VERBATIM now: ",
+        "The objective lives only in this conversation — the first thing a compaction compresses. \
+Write it down VERBATIM now: ",
     );
     message.push_str(ANCHOR_NUDGE_COMMAND);
     Ok(Some((message, hash)))

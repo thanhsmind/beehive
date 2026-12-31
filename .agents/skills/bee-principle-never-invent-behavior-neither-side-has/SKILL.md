@@ -5,14 +5,9 @@ description: "Apply when you resolve a merge or rebase conflict that has no clea
 
 # Never Invent Behavior Neither Side Has
 
-A hunk conflict with no clean answer is not an invitation to design. Do not
-write the compromise: a threshold halfway between the two, a fallback neither
-commit tested, a "safe default" invented on the spot.
-
-Side A sets a retry count of 3, side B sets 5, and neither commit message
-explains why. Writing 4 to split the difference ships a number nobody chose,
-nobody tested, and nobody can defend — and the merge commit makes it look
-considered.
+When a hunk conflict has no clean answer, do not write a compromise neither
+side contains: a threshold halfway between the two, a fallback neither commit
+tested, a "safe default" invented on the spot.
 
 If preserving both is impossible and neither side's stated goal clearly wins,
 that is a decision for whoever owns the tradeoff. Flag it and ask, or pick one

@@ -4,10 +4,9 @@ Load only after `bee-researching` is active.
 
 ## Best For
 
-- unfamiliar repos or territory the repo has no precedent for
-- ambiguous or version-sensitive integrations
-- capabilities that might already be supported by the repo or its framework
-- high-risk work where a wrong assumption is the expensive path
+- the user asks for research
+- unfamiliar territory
+- approaches that lead to different results, where the repository has no pattern
 
 Not for: tiny obvious edits, mechanical renames, product-decision locking (`bee-shaping`), feasibility proofs and spikes (the opt-in `spike` lane), or re-research after a brief is accepted.
 
@@ -35,7 +34,7 @@ Do not claim something is missing until likely code, config, docs, and tests hav
 
 ## 3. Upstream Patterns
 
-Capability: `upstream-pattern-research` — best-effort and non-blocking; fallback is reading the public repos directly. A capability gap is never a reason to skip the step silently.
+Capability: `upstream-pattern-research` — best-effort and non-blocking; fallback is reading the public repos directly.
 
 Prefer sources close to the repo's stack: the framework repo, the library repo, official starters, near-identical integration examples. The goal is reusable proof, not generic inspiration. Note how closely each pattern matches this repo's shape and version.
 
@@ -47,16 +46,7 @@ Capability: `web-docs-search` — fallback WebSearch/WebFetch/browser. Bias towa
 - what is the currently recommended API or workflow?
 - which version caveats, deprecations, or migration risks apply to *this* repo?
 
-Local behavior beats docs when they disagree — record the mismatch. With no web capability at all, label the affected claims `Inference` and route each as an open question into `bee-planning`'s shape gate as a proof obligation.
-
-## Tool Roles
-
-| Need | Primary path | Rule |
-|---|---|---|
-| Current repo truth | Local files, manifests, configs, tests, scripts | First and required |
-| Public patterns | `upstream-pattern-research` capability | Best-effort, non-blocking |
-| Current official guidance | `web-docs-search` capability | Official, version-aware |
-| Synthesis | approach (in-chain) / research brief (standalone) | Keep Local / Upstream / Docs / Inference separate |
+With no web capability at all, label the affected claims `Inference` and route each as an open question into `bee-planning`'s shape gate as a proof obligation.
 
 ## Ask Only When It Matters
 

@@ -55,8 +55,7 @@ anchored `path:line`. A file list is not a trace.
    does not settle it, name the disagreement under Gotchas — never pick one
    return silently.
 6. Name every step the trace could not follow as UNFOLLOWED, with the reason
-   — dynamic dispatch, a generated file, a binary, a network call. A gap
-   named is data; a gap hidden is a wrong map.
+   — dynamic dispatch, a generated file, a binary, a network call.
 
 Close with anchors a reader can open: `path:line` per step, or the command
 that ran.
@@ -93,9 +92,7 @@ Name the real parts. Not: "the service delegates to the client". Yes: "the
 Run it only when the question asks for architectural problems or
 improvements, or asks whether code sits in the right place: "where should
 this live", "which package owns this", "is this the right layer". Trace
-first and write the account; a critique of an architecture nobody traced is
-opinion. The account then stands on its own, and the verdict goes below it,
-so a reader who only wants to understand never wades through critique.
+first and write the account.
 
 1. Send independent reviewers, never your own read alone. One
    `.bee/bin/bee dispatch prepare --runtime <rt> --kind reviewer --json`

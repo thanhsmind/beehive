@@ -25,17 +25,12 @@ conversation. Seven laws; apply them to every SKILL.md and reference.
    reason that restates the rule, never the reason itself.
 6. **Progressive disclosure.** SKILL.md is the routing/rule layer;
    depth lives one level down in `references/` with a "when to load"
-   table. Exception (already law in the checklist): per-turn rules
-   never leave the always-loaded layer.
+   table. Exception: per-turn rules never leave the always-loaded
+   layer.
 7. **Token economy.** A line earns its place only by changing agent
    behavior. Cut restatements, metaphors that carry no rule, and
    status narration. Clarity still beats brevity: a misread rule costs
    more than it saves.
-
-Not: "It's usually a good idea to try to keep your changes small, since
-large diffs can sometimes be harder to review."
-Yes: "Keep the diff small. Split anything a reviewer cannot hold in one
-pass."
 
 ## Hard guardrails when editing an existing skill
 

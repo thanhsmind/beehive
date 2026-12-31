@@ -5,27 +5,23 @@ description: "Apply when the same non-obvious edit must land in many places — 
 
 # Build the Lever
 
-When the work repeats and each unit is not obvious at a glance, a person
-doing it by hand makes a different small mistake in every tenth unit. Build
-the tool that does the work instead — a script, a codemod, a query, a
-generator.
+When the work repeats and each unit is not obvious at a glance, build the tool
+that does the work instead of doing it by hand — a script, a codemod, a query,
+a generator.
 
 Do one unit by hand first. That unit is the specification: it shows what a
 correct result looks like, including the edge the tool must respect. Then
 build the tool, run it on that same unit, and require that its output
 matches your hand result before it touches the rest. Make the tool safe to
-rerun (`bee-principle-make-operations-idempotent`), because a reviewer will.
-Keep it where the next person can rerun it, and commit it when the work
-outlives the session.
+rerun (`bee-principle-make-operations-idempotent`). Keep it where the next
+person can rerun it, and commit it when the work outlives the session.
 
-The tool is the artifact a reviewer can read and rerun; a hand-done change can
-only be checked by redoing it. A deterministic tool beats fan-out: when one
-pass can process every unit, run it yourself instead of sending workers to
-hand-apply what a script can do. When you do fan out, write the recipe once —
-the steps, the verification contract and the do-not-touch fences — in a file
-every worker reads, outside their write scope so none can quietly edit the
-contract, instead of re-explaining it in each brief and watching each copy
-drift (`bee-fanout`).
+A deterministic tool beats fan-out: when one pass can process every unit, run
+it yourself instead of sending workers to hand-apply what a script can do.
+When you do fan out, write the recipe once — the steps, the verification
+contract and the do-not-touch fences — in a file every worker reads, outside
+their write scope so none can quietly edit the contract, instead of
+re-explaining it in each brief (`bee-fanout`).
 
 Skip the lever when the work is a handful of obvious edits — a tool that
 costs more than the work it replaces is its own waste. The bar is triviality,

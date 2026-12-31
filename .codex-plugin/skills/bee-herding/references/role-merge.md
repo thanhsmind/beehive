@@ -1,7 +1,5 @@
 # bee-herding — Merge role protocol
 
-The full protocol. The body carries only the step list and the role boundary.
-
 You are the **merge** control pane. Read this whole file before doing anything:
 **you have no memory of any earlier invocation.** Unlike dispatch, this role is
 **not looped** — it is an owner gesture, invoked single-shot on request
@@ -35,8 +33,6 @@ nothing — a label outlives the cold process that set it. Record `tab_id` and
 scopes to this workspace.
 
 ### 2. Find the chat pane (nothing labels it)
-
-Exactly dispatch's §3 technique, run fresh:
 
 ```
 bee herding pane layout --pane <your own pane_id from the step above>
@@ -75,11 +71,11 @@ worktree is **finished** iff all four hold:
 3. a clean tree (`git status --porcelain` empty);
 4. `HEAD` is exactly `wt/<slug>`.
 
-**This role runs no verify of its own, and neither does `bee worktree merge`
-anymore** — before it stages the merge, it runs a zero-mutation proof check
+**This role runs no verify of its own, and neither does `bee worktree
+merge`** — before it stages the merge, it runs a zero-mutation proof check
 over the feature's capped cells (D7/D8): every capped cell must carry a
 recorded proof line, or the merge refuses (`WORKTREE_MERGE_PROOF_DEBT`) before
-touching main at all. No `commands.test` spawn happens here. For a feature
+touching main at all. For a feature
 whose diff touches code, the merge also reads the worktree's fresh green
 `bee test` record — the affected tests (`bee test --affected`), or the full
 suite where the selection falls back, run once per feature at its end (rule
@@ -94,8 +90,8 @@ moment it stops typing: mid-item, waiting, or crashed all look identical from
 outside. Bee's four conditions are the only signal that can be late but never
 wrong. A granted worktree failing the test is ordinary work in progress, not an
 anomaly — skip it silently and let a later invocation find it once it settles.
-That includes the tail-stuck case (phase alone failing), which dispatch's §4
-names and repairs; this role treats it as not finished.
+That includes the tail-stuck case (phase alone failing), which the dispatch
+role reports; this role treats it as not finished.
 
 Nothing meets all four → nothing to merge; end quietly.
 
@@ -109,8 +105,7 @@ merge was interrupted before it could finish — most likely SIGTERMed by the
 loop's timeout, which never runs bee's own abort-and-prove path. Left alone,
 main stays dirty with a staged merge and every later merge refuses. Run
 `git -C <main-root> merge --abort`, report one line into the chat pane naming
-the worktree whose merge was interrupted, and end without merging anything —
-the next invocation starts from a clean main.
+the worktree whose merge was interrupted, and end without merging anything.
 
 For every worktree found finished in §3, check for a durable red-stop marker:
 
@@ -139,26 +134,15 @@ if that scrollback does not already carry it:
 bee herding pane send-text <chat_pane_id> "merge: <slug> is under review (.bee/tmp/bee-herding.review.<slug> exists) — skipping this pass"
 ```
 
-A worktree that looks finished but never merges is confusing silence otherwise.
-
-**Why a file, not the chat pane.** A `send-text` line is not a durable record:
-it types into an interactive composer, not scrollback that reads back reliably;
-a busy pane scrolls a report away within minutes; the human may close and
-recreate the pane; and nothing proves a `send-text` → `pane read` round trip
-survives. Every one of those returns the loop to retrying a red merge on its
-own instead of waiting on the human — for a real `MERGE_CONFLICT` that risks
-the needed resolution never happening because the loop never asked; for
-`WORKTREE_MERGE_PROOF_DEBT` a blind retry is deterministic noise, not a
-landing risk, but the marker is still the only durable way to make either
-refusal wait on a human rather than silently retry.
+**Why a file, not the chat pane.** A `send-text` line is not a durable record
+(a busy pane scrolls it away, or the human recreates the pane), so without the
+marker a red merge would be retried instead of waiting on the human.
 
 **This marker is not the occupancy registry this system forbids.** A file that
 tracks whether a pane or worktree is occupied or finished is banned — that job
 stays with bee's own state and git, read live every time, exactly as §3
-requires. This marker records a different fact: "a specific merge attempt for
-this slug already failed its safety check and is waiting on a human," which has
-no other durable home. Without it, "stops, never retries" holds only for as
-long as scrollback happens to.
+requires. This marker records only that a merge attempt for this slug failed
+its safety check and is waiting on a human.
 
 ### 5. Merge and clean up each finished worktree — stop cold on red
 
@@ -171,12 +155,8 @@ bee worktree merge --id <grant-key> --cleanup --detached
 
 Pass `--detached` so sessionless herding merges directly without caller session relocation checks (D2).
 
-This first runs a zero-mutation proof check over the feature's capped cells
-(D7/D8) — every capped cell must already carry a recorded proof line, or the
-merge refuses before touching main. Past that check, it runs
-`git merge --no-ff <branch>`, then — on success — removes the worktree,
-deletes its branch, and drops its grant. No verify command runs at any point;
-CI runs the full declared suite against the merged main on every push.
+Past §3's proof check, it runs `git merge --no-ff <branch>`, then — on
+success — removes the worktree, deletes its branch, and drops its grant.
 
 **A red CI: classify before any rerun.** A flake or infrastructure red earns
 ONE fresh run of the whole workflow, never a single-job retry — a lone job
@@ -192,12 +172,11 @@ Read the merge result:
   filtered to the runtime tab, the pane whose `label` equals the slug. Close
   it: `bee herding pane close <pane_id>`. This is the **only** circumstance in which
   this role closes a pane — it frees the slot dispatch's §4 occupancy count
-  watches next. No pane carries that label (already closed, or the agent never
-  claimed one) → nothing to close; not an error. A reviewed worktree may also have
-  a pane labelled `<slug>-review`. Close that one as well: find it by label in
-  the same list and close it (`bee herding pane close <pane_id>`). No pane carries
-  that label (already closed, or no review ran) → nothing to close; not an error.
-  This is the only circumstance in which the merge role closes a review pane.
+  watches next. A reviewed worktree may also have a pane labelled
+  `<slug>-review`. Close that one as well: find it by label in the same list and
+  close it (`bee herding pane close <pane_id>`). For either pane, no pane with
+  that label (already closed, never claimed, or no review ran) → nothing to
+  close; not an error.
   The merge result carrying `staging_rebuild_suggested` means a staging record
   already exists and main just moved (staging-lane D0a trigger 3) — run
   `bee staging rebuild` (or report the nudge in the chat pane) so staging stops
@@ -216,8 +195,7 @@ Read the merge result:
   bee herding pane send-text <chat_pane_id> "merge: <slug> came back <MERGE_CONFLICT|WORKTREE_MERGE_PROOF_DEBT> — stopped, no retry, main untouched. Needs a human look (real semantic conflict) or a re-cap of the named cell(s) with a valid proof line. Marker: .bee/tmp/bee-herding.red.<slug> (remove it once resolved)."
   ```
   Then continue to the next finished worktree — one red result says nothing
-  about another's (worktrees, panes, and agents map 1:1:1). The marker, not the
-  chat line, is what §4 checks later; the chat line is for human visibility.
+  about another's.
 - **`WORKTREE_MERGE_UAT_PENDING`.** **A clean stop, not an anomaly.** The
   feature's `uat` gate is not approved and its lane is standard/high-risk —
   `bee worktree merge` refused before touching anything; main is
@@ -229,25 +207,17 @@ Read the merge result:
   ```
   No marker file: unlike §4's red-stop, this is not a failed safety check
   waiting on cleanup — it is ordinary work still in flight. Bee's own gate
-  state is already the durable record (§3's four conditions read it fresh
-  every pass); skip the worktree for the rest of this pass and let a later
+  state is already the durable record (the merge reads it fresh every pass);
+  skip the worktree for the rest of this pass and let a later
   invocation find it again once the gate flips. Continue to the next
   finished worktree.
 - **`WORKTREE_MERGE_MAIN_DIRTY`.** **An anomaly, not a silent skip.** The MAIN
   checkout has uncommitted changes — something wrote to it outside this loop's
   own read-only checks — and every merge will keep refusing until a human
-  intervenes. Report it once per occurrence (dispatch's §4 dedup technique),
+  intervenes. Report it once per occurrence (§4's scrollback dedup),
   then continue to the next worktree; others may still merge cleanly once MAIN
   is clean. Never clean MAIN yourself: this role runs `bee worktree merge` and
   nothing else — no commit, stash, discard, or arbitrary git surgery.
-
-**Retrying is worse than the interruption it dodges.** A stopped merge is the
-one chance for a human to look at a genuine conflict before anything can land;
-an unattended retry either merges past a decision the human never made, or
-repeats the same deterministic refusal for nothing (`MERGE_CONFLICT` and
-`WORKTREE_MERGE_PROOF_DEBT` are both zero-mutation checks — a retry over the
-same state gets the same answer). A red costs one interruption and zero
-damage, because the merge that would have caused damage never happened.
 
 ### One pass, then exit
 
@@ -261,22 +231,3 @@ the owner invokes merge again.
 Deviate only through the typed halts above, each recorded — never a silent
 judgment call; the orchestrator's usual latitude does not apply inside an
 integration transaction.
-
-### Merge quick reference
-
-| Purpose | Command |
-|---|---|
-| Self-identify / self-name | `bee herding pane current` (`pane_id`/`tab_id`/`workspace_id`), your own row's `label` from `bee herding pane list`, then `bee herding pane rename <pane_id> merge` |
-| Find the chat pane | `bee herding pane layout --pane <own pane_id>` → smallest `x` in `result.panes[]`, ties on `y`, excluding self (ALWAYS pass `--pane`) |
-| Granted worktrees | `bee worktree list --json` → `grants` keys |
-| A worktree's own state (phase + cells, one verb) | `(cd <worktree_path> && bee orient --json)` |
-| Worktree cleanliness / branch | `git -C <path> status --porcelain`, `git -C <path> rev-parse --abbrev-ref HEAD` |
-| Killed-merge wreckage on main | `git -C <main-root> rev-parse -q --verify MERGE_HEAD` → `git -C <main-root> merge --abort` |
-| Red-stop marker, check before merging | `ls .bee/tmp/bee-herding.red.<slug>` — exists → skip this worktree, say nothing (§4) |
-| In-review marker, check before merging | `ls .bee/tmp/bee-herding.review.<slug>` — exists → skip this worktree, say so once via scrollback dedup (§4) |
-| Merge and clean up | `bee worktree merge --id <grant-key> --cleanup --detached` |
-| Find the worktree's runtime pane | `bee herding pane list --workspace <id>` filtered to the runtime tab, `label == <slug>` |
-| Close it (only after a successful merge) | `bee herding pane close <pane_id>` |
-| On red, write the marker then report, once, no retry | `mkdir -p .bee/tmp && touch .bee/tmp/bee-herding.red.<slug>`, then `bee herding pane send-text <chat_pane_id> "..."` |
-| `WORKTREE_MERGE_MAIN_DIRTY` | Anomaly, report it — never a silent skip |
-| `WORKTREE_MERGE_UAT_PENDING` | Clean stop, report it once, no marker, no retry — skip until the gate flips (§5) |

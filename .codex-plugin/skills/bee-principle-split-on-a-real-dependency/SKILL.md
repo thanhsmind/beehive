@@ -5,11 +5,9 @@ description: "Apply when a plan proposes phases, slices or an expand-migrate-con
 
 # Split on a Real Dependency
 
-A phase feels safe, but it has a cost: an in-between state the tree must
-hold, a bridge to keep working, and a later step to remove it. Only a real
-dependency pays for that cost — a persisted-data migration, a consumer
-outside this change (another live worktree, an external client, a published
-contract), or a compatibility window.
+A phase, slice or bridge needs a real dependency: a persisted-data migration,
+a consumer outside this change (another live worktree, an external client, a
+published contract), or a compatibility window.
 
 Without one, the change lands as one coordinated change, and the compiler and
 the tests prove it. Ask the removal test of every phase and slice: if we skip

@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   doctrine_quote: "**Assign and claim first.**"
-  doctrine_ref: "skills/bee-swarming/references/swarming-reference.md:87"
+  doctrine_ref: "skills/bee-swarming/references/swarming-reference.md:72"
   signature_kind: doctrine
 ---
 

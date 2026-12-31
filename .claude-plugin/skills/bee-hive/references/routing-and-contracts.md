@@ -8,12 +8,14 @@ Three checkouts, three jobs: main stays clean and integration-only, never where 
 truth changes; a feature worktree is the only place code truth changes, one worktree
 per independent feature; staging is the disposable mixing ground where finished
 features sit together for the user to test at one place, rebuilt from main plus every
-feature still awaiting approval. The `uat` gate is the door between staging and main —
-a feature only lands on main once its uat gate is approved. See
+feature still awaiting approval. Staging is opt-in: without
+`"staging_before_merge": true`, `bee staging add`/`rebuild` refuse `STAGING_DISABLED`
+and the feature worktree itself stands in for the mixing ground; the `uat` gate is
+unaffected. Under `uat_stop: "merge"` a feature lands on main only once its `uat` gate
+is approved; the default `"close"` puts that stop at `bee close`
+(`gates-and-delegation.md`, "The gates"). See
 `docs/knowledge/areas/worktree-parallelism/staging-mixing-ground.md` (staging-lane
-D0/D0a) for the mechanics. A repo that sets `"staging_before_merge": false` skips
-staging entirely — `bee staging add`/`rebuild` refuse `STAGING_DISABLED`, and the
-feature worktree itself stands in for the mixing ground; the `uat` gate is unaffected.
+D0/D0a) for the mechanics.
 
 ## Onboarding Protocol
 
@@ -27,9 +29,8 @@ question; an `up_to_date` session never does.
 handoff, debts, stale reservations), and the next action/skill in one call;
 its output supersedes any manual read-these-files order. A pending
 `.bee/HANDOFF.json` it surfaces follows Resume Logic below. Critical
-patterns come from the preamble digest; the full source is
-`docs/knowledge/index.md`'s `## Critical patterns` section with a bundle,
-else `docs/history/learnings/critical-patterns.md` when present.
+patterns come from the preamble digest; for the full source see
+`scout-and-ticks.md` ("Critical patterns source").
 
 ## Resume Logic
 
@@ -69,10 +70,11 @@ first yes wins:
    into a lossy summary, and compaction's failure mode is a fresh
    session confidently wrong about a decision the summary flattened.
 
-This is the procedure behind the handoff rule (rule: agents-context-handoff-65):
-a handoff happens at the next clean stop past the context mark and after every
-green worktree merge, never mid-cell; that rule says when, this tree says which move to make.
-Past the context mark, at the next clean stop, the leader writes `.bee/HANDOFF.json` with `bee state handoff write` and continues in the same session; nothing refuses a claim, a wave, or `feature start`, and the leader never hands off through waggledance. After a green merge, `bee feature start` opens the next feature in the same session.
+This is the procedure behind the handoff rule (rule: agents-context-handoff-65,
+in `.bee/playbooks/handoff.md`): that rule says when and how, this tree says
+which move to make. A handoff comes at the next clean stop past the context mark
+and after every green worktree merge, never mid-cell; the leader continues in the
+same session and never hands off through waggledance.
 
 ## Scout Contract (just-enough reading)
 
@@ -85,25 +87,21 @@ examples, and the session scout in full.
 `bee-planning/SKILL.md`'s Route section keeps the classification rule and the scaling law; this section
 carries the full per-lane ceremony detail.
 
-Review is on demand: no lane auto-dispatches a reviewer wave or asks Gate 3 after execution. Every lane below closes through scribing/compounding as `unreviewed`; a review session — and its Gate 3 — happens only when the user asks, over whatever scope they choose. Separately, `standard`/`high-risk` goal-checks also run a semantic checklist judge once per slice over its capped `behavior_change` cells (table: "Goal-check judge tier", `gates-and-delegation.md`) — that is verification of the cells, not this on-demand review session.
+Review is on demand: no lane auto-dispatches a reviewer wave or asks Gate 3 after execution. Every lane below closes through scribing/compounding as `unreviewed`. A review session happens only when the user asks, over whatever scope they choose; its Gate 3 is asked once for that scope, and the "Human stops" column does not count it. The semantic judge that `standard`/`high-risk` goal-checks run over capped cells is verification, not this review session: `gates-and-delegation.md` ("Goal-check judge tier").
 
 **"Validate" below is ceremony, not a phase — it runs inline inside `planning`'s shape stage.**
 
 | Lane | Plan | Validate (inline, inside planning) | Execute | Review | Human stops |
 |---|---|---|---|---|---|
 | `docs` | short brief (Lock writes a short `CONTEXT.md`, D1) — then announce one line | format check (parse/lint if applicable) | direct, in-session | none | none |
-| `tiny` | short brief (Lock writes a short `CONTEXT.md`, D1) — the cell is still the micro-plan | SMALLER PATH check inline, 0 ceremony subagents (I/O-offload workers exempt — Delegation contract) | a dispatched implementer, then `bee test --affected` one time (the execution-worker contract applies: dispatch through `bee dispatch prepare --runtime <rt> --kind cell --json` and run exactly the tool and payload it returns; standard worker prompt template, no reviewers/panels/waves); a docs-only cell takes one worker plus a second for its parity and pointer checks | orchestrator-authored done-report (worker's verbatim diff + commit; `bee finish` requires the recorded proof line, checked — never re-run — at the boundary; orchestrator re-runs only on smell or hard-gate) — verification, not independent review | none at the scope |
-| `small` | short brief (Lock writes a short `CONTEXT.md`, D1) + logged scoping synthesis; plan.md is opt-in | SMALLER PATH check inline, 0 ceremony subagents (I/O-offload workers exempt — Delegation contract); spike only as `bee-planning` `playbooks/spike.md` allows | a dispatched implementer per code cell, then `bee test --affected` one time (same contract as `tiny`'s Execute column), its 1-3 cells dispatched in PARALLEL when disjoint (see Concurrency law in full below) | orchestrator-authored done-report, self-checks only, no auto reviewer (the correctness reviewer moves inside an on-demand review session) | none at the scope |
+| `tiny` | short brief (Lock writes a short `CONTEXT.md`, D1) — the cell is still the micro-plan | SMALLER PATH check inline, 0 ceremony subagents (I/O-offload workers exempt — Delegation contract) | a dispatched implementer, then `bee test --affected` one time (the execution-worker contract applies: dispatch through `bee dispatch prepare --runtime <rt> --kind cell --json` and run exactly the tool and payload it returns; standard worker prompt template, no reviewers/panels/waves); a docs-only cell takes one worker plus a second for its parity and pointer checks | orchestrator-authored done-report ("Tiny/small fast path" below) — verification, not independent review | none at the scope |
+| `small` | short brief (Lock writes a short `CONTEXT.md`, D1) + logged scoping synthesis; plan.md is opt-in | SMALLER PATH check inline, 0 ceremony subagents (I/O-offload workers exempt — Delegation contract); spike only as `bee-planning` `playbooks/spike.md` allows | a dispatched implementer per code cell, then `bee test --affected` one time (same contract as `tiny`'s Execute column), its 1-3 cells dispatched in PARALLEL when disjoint (see Concurrency law in full below) | orchestrator-authored done-report, self-checks only, no auto reviewer | none at the scope |
 | `standard` | full `CONTEXT.md` + `plan.md` | SMALLER PATH check + the leader's self-check; the hats only as `gates-and-delegation.md` ("Hat wave") says | swarm workers | on user request only: session panel scaled to scope risk (4 core reviewers) | 2 — scope, acceptance |
 | `high-risk` | full `CONTEXT.md` + `plan.md` + brief | SMALLER PATH check + the hats on a sketch before the plan (`gates-and-delegation.md`, "Hat wave"), recorded with `bee state advisor-ref record` | swarm workers | on user request only: session panel scaled to scope risk (full wave + conditionals) | 2 — scope, acceptance |
 
 The class belongs to the task in front of you, never to the session. Before any other work on a task that writes something, classify it into one of the nine classes (bugfix, feature, refactor, perf, docs, research, spike, content, release). The situation the task matches seeds the leader's session todo list as a projection: `bee orient --class <c>` prints the class's situation lines, the leader opens the matching situation file, its numbered steps open the list, and a skipped step stays with `skip:` and its reason. The situation file stays the one home of the steps; the list never replaces it. A session that the preamble has not bound to a record holds no route and no principles until you classify. A class with no situation lines has one playbook file; open that. A session situation (pick up, pause, run until done, orchestrate, babysit, ship) comes from `skills/bee-planning/playbooks/session/index.md` and binds no class.
 
-No added plan ceremony rides along with any of this (D1): `tiny`/`small`/`docs` gain exactly a brief, never a `plan.md` requirement they didn't already have.
-
 **The brief and the gate record are written with or without a stop** (`gates-and-delegation.md`, "The gates"). **D6 boundary:** this whole table applies only to a request that writes at least one file, code or docs alike; a pure question that changes nothing on disk takes no row here — it gets no brief and no record.
-
-**The review gate is not counted above:** it is asked once, whenever a review session actually runs for that scope — never automatically at the end of a lane's default chain.
 
 ### Concurrency law in full
 
@@ -113,7 +111,7 @@ No added plan ceremony rides along with any of this (D1): `tiny`/`small`/`docs` 
 
 **THE ONLY LEGAL REASONS FOR SERIAL, exhaustive:** a declared file-set overlap (including a shared generated artifact not deferred by a wave barrier), a true data dependency (`deps`), a single scarce external resource, or an explicit human instruction. Nothing else is a reason — anything else fans out.
 
-**LANES, FIRST-CLASS:** before every feature start, check whether other ready feature work has disjoint declared paths — if so, the paved road is a lane, not a queue, whether or not another feature is already live — `bee state start-feature --feature <f> --mode <m> --as-lane --paths <declared>`; lane-scoped mutations take `--lane`. Lanes classify and coordinate; code lives in the feature's worktree — a code-touching feature branches into its own worktree at feature start regardless (rule: agents-worktree-first) — mechanism in `docs/knowledge/areas/worktree-parallelism/routing-and-visibility.md` — its declared paths still coordinating through the shared store. A lane refusal (holder + expiry) means the paths were not disjoint after all — pick other ready work or wait for the hold to lapse — never work around it.
+**LANES, FIRST-CLASS:** before every feature start, check whether other ready feature work has disjoint declared paths — if so, the paved road is a lane, not a queue, whether or not another feature is already live — `bee state start-feature --feature <f> --mode <m> --as-lane --paths <declared>`; lane-scoped mutations take `--lane`. Lanes classify and coordinate; a code-touching feature still branches into its own worktree at feature start (rule: agents-worktree-first; `scout-and-ticks.md`, "Worktree routing"), its declared paths still coordinating through the shared store. A lane refusal (holder + expiry) means the paths were not disjoint after all — pick other ready work or wait for the hold to lapse — never work around it.
 
 **TICK:** the concurrency plan emits its own progress line per the Progress ticks catalog (`scout-and-ticks.md`, "Progress ticks — worked examples") — same silent-bookkeeping rule as every other tick, never suppressed by bypass.
 
@@ -127,7 +125,7 @@ Then the change is knowledge upkeep, same class as capture — announce one line
 
 ### Tiny/small fast path
 
-Before any of this (D1): Lock writes the brief first — a short `CONTEXT.md` naming what was asked, what was found, what will be done — no added plan ceremony, just the brief. Then the draft cell(s) are rendered as a **preview inside the gate message** — never persisted first, dry-run-validated first (`bee cells add --stdin --dry-run`; `bee-planning/references/cells.md`, "Pre-flight before cells add") — and the 2-minute reality check runs inline against that preview, then `shape` and `execution` are recorded in one call, `bee gate --merge --approved true --actor auto --reason "<why>"`, with no owner stop, for exactly the previewed packet. `cells add` runs only **after** that record, and the cells are claimed only then — previewed before persist, never persist-then-preview. Every code cell, `tiny` included, is dispatched through `bee dispatch prepare` because each role runs its own configured model: a dispatched implementer, then `bee test --affected` one time; the merged gate, cap discipline, and done-report are unchanged. Inline execution of a code cell is refused at cap, and a `tiny` cap with more than one counted file (paths outside `.bee/` and `docs/history/`) is refused without `--inline-reason`. `bee route` refuses `--lane tiny` with `--files` above 1. After execution: no separate merge gate — the orchestrator authors the done-report itself from the worker's verbatim diff plus its commit after running the leader completeness check (worker reports are navigation aids, not completion evidence; compare approved requirements against actual artifacts before accepting). `bee finish` requires the recorded proof line; a smell or hard-gate still gets a spot `bee test` re-run, and that done-report (diff + commit + capture line) closes it. `bee close` and `bee worktree merge` check that recorded proof for the feature's capped cells — neither runs `commands.test` itself (`bee-swarming/references/swarming-reference.md`, "Proof at finish and close, in full"). A real problem found during the orchestrator's own review stops and asks, always.
+Before any of this (D1): Lock writes the brief first — a short `CONTEXT.md` naming what was asked, what was found, what will be done — no added plan ceremony, just the brief. Then the draft cell(s) are rendered as a **preview inside the gate message** — never persisted first, dry-run-validated first (`bee cells add --stdin --dry-run`; `bee-planning/references/cells.md`, "Pre-flight before cells add") — and the 2-minute reality check runs inline against that preview, then `shape` and `execution` are recorded in one call, `bee gate --merge --approved true --actor auto --reason "<why>"`, with no owner stop, for exactly the previewed packet. `cells add` runs only **after** that record, and the cells are claimed only then. Every code cell, `tiny` included, is dispatched through `bee dispatch prepare` because each role runs its own configured model: a dispatched implementer, then `bee test --affected` one time. Inline execution of a code cell is refused at cap, and a `tiny` cap with more than one counted file (paths outside `.bee/` and `docs/history/`) is refused without `--inline-reason`. `bee route` refuses `--lane tiny` with `--files` above 1. After execution: no separate merge gate — the orchestrator authors the done-report itself from the worker's verbatim diff plus its commit after running the check in "Leader completeness check" below. `bee finish` requires the recorded proof line, checked — never re-run — at the boundary; the orchestrator re-runs only on a smell or a hard-gate (a spot `bee test`), and that done-report (diff + commit + capture line) closes it. `bee close` and `bee worktree merge` check that recorded proof for the feature's capped cells — neither runs `commands.test` itself (`bee-swarming/references/swarming-reference.md`, "Proof at finish and close, in full"). A real problem found during the orchestrator's own review stops and asks, always.
 
 ### Leader completeness check
 
@@ -136,7 +134,7 @@ When a worker caps a cell, the leader must verify completion before accepting th
 - **Check artifacts, not prose**: For every worker completion, compare every approved requirement (from cell and plan) against actual artifacts, wiring, and execution evidence. Never accept a cell solely on the worker's report or status token.
 - **Reuse existing requirements**: Reuse existing `must_haves`, acceptance criteria, and proof lines from the cell and plan. Do not invent new checklists.
 - **No new report schema or mandatory full-suite rerun**: This check introduces no new report schema. It never re-runs the worker's recorded proof and never runs the full suite per cell (rule: agents-proof-at-cap).
-- **Risk-based depth**: Verification depth stays risk-based. Deeper checks (reading full diffs, verifying call sites, inspecting runtime evidence) apply to high risk, missing evidence, or contradictions. Low-risk mechanical changes need only direct artifact spot-checks.
+- **Risk-based depth**: Deeper checks (reading full diffs, verifying call sites, inspecting runtime evidence) apply to high risk, missing evidence, or contradictions. Low-risk mechanical changes need only direct artifact spot-checks.
 - **Recorded check**: Record the check with `bee cells leader-check --id <cell> --verdict ok|gap --file <answers.json>`. The payload answers every derived requirement with an artifact. The verb verifies that these artifacts exist. An artifact that looks like a repo path must exist on disk. At least one answer must name a path from the cell's `trace.files_changed`. Every `trace.files_changed` path must also appear in the real diff of a commit that carries the `cell: <id>` trailer (last `COMMIT_TRAILER_WINDOW` commits of the feature's history). A claimed path that no such commit touched refuses. No trailer commit refuses unless `trace.commit_pending` is set. Each entry records `commit_diff`: `checked`, `skipped: commit_pending`, or `skipped: git unavailable`.
 - **Verdict and doors**: A `gap` verdict records the check and reopens the cell — status back to `open`, the gap answers as its reopen reason — so the next dispatch reworks it. Both `bee close` and `bee worktree merge` refuse a feature whose capped cells carry no `ok` mark. This rule applies at every lane. Cells capped before `LEADER_CHECK_DOOR_INTRODUCED_AT` are grandfathered. A `bee audit log --kind leader-check-deferral` row is the one named escape.
 - **Due findings first**: Before recommending the next open review finding, read `bee triggers list --due` and handle each due one by the section "Finish" of `bee-reviewing/SKILL.md`, which you read by its path. This duty needs no request from the user.
@@ -154,7 +152,7 @@ Lanes scale ceremony, never memory — zero exceptions, the docs lane and non-ce
 | planning | CONTEXT.md, critical-patterns, active decisions, bee status | `approach.md`, `plan.md` (frozen at Gate 2 — approval stamp only after approval; none for `tiny`, opt-in for `small`), current-slice cells via `bee cells add` |
 | shaping (Brief) | CONTEXT.md, approach.md, frozen plan.md + cells (drift re-render triggers on cell changes only, since the plan cannot drift after approval), test-result records (`.bee/logs/test-results.json`), state gates (render/refresh); capped cell traces, review findings, UAT (walkthrough) | `docs/history/<feature>/implement-plan.md` (projection; `high-risk` always, `standard` on-demand, `small` optional on request); `docs/history/<feature>/walkthrough.md` (post-Gate-3; `standard`/`high-risk`) |
 | swarming (orchestrate) | Gate-2-approved cells, state, reservations | worker registry in state, HANDOFF past the context mark and after a green merge, wave results |
-| swarming ("Execute") | assigned cell, CONTEXT.md, reservations | implementation commits (one per cell, cell id in message), finish (proof line recorded in `--report`, checked — never re-run — at close/merge, where the recorded proof is the evidence), report in `docs/history/<feature>/reports/` |
+| swarming ("Execute") | assigned cell, CONTEXT.md, reservations | implementation commits (one per cell, cell id in message), finish (proof line recorded in `--report`, checked — never re-run — at close/merge), report in `docs/history/<feature>/reports/` |
 | reviewing | user-selected immutable scope (a `bee_reviews` session — never triggered by phase or cell completion) | session findings (P1/P2/P3) and the Gate 3 decision recorded on that session, backlog items, `residual-findings.md` fallback |
 | capturing | `behavior_change` cells + test-result records, CONTEXT.md, active decisions, UAT/worker reports, feature history, traces, commits, code + user interview (harvest) | with a bundle: `docs/knowledge/areas/<area>/` concepts (BA-grade merge); with no bundle: `docs/specs/<area>.md` (BA-grade merge), `docs/specs/reading-map.md`; plus `docs/history/learnings/YYYYMMDD-<slug>.md`, critical-patterns promotions, decision log entries, backlog friction, state record |
 | grooming | entropy inputs, backlog, traces, diffs | kill proposals, tiny/small cells, outcome records |
@@ -188,8 +186,7 @@ chatter. They trust fresh output, not assurance.
   renumbering the references."
 - **Body** is the work itself, sized for a supervisor who drops in and out: what they need to act on now, nothing a linked record already says.
   Progress ticks are not prose and do not count against that budget — they are one
-  fixed-format line per step ("Progress ticks"). The complete record (reports,
-  findings, matrices) lives in a linked file, never pasted into chat.
+  fixed-format line per step ("Progress ticks").
 - **Close** with exactly one next action (rule: agents-one-next-action).
 
 **Rules.**
@@ -212,7 +209,8 @@ chatter. They trust fresh output, not assurance.
 5. **Progress lines** are on by default: `▸` started, `✓` green, `⚡`
    auto-approved, `✗` red. No switch and no bypass level composites or delays a
    red. The work is the subject of each line; ids and counts trail it.
-6. **Records are linked, not pasted.** Name a doc by its bare repo-relative
+6. **Records are linked, never pasted.** The complete record (reports, findings,
+   matrices) lives in a linked file. Name a doc by its bare repo-relative
    path, never a viewer URL; a file in an unmerged feature worktree takes its
    absolute path, because a relative path resolves against main.
 7. **Report a result** with the entry points that passed, failed, are missing
@@ -249,10 +247,6 @@ Example:
    The session-expiry check has the same off-by-one; filed as P2.
    Next: rerun the auth suite.
 ```
-
-The bad one opens on filler, leads with counts as achievement, speaks bee
-instead of work, and closes on a menu. The good one is the same turn with the
-five rules applied.
 
 **Catch-me-up reply.** When the user asks to be caught up, the reply has five
 parts, in this order: one line naming the scope covered; a short capsule of

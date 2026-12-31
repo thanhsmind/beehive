@@ -5,10 +5,9 @@ description: "Apply after you finish a task, before you declare it done. Verify 
 
 # Prove It Works
 
-Before a task is called done, ask how you would prove it works, then check the
-real thing directly. Do not infer from a proxy: a build that passes, a file's
-age, an output that looks fresh, a cached screenshot, or an agent's account of
-what it did.
+Before a task is called done, check the real thing directly. Do not infer from
+a proxy: a build that passes, a file's age, an output that looks fresh or a
+cached screenshot.
 
 For code, building it is necessary and never sufficient. Run it, exercise the
 actual feature path, and follow the data from input to output, by the
@@ -23,8 +22,7 @@ itself or something derived from it?
 **Not when:** the real artifact cannot be reached from here. Then name the
 closest check you did run, say it is a proxy, and write no "done" beside it.
 
-**Why:** unverified work has unknown correctness, and the indirect check feels
-cheaper than the direct one; acting on a wrong inference costs far more than
-looking at the source.
+**Why:** acting on a wrong inference costs far more than looking at the
+source.
 
 **Depth:** `.bee/expertise/tests.md` § Prove it works.

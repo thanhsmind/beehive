@@ -16,7 +16,7 @@ metadata:
 
 # Formal verifying — generate a project-local formal check
 
-Example-based tests exercise only the paths an author anticipated. Formal methods explore the full state space inside declared limits: all action interleavings in a transition model, all inputs up to a bound, or the entire input domain. Use this skill to pick the highest-risk guarantee in a codebase, build one automated check for it, and package that check as a project-local skill.
+Use this skill to pick the highest-risk guarantee in a codebase, build one automated check for it, and package that check as a project-local skill.
 
 Author the generated skill for a cold reader mid-change; an engineer or agent should be able to interpret its output and act without knowing the checker's syntax.
 
@@ -45,7 +45,6 @@ Pick a tool the team can install and run deterministically, and document the rat
 - **Honest about scope.** Record bounds, assumptions, and exclusions. Passing means the property holds within those bounds, not across the entire system.
 - **Readable without the tool.** Explain each invariant and its user impact in one plain sentence, and translate counterexamples into short code-level event traces.
 - **Cheap to rerun.** Wrap execution in one command, pin tool versions, and bound the state space so agents can run it on every touch to covered code.
-- **Kept in step with the code.** Record the covered files, covered functions, and the sync commit where the verification was last confirmed to match the code.
 
 ## 4. Generate the skill under `.bee/verify/<name>/`
 

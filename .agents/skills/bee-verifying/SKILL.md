@@ -16,22 +16,20 @@ metadata:
 
 # Verifying — generate the skill that drives the real app
 
-Every serious project needs a scripted way to drive the real app and prove
-behavior: launch it, exercise a feature the way a user would, and capture
-evidence. This skill generates that as a project-local skill, once per repo.
-You write the generator's output for the next agent, not for a human: it will
+This skill generates, once per repo, a project-local skill that drives the real
+app and proves behavior: launch it, exercise a feature the way a user would,
+and capture evidence. You write the generator's output for the next agent, not for a human: it will
 be read cold, mid-task, by an agent that has never seen the app.
 
 ## Where the generated skill lives
 
-The generated skill is **source** under `.bee/verify/verify-app/`. That path is
-a constant. The name is `verify-app` in every repo — never a per-project name,
-and never `bee-` prefixed, because bee prunes any `bee-*` skill it does not own
-itself. Content differs per project; the name never does, and the app's identity
-lives in the skill's `description`, which is what routing reads. bee renders the
-source into every runtime skill home — `.claude/skills/` and `.agents/skills/` — the
-same way the `bee-*` skills are rendered. One
-generation serves every runtime.
+The generated skill is **source** under `.bee/verify/verify-app/`. The path is
+a constant, and the name is `verify-app` in every repo — never a per-project
+name, and never `bee-` prefixed, because bee prunes any `bee-*` skill it does
+not own. The app's identity lives in the skill's `description`, which is what
+routing reads. bee renders the source into every runtime skill home —
+`.claude/skills/` and `.agents/skills/` — so one generation serves every
+runtime.
 
 An older bee seeded a scaffold there: a `SKILL.md` that says the project has no
 driver, and `features/README.md`. When it is there, keep its map: the index and
@@ -76,10 +74,9 @@ as verification scaffolding, and remove it in cleanup.
 
 Replace the scaffold in `.bee/verify/verify-app/SKILL.md` with YAML frontmatter (`name:
 verify-app`, the constant, plus a `description` that names the app, the surface,
-and when to reach for it — the description carries the identity the name no
-longer does, and without frontmatter the skill never registers) and these
-sections, each grounded in what the interview actually found (no placeholders
-left):
+and when to reach for it; without frontmatter the skill never registers) and
+these sections, each grounded in what the interview actually found (no
+placeholders left):
 
 - **Launch:** the exact command that starts the app for verification, and how to
   tell it's ready (a log line, a port answering, a prompt). Include teardown. For
@@ -109,14 +106,10 @@ left):
   names.
 - **Helpers:** any script the skill ships is executable in the source tree under
   `.bee/verify/verify-app/`, and its invocation is shown in the skill body as
-  `bash <path> …`, never a bare path. A helper the reader has to
-  reverse-engineer is not a helper. The reason for the `bash` prefix, stated
-  here so a later reader does not "fix" it back: bee's render does not carry the
-  executable bit into the copies it writes into the runtime skill homes (source
-  `0755`, every rendered copy `0644`), so a bare path fails with
-  `Permission denied` the first time a host onboards. The prefix is what makes
-  one written line run from either copy — the drive line a cap proof invokes
-  included.
+  `bash <path> …`, never a bare path. Keep the `bash` prefix, also on the drive
+  line of a cap proof: bee's render does not carry the executable bit into the
+  runtime skill homes (source `0755`, every rendered copy `0644`), so a bare
+  path fails with `Permission denied` there.
 
 ## 3. Fill the feature map
 
@@ -148,8 +141,7 @@ the proven source reaches every runtime skill home.
 
 ## 5. Fast and full: the contract the control script must satisfy
 
-The generated control script exposes TWO drive scopes. This is a contract on the
-generated skill, not a suggestion:
+The generated control script exposes TWO drive scopes:
 
 - **Fast drive** — a selection. It runs the launch, the doctor check and the
   mapped features a change touches, with a floor of one smoke path when nothing
@@ -161,8 +153,7 @@ generated skill, not a suggestion:
 Both entry points keep one exit-code contract. A drive
 prints one `ok` or `FAIL` line per mapped feature. It exits 0 when every feature
 passes, 1 when any feature fails, and 2 when the entry point is unknown. A
-nightly drive script reads that exit code each evening, so a control script
-that exits 0 on a failed feature hides a broken product.
+nightly drive script reads that exit code.
 
 **A drive scope named fast is only a selection of features.** It is not cheap
 by name and it is not the per-change proof. The per-change proof is the
@@ -176,15 +167,13 @@ node bin/app.js list --json — green:live — <feature-id>@<entry-point> — <e
 label names which feature, through which entry point, and where the evidence
 sits. A mutation proof adds a second, read-only view that shows the change
 took. An entry point that was not observed is named as skipped, never covered
-by another. `drive --fast` and `drive --full` stay for the scripts that call
-them. The FULL drive is the periodic sweep over the whole map, run on a
+by another. The FULL drive is the periodic sweep over the whole map, run on a
 release or an audit.
 
 Neither scope is written into the project's declared test command, and this
-skill never edits `commands.test`. A test asks whether the code stayed correct;
-a drive asks whether the product works for a user. One command for both makes a
-red result ambiguous — a broken function and an app that failed to launch report
-identically — and forces CI to carry a live app harness.
+skill never edits `commands.test`. A test asks whether the code stayed correct
+and a drive asks whether the product works for a user, so one command for both
+makes a red result ambiguous.
 
 What "fast" selects is decided per repo, at generation time — a route group, a
 command surface, one screen — but the two entry points and the selector are

@@ -7,8 +7,8 @@ disable-model-invocation: true
 
 # bee-deploying
 
-One project, one way to deploy, written down once. The skill has two
-branches. Pick the branch first, every time.
+One project, one way to deploy, written down once. Pick the branch first,
+every time.
 
 ## Step 0: Find the record
 
@@ -41,8 +41,7 @@ or script owns *how* the command runs.
    release script or deploy skill owns the deploy (Step 0), do not edit it:
    tell the user it has a drive step and ask. Then offer
    `scripts/nightly-drive.sh` and its schedule (see **Nightly drive**) when
-   the project does not have them. Never install the schedule without an
-   explicit yes.
+   the project does not have them.
 3. Run the **Preconditions**. A red precondition stops the deploy:
    report it, never patch around it.
 4. Run the **Steps** in order. Before each `LIVE` step, show the exact
@@ -60,16 +59,13 @@ no memory of this session.
 
 ### B1. Read before you ask
 
-| File | Tells you |
-|---|---|
-| `.github/workflows/*`, `.gitlab-ci.yml`, `Jenkinsfile` | Deploy on push or tag? Which branch or tag pattern? |
-| `Dockerfile`, `docker-compose*.yml` | Image build, registry, service names |
-| `package.json` scripts, `Makefile`, `justfile`, `Taskfile.yml` | Named build, test and deploy targets |
-| `fly.toml`, `vercel.json`, `netlify.toml`, `render.yaml`, `app.yaml`, `serverless.yml`, `wrangler.toml` | Hosted platform and its CLI |
-| `.env.example`, `.env.*.example` | Required variables, names only |
-| `README*`, `docs/*deploy*`, `docs/*release*` | Human steps already written |
-| `scripts/*` | Half-written deploy scripts |
-| `git tag --sort=-v:refname`, top 5 | Tag format and release cadence |
+Read what the project has: CI workflows (`.github/workflows/*`,
+`.gitlab-ci.yml`, `Jenkinsfile`), `Dockerfile` and `docker-compose*.yml`,
+task files (`package.json` scripts, `Makefile`, `justfile`, `Taskfile.yml`),
+platform files (`fly.toml`, `vercel.json`, `netlify.toml`, `render.yaml`,
+`app.yaml`, `serverless.yml`, `wrangler.toml`), `.env.example` and
+`.env.*.example` (variable names only), `README*`, `docs/*deploy*`,
+`docs/*release*`, `scripts/*` and the top 5 of `git tag --sort=-v:refname`.
 
 Never open `.env`, `*.pem`, `*.key`, `credentials*` or `secrets*`. Name
 them as required inputs instead.
@@ -100,9 +96,9 @@ a real run removes that mark.
 
 ### B4. Write the record
 
-1. `docs/DEPLOY.md` from `references/DEPLOY.template.md`: header with
-   date and `TESTED` or `UNTESTED`; Target, Preconditions, Steps (each
-   `SAFE` or `LIVE`), Nightly drive, Verify, Rollback, Gotchas.
+1. `docs/DEPLOY.md` from `references/DEPLOY.template.md`, with every
+   section of the template, the date and `TESTED` or `UNTESTED` in the
+   header, and each step marked `SAFE` or `LIVE`.
 2. `scripts/deploy.sh` from `references/deploy.sh.template`, for the
    steps that are safe to automate: `set -euo pipefail`; environment and
    version as arguments; refuse a dirty tree unless `--allow-dirty`;
@@ -135,11 +131,7 @@ Report the paths. Do not commit them unless the user asks.
 
 The full product drive does not run in a deploy. `scripts/nightly-drive.sh`
 runs `drive --full` on the one `control-*` script each day at 22:00 local
-time. It writes the output to `.bee/logs/nightly-drive/<UTC stamp>.log` and
-one `ok` or `FAIL` line to `.bee/logs/nightly-drive/latest`. It exits with
-the drive exit code. With no control script, or more than one, it writes a
-`FAIL` line and exits 1. The deploy script prints the `latest` line and
-continues.
+time and writes one `ok` or `FAIL` line to `.bee/logs/nightly-drive/latest`.
 
 Installing the schedule changes the user's machine. Show the files and
 wait for an explicit yes, as for a `LIVE` step.
@@ -186,13 +178,12 @@ On other systems, one crontab line:
 - A `LIVE` step never runs without a fresh yes from the user for that
   exact command. `--yes` on the script is the user's choice, never the
   agent's.
-- The nightly drive schedule is installed only after an explicit yes
-  from the user. Never enable the timer or edit the crontab without it.
+- Never enable the nightly drive timer or edit the crontab without an
+  explicit yes from the user.
 - Never read, print or copy a secret value. Names only.
 - Never deploy a dirty working tree or an unpushed commit unless the
   user says so for that run.
-- The record is the single source of truth. When reality and the
-  record disagree, fix the record in the same turn.
+- The record is the single source of truth.
 - Report the whole result: what ran, what was skipped, what is
   `UNTESTED`.
 - Close with a capture line: a settled deploy fact goes to

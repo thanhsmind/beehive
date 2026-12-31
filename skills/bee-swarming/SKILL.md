@@ -66,11 +66,17 @@ From two cells up, state the one-line concurrency plan before dispatching.
    diffs and run `bee cells leader-check` once per wave. One cell, or a cell
    needing its own worker name, takes
    `bee dispatch prepare --cell <id> --worker <name> --runtime <rt> --claim`
-   instead. On herding dispatches pass `--prompt-out .bee/tmp/prompts/<dispatch>.txt`: the prompt lands in that file and the returned command reads it with `--task-file`, so the prompt stays out of your context. The dispatcher may compose an Expertise section for the worker leader-style via `--expertise` (one entry per line, `<path> :: <purpose> :: <read-to>`), choosing from bee's own skill references and knowledge files; optional and judgment-driven, never auto-derived. Add the feature page (`.bee/verify/verify-app/features/<feature>.md`) to the brief only when the worker needs it, for its gotchas. The cell already declares the job that
-   selects its model (`role`, required at `cells add`) — escalate onto the
-   session model only where the work earns it
-   (`bee cells escalate --id <id>`; rubric:
-   `references/swarming-reference.md`).
+   instead. On herding dispatches pass `--prompt-out
+   .bee/tmp/prompts/<dispatch>.txt` and run the returned `--task-file` command,
+   so the prompt stays out of your context. You may add an Expertise section
+   with `--expertise` (one entry per line, `<path> :: <purpose> :: <read-to>`),
+   chosen from bee's own skill references and knowledge files; never
+   auto-derived. Add the feature page
+   (`.bee/verify/verify-app/features/<feature>.md`) to the brief only when the
+   worker needs it, for its gotchas. The cell's `role` (required at `cells
+   add`) selects its model — escalate onto the session model only where the
+   work earns it (`bee cells escalate --id <id>`; rubric:
+   `references/swarming-reference.md` ("Operating Contract in full", step 4)).
 3. Spawn with exactly that payload — a whole wave goes out in ONE message,
    one tool call per cell. A herding payload carries `transport_ready` and
    `transport_reason`: read them before you spawn. The payload's `fallback`
@@ -149,8 +155,7 @@ splits on `uat_stop`. Either way the feature lands in one verb from main:
 merge` on the FEATURE's own branch, then the scribing stamp (`bee state
 scribing-run`), then `bee close`, and stops at the first refusal with
 that verb's own message. It never approves a gate or the uat door; run it
-again once the refusal is settled — a merged branch is already up to
-date, so the run moves on.
+again once the refusal is settled.
 
 - Default `uat_stop: "close"` (absent means this): run it FIRST, without
   asking — the merge is the publish-for-testing step; green caps are its

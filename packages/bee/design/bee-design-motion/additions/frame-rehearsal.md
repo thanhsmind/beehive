@@ -7,11 +7,8 @@ when: [motion, animation, rehearsal, frames, screenshots, contact-sheet, jump, d
 # Frame rehearsal
 
 Three scripts read a page the way a viewer meets it: as frames in time. They
-live in `additions/rehearse/`, outside `references/` on purpose — the design-os
-sync deletes and re-copies `references/`, and these are bee's own.
-
-They are a port of the Stageshow scripts (MIT, see
-[rehearse/LICENSE-stageshow.md](rehearse/LICENSE-stageshow.md)).
+are bee's own and live in `additions/rehearse/`, outside `references/`, which the
+design-os sync deletes and re-copies.
 
 | Script | Question it answers |
 | --- | --- |
@@ -42,9 +39,9 @@ unless you narrow it.
 node additions/rehearse/sheet.mjs "http://localhost:3000/#/demo" --select "#demo" --out shots/demo.png
 ```
 
-The selector takes the first match in `layout.mjs` and `sheet.mjs` (every
-matching visible root is checked by `layout.mjs`). `jumps.mjs` follows the
-element and any `.ss-stage` inside it.
+`sheet.mjs` takes the first match. `layout.mjs` checks every visible match.
+`jumps.mjs` follows every match, or the `.ss-stage` elements in a match when it
+has them.
 
 ## sheet.mjs — the contact sheet
 
@@ -76,8 +73,8 @@ and nothing was written.
 Records the box of every visible element inside `--select` on every animation
 frame for `--ms` milliseconds, then reports three kinds of line:
 
-- `jump:` an element that moves or resizes more than 2px in one frame while it
-  was still the frame before and after. A glide is not a jump, and an element
+- `jump:` an element that moves or resizes more than 2px in one frame, and more
+  than 3x what it does in the frame before and after. A glide is not a jump, and an element
   that appears or leaves is not a jump either — its entrance handles that.
 - `drift:` two neighbors in flow that keep their size but not the gap between
   them, over four frames or more. They run on different curves.
@@ -104,7 +101,7 @@ node additions/rehearse/jumps.mjs <url> [--ms 20000] [--width 1280] [--select bo
 ## layout.mjs — the box-fit snapshot
 
 Waits for `--select`, waits `--delay` ms for fonts and transitions, then checks
-one snapshot of the page. Two rules:
+one snapshot of the page. Four rules:
 
 - `control-block-fit`: a button or chip whose content, padding and borders need
   more height than its box has, by more than 1 CSS px (font metrics and
@@ -153,10 +150,4 @@ geometry).
 Scripts ported from Stageshow: https://github.com/benjitaylor/skills, folder
 `stageshow/scripts`, MIT, Copyright (c) 2026 Benji Taylor. The full license text
 is in [rehearse/LICENSE-stageshow.md](rehearse/LICENSE-stageshow.md). `sheet.mjs`
-is new here; `film.mjs`, `film-checks.mjs` and `motion-watch.mjs` stay upstream
-because they are written against the Stageshow kit, which bee does not ship.
-
-Code in these scripts carries no comments, by bee's rule. The reasons the
-upstream comments carried are the ones written above: why 2px and 3x the calm
-motion, why a late frame is skipped, why a moved popover is drift but a growing
-one is not, why the 1px tolerance, and why an appearing element is not a jump.
+is new here.

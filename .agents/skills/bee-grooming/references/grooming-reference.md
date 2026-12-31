@@ -32,19 +32,19 @@ Bands: 0 = perfect · 1–25 healthy · 26–50 attention · 51–100 action req
 
 ## Hunt Checklists
 
-Every check below hunts the project's own files only, written up in plain project language — the scope and language rules live in SKILL.md. Lockfiles join the excluded set here.
+The scope and language rules of SKILL.md apply. Lockfiles join the excluded set here.
 
 **Dead code / unused exports** — for each suspect symbol: grep every reference (imports, dynamic `import()`, `require`, string-built paths, config and registry files, reflection); check the public API surface (package entry points, exported types); check test-only usage (test-only = candidate to *move*, not to keep). No reference anywhere = candidate. Any doubt = not a candidate.
 
-**Stale docs vs code** — compare README/docs claims (commands, file paths, flags, versions) against reality by running or resolving them; each mismatch is a candidate. Fix the doc, not the code — unless the code is the bug. Judging which side is wrong: `.bee/expertise/documentation.md`.
+**Stale docs vs code** — compare README/docs claims (commands, file paths, flags, versions) against reality by running or resolving them; each mismatch is a candidate. Fix the doc, not the code — unless the code is the bug.
 
 **Stale, missing, or duplicated area truth** — for each stale-specs hit, propose a documentation sync cell (tiny) that merges the missed behavior deltas into the area's spec or concept; a git-drift hit (files changed, no cell) gets the same cell, and "no behavioral delta — spec confirmed current" is a valid cheap outcome. An area with shipped behavior and no spec at all gets a harvest cell (small — it may need user interview time).
 
-Then hunt **duplicates**: two documents whose pointers overlap on the same surface (including `-v2`/`-new`/date-suffixed names) — propose a merge cell that consolidates into the older stable name and deletes the fork. Two documents describing one area is worse than one stale document, because a reader cannot tell which is true; and a spec staler than the behavior it describes is worse than no spec, because an agent trusts it and acts on the old behavior. Also spot-check the reading map against reality (paths exist, one-liners still true, exactly one spec per surface), and flag **misfiled artifacts** — scripts, exports, CSVs, or survey folders parked in the spec tree pollute coverage counting; propose a tiny move-cell that relocates them and fixes the references.
+Then hunt **duplicates**: two documents whose pointers overlap on the same surface (including `-v2`/`-new`/date-suffixed names) — propose a merge cell that consolidates into the older stable name and deletes the fork. Also spot-check the reading map against reality (paths exist, one-liners still true, exactly one spec per surface), and flag **misfiled artifacts** — scripts, exports, CSVs, or survey folders parked in the spec tree pollute coverage counting; propose a tiny move-cell that relocates them and fixes the references.
 
 Where the repo keeps a knowledge bundle instead of a spec tree, run its own consistency check (`bee knowledge check --json`) and translate each finding into one plain-language line — never paste the raw output — then flag areas whose files changed with no concept claiming authority for that subject. Same cells either way: sync, harvest, merge, all routed through bee-capturing rather than a raw doc edit, because the never-invent rules live there.
 
-**Fresh Session Test** — five minutes per audit, answering five questions from repo artifacts alone. This catches system-of-record decay the entropy formula cannot see: a spec can be fresh and the repo still unanswerable to a cold start.
+**Fresh Session Test** — five minutes per audit, answering five questions from repo artifacts alone.
 
 | Question | Answered by | Fix when unanswerable |
 |---|---|---|
@@ -62,7 +62,7 @@ A probe finding is filed with its one-command fix named, never as an open-ended 
 
 **Backlog drift** — reconcile the product backlog against reality: an in-flight item with no matching feature directory, a shipped feature with no item, two items telling one story. Each is a tiny correction cell that ends by re-rendering the generated backlog view. Reconcile against the recorded counts; never recount by hand.
 
-**TODO/stub debris** — grep `TODO|FIXME|HACK|XXX|not implemented|placeholder`; each hit is either a real backlog item (file it with predicted impact) or debris (kill candidate). Never leave it as a comment-shaped promise.
+**TODO/stub debris** — grep `TODO|FIXME|HACK|XXX|not implemented|placeholder`; each hit is either a real backlog item (file it with predicted impact) or debris (kill candidate).
 
 **Unverified verify-commands** — run each distinct verify command from open cells in a dry form; one that cannot run (missing script, renamed target) makes its cell unexecutable — propose a fix cell.
 
@@ -90,21 +90,6 @@ positive, hot spot, tests reachable through the interface) /
 the re-cut, never design the new interface in the report — interface
 design happens after the user picks, in planning.
 
-## Proposal report
-
-When a proposal round has three or more candidates, or any
-architecture-lens finding, render it as one Markdown file the user can
-read visually: `docs/history/grooming/<date>-proposals.md`. Per
-candidate, one card — what dies or deepens, `file:line` evidence, pain
-/ predicted impact, risk lane, confidence badge, and for structural
-candidates a small Mermaid before/after of the module shape. End the
-file with exactly ONE top recommendation and its single reason. Present
-it as a viewer URL when the project has `doc_viewer` configured or the
-harness carries a markdown viewer; the bare path otherwise. The report
-is presentation only: approvals stay per-candidate in the
-conversation, and the file records the round — it is never edited into
-a decision log.
-
 **Slop patterns in recent diffs** — scan the last ~20 commits for:
 
 - empty or log-only `catch` blocks that swallow errors
@@ -115,9 +100,21 @@ a decision log.
 - defensive re-checks of conditions the caller already guarantees
 - stub handlers returning fixed values in non-test code
 
+## Proposal report
+
+Render the round as one Markdown file the user can
+read visually: `docs/history/grooming/<date>-proposals.md`. Per
+candidate, one card — what dies or deepens, `file:line` evidence, pain
+/ predicted impact, risk lane, confidence badge, and for structural
+candidates a small Mermaid before/after of the module shape. End the
+file with exactly ONE top recommendation and its single reason. Present
+it as a viewer URL when the project has `doc_viewer` configured or the
+harness carries a markdown viewer; the bare path otherwise. The file
+records the round — it is never edited into a decision log.
+
 ## Proposal Record
 
-Each candidate is recorded in the machine backlog as a `kill-proposal` carrying what dies, its pain, its predicted impact, the risk lane, and the evidence of non-use or staleness (with `file:line`). Present them one question at a time — candidate and evidence, your recommendation with one reason, and the approve / keep / defer choice. Approval covers exactly the candidate asked about.
+Each candidate is recorded in the machine backlog as a `kill-proposal` carrying what dies, its pain, its predicted impact, the risk lane, and the evidence of non-use or staleness (with `file:line`). Present them one question at a time — candidate and evidence, your recommendation with one reason, and the approve / keep / defer choice.
 
 A promote-to-check proposal (a repeated finding becoming a grep, lint, or guard) rides the same shape; changing what a *gate* blocks is never tiny.
 
@@ -129,5 +126,3 @@ After the kill cell caps — or fails — record a `kill-outcome` against its pr
 bee backlog add --type kill-outcome --title "<what died>" \
   --detail "<predicted vs actual, incl. surprises>" --feature <feature>
 ```
-
-Hand a missed prediction to bee-capturing as a learning candidate.

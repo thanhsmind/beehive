@@ -5,17 +5,12 @@ description: "Apply when product, UX or feature-scope tradeoffs come up. Choose 
 
 # Experience First
 
-The product is the experience, and every technical decision either helps or
-hurts it. When implementation convenience conflicts with user delight, choose
-delight.
+When implementation convenience conflicts with user delight, choose delight.
 
-Say no to a thousand things: every feature, control and option must earn its
-place. Ship less and ship better, since a polished experience with three
-features beats a rough one with ten. Prototype before committing, because a
-design decision is cheaper in throwaway markup than in production code. Sweat
-the details: transitions, alignment, spacing, feedback and error states.
-Tighten the core loop: each feature serves the central workflow or gets out of
-the way.
+Every feature, control and option must earn its place. Ship less and ship
+better. Prototype before committing. Sweat the details: transitions,
+alignment, spacing, feedback and error states. Tighten the core loop: each
+feature serves the central workflow or gets out of the way.
 
 The user is whoever consumes the work: the end user for a UI, the colleague who
 imports it for a library or an internal API, and the engineer who maintains the

@@ -118,7 +118,7 @@ pub(crate) fn maybe_capture_queue_nudge(
         let oldest_days = oldest_age_days.unwrap_or(0.0).max(0.0).floor() as u64;
         return Ok(Some(format!(
             "bee capture queue (decision 0017): OVERDUE — {settlement_count} settlement stub(s) \
-pending, oldest {oldest_days} days — flush before new work.{also} Flush them now via \
+pending, oldest {oldest_days} days.{also} Flush them now, before new work, via \
 bee-capturing (drain oldest-first, merge each into its area spec) — or they must survive \
 into the next session's preamble, never be dropped."
         )));
@@ -452,7 +452,7 @@ pub(crate) fn maybe_bypass_block(
     // planning→execution — so the label names the component being set.
     let gate_no = "2";
     let consult_sentence = if record.mode == Value::String("high-risk".into()) {
-        "High-risk execution requires a live advisor consult first. If the hats already answered \
+        "High-risk execution requires a live advisor consult. If the hats already answered \
 for this scope, finish the plan and record their synthesis with no new run: bee state advisor-ref \
 record --advisor \"<identity>\" --digest-file <path>. If no seat answered, run the five hats one \
 time (bee-hive, \"Hat wave\"), then record. bee cannot see which of the two is true. Do this BEFORE \
@@ -466,8 +466,8 @@ setting the gate. "
 not owed — do NOT ask the human. {consult_sentence}Set the gate yourself now: \
 bee gate --merge --approved true --actor auto --reason \"<why>\" (it \
 writes the audit row itself); post the short \"⚡ auto-approved \
-Gate {gate_no} (bypass)\" line; then CONTINUE to the next phase. Do not re-emit the \
-gate question. (If you genuinely need information only the human holds — not a \
+Gate {gate_no} (bypass)\" line; then CONTINUE to the next phase. (If you genuinely \
+need information only the human holds — not a \
 rubber-stamp — ask that specific question instead; this net blocks once, then steps \
 aside.)"
     )))

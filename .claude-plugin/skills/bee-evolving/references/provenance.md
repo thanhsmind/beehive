@@ -2,7 +2,7 @@
 
 The evolving body states its rules bare (provenance exile, skill-token-diet D8). This table maps
 each body rule to the decision(s) that authorize it and the rationale in one line. Long-form
-records: `docs/decisions/`, `.bee/decisions.jsonl` (via `bee.mjs decisions search`), and
+records: `docs/decisions/`, `.bee/decisions.jsonl` (via `bee decisions search`), and
 `docs/history/<feature>/CONTEXT.md` for the feature that locked each ID.
 
 | Body rule | Decision IDs / labels | Rationale |

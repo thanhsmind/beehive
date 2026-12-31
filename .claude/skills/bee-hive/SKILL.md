@@ -18,7 +18,7 @@ metadata:
 ## Start
 
 Run `bee orient` only when routing, starting, or resuming work — it names the phase,
-the blockers, and the next skill; follow it. Present a pending handoff to the user;
+the blockers, and the next skill (`next.skill`); follow it. Present a pending handoff to the user;
 never auto-resume it. A plain question is already answered by the session preamble.
 Classify each new writing task first (`references/routing-and-contracts.md`, "Lane ceremony in full"). When `WORKSPACE_PROTOCOL.md` exists at the repo root, read it in full before you route work and copy the boundaries a cell touches into its brief; workers never read it.
 A context mark never stops a cell: hand off at the next clean stop past it, and after every green worktree merge (rule: `agents-context-handoff-65`).
@@ -39,8 +39,7 @@ An explicit user word — wayfinding, brainstorm, discuss, discovery, in
 any language — routes straight into the Discovery flow and skips that
 classification.
 
-Lifecycle: shape → plan → swarm → capture — `bee orient`'s `next.skill` names the
-current stop. Judge each proposed PBI when it arrives, not only while you shape (`bee-shaping` Qualify). Out-of-band requests, by flow:
+Judge each proposed PBI when it arrives, not only while you shape (`bee-shaping` Qualify). Out-of-band requests, by flow:
 
 | Skill | Flow | When |
 |---|---|---|
@@ -79,8 +78,6 @@ The owner has two stops, the scope of `standard`/`high-risk` work and the accept
 `.bee/bin/bee onboard --repo-root <root> --json`. `changes_needed` →
 summarize, get approval, re-run with `--apply` — never silently; `blocked_*` → zero
 mutations, surface `versions`. Do not continue until it reports `up_to_date`.
-These three steps are the whole session-time contract; the status detail behind
-them loads from `references/onboarding.md` only when one of them actually fires.
 
 A freshly onboarded project's first debt is its orientation entry — written by reading the tree, never by asking the user (`.bee/expertise/knowledge.md` "The orientation file"; `bee-capturing` owns the write).
 On a `workspace protocol:` notice (`workspace_protocol.action_needed: true`), run `references/onboarding.md` ("Workspace protocol") before any feature work.
@@ -94,9 +91,6 @@ On a `workspace protocol:` notice (`workspace_protocol.action_needed: true`), ru
 Headless: never ask, never self-approve; defer ambiguities to `Outstanding Questions` → `references/gates-and-delegation.md` ("Headless mode").
 
 ## References
-
-Every heading quoted in this body resolves somewhere in `references/`; the row
-that names the contract is the one to open.
 
 | File | When to load |
 |---|---|

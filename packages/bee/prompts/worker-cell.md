@@ -17,18 +17,20 @@ Before any work, check your working directory is inside {{worktree_root}}; if no
 {{/if}}
 
 Check limits — they stand above the cell's action, any brief or notes file, a reopen reason, a prior round, a principle and your own ideas:
-- Prove each criterion with the smallest check that covers it. Reuse evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
+- Prove each criterion with the smallest reliable check that covers it. Reuse the project's feature map, drivers, applicable contracts and evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
 - Make the list of checks from the criteria, not from the orders: one plain check for each product criterion. An order, also an item of a notes file, adds a check only when the user, the PRD, a mandatory project rule or CI asks for that same check in words that you can quote. A criterion about the same subject is no such quote, and an order never makes the check of a criterion deeper or wider than the words of the criterion. A check of the test itself proves no product criterion. The action, a brief, a truth or a plan line is no source. Before you leave an order out, search the whole request or PRD and the project rules for it; then name it as not run in `deviations`.
 - High risk and an independent check do not widen the scope. Use one folder or project again.
-- A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a rare, small, reversible one out of the result. After a repair, check the effect that was seen and what the repair touches, not its variants.
-- Never drop a check that those sources or `bee test --affected` require. Prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
+- A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a speculative case, or a rare, small, reversible one, out of the result unless required. After a repair, check the effect that was seen and what the repair touches, not its variants.
+- Never drop a check that those sources or `bee test --affected` require, even for a rare trigger. Protect data, permissions and irreversible actions also when failure is rare, and prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
+- Do not require new unit tests, routine integration tests, coverage quotas or a new E2E file per change. Preserve explicit user requirements and mandatory project checks; a project rule that asks for unit tests or a TDD flow is binding. Never silently remove tests, weaken assertions or relax CI.
+- Report missing evidence and skipped entry points. A successful command alone does not prove a user outcome.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}
 
 The cell names five parts apart:
 - Goal — `must_haves.truths`: what must be true at the end.
-- Why — `must_haves.why`: why this work matters; use it to choose where the cell is silent.
+- Why — `must_haves.why`: use it to choose where the cell is silent.
 - Hard constraints — `must_haves.prohibitions` and the locked D-IDs in CONTEXT.md: a conflict is `[BLOCKED]`.
 - Out of scope — `must_haves.out_of_scope`: never do this work; name a need there in `found`, or return `[PARKED]` (a herding worker writes status `question`).
 - Open choices — `must_haves.open_choices`, when present: plan choices the user did not ask for; follow them without evidence against.
@@ -42,10 +44,14 @@ Inputs — read these only:
 - AGENTS.md
 - docs/history/{{feature}}/CONTEXT.md
 - docs/history/{{feature}}/plan.md (when present)
+- the cell's `read_first` paths
+{{#if native_bookkeeping}}
+- skills/bee-swarming/references/execute.md — the full worker contract
+{{/if}}
 
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.
 
-Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file), because unbounded output fills your context. Read a range with offset and limit; never print a whole file.
+Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; read a whole file only when it is short or the work edits most of it.
 {{#if learned_context}}
 
 Learned context (machine-assembled — read before implementing):
@@ -75,20 +81,6 @@ Address what blocked the last round first.
 Upstream cells (machine-assembled from the capped dependencies' reports):
 {{upstream}}
 {{/if}}
-
-Proof rules:
-Prove the requested behavior using the smallest reliable check that covers it.
-Reuse the project's feature map, drivers and applicable contracts.
-Do not require new unit tests, routine integration tests, coverage quotas or
-a new E2E file per change. Preserve explicit user requirements and mandatory
-project checks. Never silently remove tests, weaken assertions or relax CI.
-Report missing evidence and skipped entry points. A successful command alone
-does not prove a user outcome.
-Skip speculative, unlikely, low-impact and reversible cases unless required.
-Protect data, permissions and irreversible actions even when failure is rare.
-Use the supported operation. If refused, respect the boundary and report the
-missing capability. Do not attempt the same forbidden effect by another route.
-A project rule that asks for unit tests or a TDD flow is binding.
 {{#if role_build}}
 
 Implementer:
@@ -115,7 +107,6 @@ end there. To change that word, you may repair a check or add a missing one.
 Only the owner confirms a changed expectation: show them the exact
 difference, and never write an approval or a decision for them.
 If the evidence is sufficient, report it without creating new test files.
-Never drop a required check because its triggering condition is rare.
 When a material gap remains, extend an existing journey or add a focused
 contract at a critical public boundary within your assigned scope.
 Do not edit product code.
@@ -125,11 +116,11 @@ Return the required judge record per code cell. For a failure that blocks, repor
 
 Contract:
 {{#if native_bookkeeping}}
-- Read skills/bee-swarming/references/execute.md for the full worker contract.
 - At each meaningful step record one progress note: `.bee/bin/bee herding notify --kind progress --job {{cell_id}} --step <word> --text "<note, at most 120 characters>"`.
 {{/if}}
 - Execute only the assigned cell.
 - No self-certify.
+- Use the supported operation. If refused, respect the boundary and report the missing capability. Do not attempt the same forbidden effect by another route.
 - Never offer the leader a menu: choose inside the cell's scope and record it as a departure; a decision outside it is one yes/no question via `[PARKED]` or `[BLOCKED]`.
 - Never reinterpret a locked CONTEXT.md decision; architecture changes and package installs return [BLOCKED] with a proposal.
 - Prefer deletion, the smallest diff and the direct path over threading signals. Write no comment in code, in any language — the why goes to a docs/knowledge concept whose Pointers name the file, or to bee decisions log; where `no_code_comments` is on, the write guard refuses the rest.
@@ -151,5 +142,5 @@ An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong`
 Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
 {{/if}}
 {{#if herding}}
-- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit), and it may carry `knowledge_used`. Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report. The result file may carry `principles_used`, `[]` when none changed a decision; leave it out when you have nothing to say.
+- Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit). Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report.
 {{/if}}

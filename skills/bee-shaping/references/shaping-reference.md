@@ -1,7 +1,6 @@
 # Shaping Reference — interview mechanics
 
-Deep mechanics for the Explore move. SKILL.md triages the request and
-shows the moves; this file carries the craft and judgment detail.
+Deep mechanics for the Explore move.
 
 ## Interview craft
 
@@ -13,60 +12,48 @@ shows the moves; this file carries the craft and judgment detail.
   result is right. Fold the answers into the playback as a sharpened
   ask — deeper, not bigger — that the user can confirm or correct in a
   word. Choices that are the user's stay open. The fourth answer seeds
-  the plan's proof. A deeper ask costs one line at intake; a shallow one
-  costs the rework.
+  the plan's proof.
 - **Play the goal back first.** On the first reply of every routed task,
   one line in your own words says the goal, the problem it solves, and
   the smallest change you expect to meet it, carrying the sharpened ask
   when one was made. When the evidence rules out the change the user
   asked for, show that evidence and stop. Do not wait for confirmation;
   the line is never a question, and the playback plus sharpened ask stay
-  at most three lines. A wrong reading caught here costs one line;
-  caught at the gate, it costs the plan.
+  at most three lines.
 - **Batching.** Follow the policy in `bee-hive/references/routing-and-contracts.md`
-  "Question Format". Broad questions lead — they are the ones others hinge on.
+  "Question Format". Broad questions lead.
 - **Propose, then invert.** Lead with a concrete recommendation the user
   can accept in a word; then invert — "what must this NOT do?" — the
   boundary is a decision too.
-- **Pin vocabulary.** When an answer settles a fuzzy domain word, confirm
-  the term back and pin it (see "Pinned terms" below).
-- **Teach before asking.** A user visibly guessing gets the 2–3 concepts
-  needed to answer well before the question (see "Blindspot pass" below).
-- **Ask only what passes the materiality test** (next section); what makes
-  a decision worth locking at all: `.bee/expertise/decisions.md`.
+- **Pin vocabulary** and **teach before asking** — see "Pinned terms" and
+  "Blindspot pass" below.
+- **Ask only what passes the materiality test** ("Materiality test" below);
+  what makes a decision worth locking at all: `.bee/expertise/decisions.md`.
 - **Mark the wait.** Every interview question ends the turn waiting on
   the human: run `bee state waiting-on set --kind question --subject
-  "<the question>"` before sending, so an external reader sees
-  "waiting on you", not "idle" (full rule: bee-hive
+  "<the question>"` before sending (full rule: bee-hive
   routing-and-contracts, "Question Format").
 
 ## When to stop
 
-Stop when every locked decision can be written into CONTEXT.md without
-inventing intent and each remaining unknown is named as an Open
-Question. Effort matches the triage row, never a question quota: a
-clear bug report can lock from a single confirmation; only a genuinely
-vague idea earns the full 2–4 probes. Never ask the user how deep the
-interview should go, never ask "anything else?", and never pad with
-questions whose answers would not change scope, UX, data shape, or
+The stop rule is in `bee-shaping/SKILL.md` ("Explore (interactive)"). Effort
+matches the triage row, never a question quota: a clear bug report can lock
+from a single confirmation; only a genuinely vague idea earns the full 2–4
+probes. Never ask the user how deep the interview should go, and never pad
+with questions whose answers would not change scope, UX, data shape, or
 acceptance criteria.
 
 ## Edge of the map
 
-A fuzzy ask shrinks decision by decision, not by charging at the whole
-destination.
-
 - **The pull to build is a stop signal.** A mid-interview urge to "just
-  implement it and find out" marks the edge of what is understood — turn
-  it into the next question or a named Open Question, never into code.
-  The SEE mock stays the one exception.
+  implement it and find out" becomes the next question or a named Open
+  Question, never code. The SEE mock stays the one exception.
 - **Fog test for deferrals.** Defer to the backlog only what can be
   stated precisely right now — one sentence, a nameable outcome. What
   cannot be stated yet is fog: hold it as an Open Question where it
-  sits; a premature backlog row fakes clarity and poisons later triage.
+  sits.
 - **Each locked answer redraws the map.** Re-triage what is still gray
-  after every lock before choosing the next question — an answer often
-  dissolves questions that seemed essential a turn ago.
+  after every lock before choosing the next question.
 
 ## Materiality test
 
@@ -95,7 +82,7 @@ common potholes, prior art in this repo) before locking begins.
 
 ## SEE mock
 
-React instead of describe. For a user-visible surface the user
+For a user-visible surface the user
 knows-when-they-see-it but cannot describe, you MAY build a throwaway HTML
 mock (2–4 variants, fake data, zero wiring) under
 `.bee/spikes/<feature>/mocks/` and lock the decision from the user's
@@ -108,8 +95,7 @@ imported by anything, never promoted to production.
 When an answer settles the meaning of a fuzzy domain word, confirm the term
 back and pin it like a decision; Lock writes all pinned terms into
 CONTEXT.md's `Terms` section, and the spec's Data Dictionary inherits them.
-A pinned term also lists the losing synonyms under _Avoid_, so the
-rejected words stay rejected instead of drifting back in.
+A pinned term also lists the losing synonyms under _Avoid_.
 
 ## One answer, several decisions
 

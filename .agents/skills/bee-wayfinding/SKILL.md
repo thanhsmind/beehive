@@ -15,10 +15,6 @@ metadata:
 
 # Wayfinding — chart the fog before shaping
 
-Flow position: the spine of the Discovery flow — entered directly (see
-Entry, below); exits into `bee-shaping`'s Lock, which consumes the
-map's Decisions so far.
-
 ## Entry
 
 Signal: the request has no nameable outcome, or is too big for one
@@ -79,16 +75,14 @@ craft").
 
 | Type | Who | Resolves by |
 |---|---|---|
-| grilling (default) | with user | conversation, in interview-craft rounds (above; deeper craft and bee-shaping's probe menu — `references/wayfinding-reference.md` "Interview craft" and bee-shaping's `bee-shaping/references/gray-area-probes.md` plus its own "Interview craft") — the agent never answers its own question |
+| grilling (default) | with user | conversation, in interview-craft rounds (above; probe menus: `references/wayfinding-reference.md` "Interview craft") — the agent never answers its own question |
 | research | agent alone | bee-researching / gather-tier subagent; findings linked from the ticket |
 | prototype | with user | a cheap mock under `.bee/spikes/`, built to `references/wayfinding-reference.md` ("Spike rules"); the user reacts to it |
 | task | either | manual work that unblocks a decision (provision access, move data) |
 
 A with-user ticket only resolves through live exchange. `blocked-by:`
-stays a convention-only frontmatter line — no CLI guard. Claiming a
-ticket reserves its file (see "Later sessions", below); the
-`claimed-by:` line is display-only, backed by that reservation. The
-frontier is open, unblocked, **unreserved** tickets.
+stays a convention-only frontmatter line — no CLI guard. The frontier is
+open, unblocked, **unreserved** tickets.
 
 ## Later sessions — one ticket at a time
 
@@ -98,8 +92,7 @@ frontier is open, unblocked, **unreserved** tickets.
    docs/discovery/<effort>/tickets/NNN-<slug>.md`, plus the
    display-only `claimed-by:` line. A reservation deny means take
    another ticket and report the conflict — never write through it. A
-   dead session's claim expires with its heartbeat instead of lying
-   forever.
+   dead session's claim expires with its heartbeat.
 2. Resolve it. Zoom into related closed tickets on demand, never
    upfront.
 3. Record: the answer goes in the ticket's `## Answer`, the ticket
@@ -130,10 +123,7 @@ at the features it spawned.
 
 - Decide, don't build. The pull to "just do it" means you've reached
   the map's edge — hand off instead.
-- Destination before tickets. Scope flows from it, never the reverse.
-- One with-user ticket per session.
 - The agent never stands in for the user's side of a conversation.
-- Don't pre-slice the fog: ticket only what you can phrase sharply now.
 - Out of scope never graduates; it returns only as a fresh effort.
 - Locked decisions win: a map answer that contradicts a decision
   locked elsewhere is a question for the user, never a silent

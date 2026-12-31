@@ -10,8 +10,6 @@ metadata:
 
 # Unslop
 
-> Ported from pstack (cursor/plugins, pstack/skills/unslop), adapted for bee.
-
 Edit text to remove AI patterns.
 
 ## Process
@@ -30,13 +28,11 @@ Edit text to remove AI patterns.
 
 ## Adding voice
 
-Removing patterns is half the job. Sterile, voiceless writing is just as obvious. Rhythm, a view where the mode allows one, and specifics over sterile phrasing live in `bee-technical-writing` under "Vary the rhythm". Apply them there, not from a second copy here. Three more checks:
+Sterile, voiceless writing is as obvious as slop. Rhythm, a view where the mode allows one, and specifics over sterile phrasing live in `bee-technical-writing` under "Vary the rhythm". Apply them there, not from a second copy here. Three more checks:
 
 - **Acknowledge complexity.** "Impressive but also kind of unsettling" beats "impressive". Name the cost next to the benefit instead of listing only one side.
-- **Use "I" when it fits.** A reply that reports what you did or found is first person. Avoiding "I" does not make it more professional.
+- **Use "I" when it fits.** A reply that reports what you did or found is first person.
 - **Let some mess in.** Perfect symmetry looks machine-made: every item the same length, every paragraph the same shape. Do not polish an uneven list into a matched set, and never loosen a verbatim line to get there.
-
-Voice stays inside the Scope section. It never touches a tick, a red or refusal line, evidence, an id or code.
 
 ## Patterns to detect and fix
 
@@ -62,8 +58,8 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 
 ### Style
 
-13. **Em dash overuse.** Avoid em dashes entirely. Use periods or commas only (no parentheses, no en dashes, no hyphen-as-dash substitutes). Em dashes are an AI tell, and reaching for parentheses instead just trades one tell for another. If a thought needs separation, end the sentence or use a comma.
-14. **Colon overuse.** Colons are fine before a list or example. Not as mid-sentence connectors. "If you're coming from traditional automation: instead of registering event handlers, you describe conditions" adds nothing with the colon. Rewrite to let the point stand on its own without comparison framing. "Describing when the scheduler should fire works best as plain English." Same meaning, no crutch punctuation.
+13. **Em dash overuse.** Avoid em dashes entirely. Use periods or commas only (no parentheses, no en dashes, no hyphen-as-dash substitutes). If a thought needs separation, end the sentence or use a comma.
+14. **Colon overuse.** Colons are fine before a list or example. Not as mid-sentence connectors. "If you're coming from traditional automation: instead of registering event handlers, you describe conditions" adds nothing with the colon. Rewrite to let the point stand on its own without comparison framing: "Describing when the scheduler should fire works best as plain English."
 15. **Boldface overuse.** Don't bold every proper noun or acronym.
 16. **Inline-header lists.** The tell is a bold label and colon that restates the line: "**Performance:** Performance improved...". Convert those to prose. A bold lead-in that ends in a period, names the item, and is followed by genuinely new detail ("**Schema in TypeScript.** Tables live in one file.") is fine, not a tell.
 17. **Title case headings.** Use sentence case.
@@ -84,7 +80,7 @@ Rule numbers are stable ids that other skills cite. A removed rule leaves a gap.
 
 ### Jargon
 
-26. **Abstract metaphor nouns.** Substrate, wedge, vector, locus, vantage, nexus, primitive (as noun), harness (as metaphor), surface (as in "API surface"), bedrock, scaffolding (as metaphor), modality, paradigm, gold-plating, ratchet (as metaphor), evacuate (for moving code), endgame, north star, flywheel. These read as technical but usually have a plainer concrete word. "Substrate" becomes "base". "Wedge in" becomes "add". "Vector" becomes "way" or "method". "Gold-plating" becomes "more than the job needs". "Ratchet" becomes the mechanism's real name or "a limit that only tightens". "Evacuate" becomes "move out". "Endgame" becomes "the last phase". Pick the concrete word.
+26. **Abstract metaphor nouns.** Substrate, wedge, vector, locus, vantage, nexus, primitive (as noun), harness (as metaphor), surface (as in "API surface"), bedrock, scaffolding (as metaphor), modality, paradigm, gold-plating, ratchet (as metaphor), evacuate (for moving code), endgame, north star, flywheel. "Substrate" becomes "base". "Wedge in" becomes "add". "Vector" becomes "way" or "method". "Gold-plating" becomes "more than the job needs". "Ratchet" becomes the mechanism's real name or "a limit that only tightens". "Evacuate" becomes "move out". "Endgame" becomes "the last phase". Pick the concrete word.
 
 ### Plain speech
 

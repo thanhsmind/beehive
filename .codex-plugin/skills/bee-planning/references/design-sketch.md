@@ -5,8 +5,7 @@ several whole shapes are viable and no pattern in the repo fits. Never load
 it for a bug fix, a rename, or a change with a pattern to copy. Lanes open
 only after a traced model of the code the shape touches exists, per
 `bee-researching/references/trace.md` ("Trace"), and the
-lanes' brief names that trace in its read diet: a lane that designs against
-a guessed runtime designs for the wrong system.
+lanes' brief names that trace in its read diet.
 
 Adapted from pstack (cursor/plugins, pstack/skills/architect).
 
@@ -16,7 +15,7 @@ Write the usage before the types: the README or quickstart the caller reads,
 plus two or three real call sites in the caller's own code — what it
 imports, what it calls, what comes back. Derive the types from that usage.
 When the two disagree, change the sketch to fit the usage, never the
-reverse: the caller's experience is the spec.
+reverse.
 
 In the leader's one self-check of the plan
 (`bee-hive/references/gates-and-delegation.md`, "Hat wave"), read this usage
@@ -32,8 +31,7 @@ data from input to output by the types and signatures alone.
 
 Write the sketch into the feature's plan files under `docs/history/<feature>/`
 — the `## Shape` section of `plan.md`, or a file beside it. Never write it as
-source before the shape gate is approved: source written
-first locks in a shape nobody approved.
+source before the shape gate is approved.
 
 The implementation runs in `bee-swarming` cells after the gate, against the
 sketch. A cell that needs something the sketch did not name records a
@@ -71,8 +69,8 @@ The lanes' shared brief carries this runner discipline:
   nothing.
 - Short call chains. A flow a reader must chase across many files is a
   hierarchy to flatten.
-- Produce the best design you can. Never hedge toward a safe middle: the
-  differences between lanes are the signal convergence picks from.
+- Never hedge toward a safe middle: convergence picks from the differences
+  between the lanes.
 
 Each lane returns a design package: the usage, the type sketch, the module
 map, and a rationale in the shape of § Rationale. The leader writes the

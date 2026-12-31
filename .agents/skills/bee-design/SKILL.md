@@ -15,8 +15,8 @@ metadata:
 # bee-design — design taste for rendered UI
 
 This skill carries the design-os taste (ease-design 0.6.2) inside bee. One workflow: Concept → Build →
-Check → Hand over → Adjust. The taste is in `references/`; this file routes you to it. The check is
-`bee design gate`, the ease-design `ui gate` held to a baseline; this skill never grades taste by script.
+Check → Hand over → Adjust. The check is `bee design gate`, the ease-design `ui gate` held to a
+baseline; this skill never grades taste by script.
 
 ## Packs
 
@@ -46,9 +46,7 @@ A pack adds the taste for one project type. A host has only the packs it picked.
 
 Read [concepts.md](references/concepts.md) and write the one-sentence concept (surface, primary action,
 shape, mode, data, states, widths). Pick a verb from its table and read only that reference, end to end.
-Read the numbered [rules.md](references/rules.md) before writing markup. [contract.md](references/contract.md)
-lists every `ui` command and flag this skill uses, and each loaded pack adds its own `references/contract.md`.
-Call only the commands in these contracts; call nothing that is not there.
+Read the numbered [rules.md](references/rules.md) before writing markup.
 
 | Need | Verb | Read |
 | --- | --- | --- |
@@ -143,12 +141,10 @@ fix rounds after the first full inspection, then hand over what remains.
 | Data view with one state | Build empty, loading, error; rule 12 |
 | Looks like a template | Change shape and focal placement, not colour; rule 13 |
 | You scored your own page | Hand the page to a fresh context; rule 14 |
-| No browser | List `L1`-`L5` under NOT_VERIFIED and say so |
 
 ## Roles on your runtime
 
-Three roles, always filled by the runtime you are in; no model or vendor is named by this skill. The
-critic is never the builder. A runtime with no second model uses a fresh subagent or session of itself.
+Three roles, always filled by the runtime you are in. The critic is never the builder. A runtime with no second model uses a fresh subagent or session of itself.
 
 | Runtime | Builder | Critic (fresh context) | Scout (read-only) |
 | --- | --- | --- | --- |

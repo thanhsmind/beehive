@@ -15,7 +15,7 @@ metadata:
 
 # Interrogate
 
-Spawn several reviewers to adversarially review a change. Every reviewer gets the same prompt and rubric. The adversarial signal comes from independence, not assigned personas. Models differ in blind spots, priors, and reasoning patterns. Agreement across reviewers on different models is high-confidence signal; lone-reviewer findings are worth reading but lower confidence.
+Spawn several reviewers to adversarially review a change. Every reviewer gets the same prompt and rubric. The adversarial signal comes from independence, not assigned personas.
 
 The deliverable is a synthesized verdict. Do NOT auto-apply changes. This is advice before a gate: the review gate and its record are separate.
 
@@ -31,14 +31,7 @@ Package the diff (or file contents) plus any surrounding context files the revie
 
 ## Step 2, State the Intent
 
-Before dispatching reviewers, state the intent explicitly. What is this code trying to accomplish? Derive this from:
-
-- The user's message
-- Commit messages
-- The pull request description if one exists
-- The code itself
-
-Write one clear paragraph. Reviewers challenge whether the work achieves the intent well, not whether the intent itself is correct. If you're unsure about the intent, ask the user before proceeding.
+Before dispatching reviewers, state in one clear paragraph what this code is trying to accomplish, derived from the user's message, the commit messages, the pull request description if one exists, and the code itself. Reviewers challenge whether the work achieves the intent well, not whether the intent itself is correct. If you're unsure about the intent, ask the user before proceeding.
 
 ## Step 3, Dispatch Reviewers
 
@@ -52,33 +45,23 @@ Read `references/reviewer-prompt.md` and fill in the template with:
 3. The review rubric from `references/rubric.md`
 4. The code-quality lens from `references/code-quality-review.md`
 
-The same filled template goes to every reviewer, so every reviewer applies the code-quality lens. The brief carries the artifact, the constraints and the open question, never your own verdict, leaning or expected findings.
+The same filled template goes to every reviewer. The brief carries the artifact, the constraints and the open question, never your own verdict, leaning or expected findings.
 
-When a payload names the same model for every reviewer, the verdict says so: reviewers on one model share its blind spots, and their agreement is not independent corroboration.
+When a payload names the same model for every reviewer, the verdict says so: their agreement is not independent corroboration.
 
-Each reviewer produces structured findings as described in the prompt template, with severity in the vocabulary of the review gate:
-
-- **P1**: security breach, data loss, breaking change, production blocker. Blocks approval.
-- **P2**: real performance, architecture, reliability, or test gap.
-- **P3**: cleanup, docs, future debt.
+Each reviewer produces structured findings as described in the prompt template, which also defines the severities of the review gate: `P1`, `P2`, `P3`. A P1 blocks approval.
 
 A return that breaks the finding schema or cites a path that does not resolve gets one re-dispatch with the failure named. A second failure is listed as an uncovered reviewer in the verdict.
 
 ## Step 4, Synthesize
 
-As results come back, build a unified picture:
-
-1. **Parse all findings** from the reviewers
-2. **Identify consensus**. Findings raised by 2+ reviewers independently are highest signal.
-3. **Identify lone-reviewer findings**. Still worth reading, but weight accordingly.
-4. **Deduplicate**. Different reviewers may describe the same issue differently. Merge these and note which reviewers raised it.
-5. **Note disagreements**. If one reviewer flags something and another explicitly says the opposite, that's useful context for the verdict.
+As results come back, parse every finding, merge duplicates, and note which reviewers raised each one. Findings raised by 2+ reviewers independently are highest signal. Lone-reviewer findings are still worth reading, at lower weight. Note where one reviewer says the opposite of another.
 
 ## Step 5, Lead Judgment
 
 You are the lead reviewer, a pragmatic senior engineer, not a neutral aggregator.
 
-Read `references/lead-judgment.md` for the full framework. Reviewers only see a slice of the codebase. You have the full context (the goal, the constraints, the timeline, which tradeoffs were already considered). Use that context aggressively. A finding about behavior reaches the verdict only after you reproduced it or traced it.
+Read `references/lead-judgment.md` and apply it with your full context (the goal, the constraints, the timeline, which tradeoffs were already considered). A finding about behavior reaches the verdict only after you reproduced it or traced it.
 
 Categorize every finding using these buckets:
 

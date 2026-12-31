@@ -59,9 +59,9 @@ reads, count risk flags and product files, and land in one row of the lane table
 plan, cells or gates; `tiny` and `small` record one merged shape-and-execution gate with no owner stop.
 
 **Resolving uncertainty upward.** Triage lanes the work from the request text alone, and uncertainty
-resolves *upward* — toward the heavier lane (`skills/bee-hive/references/scout-and-ticks.md:61`).
+resolves *upward* — toward the heavier lane (`skills/bee-hive/references/scout-and-ticks.md:58`).
 One hard-gate flag is the `high-risk` lane at any file count, and a lane with a hard-gate flag never
-demotes (`scout-and-ticks.md:82`). Re-route upward with `bee route --set` on new evidence at any time;
+demotes (`scout-and-ticks.md:79`). Re-route upward with `bee route --set` on new evidence at any time;
 de-escalate only on cited evidence.
 
 **Deferring what the operating block already carries.** Where the operating block genuinely states a

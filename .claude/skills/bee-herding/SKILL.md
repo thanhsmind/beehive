@@ -65,7 +65,7 @@ whole contract is its prompt file, as the supervisor's is. Protocol:
 **Broker** — a code-only control-loop role (`bee herding control-loop --role broker`):
 wakes cold, routes herded worker questions to the advisor role or to the
 human via supervisor interventions, and starts child jobs when answers
-arrive; it never answers questions itself. Concept:
+arrive. Concept:
 `docs/knowledge/areas/bee-herding/the-mailbox-broker.md`.
 
 ## Role boundary
@@ -113,9 +113,8 @@ Full record for each: `references/operational-invariants.md`.
 Both spawn points — the working agent's argv and the control pane's
 invocation — read an optional `.bee/config.json` seam
 (`herding.agent_command` / `herding.control_command`, argv-token
-arrays). Absent, the commands are byte-equivalent to the defaults —
-zero behavior change. Substitution is per-token, never join-then-split,
-never `eval`. Shape and examples:
+arrays). Absent, the default commands run. Substitution is per-token,
+never join-then-split, never `eval`. Shape and examples:
 `references/operational-invariants.md` ("Runtime adapter").
 
 ## References

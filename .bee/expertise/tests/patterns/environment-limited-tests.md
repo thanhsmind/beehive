@@ -5,9 +5,8 @@
 When a case needs a capability the host may not have: symlink creation,
 elevated privilege, a POSIX shell, a specific filesystem, a network, a
 particular locale. The code is fine; the machine cannot express the
-scenario. Left alone, the case fails on those hosts — and a failure that
-means "this laptop lacks a privilege" reads exactly like a product defect,
-so people learn to expect red and stop reading the suite.
+scenario. Left alone, the case fails on those hosts, and that failure reads
+like a product defect.
 
 ## Mechanism
 

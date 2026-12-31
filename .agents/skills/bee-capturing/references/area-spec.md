@@ -41,7 +41,7 @@ layout and frontmatter mechanics differ.
 **Never invent.** A claim backed by neither verification evidence nor
 an approved decision enters the spec only as an Open Gap (or becomes a
 question in interactive mode). Plans describe intent, not reality —
-never copy from `plan.md`.
+never copy from `plan.md` or from memory.
 
 ## Area Shapes
 
@@ -206,9 +206,6 @@ Deleting this section must not remove any business meaning.>
 ## Per-Section Rules
 
 - **Purpose:** who uses it and what for. No feature history.
-- **Entry Points & Triggers:** if a link, screen, schedule, event, or
-  call exists that this table doesn't explain, the spec fails the
-  rebuild test.
 - **Data Dictionary:** display order is part of the spec for UI areas.
   Validation limits live in the Meaning/Values cells in business terms
   ("≤120 chars"), not as regexes. Config values whose numbers were
@@ -220,9 +217,8 @@ Deleting this section must not remove any business meaning.>
   affected actor or consuming system observes, not just the acting
   user. System operations additionally state failure behavior (what
   happens mid-run, what retries, what stays consistent).
-- **Actors & Access:** prefer one matrix; consuming/producing systems
-  are actors too; footnote row-level subtleties ("owner of THIS
-  posting, not any owner").
+- **Actors & Access:** prefer one matrix; footnote row-level subtleties
+  ("owner of THIS posting, not any owner").
 - **Business Rules vs Behaviors:** a Behavior is what the system
   observably does; a Rule is the policy behind it. A rule approved but
   not yet shipped carries `status: temporary` and its backlog id in the
@@ -233,12 +229,11 @@ Deleting this section must not remove any business meaning.>
   not decoration. `stateDiagram` for lifecycles, `sequenceDiagram` for
   who-talks-to-whom, `flowchart` for routing and containment; labels
   use the spec's pinned business terms, never code identifiers. A
-  contradicted diagram is replaced in place like a contradicted line.
+  contradicted diagram is replaced in place.
   The full craft lives in `.bee/expertise/documentation.md` ("Draw
   what is drawable").
-- **Visuals:** the snapshot preserves what the spec cannot say — the
-  settled *look*. One current image per screen, stable filename,
-  replaced in place. Ask the user for a screenshot when you cannot
+- **Visuals:** one current image of the settled *look* per screen, stable
+  filename, replaced in place. Ask the user for a screenshot when you cannot
   capture one; an absent snapshot is an Open Gap with a stated reason.
 - **Pointers:** load-bearing few, not a file listing. This section is
   allowed to rot slightly; everything above it is not.
@@ -278,9 +273,8 @@ The content cut (PBI p-3a756890) uses this template; hosts keep the nine-section
   still the SAME area. Creating is the exception, reserved for
   genuinely new surfaces. Never create `-v2`, `-new`, or
   date-suffixed spec files.
-- Deltas come from `behavior_change` cells + verification evidence,
-  UAT records, and worker reports — never from plan.md, never from
-  memory.
+- Deltas come only from evidence ("Gather Sources — what each may
+  feed", above).
 - A delta that contradicts an existing line **replaces** it; never
   keep both.
 - Present tense only. "Was", "previously", "changed from" are banned —
@@ -289,9 +283,8 @@ The content cut (PBI p-3a756890) uses this template; hosts keep the nine-section
   `decisions` against the active set, set `coverage` honestly. With a
   bundle, re-emit the whole frontmatter block through the CLI helper —
   never hand-edit a line of it.
-- If the feature added/removed an area, or changed shared entities,
-  the role model, or a cross-area flow: sync `system-overview.md` (or
-  the area's overview concept and generated index) in the same pass.
+- When a sync trigger of "System Overview" (below) fires, sync the
+  overview in the same pass.
 - UI areas: when a delta made a screen visibly different, refresh its
   snapshot under `visuals/<area>/`; cannot produce one → Open Gap with
   the reason.

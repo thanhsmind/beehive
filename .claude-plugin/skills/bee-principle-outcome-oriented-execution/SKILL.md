@@ -6,10 +6,8 @@ description: "Apply during a planned rewrite or migration with explicit phase bo
 # Outcome-Oriented Execution
 
 Aim at the intended, verifiable end state, not at keeping each intermediate
-state smooth. Holding every step fully stable usually means writing
-temporary compatibility code, and that code outlives the migration as debt.
-Converge on the target architecture and prove it at the boundaries the plan
-names.
+state smooth. Converge on the target architecture and prove it at the
+boundaries the plan names.
 
 Breakage between steps is acceptable when it is planned, scoped and
 reversible: say where it is allowed and which step must be green again. Keep

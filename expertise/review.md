@@ -1,9 +1,8 @@
 # How to Review
 
-Review exists to catch defects before they ship and to keep the codebase
-honest. It is not commentary, not appreciation, and not a second design
-pass. A review that produces one verified blocker is worth more than one
-that produces thirty observations.
+Review exists to catch defects before they ship. It is not commentary, not
+appreciation, and not a second design pass. One verified blocker is worth more
+than thirty observations.
 
 ## Where to look
 
@@ -32,13 +31,6 @@ cannot state the scenario, you do not have a finding yet — you have a
 suspicion, and suspicions are your own work queue, not the author's.
 
 "This looks wrong" is not a finding. "This might race" is not a finding.
-Compare:
-
-> Weak: "The cache invalidation here seems fragile."
->
-> Finding: "If `update()` is called between the read at line 41 and the
-> write at line 48, the stale value is written back and the update is
-> silently lost. Repro: two concurrent calls with the same key."
 
 **The no-questions test:** could the author, reading only what you wrote,
 reproduce the failure or trace the broken path without asking you a
@@ -53,9 +45,6 @@ a changed requirement or a changed scope
 
 **A finding also names what wrong means.** "Returns null" is only a defect
 if the caller expects non-null; say which caller, and what breaks there.
-Half of all disputed findings dissolve once the reviewer states the
-expected behavior explicitly — sometimes because the reviewer discovers
-the expectation was theirs alone.
 
 ## Severity calibration
 
@@ -79,50 +68,41 @@ an error on the floor is major or worse.
 
 ## Severity is a spent signal
 
-Inflating severity destroys the channel. The first time an author
-investigates a "blocker" and finds a style nit, every future blocker
-from you gets triaged with suspicion — including the real one. Severity
-is a signal you spend; spend it accurately. When genuinely torn between
-two levels → pick the lower one and state the condition under which it
-would be the higher: "minor, but major if this endpoint is exposed
-publicly — I could not confirm which."
+After one inflated "blocker", an author doubts every later one. Spend severity
+accurately. When genuinely torn between two levels → pick the lower one and
+state the condition under which it would be the higher: "minor, but major if
+this endpoint is exposed publicly — I could not confirm which."
 
 ## Adversarial reading
 
-Review against the requirement, not against the diff's own story. A diff
-is a narrative written by its author; if you follow it line by line you
-will check that the author did what they meant to do — which they almost
-always did. The defects live in what the diff does not say.
+Review against the requirement, not against the diff's own story. If you follow
+the diff line by line, you only check that the author did what they meant to do.
+The defects live in what the diff does not say.
 
 Concretely:
 
 - Start from the requirement or the bug report, not from the code. Write
   down what a correct change must handle. Then read the diff and check
   the list, not the diff.
-- Ask what the change does NOT handle. Empty input, the largest input,
+- Ask what the change does NOT handle: empty input, the largest input,
   the input that arrives twice, the call that fails halfway through, the
   caller that ignores the return value. Absence never shows up in a
   diff; you have to bring the checklist.
-- Check the realistic cases the author may not have run. Authors test
-  the path they built. If the change is about parsing, read what the
-  malformed case does; if it is about retries, what a lost dependency
-  does; if it touches time, what a boundary does — midnight, month-end, a
-  DST shift.
-- Check the edges of the diff, not just its middle. The lines just
-  outside the changed region — the caller that now receives a new value,
-  the cleanup that assumed the old shape — are where changes break
-  things without touching them.
+- Check the realistic cases the author may not have run. If the change is
+  about parsing, read what the malformed case does; if it is about
+  retries, what a lost dependency does; if it touches time, what a
+  boundary does — midnight, month-end, a DST shift.
+- Check the edges of the diff, not just its middle: the caller that now
+  receives a new value, the cleanup that assumed the old shape.
 
-The author's tests tell you what the author worried about. Your job is
-the worry they did not have.
+The author's tests show what the author worried about. Look for the worry the
+author did not have.
 
 ## The 5-Layer rubric
 
-**Five layers, and this file writes out none of them.** "Adversarial
-reading" tells you to list what a correct change must handle before you
-read the diff. This is the shape of that list — five layers, each one
-already written down somewhere in this repo. Go to the home and read the
-rule there. A second copy of a rule is the copy that goes stale.
+**Five layers, and this file writes out none of them.** This is the shape of the
+list that "Adversarial reading" asks for. Read each rule at its home; a second
+copy of a rule goes stale.
 
 | Layer | The question it asks | Where the rule already lives |
 |---|---|---|
@@ -132,18 +112,16 @@ rule there. A second copy of a rule is the copy that goes stale.
 | NFR | Speed, exposure, failure handling — the qualities no request names out loud | [performance.md](performance.md), [security.md](security.md), and the triggers in `skills/bee-reviewing/references/reviewing-reference.md` ("Conditional lenses — spawned by diff triggers") |
 | Definition of done | What proof exists that this works, and who checked it? | `.bee/LEADER.md` ("Work"), and the cell's own `must_haves` |
 
-The rubric earns its keep by finding the layer you skipped, never by
-producing five sections of write-up. A layer the change does not touch
-is answered "n/a" and left there. A layer it does touch, whose home
-answer you cannot state, is where this review starts.
+Use the rubric to find the layer you skipped, never to produce five sections of
+write-up. A layer the change does not touch is answered "n/a" and left there. A
+layer it does touch, whose home answer you cannot state, is where this review
+starts.
 
 ## The Truth Table Test
 
-**Every branch the diff adds owes you its other side.** A condition
-splits the world in two and the diff shows you one half. Write the
-halves down: one row per branch, one column for the condition true, one
-for the condition false, and fill every cell. An empty cell is the
-finding.
+**Every branch the diff adds owes you its other side.** Write both halves down:
+one row per branch, one column for the condition true, one for the condition
+false, and fill every cell. An empty cell is the finding.
 
 Read for the shapes that hide a missing half:
 
@@ -239,23 +217,14 @@ failing input if you can; if you cannot run it, walk the exact code path
 by hand, line by line, and confirm each step of the failure actually
 follows.
 
-Plausible-but-wrong findings are expensive in a way that is easy to
-underrate. Each one forces the author to do your verification for you,
-burns their trust, and buries the real findings in the same report. A
-review with three verified defects outranks one with three verified
-defects and seven maybes — the maybes cost the three their credibility.
-
 A dropped suspicion is still a result. When a suspected defect fails
 verification and you drop it, RECORD the drop instead of discarding it:
 the suspicion in one line, the `path:line` that raised it, and the reason
-it went — what you checked, never a verdict word. "Traced `retry()`; the
-guard at `src/net/retry.ts:118` already catches it" is a reason. "Not a
-problem" is not. Return those records beside your findings; they are what
-the report renders as its Dismissed section
-(`skills/bee-reviewing/SKILL.md`, "Dismissed — show what the lead
-rejected"). A silent drop is an invisible filter — the author never sees
-the judgement, so they can never overturn it, and a wrong drop costs more
-than a wrong finding because nothing reveals it.
+it went — what you checked, never a verdict word: "Not a problem" is not a
+reason. Return those records beside your findings; they are what the report
+renders as its Dismissed section (`skills/bee-reviewing/SKILL.md`,
+"Dismissed — show what the lead rejected"). The author can overturn only a
+drop that they see.
 
 ## Label uncertainty exactly
 
@@ -263,9 +232,8 @@ Uncertainty is allowed; unlabeled uncertainty is not. When you cannot
 fully verify → say exactly what you established, how far you proved it,
 and where the check stopped.
 
-**How far is a rung, not a mood.** "Confidence: medium" reports a
-feeling. A rung reports what you did. Name the highest rung the claim
-reached:
+**How far is a rung, not a mood.** "Confidence: medium" reports a feeling. Name
+the highest rung the claim reached:
 
 1. **said** — stated, nothing checked.
 2. **pointed at the line** — the `path:line` that shows it is cited. A
@@ -287,26 +255,18 @@ stopped: the next rung you did not reach, and why.
 > line): no guard at `src/parse.ts:40`. Stopped: I did not trace every
 > call site."
 
-That report is useful. "This probably breaks on empty string" is not.
-
 ## Evidence standards
 
 **Every finding cites file and line.** Not "the retry logic", but
-`src/net/retry.ts:112`. A finding the author has to search for starts
-its life as an argument.
+`src/net/retry.ts:112`.
 
-**Quote the actual behavior, never a paraphrase.** Paraphrase is where
-reviewer errors hide: you summarize what you think the code does, the
-author reads the summary, and you argue about the summary instead of
-the code. Paste the two lines in question, or the actual output, and
-let them speak.
+**Quote the actual behavior, never a paraphrase.** Paste the two lines in
+question, or the actual output, and let them speak.
 
-**Sketch the fix** — one or two lines is enough: "guard the empty case
-before the loop", "take the lock across both operations". You do not
-have to be right, and the author is free to fix it differently. The
-point is diagnostic: a finding whose fix you cannot even sketch is
-usually a finding you do not yet understand. Trying to sketch it is the
-cheapest way to discover that — before the author does.
+**Sketch the fix** — one or two lines is enough: "guard the empty case before
+the loop", "take the lock across both operations". You do not have to be right,
+and the author is free to fix it differently. A finding whose fix you cannot
+even sketch is usually a finding you do not yet understand.
 
 ## Scope discipline
 
@@ -314,16 +274,12 @@ Review what was asked. If the request was "review the pagination
 change", the verdict covers the pagination change — not the module's
 architecture, not the neighboring function you happened to read.
 
-When you spot a genuine bug in adjacent code → keep it, but keep it
-apart. It goes in a separate section — "Out of scope, noted for
-follow-up" — and it never counts against the verdict. Folding it in has
-two failure modes: the change under review gets blocked for sins it did
-not commit, and pre-existing defects get mislabeled as regressions,
-which corrupts anyone later asking "when did this break?"
+When you spot a genuine bug in adjacent code → keep it, but keep it apart. It
+goes in a separate section — "Out of scope, noted for follow-up" — and it never
+counts against the verdict.
 
-The verdict answers one question: is the change under review safe and
-correct for what it claims to do? Everything else is a different
-document.
+The verdict answers one question: is the change under review safe and correct
+for what it claims to do?
 
 ## Style versus substance
 
@@ -334,11 +290,8 @@ codebase writes it the author's way, there is no finding; if the
 codebase is split, it is a convention question for the team, not a
 review note for this author.
 
-**Never trade a correctness finding for ten formatting notes.** A review
-dominated by nits does damage twice: the author's attention budget is
-finite and you just spent it on trivia, and the one major finding in the
-pile reads as nit number eleven. If you have a major finding, lead with
-it, and ask whether the nits are worth sending at all.
+**Never trade a correctness finding for ten formatting notes.** If you have a
+major finding, lead with it, and ask whether the nits are worth sending at all.
 
 **Design disagreements are a middle category:** substantive, but not
 defects. "I would have used a queue here" is not a finding unless you
@@ -351,54 +304,32 @@ where it endorses something a smell below would flag, suppress the
 smell. Every smell is a labelled heuristic ("possible Feature Envy"), a
 judgement call, never a hard violation:
 
-- **Mysterious Name** — a function, variable, or type whose name
-  doesn't reveal what it does or holds -> rename it; if no honest name
-  comes, the design's murky.
-- **Duplicated Code** — the same logic shape appears in more than one
-  place -> extract the shared shape, call it from both.
-- **Feature Envy** — a method that reaches into another object's data
-  more than its own -> move the method onto the data it envies.
-- **Data Clumps** — the same few fields or params keep travelling
-  together (a type wanting to be born) -> bundle them into one type,
-  pass that.
-- **Primitive Obsession** — a primitive or string standing in for a
-  domain concept that deserves its own type -> give the concept its
-  own small type.
-- **Repeated Switches** — the same `switch`/`if`-cascade on the same
-  type recurs across the code -> replace with polymorphism, or one map
-  every site shares.
-- **Shotgun Surgery** — one logical change forces scattered edits
-  across many files -> gather what changes together into one module.
-- **Divergent Change** — one file or module is edited for several
-  unrelated reasons -> split so each module changes for one reason.
-- **Speculative Generality** — abstraction, parameters, or hooks added
-  for needs nothing yet has -> delete it; inline back until a real need
-  shows.
-- **Message Chains** — long `a.b().c().d()` navigation the caller
-  shouldn't depend on -> hide the walk behind one method on the first
-  object.
-- **Middle Man** — a class or function that mostly just delegates
-  onward -> cut it, call the real target direct.
-- **Refused Bequest** — a subclass or implementer that ignores or
-  overrides most of what it inherits -> drop the inheritance, use
-  composition.
-- **Swelling File** — the diff pushes a file toward a size a reader can
-  no longer hold in their head -> split along the seam the new code
-  opened, in this change.
-- **Dual Path** — an old API or path kept alive beside its replacement,
-  with no external consumer left -> delete the old path in the same
-  change.
+- **Mysterious Name** -> rename it; if no honest name comes, the design's murky.
+- **Duplicated Code** -> extract the shared shape, call it from both.
+- **Feature Envy** -> move the method onto the data it envies.
+- **Data Clumps** -> bundle the values that travel together into one type, pass
+  that.
+- **Primitive Obsession** -> give the domain concept its own small type.
+- **Repeated Switches** -> replace with polymorphism, or one map every site
+  shares.
+- **Shotgun Surgery** -> gather what changes together into one module.
+- **Divergent Change** -> split so each module changes for one reason.
+- **Speculative Generality** -> delete it; inline back until a real need shows.
+- **Message Chains** -> hide the walk behind one method on the first object.
+- **Middle Man** -> cut it, call the real target direct.
+- **Refused Bequest** -> drop the inheritance, use composition.
+- **Swelling File** — the diff pushes a file toward a size a reader can no
+  longer hold in their head -> split along the seam the new code opened, in
+  this change.
+- **Dual Path** — an old API or path kept alive beside its replacement, with no
+  external consumer left -> delete the old path in the same change.
 
 ## Reader load
 
-A diff is read far more often than it is written, so the cost that matters in
-review is the work a future reader must do, not the line count or the
-cyclomatic score. Measure it on two independent axes. **Layers to trace**: how
-many indirections sit between a question and its answer. **State to hold**:
-how much hidden or mutable context the reader must keep in their head. A flat
-file with fifty globals can be as hard to reason about as a six-layer adapter
-stack, so check both. The same limit holds for an agent reading the code:
-working memory is finite for readers of every kind.
+Judge the work a future reader must do, not the line count or the cyclomatic
+score. Measure it on two independent axes, and check both. **Layers to trace**:
+how many indirections sit between a question and its answer. **State to hold**:
+how much hidden or mutable context the reader must keep in their head.
 
 When the diff makes code harder to trace, look for these and name the one you
 find:

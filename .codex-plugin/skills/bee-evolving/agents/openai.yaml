@@ -1,5 +1,5 @@
 interface:
   display_name: "Bee Evolving"
-  short_description: "Run bee's gated self-improvement loop over its collected feedback digest. Use when the human asks bee to improve itself from ranked friction/feedback — in the bee repository only, on the human's explicit invocation. Never auto-runs, never runs in a host repo, never pushes on its own."
+  short_description: "Run bee's gated self-improvement loop over its feedback digest. Use when the human asks bee to improve itself from ranked friction, in the bee repo only, or when bee-eval-upkeep hands over proposals_due. Only that drafting entry runs unattended. Not for recording a settled fact (bee-capturing)."
 policy:
   allow_implicit_invocation: false

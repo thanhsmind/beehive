@@ -4,10 +4,9 @@
 
 When you reimplement behavior that something else owns: a platform API, a
 collation order, a serializer's number formatting, a shell's argument
-resolution, another runtime's string semantics. The rules are written down
-somewhere, but the written rules and the shipped behavior are not the same
-thing — and your test's expectations, if you author them from the docs or
-from intuition, encode your reading rather than the reality you must match.
+resolution, another runtime's string semantics. Do not author the expectations
+from the docs or from intuition: they encode your reading, not the reality you
+must match.
 
 ## Mechanism
 
@@ -56,17 +55,8 @@ fn collation_matches_the_platform() {
 
 ## Notes
 
-Two of those rows contradict what a careful reading of the documentation
-suggests. That is the point of the pattern: `"a01"` and `"a1"` comparing
-*equal* — not merely adjacent — and case ranking below every letter
-difference are behaviors you adopt only because you asked. A reimplementation
-built on the documented rules alone passes its own tests and disagrees with
-production.
-
-Record where the vectors came from and how to regenerate them. A pinned
-table with no provenance becomes unmaintainable the first time the oracle
-legitimately changes, because no one can tell a stale expectation from a
-real regression.
+Record where the vectors came from and how to regenerate them. Without that,
+nobody can tell a stale expectation from a real regression.
 
 When the oracle is available at test time, prefer querying it in the test
 over a frozen table — the table is for oracles you cannot invoke from the

@@ -8,9 +8,8 @@ description: "Apply when writing stateful logic, or when code branches a lot or 
 Encode the real domain in a data structure instead of scattering it across
 conditionals. Scattered booleans, repeated shape assumptions and branching
 spread over several files are accidental complexity; a structure that matches
-the domain makes invalid states unrepresentable and deletes branches. Choosing
-it while you write is cheap, and recovering it later reads as a refactor that
-gets deferred.
+the domain makes invalid states unrepresentable and deletes branches. Choose
+it while you write.
 
 Reach for a state machine over booleans and phase checks, a typed object over
 loose parameters, a map or tagged union over branching across files, a reducer

@@ -5,10 +5,10 @@ description: "Apply when a bug is reported and you do not yet have it happening 
 
 # Reproduce First
 
-A bug you cannot trigger is a bug you cannot verify fixed. Before you open the
-implementation, make the failure happen on purpose, by the cheapest path that
-shows it: the exact command, the exact input, the exact wrong output. "Sometimes fails on save" is a report, not
-a repro — your first deliverable is a way to make it fail every time.
+Before you open the implementation, make the failure happen on purpose, by the
+cheapest path that shows it: the exact command, the exact input, the exact
+wrong output. "Sometimes fails on save" is a report, not a repro — your first
+deliverable is a way to make it fail every time.
 
 The repro is also the finish line. "I changed something and the report stopped
 coming in" is not a verified fix. "The repro failed before the change and
@@ -16,9 +16,8 @@ passes after it" is.
 
 **When it will not fail on demand, stop guessing and instrument.** Add logging
 at the suspect value, read the actual error, and vary one input at a time.
-An edit made in hope changes the scene without telling you anything; an
-observation aimed at one question does. Treat a restart as part of the repro
-when the report says it fails after one: stale state is an input.
+Treat a restart as part of the repro when the report says it fails after one:
+stale state is an input.
 
 **Not the same as `bee-principle-red-before-green`.** This one is about getting the
 bug to happen at all, by any means — a shell command, a curl, a click path.

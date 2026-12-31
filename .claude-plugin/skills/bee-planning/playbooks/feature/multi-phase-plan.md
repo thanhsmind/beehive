@@ -4,33 +4,29 @@ You own the plan, not the code. The plan is a checklist an owner runs box by
 box and the operator audits from the evidence. This is for work that spans
 phases or stacked PRs. The plan is the deliverable. Do not implement.
 
-1. When the change is one or two files with an obvious approach, skip the plan.
-   Say so and stop, because a plan for a change that small costs more than the
-   change.
+1. When the change is one or two files with an obvious approach, skip the
+   plan. Say so and stop.
 2. Settle open questions by prototype before you write. For a question about
    layout, timing, behavior, or whether an API works, run
-   `playbooks/spike/prototype.md`. Keep the branch, the SHA and the screenshots
-   for Appendix A. Ask the operator only about a product or preference call that no run can settle
-   (`bee-principle-never-block-on-the-human`), and give options, because a question with options
-   costs the operator a pick and a bare question costs a round trip.
-3. Explore in gathers started with `bee dispatch prepare --kind gather`, on the read role's configured model. Each returns file pointers, conventions,
-   test commands and entry points. No inlined dumps, because the plan's lead keeps its context for the plan
+   `playbooks/spike/prototype.md`. Keep the branch, the SHA and the
+   screenshots for Appendix A. Ask the operator only about a product or
+   preference call that no run can settle
+   (`bee-principle-never-block-on-the-human`), and give options.
+3. Explore in gathers started with `bee dispatch prepare --kind gather`, on
+   the read role's configured model. Each returns file pointers, conventions,
+   test commands and entry points. No inlined dumps
    (`bee-principle-guard-the-context-window`).
 4. Choose the program's grouping by the rule in
-   `bee-planning/references/plan-artifact.md` under "Phase plan vs epic
-   map". Use phases only when the work has observable milestones a user could
-   demo in order, never technical buckets. Use an epic map when capability or
-   risk areas explain the work more honestly than a timeline. Never force 2 to
-   4 phases onto work that is really one slice. The rule has one home there, so
-   a copy here cannot drift from it.
-5. Copy the skeleton below into the plan file and fill every placeholder. Unless
-   the operator names a path, write the file under `docs/history/<feature>/`,
-   for example `program-plan.md`, beside the feature's own `plan.md`. Keep every
-   heading and every sub-block in the order shown. One section per PR. One PR is
-   one change with its own evidence, built, verified and committed before the next
-   (`bee-principle-sequence-verifiable-units`), so a failure points at one PR. Name the execution playbook in **How to
-   read this**. Pick between `playbooks/session/autopilot-full.md` and
-   `playbooks/session/autopilot-stack.md` per the rule at the end of
+   `bee-planning/references/plan-artifact.md` under "Phase plan vs epic map".
+5. Copy the skeleton below into the plan file and fill every placeholder.
+   Unless the operator names a path, write the file under
+   `docs/history/<feature>/`, for example `program-plan.md`, beside the
+   feature's own `plan.md`. Keep every heading and every sub-block in the
+   order shown. One section per PR. One PR is one change with its own
+   evidence, built, verified and committed before the next
+   (`bee-principle-sequence-verifiable-units`). Name the execution playbook in
+   **How to read this**. Pick between `playbooks/session/autopilot-full.md`
+   and `playbooks/session/autopilot-stack.md` per the rule at the end of
    `playbooks/session/autopilot-stack.md`. A standing program takes
    `playbooks/session/orchestrate.md`.
 6. Write under `bee-technical-writing` in full, then `bee-unslop`. The body is
@@ -38,28 +34,22 @@ phases or stacked PRs. The plan is the deliverable. Do not implement.
    rules apply verbatim. "i dont want any abstract metaphors" and "write like
    hemingway". Each heading states the task or the finding. No long dashes. No
    mid-sentence colons.
-7. Check the file against the skeleton by hand, heading by heading, in the order
-   shown, and fix every drift. A plan whose shape drifts cannot be
-   audited box by box, and a rule left to memory is skipped under load
-   (`bee-principle-encode-lessons-in-structure`).
+7. Check the file against the skeleton by hand, heading by heading, in the
+   order shown, and fix every drift.
 8. Hand back. Post the plan path and the result of the shape check, then stop.
    Execution starts on the operator's explicit go, under the execution playbook
    the plan names, because a plan handed over is not a go.
 
 **Verification.** A PR is verified when each of its criteria has a result from
-the real surface (`bee-principle-prove-it-works`). The verify block has one box
-for each criterion, with a concrete scenario, the evidence it saves and its pass
-predicate. One reviewer, started through `bee dispatch prepare --kind reviewer`
-on the review role's configured model, checks them at the PR head before the
-merge. A perf block exists only when a criterion names a number: the metric, the
-probe, the trunk baseline measured first, and the rule with the number that fails. A PR that
-changes an interaction is review-gated. The operator reviews it in chat with
-screenshots and a video before merge. A PR that changes no interaction writes
-`**Review gate.** None. <PR id> is not review-gated.` and no boxes under it.
+the real surface (`bee-principle-prove-it-works`); the skeleton holds the
+boxes, and the reviewer runs on the review role's configured model. A PR that
+changes an interaction is review-gated. A PR that changes no interaction
+writes `**Review gate.** None. <PR id> is not review-gated.` and no boxes
+under it.
 
-**Control skill.** Pick it by surface. Drive each surface through the project's
-`verify-app` skill, or through the real interface itself when the project has
-none. A surface that nothing can drive is a risk in Appendix C.
+**Control skill.** Drive each surface through the project's `verify-app`
+skill, or through the real interface itself when the project has none. A
+surface that nothing can drive is a risk in Appendix C.
 
 ````markdown
 # <Program> plan
@@ -102,7 +92,7 @@ A PR is verified when each of its criteria has a result from the real surface.
 
 - [ ] Land each PR through `playbooks/session/opening-a-pr.md`. The `ship_visibility` rule opens it as a draft and the draft stays a draft until the operator says otherwise.
 - [ ] Run the repo's lint and typecheck once before the PR-facing push. Push with hooks on.
-- [ ] Run `bee-comment-review` over the diff before review, because bee writes no comment in code and a comment the diff added is the first thing a reviewer reads.
+- [ ] Run `bee-comment-review` over the diff before review, because bee writes no comment in code.
 - [ ] Triage every review comment per `playbooks/session/babysit.md`.
 - [ ] Send drift against current trunk to the merger as a cell before babysit and again before the merge-ready report. The owner never rebases, per `playbooks/session/orchestrate.md` § Merge safety.
 

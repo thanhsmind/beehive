@@ -1,10 +1,10 @@
 # Go Mode — Step-by-Step Reference
 
-Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with the owner's **two stops**, scope and acceptance (`gates-and-delegation.md`, "The gates"). **Go mode never auto-enters independent review** — independent review and its Gate 3 are a separate, user-invoked flow layered over a completed scope; see the boxed note after the diagram.
+Load this when executing go mode — the full bee pipeline from raw feature request to compounded learnings, closing verified but `unreviewed`. It chains every skill in sequence with the owner's **two stops**, scope and acceptance (`gates-and-delegation.md`, "The gates").
 
 Trigger: `/go [feature]`, "run the full pipeline", or "go mode".
 
-**Lane fast paths short-circuit this diagram** (`routing-and-contracts.md` "Lane ceremony in full"): `docs` lane skips the pipeline entirely (announce → write → format-check → capture). `tiny`/`small` collapse Steps 2–5 into: no plan.md (`tiny`) or an opt-in scoping synthesis + plan.md (`small`) → draft cell(s) previewed before persist, inline reality check → **one merged shape+execution record** (no owner stop) → execution (every code cell, `tiny` included, through `bee dispatch prepare`, because each role runs its own configured model; then `bee test --affected` one time) → orchestrator-authored done-report → capture. The full diagram below is the `standard`/`high-risk` pipeline.
+**Lane fast paths short-circuit this diagram:** `docs`, `tiny` and `small` follow `routing-and-contracts.md` ("Lane ceremony in full"). The diagram below is the `standard`/`high-risk` pipeline.
 
 ```text
 User: "/go [feature]"
@@ -45,7 +45,7 @@ DONE — verified, unreviewed, development continues
 
 Go mode never dispatches review automatically — not after the final slice, not at DONE (rule: agents-review-user-invoked). When the user explicitly asks for review (any time, any scope: this feature, a named batch, a commit range), run the review (`bee-hive`, "Skills that only the user starts") over that immutable scope: P1/P2/P3 findings, artifact verification, UAT, then Gate 3 (a hard stop — never auto-merge) inside that session, followed by `bee-shaping`'s walkthrough (Brief) for standard/high-risk. A merge/ship/release request while candidates sit unreviewed/stale reports the count + risk level and asks ONE question before ever spending a reviewer token.
 
-Separately, `standard`/`high-risk` swarming waves also run a semantic checklist judge once per slice at slice close over its capped `behavior_change` cells (table in `bee-hive/references/gates-and-delegation.md`, "Goal-check judge tier") — that is verification of the cells, not the boxed review flow above, and never triggers Gate 3 on its own.
+At slice close, `standard`/`high-risk` waves also run a semantic judge of the capped cells, as `gates-and-delegation.md` ("Goal-check judge tier") sets it. That is verification of the cells, not this review flow, and never triggers Gate 3 on its own.
 
 ## Pre-Pipeline: Bootstrap
 
@@ -60,7 +60,7 @@ Before invoking `bee-shaping`:
 
 Fixed gate questions live in `gates-and-delegation.md` ("The gates").
 
-Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per the **Gate Presentation Contract** (`routing-and-contracts.md`): plain-language layer in chat, in the user's language; full mechanical report written to `docs/history/<feature>/reports/` and linked, never pasted. The owner is asked **one question at a time**. `tiny`/`small` keep the same merge shape at a lighter ceremony (`routing-and-contracts.md` "Lane ceremony in full"): the reality check plus one merged record IS the contract there, and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3, and only when the owner asks: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
+Each gate is one question in the standard CONTEXT / QUESTION / RECOMMENDATION / options format, presented per `gates-and-delegation.md` ("Gate Presentation Contract"). The owner is asked **one question at a time**. For `tiny`/`small` the reality check plus one merged record is the contract (`routing-and-contracts.md`, "Lane ceremony in full"), and `tiny` closes with a done-report instead of Gate 3. Optional at the scope stop and Gate 3, and only when the owner asks: a cross-model second opinion; disagreement is quoted to the user, never auto-resolved.
 
 ## Gate Presentations
 
@@ -96,16 +96,16 @@ Fix cells created for P1s run through swarming, then reviewing re-runs (targeted
 
 ## The Slice Loop
 
-After each slice's swarm completes: later approved work remains → return to Step 3 (planning prep for the next slice), which hands straight to Step 4 (swarming) — the merged Gate 2 already covers execution for the rest of the feature, so it is never re-asked per slice. Final slice done → Step 5 (bee-capturing, Scribe) directly. Independent review is never part of this loop — it is a separate flow the user invokes on demand, over whatever scope they choose, independent of slice boundaries.
+After each slice's swarm completes: later approved work remains → return to Step 3 (planning prep for the next slice), which hands straight to Step 4 (swarming) — the merged Gate 2 already covers execution for the rest of the feature, so it is never re-asked per slice. Final slice done → Step 5 (bee-capturing, Scribe) directly.
 
-A context mark never stops a cell: past it, land first (cap and close the current slice, open no new slice), then write the handoff record with `bee state handoff write` and continue in the same session; nothing refuses, and the leader never hands off through waggledance (rule: `agents-context-handoff-65`). The same landing applies when the user asks for a switch with slices still left.
+A context mark never stops a cell: past it, land first (cap and close the current slice, open no new slice), then write the handoff record with `bee state handoff write` and continue in the same session (rule: `agents-context-handoff-65`). The same landing applies when the user asks for a switch with slices still left.
 
 ## Fallback Paths
 
 - **Spike result** (a spike opens only for migration, security, an external side effect, or work with no in-repo precedent, on one YES/NO question, with a time limit said before, and one try): YES — continue in the approved scope. NO — stop that direction; change the approach inside the approved scope, or ask the owner when the scope must change. Unclear with a significant risk — do not build that direction, and name what is missing. Unclear with a low risk — take the direction that is easy to undo and name the unknown. No follow-up spike for the same question. A workaround that "probably works" is not a path — plausibility is not evidence.
 - **SMALLER PATH check fails:** default is to redraft the shape before presenting Gate 2, rather than persist-then-preview.
 - **A BLOCKER that the leader cannot solve after the hats** (`gates-and-delegation.md`, "Hat wave"): no new round; present both positions to the user and ask "Return to planning with these specific concerns?".
-- **A handoff trigger fires mid-swarm** (rule: `agents-context-handoff-65`: the context mark, a green worktree merge, or the user asking for a switch)**:** past the context mark, write `.bee/HANDOFF.json` with `bee state handoff write` at the next clean stop, probe it once with a cold read, and continue in the same session; nothing refuses a claim, a wave, or `feature start`. After a green merge, `bee feature start` opens the next feature in the same session. A `[handoff_check]` line is a report of unmet merges: run `bee state handoff check` and finish each merge yourself, and never ask the owner for "go". Never hand off through waggledance and never tell the user to open a new session. Show the handoff and wait only when a user-owned gate or decision is pending. After a compaction or a `/clear`, the session triages each in-flight cell per `bee-swarming/references/swarming-reference.md` ("Fresh-session handoff in full").
+- **A handoff trigger fires mid-swarm** (the context mark, a green worktree merge, or the user asking for a switch): follow `.bee/playbooks/handoff.md` (rule: `agents-context-handoff-65`), and never hand off through waggledance. A `[handoff_check]` line is a report of unmet merges: run `bee state handoff check` and finish each merge yourself, and never ask the owner for "go". After a compaction or a `/clear`, the session triages each in-flight cell per `bee-swarming/references/swarming-reference.md` ("Fresh-session handoff in full").
 - **User rejects at any gate:** identify what feels wrong, return to the owning stage, update the artifact in place, re-present the same gate.
 
 ## Close-out

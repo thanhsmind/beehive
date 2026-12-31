@@ -55,13 +55,9 @@ to change beats one that is theoretically complete.
 
 When code is being built for a requirement that exists only as a
 prediction — "we'll need multi-tenancy eventually," "someone might
-want a plugin here" → don't build it. Speculative structure costs
-four times: the effort to build it, the delay to what is needed now,
-the drag it adds to every change that must route around it, and the
-rework when the future arrives shaped differently than predicted —
-which it usually does. Build for today's requirement and keep the
-code easy to change; changeability is the real hedge against the
-future, not prediction.
+want a plugin here" → don't build it. Build for today's requirement and keep
+the code easy to change; changeability is the real hedge against the future,
+not prediction.
 
 The boundary: YAGNI vetoes speculative features and premature
 flexibility, never quality. Tests, clear names, honest error
@@ -85,8 +81,7 @@ several unrelated ones → the concerns are fused; split them. Each
 unit — function, module, service — should have one responsibility,
 statable in one sentence without "and". Parsing and validating and
 persisting in one function means a change to the persistence rules
-risks the parser. The payoff is blast radius: a well-separated change
-is reviewable in isolation and breaks only what it touches.
+risks the parser.
 
 ### Information Hiding
 
@@ -97,7 +92,7 @@ the algorithm — and hide exactly that. The interface exposes only
 what callers need to do their job: not the record layout, not the
 retry policy, not the fact that there is a cache. When the hidden
 decision changes, one module's internals change and nothing else
-moves. A module that "hides" nothing is just a folder.
+moves.
 
 ### Cohesion over Convenience
 
@@ -106,9 +101,7 @@ types in `types/`, all constants in one file → regroup by why it
 changes. The question for placement is: when this changes, what must
 change with it? Things that change together for the same reason live
 together; things that merely look alike or get used at the same time
-do not. A `utils/` file is a place where code goes to lose its
-change-reason — each function in it belongs to some concern, and
-filing it as "util" hides which one.
+do not.
 
 ### Explicit Boundaries and Contracts
 
@@ -119,8 +112,7 @@ on. Inside the boundary, each side changes freely; at the boundary,
 changes are negotiated. External systems get the strictest form —
 translate their model into yours at the edge, so a vendor's API
 change hits one translation layer instead of bleeding through the
-codebase. A boundary nobody wrote down is a boundary that erodes one
-convenient shortcut at a time.
+codebase.
 
 Put the checking at the edge and nowhere else. Anything that enters
 from outside — CLI arguments, config, files, network, another
@@ -196,8 +188,7 @@ against it; modeled as `Disconnected | Connected(socket)`, the
 absurd combination has no spelling, and the guards evaporate. Prefer
 types over runtime checks, checks at the boundary over checks
 everywhere, and required constructor arguments over half-built
-objects patched up later. Every state the structure cannot express
-is a class of bug that cannot be written.
+objects patched up later.
 
 Four habits carry most of the weight. Give each meaning its own type:
 two ids that are both strings underneath get a newtype each, validated
@@ -211,40 +202,30 @@ parallel one that drifts.
 
 ### One Writer for Shared State
 
-When two actors — threads, workers, sessions, services — touch the
-same mutable thing → first ask whether they need the same thing at
-all. Most do not: give each its own copy, its own file, its own
-partition, and merge the results in one place afterwards. When they
-truly must share it, allow exactly one writer and make the structure
-enforce that — an owning task the others send messages to, a lock
-held by one component, a store with a single write path — never a
-convention every caller must remember. Two writers coordinated by
-care produce the bug that only shows up under load, and no test
-written in a quiet room catches it.
-
-Work in this order. List the shared mutable things first. For each,
-try to remove the sharing: each actor gets its own file, key or
-record, and the pieces are merged where they are read. Note that two
-writers of different fields in one JSON file still share it; the
-separation has to reach the file, not just the field. Only when one
-shared target is a real invariant — a single counter that must be
-globally ordered — enforce one writer structurally. Treat "we need a
-lock" as a smell to check, not an answer to reach for.
+When two actors — threads, workers, sessions, services — touch the same
+mutable thing → list the shared mutable things, then first ask whether they
+need the same thing at all. Most do not: give each actor its own copy, file,
+key, record or partition, and merge the results where they are read. Two
+writers of different fields in one JSON file still share it; the separation
+has to reach the file, not just the field. When they truly must share it — one
+shared target is a real invariant, such as a single counter that must be
+globally ordered — allow exactly one writer and make the structure enforce
+that: an owning task the others send messages to, a lock held by one
+component, a store with a single write path, never a convention every caller
+must remember. Treat "we need a lock" as a smell to check, not an answer to
+reach for. Two writers coordinated by care produce the bug that only shows up
+under load, and no test written in a quiet room catches it.
 
 ### The Rule of Three
 
 When you meet the second occurrence of a pattern and feel the pull to
-extract → wait for the third. Two points define any line: with two
-examples you cannot tell the shared essence from coincidence, and an
-abstraction guessed from two callers tends to fit neither once a
-third arrives — it then grows parameters and conditionals to cover
-cases it never anticipated. Duplication is a cheap, honest debt,
-paid off easily when the pattern proves real; the wrong abstraction
-is an expensive one, because unwinding shared code is far harder
-than sharing duplicated code. Extract on the third occurrence, when
-the invariant part has shown itself. And when an existing
-abstraction already fits badly, inline it back into its callers,
-delete what each does not use, and re-extract from what remains.
+extract → wait for the third. Two examples cannot separate the shared essence
+from coincidence. Duplication is a cheap, honest debt; the wrong abstraction
+is an expensive one, because unwinding shared code is far harder than sharing
+duplicated code. Extract on the third occurrence, when the invariant part has
+shown itself. And when an existing abstraction already fits badly, inline it
+back into its callers, delete what each does not use, and re-extract from what
+remains.
 
 ### The Deletion Test
 
@@ -258,8 +239,7 @@ interface wrapped around nothing, paying the cost of indirection for
 no behavior. A three-line `OrderValidator` wrapping one if-check
 disappears cleanly on deletion — inline it and remove the module. A
 `RetryingClient` wrapping a flaky network call does not: delete it,
-and each of its five callers now needs to write its own backoff loop
-— it was earning its keep.
+and each of its five callers now needs to write its own backoff loop.
 
 ### One Adapter, Two Adapters
 
@@ -308,33 +288,25 @@ second is never removed because nobody owns the removal. The tests
 move with the callers: they now assert the new contract, and tests
 that only pinned the old internals are deleted, not ported. Add no
 compatibility shim unless a user outside this change depends on the
-old surface; inside one repo the compiler finds every caller. This
-is the code-side twin of Replace, Don't Layer,
-which says the same about tests behind a deepened interface.
+old surface; inside one repo the compiler finds every caller.
 
 ### Replace, Don't Layer
 
 When a module is deepened behind a wider interface → delete the old
 shallow unit tests that targeted its former pieces once interface-level
-tests cover the same behavior through the new interface. Keeping both
-is layering, not extra safety: two suites now assert overlapping
-ground, and the old ones sit behind the new interface where a
-legitimate internal refactor — reordering a step, renaming a helper —
-turns them red with no behavior change. That red is the diagnosis: the
-old tests were testing past the interface, and the fix is deletion,
-not a rewrite. A module split into `helper()` and `validate()` with
-their own unit tests, then merged behind one deep function: once tests
-against the merged function's interface cover the same ground, delete
-the two old unit tests the same day the replacement lands.
+tests cover the same behavior through the new interface. Keeping both is
+layering, not extra safety. When a legitimate internal refactor — reordering a
+step, renaming a helper — turns an old test red with no behavior change, it
+was testing past the interface, and the fix is deletion, not a rewrite.
 
 ### Foundational Thinking: Data Structures First
 
 When you are about to write logic, or choose the first types of a new area
 → settle the data shape first. The right shape makes the code that reads and
-writes it obvious; the wrong one is rewritten around for as long as it
-lives. Define the core types early, trace every access pattern against them,
-and choose the structure that matches the dominant paths. A data-structure
-change made late is a rewrite; made early it is often a one-line diff.
+writes it obvious. Define the core types early, trace every access pattern
+against them, and choose the structure that matches the dominant paths. A
+data-structure change made late is a rewrite; made early it is often a
+one-line diff.
 
 Two kinds of decision, two kinds of protection. A *structural* decision (the
 core types, what is shared, what runs first) protects option value: the
@@ -377,9 +349,6 @@ cases pile up until nobody can say what the design is.
 4. **Think holistically, deliver incrementally.** The redesign is one
    picture; it lands as small steps, each a coherent state (see Split only on
    a real dependency in planning.md for when a step needs its own phase).
-
-This is the method for keeping option value when a design changes: the cost
-of the redesign is paid once, where bolting on is paid at every later change.
 
 ### Laziness Protocol
 
@@ -450,9 +419,6 @@ or lifecycle risk (see Make Illegal States Unrepresentable for the type-level
 half, and The Rule of Three for when to extract).
 
 ## Anti-patterns to Name on Sight
-
-Naming a smell precisely is the first step to arguing about it
-productively. Know these on sight:
 
 - **God object** — one component that accumulated responsibilities
   until everything depends on it and nobody changes it safely.

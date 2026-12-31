@@ -35,6 +35,6 @@ decisions: [<D-IDs>]
 
 Rules:
 
-- If a line has no real content, delete it — do not write "N/A". (Same drop-empty discipline as the full template.)
+- If a line has no real content, delete it — do not write "N/A".
 - If the work grows past `small` during planning, the lane changes upstream in `plan.md` first; then re-render as the full template. Never stretch the mini-brief to carry `standard` work.
-- Everything but Risk and Rollback is projected from the truth artifacts; an undecided rollback is "OPEN QUESTION", not a plausible guess.
+- An undecided rollback is "OPEN QUESTION", not a plausible guess.

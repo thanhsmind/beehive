@@ -1,9 +1,7 @@
 # How to Shape Work
 
-Planning is not paperwork. It is the act of choosing a shape for the work —
-its size, its order, its boundaries — before any of it exists. A good shape
-makes the work almost implement itself; a bad one guarantees rework no
-amount of careful coding can recover. This guide is about choosing well.
+Planning chooses a shape for the work — its size, its order, its boundaries —
+before any of it exists.
 
 ## Where to look
 
@@ -33,14 +31,12 @@ amount of careful coding can recover. This guide is about choosing well.
 When sizing any incoming request → match ceremony to real risk, not to how
 the request sounds. A one-line config change described in an excited
 paragraph is still a one-line config change. A "quick tweak" to session
-handling is not quick, no matter how it was phrased. The request's tone
-carries zero information about its risk; the touched surfaces carry all
-of it.
+handling is not quick, no matter how it was phrased.
 
-"Honest" is the load-bearing word. The smallest shape is not the one with
-the least process — it is the smallest one that still covers what the work
-actually endangers. Skipping a design pass on a rename is honest. Skipping
-it on a schema change is not smaller, it is deferred and more expensive.
+The smallest shape is not the one with the least process — it is the smallest
+one that still covers what the work actually endangers. Skipping a design pass
+on a rename is honest. Skipping it on a schema change is not smaller, it is
+deferred and more expensive.
 
 Default to the light end, then escalate on evidence. The reverse policy —
 heavy ceremony by default, trimmed when someone complains — trains everyone
@@ -59,8 +55,7 @@ When the work touches any of these → escalate the shape:
   Anything a consumer you can't see may depend on. Removing "unused"
   response fields is a breaking change until proven otherwise.
 - **Cross-system boundaries.** Two services, a queue between them, a
-  third-party API. Failure modes multiply at the seams, and the seams are
-  exactly where local testing is weakest.
+  third-party API.
 - **Behavior an existing test asserts.** The test is a signed statement
   that someone once cared. Changing the behavior means finding out why
   before deciding the test is merely stale.
@@ -81,10 +76,11 @@ probably fine" earns nothing.
 
 When a standard or high-risk shape has an interface that is genuinely
 open — no locked decision and no existing pattern already dictates it →
-do not commit to the first idea. Sketch 2-3 candidates alone, in the same
-turn. Force each candidate into a radically different constraint, so the
-shapes differ and are not the same shape three times. Blind lanes or parallel
-workers run only when the owner asks, and then as the procedure in
+do not commit to the first idea. With an interface that is not open, skip the
+move. Sketch 2-3 candidates alone, in the same turn. Force each candidate into
+a radically different constraint, so the shapes differ and are not the same
+shape three times. Blind lanes or parallel workers run only when the owner
+asks, and then as the procedure in
 `bee-hive/references/gates-and-delegation.md` ("Blind lanes and convergence")
 says. The constraints are:
 
@@ -102,12 +98,7 @@ seam, and its tradeoffs.
 Compare the three by **depth** (how much a caller gets per call),
 **locality** (where a future change would concentrate), and **seam
 placement** (what actually sits behind the boundary) — then recommend
-one, with a stated reason. An opinionated read beats a menu; three
-options with no verdict just moves the decision instead of making it.
-
-Skip the move entirely when the interface is not actually open — a
-locked decision or an existing pattern already dictates the shape, and more
-candidates that confirm what is already fixed only spend time.
+one, with a stated reason. Never hand back a menu.
 
 Example: an order-export module's public surface could return raw rows,
 a formatted string, or a writer that takes a destination. Candidate A
@@ -126,14 +117,12 @@ finishes, and proves. Four properties make one good:
 
 - **One outcome.** State it in a sentence with one verb. "Validate upload
   size on the server and return 413" is one outcome. "Fix uploads and
-  clean up the handler" is two, and the second will be done badly while
-  attention is on the first.
+  clean up the handler" is two.
 - **A verifiable exit state.** Before starting, you can write down the
   command or check that will prove it done — a test that flips green, an
   endpoint that returns the new field, a build that passes with the flag
   on. "Done when it feels solid" is not an exit state.
-- **Explicit dependencies.** Name what must exist first. A unit that
-  discovers its prerequisites mid-flight blocks, and blocked work rots.
+- **Explicit dependencies.** Name what must exist first.
 - **Files named.** List where the change lands. This is the cheapest
   possible dry run: if you cannot name the files, you have not understood
   the work, and the plan is hiding a research task inside an
@@ -173,22 +162,20 @@ you find at unit 4 that invalidates units 1 through 3.
 
 **No edges means parallel.** Draw the dependency edges explicitly, then
 look for what is *not* there: units with no edges between them can proceed
-in parallel, and pretending otherwise serializes work for no reason.
+in parallel.
 
 ## Sequence work into verifiable units
 
 When work is a sweep, a migration or a run of similar edits, and when you
 order commits and cells for a reviewer → cut it into small units that each end
 in a state you can check, and do not advance until the current unit is green.
-One discipline, two altitudes: how you execute and how you deliver.
 
 **Execution.** Check each change with its quick check before starting the next
 (wider runs wait: [behavior-acceptance.md](behavior-acceptance.md), "Three
-times to verify"). Never batch the edits and check once at the end. Each unit is a before and after bracket: a
-known-good state, one change, run the check, then proceed. Start from a clean
-base first, so every check measures against the real baseline and not against
-leftover failures. When a lever does the edits (Build the lever), the per-unit
-check is nearly free; run it anyway.
+times to verify"). Never batch the edits and check once at the end. Start from
+a clean base first, so every check measures against the real baseline and not
+against leftover failures. When a lever does the edits (Build the lever), the
+per-unit check is nearly free; run it anyway.
 
 **Delivery.** Order commits, and the cells that produce them, in the order
 that proves the work. The canonical shape is the observed red first and the
@@ -199,22 +186,10 @@ reshape (Subtract before you add), a baseline capture before the treatment,
 the scaffold before the feature. Each commit lands on its own, and the
 sequence reads as an argument.
 
-The pattern in three lines:
-
-- Pick the smallest unit that ends in a check: an edit and its check, or a
-  commit that stands alone.
-- Verify before advancing: red to green per unit, never deferred to a final
-  batch.
-- Order the units so the sequence builds confidence by itself, for you while
-  you execute and for the reviewer reading it.
-
 **Why.** A break caught at the unit that caused it is cheap to localize. A
 break caught after a batch is buried, and you have already built further on a
-broken base. Sequencing the same units into a delivery a reviewer can replay
-turns "trust me" into "watch it go red, then green."
+broken base.
 
-This is the sequencing complement to Prove it works in `tests.md`, which keeps
-each check real, and to Build the lever, which makes the per-unit check cheap.
 A unit that cannot be checked alone is not a unit; fold it into the one before
 (Split only on a real dependency).
 
@@ -269,9 +244,7 @@ Build order versus discovery order names the spike as the unit that answers an u
 fact before the units depending on it proceed. This is its craft.
 
 A spike answers exactly **one named question** — write the question down
-before touching code. A spike that starts without a written question is
-not a spike; it is unstructured exploration that happens to produce a
-diff, and it will not be obvious afterward whether it answered anything.
+before touching code. A spike without a written question is not a spike.
 
 The question's shape decides the spike's shape:
 
@@ -283,15 +256,11 @@ The question's shape decides the spike's shape:
 - **A UI or shape question** — "what should this look like" → build 2-3
   structurally different variants: different layout, different
   information hierarchy, different primary affordance. Variants that
-  differ only in color or copy answer nothing — that is a tweak wearing
-  a spike's clothes. More than five variants stops being different and
-  starts being noise.
+  differ only in color or copy answer nothing. More than five variants stops
+  being different and starts being noise.
 
 Both shapes share the same restraint: no tests, no error handling beyond
-what keeps the thing runnable, no abstractions. A spike exists to learn
-one thing fast; polish spent on code about to be thrown away is waste,
-and an abstraction built on a model nobody has validated yet is a guess
-wearing architecture's clothes.
+what keeps the thing runnable, no abstractions.
 
 On completion, capture the validated decision — the answer and the
 question it settled — in the decision log or CONTEXT.md, and fold the
@@ -301,33 +270,27 @@ source rather than reconstructed from memory.
 
 ## Plan the current slice; headline the rest
 
-When the plan reaches past the current slice → drop to headlines. Detail
-decays: every specific decision made about phase 3 — file names, function
-signatures, edge-case handling — is a bet placed before phase 1 has taught
-you anything. Most of those bets lose, and each loss costs twice: once to
-write, once to notice it is now wrong and misleading.
+When the plan reaches past the current slice → drop to headlines. A decision
+about a later phase — file names, function signatures, edge-case handling — is
+a bet placed before phase 1 has taught you anything.
 
 So plan asymmetrically. The current slice gets full resolution: units,
 dependencies, files, exit states. Later slices get headlines — one line
 each stating the outcome, enough to prove the sequence is sane and the
 current slice isn't painting anything into a corner. "Slice 3: replace
 the polling loop with the webhook, remove the poller" is a fine headline.
-Its unit breakdown, written today, is waste with a due date.
 
 ## Subtract before you add
 
-When a change would add to a system, look first at what can leave it. Removal
-is the cheapest work in the plan and it makes every later step smaller.
+When a change would add to a system, look first at what can leave it.
 
 - **Remove before you build.** Put the deletion step ahead of the
   construction step, so the new work lands on the simpler base.
 - **Reach the minimum before you polish.** Get the smallest version working,
-  then decide what quality it deserves. Polish on a version that later shrinks
-  is lost.
+  then decide what quality it deserves.
 - **Build for use you have seen.** An edge case nobody has hit is a guess; wait
   until it appears.
-- **Add no guard or parser the contract does not ask for.** Each one is code
-  to read, test and keep true for a case the contract never named.
+- **Add no guard or parser the contract does not ask for.**
 - **Delete a stub with no content.** A reference that holds nothing the reader
   cannot already find elsewhere is removed, not left as a placeholder.
 
@@ -359,15 +322,12 @@ through the whole system that a user (or a test acting as one) can traverse.
 
 Example: for "CSV export of orders," the skeleton is a button that
 downloads a real CSV containing one hard-coded-query column of real data.
-No filters, no streaming, no encoding options. It is small and unimpressive
-and it proves the route, the auth, the query path, and the download
-plumbing all connect — the four places the surprises live.
+No filters, no streaming, no encoding options. It proves the route, the auth,
+the query path, and the download plumbing all connect.
 
 Structural work — abstractions, generalization, performance — rides
 *after* proof of life, because until the skeleton walks you do not know
-which structure the system needs. Abstractions designed before the first
-end-to-end pass are guesses wearing architecture's clothes; half of them
-generalize the wrong axis, and by then they have dependents.
+which structure the system needs.
 
 ## The smaller-path question
 
@@ -382,9 +342,7 @@ Common cheaper shapes hide in plain sight: an existing mechanism that
 already does 80% of this, a config value instead of a subsystem, deleting
 the thing instead of fixing it.
 
-If the question finds a smaller path, redraft. The ten minutes of
-redrafting is the highest-leverage time in the entire effort — every unit
-you delete now is a unit nobody implements, reviews, or maintains.
+If the question finds a smaller path, redraft.
 
 ## Scope integrity: split, never shrink
 
@@ -392,9 +350,7 @@ When agreed work will not fit the time or size available → there are
 exactly two honest moves: split it into slices, or renegotiate it with
 whoever owns the requirement. There is no third move where the plan
 quietly delivers less than what was agreed and hopes the gap goes
-unnoticed. Silent shrinkage is the most corrosive planning failure,
-because the owner's mental model and the actual system diverge without
-either party knowing.
+unnoticed.
 
 Splitting is not shrinking. "Search ships this slice without typo
 tolerance; typo tolerance is slice 2, here is its headline" preserves the
@@ -407,16 +363,13 @@ knows which half of the value was the point.
 
 A plan the owner approved is a fixed point. It stays byte-stable from the
 moment of approval; the approved text is what "on plan" means, and it is
-the only thing drift can be measured against. If the artifact quietly
-evolves under the work, "we followed the plan" becomes unfalsifiable.
+the only thing drift can be measured against.
 
 Reality will still disagree with the plan — that is expected and fine.
 When it does → the change is a new decision made in the open: state what
 changed, why, and what it displaces, and get the owner's yes. Then the
 plan is amended as a visible edit. What is never fine is discovering the
-change in the diff. An edited plan and a changed plan look identical in
-the file; only the conversation around them distinguishes a decision from
-a drift.
+change in the diff.
 
 ## The cold-pickup test
 
@@ -430,8 +383,4 @@ is a hole. The usual holes: a term of art defined only in discussion
 everyone agreed to verbally, an exit state that lives in someone's head,
 a "the obvious place" that is obvious to exactly one person.
 
-This is not bureaucracy; it is the definition of whether planning is
-finished. A plan that requires its author standing next to it is not a
-plan — it is a promise to be interrupted. Work that passes cold pickup
-can be handed to anyone, parallelized freely, and resumed after a month.
-Work that fails it has a single point of failure, and it is you.
+Planning is finished only when the plan passes this test.

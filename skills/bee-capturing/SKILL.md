@@ -72,8 +72,10 @@ section deleted), a stranger rebuilds the same behavior on another
 stack. One area = one spec, forever — locate before you create, update
 in place, never fork a `-v2`. A flow-shaped behavior — states,
 sequence, containment, routing — always gets a Mermaid diagram
-section, never prose alone (`references/area-spec.md` "Diagrams"). Outside Pointers, business vocabulary
-only: no language, framework, class, table, or file name.
+section, never prose alone (`references/area-spec.md` "Diagrams"). Specs describe
+behavior, never code: outside Pointers, business vocabulary only — no language,
+framework, class, table, or file name — and deleting Pointers removes no
+business meaning.
 
 Deltas come from evidence — capped cells, verification output, UAT
 records, user answers — never from plan.md, never from memory. A claim
@@ -94,11 +96,8 @@ Spec craft — what to write, what to omit, honest gaps:
 "Harvest Interview", "Rebuild Checklist"). In a bundle repo the CLI
 names the write target and emits the frontmatter — `bee knowledge new`;
 never pick paths or type frontmatter blocks by eye. Concept authoring
-follows the knowledge rules printed by `bee knowledge consolidate`: the
-body opens with one line `Read when: <situation>`, title and description
-carry the searched words, and `bee knowledge check` warns on
-`missing_read_when`, `directory_anchor`, and `long_concept`. The full loop
-— search, decide, write, relate, validate — is
+follows the knowledge rules that `bee knowledge consolidate` prints; the full
+loop — search, decide, write, relate, validate — is
 `references/concept-authoring.md`.
 
 When a captured behavior change touches a file an area concept anchors,
@@ -112,13 +111,11 @@ commit, headline first — title, description, the `Read when:` line —
 never as an appended correction. A wrong concept the cell did not fix is
 reported at cap with `--knowledge-wrong "<path> — <what was wrong>"`.
 
-Every area template section opens with the one question it answers for
-a rebuilder and names the sources that feed it, followed by a deletion
-line that tells the writer when to remove a line a test already states.
-A business rule bullet may carry an optional `— status: <active|temporary|retired>; proves: <path>`
-tail when its status or verification differs from its concept; the
-decision link stays on the concept. The templates rule and the cut area
-template: `docs/knowledge/areas/okf-profile/freshness-and-document-homes.md`.
+The template's section questions, deletion lines and optional
+`— status: …; proves: …` rule tail are in `references/area-spec.md`
+("Area Spec Template"); their rules and the cut area template are in
+`docs/knowledge/areas/okf-profile/freshness-and-document-homes.md`. The
+decision link stays on the concept.
 
 ## Compound — close with what you learned
 
@@ -133,18 +130,15 @@ runs it.
 1. Flush the capture queue: `bee capture list`, then oldest-first give
    each stub its full spec merge and `bee capture flush --id <id>
    --into <spec>`. A stub is never dropped or summarized away.
-2. Close no longer writes `promote-proposals.md` — consolidation happens in
-   the writer cell before merge so code and knowledge land in main together.
-   Older pre-existing `docs/history/<feature>/promote-proposals.md` files
-   from earlier features drain once: review the proposal, merge what
-   survives (check bullets against the bundle and shipped source), and close
-   the loop with `bee state scribing-run --feature <feature>`.
+2. Close no longer writes `promote-proposals.md`. Drain any older
+   `docs/history/<feature>/promote-proposals.md` once: review the proposal,
+   merge what survives (check bullets against the bundle and shipped source),
+   and close the loop with `bee state scribing-run --feature <feature>`.
 3. From the feature's artifacts — CONTEXT.md, plan, cell traces,
    worker reports, review findings — write one dated learnings file
    (`references/promotion.md` ("Harvest Discipline", "Learnings File
-   Template")); read the touched areas' existing entries first, so the
-   harvest extends the layer instead of restating it. Before the
-   harvest, check that each capped cell's proof pointer resolves; a
+   Template")). Before the harvest, check that each capped cell's proof
+   pointer resolves; a
    dead pointer is a friction entry. Dispatch the readers through the
    dispatch door as gathers, with two named lenses: **learnings**, and
    **divergent** — proof the agent only self-reported, second-order
@@ -156,16 +150,13 @@ runs it.
    A single source clears the waste bar only with a named waste figure;
    two independent sources raise confidence. When the target already
    states the lesson and the run still broke it, promote a wording or
-   placement change that makes it fire, never a second copy. Prefer an executable check over prose (which routes only into a
-   skill the run actually opened or tunes its description), and when an
-   already-promoted pattern recurs, escalate it to a durable owner —
-   hook, guard, doctor check, or test — or record the one-line reason
-   prose stays (`references/promotion.md` ("Promotion Decision Tree")).
+   placement change that makes it fire, never a second copy. Prefer an
+   executable check over prose, and route or escalate by
+   `references/promotion.md` ("Promotion Decision Tree").
    A repeated reflection follows
    `docs/knowledge/areas/human-mailbox/overview.md` ("A mistake seen twice").
-5. Log the decisions future planning must honor; supersede outdated
-   ones, never edit them. File unresolved friction with
-   `bee backlog add` so grooming can hunt it later.
+5. Log the decisions future planning must honor. File unresolved friction
+   with `bee backlog add` so grooming can hunt it later.
 6. Housekeeping, warn-never-block: refresh the feedback digest and
    sweep the feature scratch — a failure here is a one-line warning,
    never a delay or reversal of the close.
@@ -178,8 +169,6 @@ runs it.
 
 - The state layer is read-first, sync-on-change: read it before
   working in an area; sync it the moment behavior changes, not later.
-- Specs describe behavior, never code — technology names live only in
-  Pointers, and deleting Pointers must remove no business meaning.
 - Historical records are never rewritten: decisions are superseded,
   learnings and logs appended. History lives in git, not in prose.
 - Secrets and PII never enter a spec, decision, learning, or backlog
