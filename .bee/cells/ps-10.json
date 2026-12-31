@@ -1,0 +1,292 @@
+{
+  "id": "ps-10",
+  "feature": "prompt-shrink",
+  "title": "Shrink the principles and the guides that they cite",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "19454364-0c86-4cbc-9ad7-55a03b2201d3"
+  ],
+  "files": [
+    "skills/bee-principle-*",
+    "expertise/planning.md",
+    "expertise/architecture.md",
+    "expertise/tests.md",
+    "expertise/tests/**",
+    "expertise/thinking.md",
+    "expertise/debugging.md",
+    "expertise/decisions.md",
+    "docs/history/prompt-shrink/coverage/ps-10.md"
+  ],
+  "read_first": [
+    "docs/history/prompt-shrink/CONTEXT.md",
+    "docs/history/prompt-shrink/writer-card.md",
+    "docs/history/prompt-shrink/hat-synthesis.md",
+    "/srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798729763075-5041-1/report-2.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "A principle is short on purpose: the rule, Check, Not when, Why, Depth. Its description line is a trigger and program data and stays. Cut a repeat inside one principle and a passage that its Depth guide says better. Keep each exception. For the guides see the ruling on expertise in hat-synthesis.md: headings, rules, checks and thresholds stay. critical_signatures.rs pins quotes in red-before-green, migrate-callers-then-delete and tests/patterns/proving-the-code-under-test-ran.md: keep the quotes, and name a moved line in `found`. The trial patch is .bee/tmp/ps-input/Beehive-2.142-lean.patch. A seat checked each hunk; its rows are in /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798729763075-5041-1/report-2.md. Take a hunk by its meaning, and put back each clause that a row names. Follow docs/history/prompt-shrink/writer-card.md in full: it holds what goes, what stays, the bytes that do not change, the proof and the commit. Write your coverage rows in docs/history/prompt-shrink/coverage/ps-10.md. Cell ps-12 regenerates the copies and settles the knowledge concepts, so do neither here. No push, no merge.",
+  "must_haves": {
+    "why": "Agents pay for this text each time that they load it, and some lines open work that nobody asked for.",
+    "out_of_scope": [
+      "runtime logic, the release flow and the principle selector",
+      "a new test, check, limit or rule",
+      "files of a different cell",
+      "a merge, a push or a release"
+    ],
+    "truths": [
+      "Each source file of the cell was read one time and has its own coverage row with a reason",
+      "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+      "Repeats, general explanations and orders for unneeded work are gone where they stood"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/prompt-shrink/coverage/ps-10.md",
+        "substantive": "one row for each source file"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "writer-card.md"
+    ],
+    "prohibitions": [
+      "No gate, proof floor, owner right, status token, schema, placeholder, trigger or heading that is cited changes",
+      "No generated copy is edited by hand",
+      "No test becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+  "behavior_change": true,
+  "tester_rule": true,
+  "trace": {
+    "worker": "psw-10",
+    "outcome": "Shrink the principles and the guides they cite",
+    "files_changed": [
+      "docs/history/prompt-shrink/coverage/ps-10.md",
+      "expertise/architecture.md",
+      "expertise/debugging.md",
+      "expertise/decisions.md",
+      "expertise/planning.md",
+      "expertise/tests.md",
+      "expertise/tests/patterns/comparing-structured-data.md",
+      "expertise/tests/patterns/differential-testing.md",
+      "expertise/tests/patterns/environment-limited-tests.md",
+      "expertise/tests/patterns/pinning-against-a-live-oracle.md",
+      "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+      "expertise/thinking.md",
+      "skills/bee-principle-attack-the-premise/SKILL.md",
+      "skills/bee-principle-boundary-discipline/SKILL.md",
+      "skills/bee-principle-build-the-lever/SKILL.md",
+      "skills/bee-principle-chestertons-fence/SKILL.md",
+      "skills/bee-principle-crash-site-versus-fault-site/SKILL.md",
+      "skills/bee-principle-encode-lessons-in-structure/SKILL.md",
+      "skills/bee-principle-exhaust-the-design-space/SKILL.md",
+      "skills/bee-principle-experience-first/SKILL.md",
+      "skills/bee-principle-foundational-thinking/SKILL.md",
+      "skills/bee-principle-guard-the-context-window/SKILL.md",
+      "skills/bee-principle-laziness-protocol/SKILL.md",
+      "skills/bee-principle-lock-the-contract/SKILL.md",
+      "skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md",
+      "skills/bee-principle-make-operations-idempotent/SKILL.md",
+      "skills/bee-principle-migrate-callers-then-delete/SKILL.md",
+      "skills/bee-principle-minimize-reader-load/SKILL.md",
+      "skills/bee-principle-model-the-domain/SKILL.md",
+      "skills/bee-principle-never-block-on-the-human/SKILL.md",
+      "skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md",
+      "skills/bee-principle-one-fact-one-home/SKILL.md",
+      "skills/bee-principle-outcome-oriented-execution/SKILL.md",
+      "skills/bee-principle-prove-it-works/SKILL.md",
+      "skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md",
+      "skills/bee-principle-red-before-green/SKILL.md",
+      "skills/bee-principle-reproduce-first/SKILL.md",
+      "skills/bee-principle-sequence-verifiable-units/SKILL.md",
+      "skills/bee-principle-smallest-honest-shape/SKILL.md",
+      "skills/bee-principle-split-never-shrink/SKILL.md",
+      "skills/bee-principle-split-on-a-real-dependency/SKILL.md",
+      "skills/bee-principle-subtract-before-you-add/SKILL.md",
+      "skills/bee-principle-test-behavior-not-structure/SKILL.md",
+      "skills/bee-principle-the-deletion-test/SKILL.md",
+      "skills/bee-principle-the-rebuild-test/SKILL.md",
+      "skills/bee-principle-verify-before-reporting/SKILL.md"
+    ],
+    "deviations": [
+      "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit",
+      "sync-ack: Cell ps-12 regenerates the copies and settles the anchored concepts for all writers"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T15:46:36.240Z",
+    "behavior_change": true,
+    "verification_evidence": "the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+    "claimed_at": "2026-12-31T15:46:24.209Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Cell ps-12 regenerates the copies and settles the anchored concepts for all writers",
+    "no_mistakes": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-build-the-lever",
+        "changed": "the edits ran from a script that stops when a passage does not match once"
+      },
+      {
+        "slug": "bee-principle-chestertons-fence",
+        "changed": "searched tests and citations before cutting and kept three pinned quotes"
+      },
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "ran the contract tests beside the compare script"
+      }
+    ],
+    "changed_lines": 1274,
+    "report": {
+      "outcome": "Shrink the principles and the guides they cite",
+      "commit": "82194f695",
+      "files": [
+        "docs/history/prompt-shrink/coverage/ps-10.md",
+        "expertise/architecture.md",
+        "expertise/debugging.md",
+        "expertise/decisions.md",
+        "expertise/planning.md",
+        "expertise/tests.md",
+        "expertise/tests/patterns/comparing-structured-data.md",
+        "expertise/tests/patterns/differential-testing.md",
+        "expertise/tests/patterns/environment-limited-tests.md",
+        "expertise/tests/patterns/pinning-against-a-live-oracle.md",
+        "expertise/tests/patterns/proving-the-code-under-test-ran.md",
+        "expertise/thinking.md",
+        "skills/bee-principle-attack-the-premise/SKILL.md",
+        "skills/bee-principle-boundary-discipline/SKILL.md",
+        "skills/bee-principle-build-the-lever/SKILL.md",
+        "skills/bee-principle-chestertons-fence/SKILL.md",
+        "skills/bee-principle-crash-site-versus-fault-site/SKILL.md",
+        "skills/bee-principle-encode-lessons-in-structure/SKILL.md",
+        "skills/bee-principle-exhaust-the-design-space/SKILL.md",
+        "skills/bee-principle-experience-first/SKILL.md",
+        "skills/bee-principle-foundational-thinking/SKILL.md",
+        "skills/bee-principle-guard-the-context-window/SKILL.md",
+        "skills/bee-principle-laziness-protocol/SKILL.md",
+        "skills/bee-principle-lock-the-contract/SKILL.md",
+        "skills/bee-principle-make-illegal-states-unrepresentable/SKILL.md",
+        "skills/bee-principle-make-operations-idempotent/SKILL.md",
+        "skills/bee-principle-migrate-callers-then-delete/SKILL.md",
+        "skills/bee-principle-minimize-reader-load/SKILL.md",
+        "skills/bee-principle-model-the-domain/SKILL.md",
+        "skills/bee-principle-never-block-on-the-human/SKILL.md",
+        "skills/bee-principle-never-invent-behavior-neither-side-has/SKILL.md",
+        "skills/bee-principle-one-fact-one-home/SKILL.md",
+        "skills/bee-principle-outcome-oriented-execution/SKILL.md",
+        "skills/bee-principle-prove-it-works/SKILL.md",
+        "skills/bee-principle-record-at-the-moment-of-settlement/SKILL.md",
+        "skills/bee-principle-red-before-green/SKILL.md",
+        "skills/bee-principle-reproduce-first/SKILL.md",
+        "skills/bee-principle-sequence-verifiable-units/SKILL.md",
+        "skills/bee-principle-smallest-honest-shape/SKILL.md",
+        "skills/bee-principle-split-never-shrink/SKILL.md",
+        "skills/bee-principle-split-on-a-real-dependency/SKILL.md",
+        "skills/bee-principle-subtract-before-you-add/SKILL.md",
+        "skills/bee-principle-test-behavior-not-structure/SKILL.md",
+        "skills/bee-principle-the-deletion-test/SKILL.md",
+        "skills/bee-principle-the-rebuild-test/SKILL.md",
+        "skills/bee-principle-verify-before-reporting/SKILL.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence — green:unit — the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+      "deviations": [
+        "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit"
+      ],
+      "mistakes": [],
+      "principles_used": [
+        "bee-principle-build-the-lever — the edits ran from a script that stops when a passage does not match once",
+        "bee-principle-chestertons-fence — searched tests and citations before cutting and kept three pinned quotes",
+        "bee-principle-prove-it-works — ran the contract tests beside the compare script"
+      ],
+      "patch_id": "816983b00671d420c21e4e934d641b53a0f1a7c3"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "duties-kept",
+            "status": "PASS",
+            "evidence": "Removed lines of the principles and their cited guides read; rules, thresholds and headings stay, reasons and examples left."
+          },
+          {
+            "id": "selector",
+            "status": "PASS",
+            "evidence": "Diff of principles.rs is empty; rule_index_parity passed 8 of 8."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-31T16:04:33.412Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each source file of the cell was read one time and has its own coverage row with a reason",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-10.md"
+          },
+          {
+            "requirement": "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "Repeats, general explanations and orders for unneeded work are gone where they stood",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-10.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T16:04:39.997Z",
+        "recorded_by": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 417769,
+    "cached": 10723958,
+    "total": 11141727,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 417769,
+        "cached": 10723958,
+        "total": 11141727
+      }
+    },
+    "jobs": [
+      "job-1798730655880-13620-1"
+    ]
+  }
+}

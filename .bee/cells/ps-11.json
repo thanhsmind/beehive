@@ -1,0 +1,229 @@
+{
+  "id": "ps-11",
+  "feature": "prompt-shrink",
+  "title": "Shrink the other guides and the design text that bee owns",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8"
+  ],
+  "files": [
+    "expertise/INDEX.md",
+    "expertise/README.md",
+    "expertise/apis.md",
+    "expertise/behavior-acceptance.md",
+    "expertise/data.md",
+    "expertise/documentation.md",
+    "expertise/frontend.md",
+    "expertise/knowledge/**",
+    "expertise/knowledge.md",
+    "expertise/merges.md",
+    "expertise/operations.md",
+    "expertise/performance.md",
+    "expertise/review-author.md",
+    "expertise/review.md",
+    "expertise/security.md",
+    "expertise/static-rules.md",
+    "packages/bee/design/**",
+    "docs/history/prompt-shrink/coverage/ps-11.md"
+  ],
+  "read_first": [
+    "docs/history/prompt-shrink/CONTEXT.md",
+    "docs/history/prompt-shrink/writer-card.md",
+    "docs/history/prompt-shrink/hat-synthesis.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "See the ruling on expertise in hat-synthesis.md: headings, rules, checks and thresholds stay. review.md loads several times in each review and gains most; keep its CRUD Lifecycle check and Claims-table audit whole. behavior-acceptance.md is the home of the check limits. instruction_laws.rs pins strings in static-rules.md. In packages/bee/design read only the six bee-design*/SKILL.md files and the .md files in additions/; scripts/sync-design-os.sh overwrites all other files, so they get one common coverage row. Run compare.py also on the design files that you change. Follow docs/history/prompt-shrink/writer-card.md in full: it holds what goes, what stays, the bytes that do not change, the proof and the commit. Write your coverage rows in docs/history/prompt-shrink/coverage/ps-11.md. Cell ps-12 regenerates the copies and settles the knowledge concepts, so do neither here. No push, no merge.",
+  "must_haves": {
+    "why": "Agents pay for this text each time that they load it, and some lines open work that nobody asked for.",
+    "out_of_scope": [
+      "runtime logic, the release flow and the principle selector",
+      "a new test, check, limit or rule",
+      "files of a different cell",
+      "a merge, a push or a release"
+    ],
+    "truths": [
+      "Each source file of the cell was read one time and has its own coverage row with a reason",
+      "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+      "Repeats, general explanations and orders for unneeded work are gone where they stood"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/prompt-shrink/coverage/ps-11.md",
+        "substantive": "one row for each source file"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "writer-card.md"
+    ],
+    "prohibitions": [
+      "No gate, proof floor, owner right, status token, schema, placeholder, trigger or heading that is cited changes",
+      "No generated copy is edited by hand",
+      "No test becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+  "behavior_change": true,
+  "tester_rule": true,
+  "trace": {
+    "worker": "psw-11",
+    "outcome": "Shrink the other guides and the design text",
+    "files_changed": [
+      "docs/history/prompt-shrink/coverage/ps-11.md",
+      "expertise/README.md",
+      "expertise/apis.md",
+      "expertise/data.md",
+      "expertise/documentation.md",
+      "expertise/frontend.md",
+      "expertise/knowledge.md",
+      "expertise/knowledge/patterns/attribution-that-survives-rewrites.md",
+      "expertise/knowledge/patterns/rules-that-ship-as-a-check.md",
+      "expertise/merges.md",
+      "expertise/operations.md",
+      "expertise/performance.md",
+      "expertise/review-author.md",
+      "expertise/review.md",
+      "expertise/security.md",
+      "expertise/static-rules.md",
+      "packages/bee/design/bee-design-motion/additions/frame-rehearsal.md",
+      "packages/bee/design/bee-design/SKILL.md",
+      "packages/bee/design/bee-design/additions/frame-review.md",
+      "packages/bee/design/bee-design/additions/refactoring-ui-craft.md",
+      "packages/bee/design/bee-design/additions/wcag-2-2.md"
+    ],
+    "deviations": [
+      "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit",
+      "The worker report named no principle, so the empty list means none reported",
+      "sync-ack: Cell ps-12 regenerates the copies and settles the anchored concepts for all writers"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T15:46:25.664Z",
+    "behavior_change": true,
+    "verification_evidence": "the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+    "claimed_at": "2026-12-31T15:46:24.881Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Cell ps-12 regenerates the copies and settles the anchored concepts for all writers",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 3032,
+    "report": {
+      "outcome": "Shrink the other guides and the design text",
+      "commit": "bc6fcbdba",
+      "files": [
+        "docs/history/prompt-shrink/coverage/ps-11.md",
+        "expertise/README.md",
+        "expertise/apis.md",
+        "expertise/data.md",
+        "expertise/documentation.md",
+        "expertise/frontend.md",
+        "expertise/knowledge.md",
+        "expertise/knowledge/patterns/attribution-that-survives-rewrites.md",
+        "expertise/knowledge/patterns/rules-that-ship-as-a-check.md",
+        "expertise/merges.md",
+        "expertise/operations.md",
+        "expertise/performance.md",
+        "expertise/review-author.md",
+        "expertise/review.md",
+        "expertise/security.md",
+        "expertise/static-rules.md",
+        "packages/bee/design/bee-design-motion/additions/frame-rehearsal.md",
+        "packages/bee/design/bee-design/SKILL.md",
+        "packages/bee/design/bee-design/additions/frame-review.md",
+        "packages/bee/design/bee-design/additions/refactoring-ui-craft.md",
+        "packages/bee/design/bee-design/additions/wcag-2-2.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence — green:unit — the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+      "deviations": [
+        "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit",
+        "The worker report named no principle, so the empty list means none reported"
+      ],
+      "mistakes": [],
+      "principles_used": [],
+      "patch_id": "5a008eba4221b6b62d422d6abcb0a024e0564dcc"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "duties-kept",
+            "status": "PASS",
+            "evidence": "Removed lines of the other guides and the design text read; the small changes that do not block are in the table of part 1, and no limit or stop was lost."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-31T16:04:33.419Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each source file of the cell was read one time and has its own coverage row with a reason",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-11.md"
+          },
+          {
+            "requirement": "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "Repeats, general explanations and orders for unneeded work are gone where they stood",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-11.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T16:04:40.031Z",
+        "recorded_by": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 436951,
+    "cached": 8702464,
+    "total": 9139415,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 436951,
+        "cached": 8702464,
+        "total": 9139415
+      }
+    },
+    "jobs": [
+      "job-1798730642767-12122-1"
+    ]
+  }
+}

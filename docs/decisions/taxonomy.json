@@ -1227,6 +1227,9 @@
     "contract:hat-once",
     "contract:release-2-142-0",
     "contract:task-names",
-    "task-names"
+    "task-names",
+    "prompt-shrink",
+    "contract:prompt-shrink-guides",
+    "contract:listed-refused-names"
   ]
 }

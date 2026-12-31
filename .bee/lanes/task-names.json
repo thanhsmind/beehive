@@ -14,7 +14,12 @@
   "next_action": "Run tn-1, then tn-3, then tn-2",
   "created_at": "2026-12-31T13:39:43.150Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "**Anh có đồng ý nghiệm thu, merge vào main rồi phát hành bản mới luôn không?** Em khuyên làm luôn, vì các dự án chỉ có tên mới sau khi phát",
+    "asked_at": "2026-12-31T13:55:03.669Z",
+    "session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",

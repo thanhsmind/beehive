@@ -1,0 +1,220 @@
+{
+  "id": "ps-8",
+  "feature": "prompt-shrink",
+  "title": "Shrink the craft skills",
+  "lane": "high-risk",
+  "role": "docs",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8"
+  ],
+  "files": [
+    "skills/bee-architect/**",
+    "skills/bee-arena/**",
+    "skills/bee-blast-radius/**",
+    "skills/bee-fanout/**",
+    "skills/bee-figure-it-out/**",
+    "skills/bee-interrogate/**",
+    "skills/bee-how/**",
+    "skills/bee-why/**",
+    "skills/bee-teach/**",
+    "skills/bee-show-me-your-work/**",
+    "skills/bee-comment-review/**",
+    "skills/bee-technical-writing/**",
+    "skills/bee-unslop/**",
+    "skills/bee-writing-skills/**",
+    "docs/history/prompt-shrink/coverage/ps-8.md"
+  ],
+  "read_first": [
+    "docs/history/prompt-shrink/CONTEXT.md",
+    "docs/history/prompt-shrink/writer-card.md",
+    "docs/history/prompt-shrink/hat-synthesis.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "bee-comment-review holds allowlisted full lines that stay. Skills that name a skill that only the user starts keep that name. Reviewer prompts go out alone, so they stay whole. Keep the conditions that need an ask of the owner. Follow docs/history/prompt-shrink/writer-card.md in full: it holds what goes, what stays, the bytes that do not change, the proof and the commit. Write your coverage rows in docs/history/prompt-shrink/coverage/ps-8.md. Cell ps-12 regenerates the copies and settles the knowledge concepts, so do neither here. No push, no merge.",
+  "must_haves": {
+    "why": "Agents pay for this text each time that they load it, and some lines open work that nobody asked for.",
+    "out_of_scope": [
+      "runtime logic, the release flow and the principle selector",
+      "a new test, check, limit or rule",
+      "files of a different cell",
+      "a merge, a push or a release"
+    ],
+    "truths": [
+      "Each source file of the cell was read one time and has its own coverage row with a reason",
+      "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+      "Repeats, general explanations and orders for unneeded work are gone where they stood"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/prompt-shrink/coverage/ps-8.md",
+        "substantive": "one row for each source file"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "writer-card.md"
+    ],
+    "prohibitions": [
+      "No gate, proof floor, owner right, status token, schema, placeholder, trigger or heading that is cited changes",
+      "No generated copy is edited by hand",
+      "No test becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+  "behavior_change": true,
+  "tester_rule": true,
+  "trace": {
+    "worker": "psw-8",
+    "outcome": "Shrink the craft skills",
+    "files_changed": [
+      "docs/history/prompt-shrink/coverage/ps-8.md",
+      "skills/bee-architect/SKILL.md",
+      "skills/bee-architect/references/rationale-template.md",
+      "skills/bee-arena/SKILL.md",
+      "skills/bee-blast-radius/SKILL.md",
+      "skills/bee-comment-review/SKILL.md",
+      "skills/bee-fanout/SKILL.md",
+      "skills/bee-figure-it-out/SKILL.md",
+      "skills/bee-interrogate/SKILL.md",
+      "skills/bee-interrogate/references/lead-judgment.md",
+      "skills/bee-show-me-your-work/SKILL.md",
+      "skills/bee-teach/SKILL.md",
+      "skills/bee-technical-writing/SKILL.md",
+      "skills/bee-unslop/SKILL.md",
+      "skills/bee-writing-skills/SKILL.md",
+      "skills/bee-writing-skills/references/checklist-examples.md",
+      "skills/bee-writing-skills/references/prompt-style.md",
+      "skills/bee-writing-skills/references/provenance.md"
+    ],
+    "deviations": [
+      "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit",
+      "The worker report named no principle, so the empty list means none reported",
+      "sync-ack: Cell ps-12 regenerates the copies and settles the anchored concepts for all writers"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T15:46:23.674Z",
+    "behavior_change": true,
+    "verification_evidence": "the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence",
+    "claimed_at": "2026-12-31T15:46:23.012Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Cell ps-12 regenerates the copies and settles the anchored concepts for all writers",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "changed_lines": 413,
+    "report": {
+      "outcome": "Shrink the craft skills",
+      "commit": "1a26052d9",
+      "files": [
+        "docs/history/prompt-shrink/coverage/ps-8.md",
+        "skills/bee-architect/SKILL.md",
+        "skills/bee-architect/references/rationale-template.md",
+        "skills/bee-arena/SKILL.md",
+        "skills/bee-blast-radius/SKILL.md",
+        "skills/bee-comment-review/SKILL.md",
+        "skills/bee-fanout/SKILL.md",
+        "skills/bee-figure-it-out/SKILL.md",
+        "skills/bee-interrogate/SKILL.md",
+        "skills/bee-interrogate/references/lead-judgment.md",
+        "skills/bee-show-me-your-work/SKILL.md",
+        "skills/bee-teach/SKILL.md",
+        "skills/bee-technical-writing/SKILL.md",
+        "skills/bee-unslop/SKILL.md",
+        "skills/bee-writing-skills/SKILL.md",
+        "skills/bee-writing-skills/references/checklist-examples.md",
+        "skills/bee-writing-skills/references/prompt-style.md",
+        "skills/bee-writing-skills/references/provenance.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity --test principle_index_parity --test class_playbook_parity --test skill_command_refs --test critical_signatures --test instruction_laws --test verb_doctrine_home --test skill_triggers --test repository_text_rules --test agents_block_render_parity --test knowledge_ratchet --test route_class_parity --test specs_fence — green:unit — the contract tests that read this text, run by the leader at 536cabd38 with all writer commits in",
+      "deviations": [
+        "The worker ran the compare script; the proof here is the contract test run, because the floor of the cell is green:unit",
+        "The worker report named no principle, so the empty list means none reported"
+      ],
+      "mistakes": [],
+      "principles_used": [],
+      "patch_id": "40fd46cea885454d472fd46f7896dd7810d983b5"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "duties-kept",
+            "status": "PASS",
+            "evidence": "Removed lines of the craft skills read; severities, dispatch order and stop rules keep a line in the skill body or its references."
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": null,
+        "judge_model": "opus",
+        "model_independence": "unverified",
+        "recorded_at": "2026-12-31T16:04:33.398Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each source file of the cell was read one time and has its own coverage row with a reason",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-8.md"
+          },
+          {
+            "requirement": "Each duty, limit, right, condition and stop of the old text is still said to the same reader",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "Repeats, general explanations and orders for unneeded work are gone where they stood",
+            "artifact": "docs/history/prompt-shrink/coverage/ps-8.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T16:04:39.927Z",
+        "recorded_by": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 360408,
+    "cached": 3399504,
+    "total": 3759912,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 360408,
+        "cached": 3399504,
+        "total": 3759912
+      }
+    },
+    "jobs": [
+      "job-1798730642766-12119-1"
+    ]
+  }
+}

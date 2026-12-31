@@ -1,0 +1,175 @@
+{
+  "id": "ps-13",
+  "feature": "prompt-shrink",
+  "title": "Prove that no duty was lost and that the prompts render",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "ps-1",
+    "ps-2",
+    "ps-3",
+    "ps-4",
+    "ps-5",
+    "ps-6",
+    "ps-7",
+    "ps-8",
+    "ps-9",
+    "ps-10",
+    "ps-11",
+    "ps-12"
+  ],
+  "decisions": [
+    "D1",
+    "D3",
+    "D4",
+    "D5",
+    "D7",
+    "D8",
+    "19454364-0c86-4cbc-9ad7-55a03b2201d3"
+  ],
+  "files": [
+    "docs/history/prompt-shrink/reports/**"
+  ],
+  "read_first": [
+    "docs/history/prompt-shrink/CONTEXT.md",
+    "docs/history/prompt-shrink/writer-card.md",
+    "docs/history/prompt-shrink/hat-synthesis.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You wrote none of this text. Limits: each criterion has one plain check, and a rare small case opens nothing. (1) Read the removed lines of `git diff 9f253eb96 -- skills packages/bee expertise packages/bee-rs AGENTS.md CLAUDE.md` one time (sources only, not the generated trees). For each duty, limit, right, condition or stop in them, see that the same reader still gets it. Use the rows of /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798729763075-5041-1/report-2.md and the keep-list in report-1 of the same folder for the first ten files. A lost one is a finding with file, old words, reader and effect. (2) Render with the program built from this worktree: `dev render-prompt` or a `dispatch prepare` payload in one temporary project for: worker native code, worker native test, worker herding code, worker herding test, advisor with a hat seat, reviewer, gather, and the herding brief read-only and write. Look for a left placeholder or `{{#if}}`, and for the parts that each reader needs. (3) Hats: `Hat wave` in gates-and-delegation.md is unchanged against the base; planning, shaping, LEADER.md, the advisor prompt and the gate and Stop texts lead there; the order is sketch, seats in parallel with one answer each, the leader decides. In the temporary project show that the high-risk gate still refuses without a consult and names the hats. (4) No runtime change: in the Rust diff only string literals, and pins that follow moved text, differ. scripts/ and the principle selector are unchanged. (5) Run `.bee/bin/bee test --affected --base 9f253eb96` one time on the committed head and reuse its record. Use one temporary project for all; no large repository and no benchmark. Edit no product text: a finding that blocks returns [BLOCKED] with its evidence. Write the result in docs/history/prompt-shrink/reports/proof.md, and give one judge block for each cell ps-1 to ps-12. LOOK ALSO AT THESE POINTS from the leader's read (say lost or kept, with the line that keeps it): (a) skills/bee-planning/playbooks orchestrate: the verifier agent \"on a different model family than the worker\" and \"same blind spot\"; (b) the same playbooks: \"a failing brief stops that track\" is now about the next refill; (c) babysit: \"The other three modes never land\" and trigger phrases in its opening; (d) bee-planning SKILL.md: \"Current slice only\"; (e) packages/bee/playbooks/project-supervisor.md and supervisor.md, whose reader opens no other file: no build, claim, gate, merge or release, no answer for the human, no code of another project; (f) expertise files other than review, merges and security, whose diffs the leader did not read in full.",
+  "must_haves": {
+    "why": "Agents pay for this text each time that they load it, and some lines open work that nobody asked for.",
+    "out_of_scope": [
+      "runtime logic, the release flow and the principle selector",
+      "a new test, check, limit or rule",
+      "files of a different cell",
+      "a merge, a push or a release"
+    ],
+    "truths": [
+      "Each removed duty, limit, right, condition or stop is still said to the same reader",
+      "Each prompt renders for its role and transport with no left placeholder",
+      "The hat order and its single home are as before, and the gate still asks for the consult",
+      "Only words changed in the Rust sources",
+      "The affected checks pass on the committed head"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/prompt-shrink/reports/proof.md",
+        "substantive": "what ran, what it showed and what stays unverified"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "writer-card.md"
+    ],
+    "prohibitions": [
+      "No gate, proof floor, owner right, status token, schema, placeholder, trigger or heading that is cited changes",
+      "No generated copy is edited by hand",
+      "No test becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity",
+  "behavior_change": false,
+  "tester_rule": true,
+  "trace": {
+    "worker": "psw-13",
+    "outcome": "Read each removed line, rendered the prompts and checked the hats: no duty was lost",
+    "files_changed": [
+      "docs/history/prompt-shrink/reports/proof.md"
+    ],
+    "deviations": [
+      "The worker guard refused bee test --affected in the tester pane, so the leader ran it one time on 515acf41a: clippy and the full cargo test, both exit 0 (.bee/logs/test-results.json). proof.md still says unverified for that row",
+      "sync-ack: Report file only"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T16:05:34.960Z",
+    "behavior_change": false,
+    "verification_evidence": "the tester ran it on fb14a1537; the leader's one affected run on 515acf41a is green too",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity",
+    "claimed_at": "2026-12-31T15:55:56.791Z",
+    "knowledge_delta": [],
+    "sync_ack": "Report file only",
+    "mistakes": [
+      {
+        "wrong": "The plan gave the affected run to a worker pane",
+        "better": "plan it as a step of the leader",
+        "fix_at": "doctrine"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 338,
+    "report": {
+      "outcome": "Read each removed line, rendered the prompts and checked the hats: no duty was lost",
+      "commit": "515acf41a",
+      "files": [
+        "docs/history/prompt-shrink/reports/proof.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity — green:unit — the tester ran it on fb14a1537; the leader's one affected run on 515acf41a is green too",
+      "deviations": [
+        "The worker guard refused bee test --affected in the tester pane, so the leader ran it one time on 515acf41a: clippy and the full cargo test, both exit 0 (.bee/logs/test-results.json). proof.md still says unverified for that row"
+      ],
+      "mistakes": [
+        "The plan gave the affected run to a worker pane — plan it as a step of the leader — doctrine"
+      ],
+      "principles_used": [],
+      "patch_id": "620d6d59c95ce08bea37bece78c48abcbbdfecf8"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 338 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each removed duty, limit, right, condition or stop is still said to the same reader",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "Each prompt renders for its role and transport with no left placeholder",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "The hat order and its single home are as before, and the gate still asks for the consult",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "Only words changed in the Rust sources",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          },
+          {
+            "requirement": "The affected checks pass on the committed head",
+            "artifact": "docs/history/prompt-shrink/reports/proof.md"
+          }
+        ],
+        "recorded_at": "2026-12-31T16:05:35.147Z",
+        "recorded_by": "1c4234f7-2aff-455f-ac63-412b7e49a6eb",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 530045,
+    "cached": 5088772,
+    "total": 5618817,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 530045,
+        "cached": 5088772,
+        "total": 5618817
+      }
+    },
+    "jobs": [
+      "job-1798732561966-56179-1"
+    ]
+  }
+}
