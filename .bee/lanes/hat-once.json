@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"hat-once\" started at phase \"planning\" (lane).",
-  "next_action": "Continue bee-planning for \"hat-once\" (lane).",
+  "next_action": "Merged into main at 8a6756c; capture what settled, then bee close --feature hat-once, then write the handoff and continue in this session.",
   "created_at": "2026-12-31T10:47:30.543Z",
   "run_state": "done",
   "waiting_on": null,
@@ -782,12 +782,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-31T13:01:11.416Z",
-    "branch": "wt/hat-once",
-    "worktree_id": "hat-once",
-    "uat": "approved",
-    "blocked_by": []
   }
 }
