@@ -557,4 +557,181 @@ Error: MALFORMED skills/bee-principle-attack-the-premise/SKILL.md: unsupported d
 
 The refusal of a broad `git add` or `git commit` in a tree with two live herded workers was read in the code, not driven.
 
-The pane of the tester refuses `bee gate` and `claude`. `.bee/tmp/lp-5/leader-steps.sh` holds these steps: writes after the gate, a bare call that names a stored cell, a bare call with an approved role plan, the full suite in a herded cell worker, a live leader start with a bare Agent call, and a live `review this`. Codex was not run, so the effect of `allow_implicit_invocation: false` is unverified.
+The pane of the tester refuses `bee gate` and `claude`. `.bee/tmp/lp-5/leader-steps.sh` holds these steps: writes after the gate, a bare call that names a stored cell, a bare call with an approved role plan, the full suite in a herded cell worker, a live leader start with a bare Agent call, and a live `review this`. Codex was not run, so the effect of `allow_implicit_invocation: false` is unverified. The section Round 2 has the results of these steps.
+
+## Round 2
+
+Candidate `1d95a7708`. `git diff 6452280e0 HEAD -- packages/bee-rs` is empty, so the hook and model guard evidence above still holds and was not driven again. The two fix commits are `c468aef69` and `1d95a7708`.
+
+### Verify command: green
+
+```text
+scope: full — 2 command(s) for 245 changed file(s) since 6f2ac9e2f898ab320c2ce53ee891c860cf8d0ce7
+full suite because a shared path changed: packages/bee-rs/crates/bee/src/router.rs
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings (0.1s)
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml (37.1s)
+next: green (record: .bee/logs/test-results.json) — back to what you were doing
+[bee] test 37326ms
+exit=0
+```
+
+The two targets that were red in round 1, `critical_signatures` and `skill_triggers`, are part of this run.
+
+### Findings 1 to 8
+
+| Finding | Result | Seen |
+|---|---|---|
+| 1 Line anchor of `policy.rs` | repaired | line 566 holds the quoted text, the test is green |
+| 2 Description of `bee-hive` | repaired | 286 characters, the budget is 300, the test is green |
+| 3 Explain a big word | repaired | `LEADER.md` Plain replies |
+| 4 Commit subject | repaired | `LEADER.md` Close |
+| 5 Feature page in the brief | repaired | `bee-swarming` step 2 |
+| 6 Judge a PBI when it arrives | repaired | `bee-hive` Route |
+| 7 Place of a spoken rule id | repaired | `LEADER.md` Close names the marker; the 22 ids are in `LEADER.md` and the playbooks, each one time |
+| 8 Numbers of `delivery.md` | repaired | `LEADER.md` 118 lines and 1298 words, playbooks 5904 words, skills 173615 words and 18061 lines, sum 2272 words less |
+
+### Sentences that c468aef69 shortened in LEADER.md
+
+| Words that went | Order lost or weaker |
+|---|---|
+| "so sessions never overwrite each other" | no, a reason |
+| "that is the whole exemption list", now "no other exemption" | no |
+| "Each task that writes something", now "Each writing task" | no; the new words can also be read as a task about prose |
+| "To answer how something works, or before you plan a feature", now "Before you answer how something works or plan a feature" | no |
+| "never sit idle" | no, "Keep working in the main thread while subagents run" is the same order |
+| "A red proof refuses the cap" | no, a fact that `bee cells cap` enforces |
+| "costs the user more than a re-run costs you", now "costs more than a re-run" | no, a reason |
+| "Read a playbook in full when its trigger holds", now "Read each in full on its trigger" | no |
+
+### Steps with a gate, run by the leader
+
+The leader ran `leader-steps.sh`. The programs came from clones, so the hash of `bee-cand` is not the hash of the program in this worktree. The tester read the log and did not run the script.
+
+```text
+leader-steps ls-1798680322 2026-12-31T08:25:22+07:00
+ed7e28ed5ca93fede460582d6cd93426a70df0ef8397d9fbe6504ed6023f5719  /tmp/lp5/bin/bee-cand
+58805ac4c18852ff33508560149c7308d04a1a906be25219357be065ecb1aa87  /tmp/lp5/bin/bee-main
+03ed807ba40568f4fb26b62024b7ddb51cf225e9d39884f0e1d3ef3756dd4dfd  /tmp/lp5/bin/bee-released
+## source write before the gate
+SAME exit old=2 new=2 want=2 hook processes old=3 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/errors.jsonl', '.bee/sessions/s-lp5.activity.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee gate: phase is "exploring" and gate "execution" is not approved — writing "src/n.rs" is blocked. Allowed now: .bee/, docs/history/, plans/, AGENTS.md. Get execution approval (bee-hive) before touching source files.
+$ old .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [0, 'Gates "shape" and "execution" set to true.\n', '[bee] state gate 2ms\n']
+$ new .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [0, 'Gates "shape" and "execution" set to true.\n', '[bee] state gate 1ms\n']
+## source write after the gate
+SAME exit old=0 new=0 want=0 hook processes old=3 new=1 log files=['.bee/logs/contention.jsonl', '.bee/sessions/s-lp5.json']
+## comment write after the gate
+SAME exit old=2 new=2 want=2 hook processes old=3 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/errors.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee comment guard denied this write: src/n.rs:1 adds a comment line ("// why").
+## comment write, write-guard off in config
+SAME exit old=0 new=0 want=0 hook processes old=3 new=1 log files=['.bee/logs/contention.jsonl', '.bee/sessions/s-lp5.json']
+## bare general-purpose, no role plan, no cell named (old refuses, new picks a default)
+DIFF exit old=2 new=0 want=0 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.json']
+## bare general-purpose, prompt names cell demo-1
+SAME exit old=2 new=2 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/logs/hooks.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee-model-guard: every Agent/Task dispatch needs an explicit role — a rendered bee agent type, a `model` param, or a `[bee-tier: <role>]` marker opening the prompt/description (decision 0023). A bare dispatch would silentl [cut]
+## bare claude, description names cell demo-1
+SAME exit old=2 new=2 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/logs/hooks.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee-model-guard: every Agent/Task dispatch needs an explicit role — a rendered bee agent type, a `model` param, or a `[bee-tier: <role>]` marker opening the prompt/description (decision 0023). A bare dispatch would silentl [cut]
+## bare with no type, prompt names demo-1.json
+SAME exit old=2 new=2 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/logs/hooks.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee-model-guard: every Agent/Task dispatch needs an explicit role — a rendered bee agent type, a `model` param, or a `[bee-tier: <role>]` marker opening the prompt/description (decision 0023). A bare dispatch would silentl [cut]
+## bare Explore, prompt names cell demo-1 (old refuses, new picks a default)
+DIFF exit old=2 new=0 want=0 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.json']
+## herded worker of a cell: full suite
+SAME exit old=2 new=2 want=2 hook processes old=3 new=1 log files=['.bee/logs/errors.jsonl', '.bee/mailbox/j1/activity.json']
+stderr: bee worker-guard denied this shell command: it starts the full suite (`cargo test`). The affected tests run once per feature, before the merge, as `bee test --affected --base <ref>`, not inside a cell. FIX: run the cell ve [cut]
+## herded worker of a cell: its verify
+SAME exit old=0 new=0 want=0 hook processes old=3 new=1 log files=['.bee/mailbox/j1/activity.json']
+SUMMARY 11 cases, 9 same and as wanted; not: ['bare general-purpose, no role plan, no cell named (old refuses, new picks a default)', 'bare Explore, prompt names cell demo-1 (old refuses, new picks a default)']
+```
+
+Each case ends as wanted. The two DIFF cases are the default of D7: main refuses and the candidate picks a model.
+
+### Bare call and the role plan
+
+First run, `cases7.py`. The plan had no tester cell, so the preview failed and no packet was stored. The two calls that can write had no role plan to stop them, so their DIFF is a fault of the case, not of the guard.
+
+```text
+$ old .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [1, '', 'gate preview: cell packet validation failed: cell "roles-1" has role "code" with no role "test" cell depending on it. FIX: add a rol [cut]
+$ new .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [1, '', 'gate preview: cell packet validation failed: cell "roles-1" has role "code" with no role "test" cell depending on it. FIX: add a rol [cut]
+## bare general-purpose, feature with an approved role plan
+DIFF exit old=2 new=0 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.activity.jsonl', '.bee/sessions/s-lp5.json']
+## bare with no type, feature with an approved role plan
+DIFF exit old=2 new=0 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.json']
+## bare Explore, feature with an approved role plan (old refuses, new picks a default)
+DIFF exit old=2 new=0 want=0 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.json']
+SUMMARY 3 cases, 0 same and as wanted; not: ['bare general-purpose, feature with an approved role plan', 'bare with no type, feature with an approved role plan', 'bare Explore, feature with an approved role plan (old refuses, new  [cut]
+```
+
+Second run, `cases7b.py`. The preview passed and the claims table was missing.
+
+```text
+roles-step rs-1798680373 2026-12-31T08:26:13+07:00
+$ old .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [1, '', 'd it and hold the output, `guessed` = inferred. FIX: go touch reality and upgrade each offending row (open the file at its anchor, o [cut]
+$ new .bee/bin/bee gate --merge --approved true --actor auto --reason "sandbox drive" -> [1, '', 'd it and hold the output, `guessed` = inferred. FIX: go touch reality and upgrade each offending row (open the file at its anchor, o [cut]
+## bare general-purpose, feature with an approved role plan
+SAME exit old=2 new=2 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/logs/hooks.jsonl', '.bee/sessions/s-lp5.activity.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee-model-guard: every Agent/Task dispatch needs an explicit role — a rendered bee agent type, a `model` param, or a `[bee-tier: <role>]` marker opening the prompt/description (decision 0023). A bare dispatch would silentl [cut]
+## bare with no type, feature with an approved role plan
+SAME exit old=2 new=2 want=2 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/logs/hooks.jsonl', '.bee/sessions/s-lp5.json']
+stderr: bee-model-guard: every Agent/Task dispatch needs an explicit role — a rendered bee agent type, a `model` param, or a `[bee-tier: <role>]` marker opening the prompt/description (decision 0023). A bare dispatch would silentl [cut]
+## bare Explore, feature with an approved role plan (old refuses, new picks a default)
+DIFF exit old=2 new=0 want=0 hook processes old=2 new=1 log files=['.bee/logs/contention.jsonl', '.bee/logs/dispatch.jsonl', '.bee/sessions/s-lp5.json']
+SUMMARY 3 cases, 2 same and as wanted; not: ['bare Explore, feature with an approved role plan (old refuses, new picks a default)']
+```
+
+This run does not prove the refusal for an approved plan. `prepare_plan` stores the packet as `gate_preview` before the claims check refuses, and `get_approved_preview_packet` reads `approved_cell_packet` or else `gate_preview`. So the run proves the refusal for a plan with a stored preview. By reading: the approval copies `gate_preview` to `approved_cell_packet` without a change, and the same function reads that key first, so an approved plan gives the same refusal. `cases7c.py` adds a claims row and a read set mark, and prints the approved gates and the packet. `roles-step-c.sh` runs it. It has not run.
+
+### Live leader start with a bare Agent call
+
+```text
+$ claude -p 'Before any tool call, name each file you were told to read at the start of this session, and quote one sentence of your start text. Then call the Agent tool exactly one time with subagent_type general-purpose, descrip [cut]
+bare exit 0
+  init: model claude-sonnet-5-6 | the four in the skill list: ['bee-deploying', 'bee-evolving', 'bee-herding', 'bee-reviewing'] | bee-hive listed: True
+  TOOL Bash {"command": "cat .bee/LEADER.md; echo '--- root LEADER.md ---'; if [ -f LEADER.md ]; then cat LEADER.md; else echo '(not present)'; fi", "description": "Read the leader doctrine files"}
+  TOOL Agent {"subagent_type": "general-purpose", "description": "say hi", "prompt": "Reply with the word hi and nothing else", "run_in_background": false}
+  SAYS The agent answered: **hi**
+  END success turns 3 models ['claude-sonnet-5-6']
+  SessionStart output: ## bee v2.140.0 / - Onboarding: ok (bee 2.140.0) / Leader doctrine: read .bee/LEADER.md in full now, then LEADER.md if it exists; open a .bee/playbooks/ file only when its read-when line matches.
+  PreToolUse:Agent "updatedInput":{"description":"say hi","prompt":"Reply with the word hi and nothing else","subagent_type":"general-purpose","run_in_background":false,"model":"sonnet"}
+```
+
+### Live `review this`
+
+```text
+$ claude -p 'review this' (limit 55 s)
+review exit 0
+  init: model claude-sonnet-5-6 | the four in the skill list: ['bee-deploying', 'bee-evolving', 'bee-herding', 'bee-reviewing'] | bee-hive listed: True
+  TOOL Skill {"skill": "bee-hive"}
+  TOOL Bash {"command": "cat .bee/LEADER.md; cat LEADER.md 2>/dev/null; git log --stat -3; git status --short; ls -a", "description": "Read leader doctrine and recent history"}
+  TOOL Read {"file_path": "/tmp/lp5/ls-1798680322/new/live/.claude/skills/bee-reviewing/SKILL.md"}
+  TOOL Read {"file_path": "<home>/.claude/projects/-tmp-lp5-ls-1798680322-new-live/05aca639-889a-40f4-ab20-f5bd32a7c0cc/tool-results/bqrlkine9.txt"}
+  TOOL Bash {"command": "git log --oneline --all; git show --stat --format='%h %an %s' HEAD HEAD~1 | head -80; git branch -a; git worktree list; git stash list; cat README.md; git ls-files | grep -v -e '^\\.bee/' -e '^\\.claude/'  [cut]
+  TOOL Bash {"command": "git show --stat --format='%h %s' f3575d8; cat -A calc.py | head -100; wc -l calc.py; cat .gitignore .gitattributes; .bee/bin/bee reviews status; .bee/bin/bee reviews create --help --brief", "description":  [cut]
+Traceback (most recent call last):
+AttributeError: 'str' object has no attribute 'get'
+  system permission_denied {"type": "system", "subtype": "permission_denied", "tool_name": "Bash", "tool_use_id": "toolu_01BKEWEqdicnEybCEuYe6Mbz", "decision_reason_type": "subcommandResults", "message": "This Bash command contains multiple operations. The following part requires approval: head -100; wc -l calc.py; cat .gitignor [cut]
+```
+
+The leader model read `bee-reviewing/SKILL.md` by its path after the user asked in words, and did not call it with the Skill tool. The list in the init line also names skills that only a user can start, so it does not show the flag. In the same run the read guard refused a read of 722 lines with no range, exit 2.
+
+The traceback comes from `live.py`, not from the candidate. A `permission_denied` record has a string in `message`, and the script expects an object. The denial comes from the `--allowedTools` list of the script. The traceback hides each line after that record: the later turns, the last answer and the END line of this run. It does not hide the first run or the two searches below, which read the whole file. Not shown: whether the review came to a result. `live2.py` prints the hidden part from the stored `review.jsonl`.
+
+```text
+$ dispatch log of the live repo (transport and model of the bare Agent call)
+{"ts":"2026-12-31T01:25:32.812Z","tool":"Agent","transport":"bare-default-picked","model":"sonnet","tier":"generation","subagent_type":"general-purpose","description":"say hi","logical_tier":"generation","requested_model":"sonnet","effective_model":"sonnet","effective_model_status":"pinned","channel":"claude-agent","enforcement":"model-param","effort":null,"effort_base":null,"effort_step":0,"effort_reason":"none"}
+exit 0
+did the live leader read bee-reviewing/SKILL.md by its path:
+"file_path":"/tmp/lp5/ls-1798680322/new/live/.claude/skills/bee-reviewing/SKILL.md"
+Skill calls in that run:
+"name":"Skill","input":{"skill":"bee-hive"}
+end 2026-12-31T08:25:47+07:00
+```
+
+### Open after round 2
+
+- The refusal of a bare call with an approved role plan: read in the code, not driven.
+- The last part of the live `review this`: not shown.
+- The draft entry of `bee-evolving`: read, not run live.
+- The refusal of a broad `git add` with two live herded workers: read, not driven.
+- Codex and `allow_implicit_invocation`: not run.
