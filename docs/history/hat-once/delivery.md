@@ -1,32 +1,45 @@
 # Delivery of parts A and B
 
-**Verdict: FAIL.** The two defects of the first check are corrected. A further defect is open: three texts that agents read still open lanes with no owner ask. This breaks D7 and the pass criterion of `CONTEXT.md`: "No live text orders a principle name, a hat run by file count, a second blocker pass or an automatic blind lane." The program does what D1, D2, D3, D6 and D9 ask.
+**Verdict: FAIL.** Defects 1, 2 and 3 of the earlier checks are corrected. Three defects are open. The newest text commit makes a mandatory check red, so the merge door has no green record. Two more texts break D7 and D1. The program does what D1, D2, D3, D6 and D9 ask.
 
-Candidate: `71c10caafa152ecf03d6f7fcb623122a55c7c659` on `wt/hat-once`. Base: `c4f619b1b` (main). Date: 2026-12-31. Tester: cell `hatonce-3`. The testers did not write the code.
+Candidate: `317e881c77c26dd6525b40811e8434a6e1ded0ed` on `wt/hat-once`. Base: `c4f619b1b` (main). Date: 2026-12-31. Tester: cell `hatonce-3`. The testers did not write the code.
 
-The first check used `af916f5f9`. The second check looked only at the corrections, the live texts, the affected checks and the undo. It used the other results again: `git diff --stat 410c980da 71c10caaf` shows 32 files, all of them texts or generated files. `git diff --name-only 410c980da 71c10caaf -- packages scripts` is empty, so no Rust source changed.
+The first check used `af916f5f9` and the second check used `71c10caaf`. This third check looked only at the corrections, the live texts, the affected checks and the undo. It used the other results again: `git diff --stat 410c980da 317e881c7` shows 83 files, all of them texts or generated files. `git diff --name-only 410c980da 317e881c7 -- packages scripts` is empty, so no Rust source changed.
 
-## Open defect
+## Open defects
 
-### 3. Three live texts still open lanes with no owner ask (part B, D7)
+### 4. The affected checks are red (part B, commit `317e881c7`)
 
-- `skills/bee-figure-it-out/SKILL.md:47`. "For one-way-door design decisions, run `bee-architect` (it runs `bee-arena`) with diverse, isolated, opinionated candidates. Each runner goes out as `bee dispatch prepare … --role lane-1 --json`, then `--role lane-2` and `--role lane-3`, and `bee blind check` checks each blind brief."
-- An agent gets there with no owner ask. `skills/bee-planning/playbooks/feature.md:10` and the same line in nine other index pages say: "No situation fits, or the work is large and cross-cutting: use bee-figure-it-out."
-- What is wrong: `gates-and-delegation.md:157` says "No lane opens on the leader's own judgment". `bee-architect/SKILL.md:42` says that a playbook or another skill opens no lane unless the owner asked. Line 47 orders the lanes by name.
-- Same cause: `skills/bee-planning/playbooks/feature/feature.md:58-61` ("When the implementation admits several valid shapes … run `bee-arena` instead") and `skills/bee-planning/playbooks/session/orchestrate.md:134-135` ("one-way door goes through `bee-arena`"). `bee-arena` sends one brief to `lane-1`, `lane-2` and `lane-3` and then runs a judge. PRD section 4.5 says that the leader does not open several independent solutions and cross-critique by itself.
-- How to see it: `git grep -n -E "role lane-1|run .bee-arena|through .bee-arena" -- skills`.
-- The four generated copies of `bee-figure-it-out` are equal to the source and hold the same order.
-- State on main: the same text. The branch did not change these three files. The first check did not name them.
+- `skills/bee-architect/SKILL.md:4`. The description has 310 characters. The limit is 300.
+- What is wrong: `317e881c7` changed "design it twice through blind lanes" to "design it twice (blind lanes when the owner asks)". The test `skill_descriptions_fit_the_budget` in `packages/bee-rs/crates/bee/tests/skill_triggers.rs:235` refuses it. The pass criterion "The checks of the affected area pass" is not met.
+- How to see it: `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test skill_triggers`. The output is "1 skill description(s) run past the 300-character budget: bee-architect: 310 chars".
+- State on main: the description has 296 characters there, and the branch did not change the test. The full suite was green on `71c10caaf`, which has the same description as main. The suite was not run on main.
+
+### 5. A critique before the implementation opens with no owner ask (part B, D7)
+
+- `skills/bee-architect/SKILL.md:60`. "For adversarial pressure on the design before implementing, run `bee-interrogate` over the synthesized sketch".
+- An agent gets there with no owner ask: `feature.md` step 2, `bug-fix.md` step 4, `refactoring.md` step 4 and `bee-figure-it-out/SKILL.md:47` all send the leader to `bee-architect`. `bee-interrogate` then sends two or three reviewers.
+- What is wrong: D7 says "No other round opens by itself". `317e881c7` put the other `bee-interrogate` orders of the playbooks behind an owner ask, but not this one.
+- How to see it: `sed -n 60p skills/bee-architect/SKILL.md`. The four generated copies are equal to the source.
+- State on main: the same line.
+
+### 6. One text still orders a principle name (part A, D1)
+
+- `skills/bee-researching/references/trace.md:134-135`. "the principle beside each homes the rule, so cite it rather than restate it."
+- What is wrong: this is the same order as in defect 2 ("Cite the principle behind each decision; never restate it"). It breaks the pass criterion "No live text orders a principle name". It applies only to the `Critique` part of a trace, which a question of the user opens, so its effect is small.
+- How to see it: `sed -n 134,135p skills/bee-researching/references/trace.md`. The sentence is on two lines, so a search of single lines does not find it.
+- State on main: the same text.
 
 ## Corrected defects
 
-| Defect of the first check | Correction | What the second check saw |
+| Defect of an earlier check | Correction | What the tester saw |
 |---|---|---|
 | 1. `expertise/thinking.md:294` and `expertise/planning.md:84` ordered blind lanes and parallel workers | `71c10caaf` | Both pages now tell the leader to sketch the candidates alone. Lanes run only when the owner asks, and the pages point to "Blind lanes and convergence". This agrees with `gates-and-delegation.md:157`. |
 | 2. `rationale-template.md:15` and `design-sketch.md:118` ordered a principle name | `5e9d50c64` | Both now ask for the reason of each decision. `expertise/architecture.md:3` now calls a principle name optional. |
+| 3. `bee-figure-it-out/SKILL.md:47`, `feature.md:58-61` and `orchestrate.md:134-135` opened lanes or an arena with no owner ask | `317e881c7` | The leader now compares the candidates alone. Lanes, runners and `bee-arena` open only when the owner asks. `bee-arena/SKILL.md` and `bee-blast-radius/SKILL.md` have the same rule, and `bug-fix.md`, `refactoring.md`, `multi-phase-plan.md` and `opening-a-pr.md` agree. This agrees with `gates-and-delegation.md:157`. |
 | Note: `plan-artifact.md` said that the plan check IS the hat wave | `71c10caaf` | It now says that the plan check is the one self-check of the leader, and that the hats answer on the sketch. This agrees with the home text. |
 
-A search for the old sentences in the source and in all generated copies finds nothing. The copies of the seven corrected files are equal to the source.
+A search for the old sentences in the source and in all generated copies finds nothing. The four copies of each of the 14 corrected skill files, and the copies of the three expertise pages, are equal to the source.
 
 ## What each step showed
 
@@ -69,25 +82,25 @@ The arms `full` and `summary` came from real prepare records. The program no lon
 
 (h) The home text is `gates-and-delegation.md`, "Hat wave". It has each point: the sketch before a solution, one answer for each seat, one plan by the leader, five seats for high-risk work also with an approved scope or a bypass, no trigger by file count, and the ref after the last plan edit. The generated copies are equal to the source, apart from the blocks that belong to one runtime.
 
-(i) The second check searched `skills`, `packages/bee`, `expertise`, `docs/handbook`, `docs/knowledge/areas`, the Rust sources and the generated copies again. It found defect 3. It found no order to name a principle, and no order for one advisor in place of the hats, a second round, a second blocker pass or a follow-up spike.
+(i) The third check searched `skills`, `packages/bee`, `expertise`, `docs/handbook`, `docs/knowledge/areas` and the Rust sources again, also across line breaks. It found defects 5 and 6. It found no order for one advisor in place of the hats, a hat run by file count, a second blocker pass, an automatic blind lane or a follow-up spike.
 
 (j) The diff weakens no proof floor and no gate condition. In `handlers_close.rs` only the refusal for silence and its helper are gone. In `set_gate.rs` only the text changed. No test was removed. The one changed fixture, `knowledge_ratchet.json`, became stricter (332 to 331).
 
 ## Affected checks
 
-`bee test --affected --base main`, one run on `71c10caaf` with the program of this checkout: exit 0. The record `.bee/logs/test-results.json` names this commit and `green: true`.
+`bee test --affected --base main`, one run on `317e881c7` with the program of this checkout: exit 1. The record `.bee/logs/test-results.json` names this commit and `green: false`.
 
-- clippy with `-D warnings`: passed, 11.9 s.
-- cargo test: passed, 36.5 s. It ran the full suite because no impact rule matches `knowledge_ratchet.json`.
+- clippy with `-D warnings`: passed, 11.8 s.
+- cargo test: failed, 36.7 s, exit 101. One test is red: `skill_descriptions_fit_the_budget` (defect 4). It ran the full suite because no impact rule matches `knowledge_ratchet.json`.
 
-No check is red, so no comparison with main was necessary.
+The same command was green on `71c10caaf`.
 
 ## Undo
 
 The tester reverted the commits of each part one at a time, newest first, with `git revert --no-commit`. At each conflict in a generated file, the trial kept the current version of that file and continued.
 
 - **A alone** (`5e9d50c64`, then `134eb19a3`): no source file conflicts. Six generated files conflict, as expected: four `.bee-render.json`, `.bee/onboarding.json` and `release-manifest.json`.
-- **B alone** (`71c10caaf`, `03c2c6476`, then `f8c5ceb96`): no source file conflicts. The same six generated files conflict, as expected.
+- **B alone** (`317e881c7`, `71c10caaf`, `03c2c6476`, then `f8c5ceb96`): no source file conflicts. The same six generated files conflict, as expected.
 
 After a real undo, generate these six files again. After each trial the exact files were restored, HEAD was the same and the worktree was clean. The reverted trees were not built or tested.
 
@@ -105,7 +118,6 @@ None. `skills/bee-swarming/SKILL.md:69` (the removed `map_action` promise) and t
 
 ## Notes, not defects
 
-- `skills/bee-blast-radius/SKILL.md:47` also uses `bee-arena`, but the owner asks for that skill by name or by its question.
 - `skills/bee-planning/playbooks/research/eval.md:46` runs parallel candidates because the comparison is the task.
 
 ## Throwaway project
