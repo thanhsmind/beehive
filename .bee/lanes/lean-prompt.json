@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"lean-prompt\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"lean-prompt\" (lane).",
+  "next_action": "Merged into main at c39a88f; reload the product and test \"lean-prompt\", then either approve uat (\"bee gate --name uat --approved true --lane lean-prompt\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-28T06:54:49.583Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: lean-prompt",
+    "asked_at": "2026-12-31T01:30:59.792Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "high-risk",
@@ -1165,12 +1170,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-31T01:30:37.065Z",
-    "branch": "wt/lean-prompt",
-    "worktree_id": "lean-prompt",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
