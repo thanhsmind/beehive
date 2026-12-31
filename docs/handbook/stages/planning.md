@@ -59,13 +59,10 @@ source edits happen until `approved_gates.execution` is true.
   and a feature demotes at most once, ever.
 - **The SMALLER PATH check runs in every lane** — one inline question, one line of
   evidence: is there a cheaper shape that still honors every locked decision? FAIL
-  → redraft. Big, vague, or high-risk features add the **hat wave** before the
-  gate — the plan-step consult, once per feature: fixed advisor perspectives
-  (`hat-facts-gaps`, `hat-alternatives`, `hat-user-impact`; high-risk adds
-  `hat-risks` and `hat-value`) dispatched `--kind advisor`, synthesized by the
-  leader. Its synthesis IS the plan check and the high-risk gate's advisor
-  consult, recorded with `bee state advisor-ref record` once `plan.md` is
-  gate-ready. It replaced the old review wave. Procedure home:
+  → redraft. Some standard work and all high-risk work add the **hat wave**: fixed
+  advisor perspectives answer one time on a sketch, before a solution is chosen.
+  For high-risk work that round is the advisor consult, recorded with
+  `bee state advisor-ref record`. When it opens and how:
   `skills/bee-hive/references/gates-and-delegation.md` ("Hat wave").
 - **`plan.md` carries a load-bearing claims table** — every claim the plan rests
   on, labeled `read` / `ran` / `guessed`, with a `path:line` or command anchor

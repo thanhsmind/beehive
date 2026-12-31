@@ -10,11 +10,16 @@ you.
 
 This is the one playbook where the smallest-change rule (`bee-principle-laziness-protocol`) and the
 verification bar invert. Speed over polish, code quality does not matter, no planning. The
-rigor is in picking the right design cheaply. Be bold: propose variations the
-user didn't ask for, throw an approach away and try another. The question and
+rigor is in picking the right design cheaply. The question and
 its box come first and the answer outlives the code, because a spike with no
 end turns into the build, and a spike that becomes the implementation was never
 a spike.
+
+**When.** A simple, safe way that is easy to undo is built directly. Open a
+spike on your own only for a migration, security, an external side effect, or
+work with no in-repo precedent, and only when one YES/NO question decides
+whether it is feasible. A prototype that the user asked for is allowed in every
+case, with no variant that nobody asked for.
 
 1. Scope the decision the prototype exists to make: which layout, which
    interaction, which density, or for an empirical fork which behavior, timing
@@ -22,8 +27,9 @@ a spike.
    is answered; a which-one question becomes the YES/NO on the leading variant.
    No decision means no prototype; route to `playbooks/feature.md`, because a
    sketch with no question to answer is the build started early.
-2. Timebox it, and say the box out loud. A spike with no end turns into the
-   build, and the box is what makes the question stay small.
+2. Timebox it, and say the box out loud before you start. A spike with no end
+   turns into the build, and the box is what makes the question stay small. Try
+   each question one time; stop at the answer or at the end of the box.
 3. Gather references when the design space is open. Search for prior art,
    summarize a moodboard of themes, palettes and layouts, and let the user pick
    directions before building. Skip when the direction is set. The user's pick
@@ -38,16 +44,20 @@ a spike.
    abstractions, because each one is cost the answer never uses.
 5. When comparing alternatives, build them all, side by side, behind one
    switcher (buttons or a keypress) under `.bee/spikes/<feature>/`, each variant labelled so the user can name it, because the answer is seen, not
-   argued. This is `bee-principle-exhaust-the-design-space`, made cheap. When the design space is open, add one variant the ask did not name;
-   the option nobody asked for is the one a narrow ask would never have
-   surfaced.
+   argued. This is `bee-principle-exhaust-the-design-space`, made cheap. Build no variant that nobody asked for.
 6. Verify on the matching surface. For a visual decision, screenshot each
    variant and drive the interaction in the cheapest running form of it; the
    eye is the test. For a behavioral or timing decision, observe the thing you
    are deciding by logging the timing, printing the output or watching the
    render. The observation is the test here, not an assertion, because an
    assertion encodes a guess about the answer and an observation is the answer.
-7. Present alternatives, tradeoffs and a recommendation. The output is the
+7. Read the result, one of four. YES: continue in the approved scope. NO: stop
+   that direction, change the approach inside the approved scope, or ask the
+   owner when the scope must change. Unclear with a significant risk: do not
+   build that direction, and name what is missing. Unclear with a low risk: take
+   the direction that is easy to undo, and name the unknown. Open no follow-up
+   spike for the same question.
+8. Present alternatives, tradeoffs and a recommendation. The output is the
    decision, not shippable code. Record the answer with `bee decisions log`,
    naming the chosen variant and the evidence, then DELETE the spike: the
    answer outlives the code, and a kept spike gets shipped. Hand the chosen

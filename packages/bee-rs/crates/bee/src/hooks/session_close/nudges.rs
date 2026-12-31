@@ -452,17 +452,10 @@ pub(crate) fn maybe_bypass_block(
     // planning→execution — so the label names the component being set.
     let gate_no = "2";
     let consult_sentence = if record.mode == Value::String("high-risk".into()) {
-        // `bee state advisor-ref record` used to be prescribed here. It is
-        // declared in the registry and NOT built into this binary (the R6
-        // Node deletion took its only implementation), so this hook was
-        // handing the agent a command that answers with a refusal — at the
-        // one moment the agent is being told not to ask the human. It names
-        // the working record instead; the registry marker on
-        // `state.advisor-ref.record` carries the same fix.
-        "High-risk execution requires a live advisor consult first: resolve the advisor from \
-config (team.<runtime>.advisor), run it read-only with the evidence bundle on stdin, then \
-record it with bee decisions log --decision \"advisor consult: <identity>\" \
---rationale \"<the digest, or the path holding it>\" --relation none — do this BEFORE \
+        "High-risk execution requires a live advisor consult first. If the hats already answered \
+for this scope, finish the plan and record their synthesis with no new run: bee state advisor-ref \
+record --advisor \"<identity>\" --digest-file <path>. If no seat answered, run the five hats one \
+time (bee-hive, \"Hat wave\"), then record. bee cannot see which of the two is true. Do this BEFORE \
 setting the gate. "
     } else {
         ""

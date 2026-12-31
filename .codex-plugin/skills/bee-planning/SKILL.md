@@ -37,7 +37,7 @@ File caps count product files only — never `.bee/**`, `docs/**`, or plans.
 | `small` | 0–1 flags, ≤3 product files, no gray areas |
 | `standard` | 2–3 flags, or story-sized behavior |
 | `high-risk` | 4+ flags or any hard-gate flag (auth, authz, data loss, audit/security, external provider, validation removal) |
-| `spike` | one yes/no proof decides whether the plan is real — only for migration, security, an external side effect, or no in-repo precedent |
+| `spike` | one yes/no proof decides whether the plan is real — only for migration, security, an external side effect, or no in-repo precedent; one try inside a time limit said before (`playbooks/spike.md`) |
 
 Size from the whole blast radius (tests to update, docs, manifests, proof runs), never from the core edit. A second hand-authored file of any kind, a doc beside code included, is small.
 
@@ -105,14 +105,13 @@ Once drafted, the SMALLER PATH check — every lane, one inline question, one
 line of evidence: *is there a cheaper shape that still honors every locked
 decision?* FAIL → redraft. That inline check is the ONE home for the SMALLER
 PATH question — the `hat-alternatives` seat cites it, never copies it.
-Standard/high-risk add the hat wave before the gate: the plan-step wave IS
-the plan check now (procedure home:
-`bee-hive/references/gates-and-delegation.md` ("Hat wave"); what planning
-consumes: `references/plan-artifact.md` ("Plan check — the hat wave")).
+Some standard work and all high-risk work ask the hats one time, on a sketch,
+before the shape is chosen. When they open and how:
+`bee-hive/references/gates-and-delegation.md` ("Hat wave"). What planning
+checks after it: `references/plan-artifact.md` ("Plan check — the hat wave").
 When new code has an open shape on standard or high-risk work — several
 whole shapes viable and no pattern in the repo to copy — load
-`references/design-sketch.md` before the gate; the sketch lands in the plan,
-and the hat wave still runs as the plan check.
+`references/design-sketch.md` before the gate; the design sketch lands in the plan.
 
 ## Gate
 

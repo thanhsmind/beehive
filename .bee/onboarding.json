@@ -39,14 +39,14 @@
       "thinking.md": "ac4ffabd9c2222f2fa27ac2953a3ba08914aa641775669550c85201f1746a5ab"
     },
     "prompts": {
-      "advisor.md": "6b191a961073dc460c835498d1f07d8fc38bc2e0eb765de3cd25d10871a149dd",
+      "advisor.md": "4cd98b3fc4ce233b6888b06d736ff8c0df56d925eb2f1d9af82c36ce1e0afc6d",
       "gather.md": "6cb0ceeaac9bf833e1826469428cd1efc4308a73ebc1235a9e6aaed39f309b6d",
       "peer-boot.md": "978de9f0bcb69e00e78ca8209ae209988f50eea842035f546292b1671f278b66",
       "reviewer.md": "ddd72aaf9f86a085a1826ba580ce33cb08267f10668c8936df80788deff6770c",
       "worker-cell.md": "a0628d4437270dc32926743dd4b53aa06f3ae8540b220d9db0780544cc984080"
     },
     "leader": {
-      "LEADER.md": "cb4ed5d0a4fdccab41330e68cca6db53be698524e4330a980216db12e600f5c1"
+      "LEADER.md": "fe4827ecca41d1c40c82d9ab779dfafc5bb8f916e597d02a98c7fe3629a22abf"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
@@ -242,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-31T10:54:27.121Z"
+  "updated_at": "2026-12-31T11:02:50.086Z"
 }

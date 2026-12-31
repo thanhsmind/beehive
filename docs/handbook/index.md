@@ -18,7 +18,7 @@ a stage name to the file you edit.
 |---|-------|--------------|----------|------|------|
 | 0 | **hive** | `bee-hive` | Bootstrap, route, and keep the gates. Loaded first every session. | presents all three | [stages/hive.md](stages/hive.md) |
 | 1 | **exploring** | `bee-shaping` (Explore · Qualify · Lock · Brief) | Fuzzy request → locked decisions in `CONTEXT.md`. | Gate 1 | [stages/exploring.md](stages/exploring.md) |
-| 2 | **planning** | `bee-planning` | Locked decisions → lane, smallest honest shape, cells — plus the reality check (SMALLER PATH), the claims table, and the hat wave (the plan-step consult). | Gate 2 (merged shape+execution) | [stages/planning.md](stages/planning.md) |
+| 2 | **planning** | `bee-planning` | Locked decisions → lane, smallest honest shape, cells — plus the reality check (SMALLER PATH), the claims table, and the hat wave when it is due (one round on a sketch). | Gate 2 (merged shape+execution) | [stages/planning.md](stages/planning.md) |
 | 3 | **swarming** | `bee-swarming` | Orchestrate bounded workers over cells opened after Gate 2. | — | [stages/swarming.md](stages/swarming.md) |
 | 4 | **executing** | `bee-swarming` ("Execute") | Implement, test, and finish exactly one cell. | — | [stages/executing.md](stages/executing.md) |
 | 5 | **scribing** | `bee-capturing` ("Scribe") | Sync durable, tech-agnostic knowledge of every area. | — | [stages/scribing.md](stages/scribing.md) |

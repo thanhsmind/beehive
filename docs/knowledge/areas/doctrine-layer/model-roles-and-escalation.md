@@ -218,12 +218,13 @@ point back at `SEAT_ROLES` as the constant of record (D5).
 **B15a — Planning's plan check rides the advisor-kind hat seats, not the
 `review` tier** (proactive-leader-intake D4, decision `b34fdea9`). The old
 merged plan reviewer was a `review`-role dispatch; it is retired as a seat
-holder. The plan check is now the plan-step hat wave — three `hat-*` seats by
-default, five on high-risk — dispatched `--kind advisor`, which is the one
+holder. The plan consult is now the hat wave, dispatched `--kind advisor`
+(its home, `gates-and-delegation.md` "Hat wave", says when and how many seats
+open), which is the one
 kind whose empty-seat rebind (B15) applies, so a host that configured no
 `hat-*` slot still gets the wave through its advisor slot instead of a
-`role_not_configured` refusal. Only the Structure mandate moved with it: the
-cold-pickup cell review stays with the leader, and the `review` role keeps its
+`role_not_configured` refusal. The Structure mandate and the cold-pickup cell
+review both stay with the leader (hat-once D4), and the `review` role keeps its
 other consumers (bee-reviewing's specialists, exploring's fresh-eyes) plus its
 `null` fallback to generation. No constant changed — `SEAT_ROLES` and the
 resolution path are untouched; what moved is which skill asks for which kind.

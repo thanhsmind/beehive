@@ -11,7 +11,7 @@ bee:
   decisions: ["AO2(b)/AO3/AO13 (one orchestrator trigger; execution-gate precondition, folded from the old standalone execution gate into Gate 2 by validation-diet D2/D14; event-based staleness, never a TTL)", AO4 (call paths split by trigger class), AO14 (execution-worker class), "126412b9 (precondition keys on the selected record's mode)", "20969403 (gate-door-refusal: the high-risk execution refusal states its own cause instead of rendering as an argument-shape complaint; the honesty shipped, the unblock deliberately did not — cell gdr-1, 2026-08-04)", "b34fdea9 (proactive-leader-intake D4: the orchestrator consult IS the plan-step hat wave's synthesis, recorded post-plan with the unchanged advisor-ref verb)"]
   sources: ["advisor-and-orchestration Slices 2A-i..2A-iv, 2B, 3A, 3B, 4, 5 (cells ao-2ai-1..ao-5-1, traces in .bee/cells/, reports docs/history/advisor-and-orchestration/reports/, 2026-07-17)", first live orchestrator consult digest .bee/spikes/advisor-and-orchestration/slice5-advisor-digest.txt, "docs/specs/advisor-protocol.md#B1", "docs/specs/advisor-protocol.md#B3", "docs/specs/advisor-protocol.md#E3", "docs/specs/advisor-protocol.md#P2", "docs/specs/advisor-protocol.md#P6", "gate-door-refusal cell gdr-1 (both high-risk refusal arms return a stated refusal via one shared helper; trace .bee/cells/archive/gate-door-refusal/gdr-1.json, capped 2026-08-04 — state_group tests green)"]
   authoritative_for: "advisor-protocol: consult triggers"
-  anchors: [skills/bee-hive/references/gates-and-delegation.md, packages/bee-rs/crates/bee/src/state.rs]
+  anchors: [skills/bee-hive/references/gates-and-delegation.md, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs, packages/bee-rs/crates/bee/src/hooks/session_close/nudges.rs, packages/bee-rs/crates/bee/src/hooks/session_close/obligations.rs, packages/bee-rs/crates/bee/src/state.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -28,7 +28,7 @@ bee:
   (non-stale) consult record. The approval verb itself refuses otherwise.
   This is machinery, not a human stop: every autopilot level still runs it.
   Since proactive-leader-intake (decision `b34fdea9`) the consult is no
-  longer a separate dispatch: it IS the plan-step hat wave's synthesis
+  longer a separate dispatch: it IS the synthesis of the one hat round
   (B3 below).
 - No other trigger exists. Conflict-between-decisions and scope-creep triggers
   were considered and explicitly deferred/dropped (they lack a mechanical
@@ -42,32 +42,21 @@ one honest no-op; otherwise the dispatch names the adviser and exactly how to
 reach it (its proven transport). Workers on the session's strongest tier are
 offered advisers too — configuration outranks any strength intuition.
 
-**B3 — The high-risk consult is the plan-step hat wave's synthesis, recorded
-after the plan settles** (proactive-leader-intake D4, decision `b34fdea9`).
-The consult surface no longer stands alone. At the plan step the leader opens
-the hat wave — fixed perspectives dispatched `--kind advisor`, once per
-feature — and synthesizes their returns itself; that synthesis is the evidence
-bundle, and `bee state advisor-ref record --advisor <identity> --digest-file
-<path>` records it. The verb is unchanged and no code moved: the approval verb
-still verifies the record is live, and a missing or stale record still refuses
-with a corrective message naming each failed condition and the consult flow.
+**B3 — The high-risk consult is the one hat round, recorded on the final
+plan** (proactive-leader-intake D4, decision `b34fdea9`; hat-once D4/D6,
+2026-12-31). The seats answer a sketch before a solution exists, and the leader
+records its synthesis with `bee state advisor-ref record`. The approval verb
+refuses a missing or stale record as before. The program cannot tell whether a
+digest came from hats or whether the hats answered for this scope, so the
+refusal and both Stop texts name both cases and leave the choice to the leader.
 
-**Timing law.** Record the ref AFTER plan.md holds its gate-ready bytes and
-AFTER the last pre-gate `bee decisions log` write. The verb stamps its
-staleness anchors from the active feature, the newest active decision id, and
-that plan.md's sha256, so a ref recorded at wave time goes stale by
-construction and refuses the very gate it was meant to open. The live ref
-doubles as the once-per-feature mark: a resumed session never re-runs the wave
-on it, and a stale ref after a material plan change permits exactly one re-run.
+The rejected option was a text that ordered one advisor, or five new runs, for
+each stale ref: a plan edit makes the ref stale, so a leader that took in the
+answers ran the consult a second time (`harness-v32`, 2026-12-25).
 
-The wave's own law rides the same feature: firing point and threshold are
-proactive-leader-intake D1/D2 (`a52c854d` — plan-step firing, once per
-feature, clear/tiny asks skip), the kept discretionary pre-Lock critique
-window is proactive-leader-intake D5 (`98ac20a1`), unattended runs recording
-questions instead of blocking is proactive-leader-intake D6 (`f73d6c49`), and
-the one-plain-voice communication rule is proactive-leader-intake D7. The
-procedure home stays `skills/bee-hive/references/gates-and-delegation.md`
-("Hat wave").
+When the hats open, the order of the record, a missing answer, an upgrade and
+the pre-Lock window have one home:
+`skills/bee-hive/references/gates-and-delegation.md` ("Hat wave").
 
 A workspace with no adviser configured records that fact and proceeds — the
 rule adds one trigger, not a dependency on configuration. Procedure home for

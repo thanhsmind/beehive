@@ -207,27 +207,14 @@ govern the working residue of a cell rather than its content.
   discovered risk stays available always. A demoted lane carries its full target
   contract (a demoted tiny is a real tiny: one direct task, merged gate, one
   dispatched worker).
-- **R16b — The plan check's ceremony scales with the measured diff (lane-lean
-  D3, 2026-07-27), and the check itself is the plan-step hat wave
-  (proactive-leader-intake D3/D4, `423e1664` / `b34fdea9`, 2026-08-30).** The
-  check lives in `bee-planning` (validation-diet D1/D5 folded the deleted
-  standalone validating stage's reality gate and review wave in; there is no
-  standalone `validating` stage or phase). A standard-lane feature whose
-  counted touch set is at most 5 product files with zero hard-gate flags runs
-  the check inline on the session model — the same two mandates (structural
-  adversarial check, cold-pickup cell review), the same finding vocabularies,
-  the same one-shot-then-one-blocker-pass cap — without dispatching anything.
-  A hard-gate flag, a sixth product file, or genuine doubt about self-review
-  independence dispatches the hat wave instead: `hat-*` seats dispatched
-  `--kind advisor`, three by default and all five on high-risk, whose
-  synthesis carries the structure mandate back to the leader. The cold-pickup
-  mandate never dispatches — it stays with the leader at cell drafting on both
-  paths. The procedure itself — seats, instruments, budget, quorum, the
-  advisor-ref absorption and its timing law — has exactly one home,
-  `skills/bee-hive/references/gates-and-delegation.md` ("Hat wave"); this rule
-  points there and never restates it. Rationale on record: dispatched ceremony
-  on a 4-5-file diff costs more than it catches, and ceremony must never
-  displace the main task (standing user feedback 5794a92a).
+- **R16b — The number of files does not scale the plan check (hat-once D5/D7,
+  2026-12-31; it supersedes the file-count scaling of lane-lean D3).** When the
+  hats open, how many rounds run and what the leader checks alone have one home:
+  `skills/bee-hive/references/gates-and-delegation.md` ("Hat wave"). No blocker
+  pass follows the one round. The rejected option was a count of five product
+  files with a second blocker-only pass: it opened seats for a plain rename and
+  sent a plan round again. The check itself still lives in `bee-planning`
+  (validation-diet D1/D5), and there is no `validating` stage or phase.
 - **R16d — There is no longer a separate stage that judges a plan before code
   exists; its two worthwhile checks now run inside the shape step itself
   (validation-diet D1/D5/D6, 2026-07-28).** The predictive stage's matrix of
@@ -240,10 +227,8 @@ govern the working residue of a cell rather than its content.
   shape is drafted, inside the planning work itself: first, one inline
   question, asked every lane — is there a cheaper shape than the one just
   chosen that still honors every locked decision. Second, the review wave
-  named in R16b — dispatched alongside the shape work rather than after it
-  finishes, so when it does dispatch, the wait is whichever of the two takes
-  longer, never their combined length, with its findings held until the
-  merged approval.
+  named in R16b, which is now the one hat round on a sketch, before the shape
+  is chosen (hat-once D4).
 - **R16c — Test runs are the scarce resource (test-runs-lean D1/D2,
   2026-07-27).** The live rule: no door runs tests. The agent owns test
   scope, picks the narrowest proof its change type needs, and `bee cells

@@ -154,9 +154,9 @@ Two or three isolated advisor consults design an answer to ONE hard question, cr
 4. Base and graft — pick one proposal whole, then fold in the best of the rest.
 5. Record — log the decision, the rejected set, and the revisit trigger.
 
-**When lanes open.** The agent opens 2-3 lanes on its OWN judgment when a decision is both high-stakes AND ambiguous, and logs the reason at open time with `bee decisions log` — there is no approve-each-lane wait. The user may order lanes directly at any point. A convergence that produces no chosen answer hands the human the dossier unchanged — `bee state waiting-on set --kind question` when attended, `bee cells block --id <id> --reason <why>` when unattended, which is the one producer of a letter's "Needs your call" item — and never resolves itself by coin flip.
+**When lanes open.** Lanes open only when the owner asks, directly or through a skill that the owner invoked. No lane opens on the leader's own judgment. When the owner asked, the leader opens 2-3 lanes and logs the reason at open time with `bee decisions log`. When a decision cannot be made safely without them, ask the one open question and continue the independent part. A convergence that produces no chosen answer hands the human the dossier unchanged — `bee state waiting-on set --kind question` when attended, `bee cells block --id <id> --reason <why>` when unattended, which is the one producer of a letter's "Needs your call" item — and never resolves itself by coin flip.
 
-**Lanes are not hats.** Lanes GENERATE designs from one byte-identical brief; hats CRITIQUE one request from fixed disjoint perspectives. Different purpose, so neither replaces the other, and a hat wave is never reported as a lane run.
+**Lanes are not hats.** Lanes GENERATE designs from one byte-identical brief; hats look at one sketch from fixed disjoint perspectives. Different purpose, so neither replaces the other, and a hat wave is never reported as a lane run.
 
 **Move 0, Frame.** Before move 1, the leader writes a few gradeable criteria, each with an id (`R1`, `R2`, …), as a bold **Rubric** block inside the dossier's `## Question` section, after the brief's fenced block. The rubric never goes inside that fence and never into the brief, so the brief's neutrality lint still holds: a lane that sees the scoring leans toward it. A criterion is gradeable when two readers would score one proposal the same way against it. Write it before the first dispatch; a rubric written after the proposals arrive is fitted to them.
 
@@ -185,81 +185,104 @@ Two or three isolated advisor consults design an answer to ONE hard question, cr
 
 **Pushback counts only when it names the specific missing context.** An objection with no named gap does not stand — in a lane, in a cross-critique, or at convergence.
 
-### Hat wave — fixed perspectives critique one draft
+### Hat wave — fixed perspectives, one round on a sketch
 
-Lanes GENERATE designs; hats CRITIQUE one existing draft from fixed disjoint
-perspectives. **This section is the single home for the
-hat-wave PROCEDURE**; bee-shaping carries the one-line
-trigger pointers, never a second copy.
+Lanes GENERATE designs; hats look at one SKETCH from fixed disjoint
+perspectives, before a solution is chosen. **This section is the single home
+for when hats open and for the hat-wave PROCEDURE**; each other page points
+here and keeps no copy.
 
-**Two windows, two jobs — one procedure.** The **plan-step wave** is the
-default firing point: the leader opens it itself once shaping has clarified
-the spec, and the wave BUILDS the implementation plan. The **pre-Lock
-spec-critique window** stays discretionary and CRITIQUES a drafted big spec
-before Lock. Neither absorbs the other, and neither is retired.
+**Two windows.** The **plan-step wave** is the default one. The **pre-Lock
+spec-critique window** opens only when the owner asks.
 
 #### The plan-step wave (the default firing point)
 
-**When hats open.** At the PLAN step, never at raw intake. The leader
-clarifies the spec first (interview/scout as today); once the spec is clear
-enough, the leader proactively opens the wave to build the implementation
-plan, and the clarified spec is the draft the hats anchor on.
-Synthesized answers feed plan.md THROUGH the leader — synthesis is
-decide-altitude and never delegates, and a hat finding never lands in Lock
-directly (Lock renders, it never originates).
+**The sketch comes first.** The leader clarifies the request (interview or
+scout), then writes a short sketch: goal, scope, limits, facts, pass criteria
+and open questions. Decisions that the owner settled stand. The sketch holds no
+favourite solution and it is not a full plan. The leader opens the seats on the
+sketch, BEFORE it chooses a solution.
 
-**Threshold.** Big, vague, or high-risk work gets the wave; a clear or tiny
-ask keeps today's fast path with NO wave. The unit is once per FEATURE, never
-per message — five dispatches on a typo fix is the named ceremony-capture
-failure. The agent logs the open reason with
-`bee decisions log`, the same posture lanes hold.
+**When hats open.** Never at raw intake.
 
-**Seats.** Three by default — `hat-facts-gaps`, `hat-alternatives`,
-`hat-user-impact`. All five seats on high-risk work.
+| Work | Seats |
+|---|---|
+| `tiny`, clear `small`, simple low-risk `standard` | none; the leader checks alone |
+| `standard` with an important trade-off, large work, or an unclear method | three: `hat-facts-gaps`, `hat-alternatives`, `hat-user-impact` |
+| `high-risk` | all five |
 
-**The seats at plan altitude, one instrument each, by POINTER to its home —
-never copied:**
+The number of files never opens a wave. A high-risk feature gets all five
+seats also when the owner approved the scope, and under every gate bypass
+level.
 
-| Hat | Role | Asks at the plan step | Instrument |
+**One round.** All seats get the same sketch and one own question. They run in
+parallel, answer one time and never read each other. A seat writes no plan,
+gives out no work and opens no spike. It states only what can change the
+decision, and "nothing to add" is a valid answer.
+
+**The seats, one instrument each, by POINTER to its home — never copied:**
+
+| Hat | Role | Asks about the sketch | Instrument |
 |---|---|---|---|
-| facts-gaps | `hat-facts-gaps` | what the drafted plan cannot answer | 5-Layer rubric + Truth Table Test over the plan, plus the claims-table audit — open each anchor, confirm the quoted bytes, sweep the prose for a load-bearing claim that never became a row; mismatch = BLOCKER (`.bee/expertise/review.md` ("Claims-table audit") is the home — CITED, never copied) |
-| alternatives | `hat-alternatives` | is there a cheaper shape for this plan | bee-planning's inline SMALLER PATH mandate, read at plan altitude — CITED, never copied (`bee-planning/SKILL.md` is the one home); several viable designs on a high-stakes ambiguous choice hands off to blind lanes |
-| user-impact | `hat-user-impact` | what the user sees and feels in the planned behavior | gray-area probes over the planned behavior + the SEE mock (bee-shaping references) |
-| risks *(5-seat only)* | `hat-risks` | what breaks, and can it be undone | CRUD Lifecycle check — the delete half is the reversibility interrogation (`.bee/expertise/review.md`) |
-| value *(5-seat only)* | `hat-value` | is this worth its cost | materiality test (bee-shaping's shaping-reference) |
+| facts-gaps | `hat-facts-gaps` | what the sketch cannot answer, and which assumption is not proven | 5-Layer rubric + Truth Table Test over the sketch |
+| alternatives | `hat-alternatives` | is there a simpler way to reach the goal | bee-planning's inline SMALLER PATH mandate, read against the sketch — CITED, never copied (`bee-planning/SKILL.md` is the one home) |
+| user-impact | `hat-user-impact` | what the user sees and feels when the goal is met | gray-area probes over the sketched behavior + the SEE mock (bee-shaping references) |
+| risks *(5-seat only)* | `hat-risks` | what can break, and can it be undone | CRUD Lifecycle check — the delete half is the reversibility interrogation (`.bee/expertise/review.md`) |
+| value *(5-seat only)* | `hat-value` | is the goal worth its cost | materiality test (bee-shaping's shaping-reference) |
 
-**Absorption — the wave IS the internal consult.** The planning review wave
-(the plan-checker) and the high-risk advisor gate consult RUN AS this hat wave
-from now on. Two consult surfaces collapse into one.
-The wave's synthesis is recorded with `bee state advisor-ref record --advisor
-<identity> --digest-file <path>`, which satisfies the existing high-risk Gate 2
-precondition unchanged — no code edit. **Timing law:** record the ref AFTER
-plan.md has reached its gate-ready bytes and AFTER the last pre-gate
-`bee decisions log` write. The verb stamps its own staleness anchors — the
-active feature, the newest active decision id, and the sha256 of that feature's
-plan.md (`verbs/state_group/advisor_ref.rs:166-180`) — so a ref recorded at
-wave time goes stale by construction and refuses the very gate it was meant to
-open. **Independent review and Gate 3 are untouched by this absorption**: the
-independent review stays user-invoked (rule: agents-review-user-invoked).
+**The leader alone decides.** The leader merges repeated points, weighs the
+evidence against the limits, chooses the solution and writes ONE plan. It
+records in the plan, in short, why it took or dropped an important point. There
+is no vote and no answer goes back to a seat. Synthesis is decide-altitude and
+never delegates, and a hat finding never lands in Lock directly (Lock renders,
+it never originates).
 
-**Mandate ownership (the absorbed plan-checker's two vocabularies).** The two
-vocabularies never merge. MANDATE 1 **Structure** — BLOCKER/WARNING over the
-five structure dimensions — rides `hat-facts-gaps`' plan-step question.
+**One self-check of the plan.** The leader reads its plan one time: it covers
+each decision and the person who executes it can start. This check owns two
+things that need a plan:
+
+- MANDATE 1 **Structure** — BLOCKER/WARNING over the five structure dimensions
+  (`bee-planning/references/plan-artifact.md`, "Plan check").
+- The claims-table audit — open each anchor, confirm the quoted bytes, sweep
+  the prose for a load-bearing claim that never became a row; mismatch =
+  BLOCKER (`.bee/expertise/review.md` ("Claims-table audit") is the home —
+  CITED, never copied).
+
 MANDATE 2 **cold-pickup** — CRITICAL/MINOR — stays with the LEADER at cell
-drafting, the same self-check the `tiny`/`small` lanes already run.
+drafting, the same self-check the `tiny`/`small` lanes run. The vocabularies
+never merge.
 
-**Budget.** One wave, wall-clock ceiling 10 minutes. A seat that misses the
-ceiling is DROPPED and named in the synthesis record; a partial return
-synthesizes what came back and never blocks the gate on a missing seat.
+**The wave is the high-risk consult.** No separate advisor run exists. The
+leader records the synthesis with `bee state advisor-ref record --advisor
+<identity> --digest-file <path>`, which satisfies the high-risk Gate 2
+precondition. The order is: the last `bee decisions log` write, the last plan
+edit, the advisor ref, the gate. The verb stamps the active feature, the newest
+active decision id and the sha256 of that feature's plan.md
+(`verbs/state_group/advisor_ref.rs`), so a later change of one of them makes
+the ref stale, and a stale ref never passes the gate. The digest names in its
+first 500 characters the scope consulted, the seats that answered and the seats
+that did not, because the ref keeps only that head. **Independent review and
+Gate 3 are untouched**: the independent review stays user-invoked (rule:
+agents-review-user-invoked).
 
-**Quorum.** No hard quorum — the wave runs with whatever seats resolve.
-All-fall-through (zero diversity) and every dropped seat are named in the
-record; `bee doctor`'s hat advisory stays the config nag.
+**One round for each scope.** A ref that is old because the plan took in the
+answers, or because a decision of another lane moved the anchor, is recorded
+again on the final plan from the same answers. To resume or to compact opens no
+round. Only an important scope change by the owner opens a new one. When the
+gate refuses for a different cause, report that cause and run no new round.
 
-**Idempotence.** The recorded advisor-ref IS the once-per-feature mark. A live
-(non-stale) ref means the wave already ran, so a resumed or compacted session
-never re-runs on it; a ref gone stale after a material plan change permits
-exactly one re-run.
+**After an upgrade.** A fresh ref that was recorded before stays valid. A stale
+ref that did not come from hats opens the five seats one time.
+
+**Budget and missing answers.** One wave, wall-clock ceiling 10 minutes. A seat
+that misses the ceiling is DROPPED and named in the digest and in the gate
+message. A partial return is used when it gives a sufficient basis and the gate
+permits it. When proof on a major risk is missing, the part that depends on it
+stops and the owner hears it. No answer at all is no consult: no digest and no
+record. A `bee dispatch prepare` record is not an answer. No hard quorum
+applies — the wave runs with whatever seats resolve, and all-fall-through (zero
+diversity) is named in the record; `bee doctor`'s hat advisory stays the config
+nag.
 
 **Headless.** An unattended wave never blocks and never self-answers. Its
 questions land as the plan's open questions (approach.md "Questions still
@@ -274,22 +297,19 @@ one line each, in the shape `bee-reviewing/references/reviewing-reference.md`
 ("Dismissal shape") holds. A dropped finding with no stated reason reads as
 one nobody weighed.
 
-#### The pre-Lock spec-critique window (discretionary, kept)
+#### The pre-Lock spec-critique window (only when the owner asks)
 
-**When it opens.** Inside bee-shaping, AFTER the spec content is drafted
-and BEFORE Lock — the only window where a product-altitude finding still has
-a channel back into the draft (post-Lock it can only become a supersession).
-Discretionary, reserved for big, hard-to-reverse specs; the agent logs the
-open reason with `bee decisions log`, the same posture lanes hold. A
-small spec gets no wave — ceremony capture is the named failure.
+**When it opens.** Only when the owner asks. It runs inside bee-shaping, after
+the spec content is drafted and before Lock — the only window where a
+product-altitude finding still has a channel back into the draft (post-Lock it
+can only become a supersession).
 
 **Same seats, SPEC altitude.** The five hats run with their instruments read
 against the spec draft: facts-gaps asks what the spec cannot answer,
 alternatives runs the SMALLER PATH question at spec altitude, user-impact runs
 gray-area probes plus the SEE mock, risks runs the CRUD Lifecycle check, value
 runs the materiality test. Accepted findings route back through the interview
-as questions or Open Questions in the draft. Plan-altitude hats cannot critique
-a spec draft — that is why this window survives the absorption above.
+as questions or Open Questions in the draft.
 
 #### The moves and the seat roles (both windows)
 
@@ -299,13 +319,9 @@ passing `--feature <feature>` ensures the seat's brief carries the feature pack;
 perspective rides the PROMPT body — never
 `--brief-file`, whose neutrality lint exists for lane briefs and would fight
 a brief whose leaning IS its job. Hats never see each other. The
-orchestrator is the synthesizing BLUE hat — synthesis is decide-altitude and
-never delegates. Each hat answer ends with the recommendation, confidence and
-falsifier the advisor prompt requires (`packages/bee/prompts/advisor.md`, the
-line after the digest contract). Before scoring, the synthesis relabels the
-hat answers A, B, C in a shuffled order with seat and model names hidden, and
-reveals the names only after every answer is scored; with one answer, score
-it alone.
+orchestrator is the synthesizing BLUE hat. Each hat answer ends with the
+recommendation, confidence and falsifier the advisor prompt requires
+(`packages/bee/prompts/advisor.md`, the line after the digest contract).
 
 <!-- bee:only pi -->
 On Pi: each hat payload is a `bee herding run` command. Launch every seat's
@@ -328,7 +344,7 @@ dispatch as an open question that invites the hat's own exploration:
 | "Any concerns with X?" | "What risks do you see in this space?" |
 | "I'm thinking Y because Z — agree?" | "Here's the constraint. What would you check before picking a direction?" |
 
-The hat sees the spec, the constraints, and enough context to form its own
+The hat sees the sketch, the constraints, and enough context to form its own
 view — never the leader's preferred answer. Advisors who react to a proposal
 circle the leader's framing; advisors who explore from the problem bring back
 what the leader could not see.

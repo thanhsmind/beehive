@@ -18,9 +18,10 @@ imports, what it calls, what comes back. Derive the types from that usage.
 When the two disagree, change the sketch to fit the usage, never the
 reverse: the caller's experience is the spec.
 
-At the plan step, `hat-facts-gaps` reads this usage block against the plan's
-`## Shape`, per `bee-hive/references/gates-and-delegation.md` ("Hat wave").
-A call site the types cannot serve is a Structure BLOCKER.
+In the leader's one self-check of the plan
+(`bee-hive/references/gates-and-delegation.md`, "Hat wave"), read this usage
+block against the plan's `## Shape`. A call site the types cannot serve is a
+Structure BLOCKER.
 
 ## Sketch
 
@@ -41,11 +42,12 @@ overreaches.
 
 ## Candidates
 
-When several whole shapes are viable, run the candidates as blind lanes, per
-`bee-hive/references/gates-and-delegation.md` ("Blind lanes and convergence")
-— it holds when lanes open, the moves, and the record. Every dispatch reads
-`--runtime <rt>`. A candidate is a whole shape, never a point fix inside one
-shape.
+When several whole shapes are viable, write the second candidate yourself, as a
+deliberate break from the first. Blind lanes run the candidates only when the
+owner asks, per `bee-hive/references/gates-and-delegation.md` ("Blind lanes and
+convergence") — it holds when lanes open, the moves, and the record. Every
+dispatch reads `--runtime <rt>`. A candidate is a whole shape, never a point fix
+inside one shape.
 
 The lanes' shared brief carries this runner discipline:
 

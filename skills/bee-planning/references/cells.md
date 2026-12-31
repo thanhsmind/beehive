@@ -236,6 +236,19 @@ is a fix-first cell PLUS a mandatory captured learning on why the chosen
 scope missed — the learning loop is what keeps agent-owned scope safe
 over time.
 
+**New test, reuse and stop.** Add a test only when the changed behavior has a
+significant risk that no check touches; a project rule that asks for tests
+still binds. A rare case with a small effect is noted as not verified when
+needed, with no test. Use a result again when code, data and environment did not
+change, unless a mandatory check needs fresh evidence. Limit data when you make
+it: for an installer, one temporary folder with a user file that must stay; copy
+no repo, Git history, skill set or cache for each case. When the size grows in
+an unusual way, stop making data and find the cause; remove only the data of
+your run, and only with the permission to do so. Stop when the main flow meets
+the agreed criteria, the related checks pass and no significant defect is known.
+A change that touches user data, or an act that is hard to undo, needs one check
+that ran on that path, else write `not verified`.
+
 A cell's `verify` is authored at that same scope, and the worker runs it
 as written — so write the NARROWEST cheap command that shows this cell's
 change: the real command on sample data, a contract, or a test-name or

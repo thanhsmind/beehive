@@ -4,7 +4,7 @@
   "skills": [
     {
       "name": "bee-architect",
-      "sha256": "4d1dad67c4f28d0213c838959198dfd37d15dc0b770ba151fc7c8f6e4c9bdc03"
+      "sha256": "9958bb6c9b77375f64a285ea45007528722c47f1957b67f158fe98eb423bfe5c"
     },
     {
       "name": "bee-arena",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "8d3086478ac6947055396535d26c8180ff1677e001609c727e5bff0596c895ae"
+      "sha256": "3d20f04ee33f24bad0e862ed807102983223330dd7c8fb32e2265512e8ee2d5d"
     },
     {
       "name": "bee-how",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "bb5933385620b13e03b416cb480ec65443b177c7c192e9aac282a390d98af875"
+      "sha256": "f498a76eb3646ceaca70a7add16a2b159eb262101c8cdfb1c012e7feed8d527c"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -264,7 +264,7 @@
     },
     {
       "name": "bee-shaping",
-      "sha256": "c572060320076623de186fe22467d69f168787a3ecbee275ba10fe66dcd58cec"
+      "sha256": "1c65374891dddeef28ef171e55323a6a6b046acd956a13f7dbfaf26d8ff5c393"
     },
     {
       "name": "bee-show-me-your-work",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "f08b8e9e28addd072ea2eacfacaa033500cb23f529e5d3df684a3e3b7dc1a8c6"
+      "sha256": "2127526bebb91fdd25bc5687df4b290f3eeffa5ce04ac1605a00dc3adb225410"
     },
     {
       "name": "bee-tdd",
