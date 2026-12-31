@@ -41,19 +41,15 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 - Pick a fresh cell id prefix before the gate: cell ids also collide with archived cells.
 - Claims-table rows take one anchor (`path:line` or `path:a-b`), never comma-separated ranges.
 - Checker cells require a non-empty `files` list and a cited `contract:<name>` decision.
-- `bee cells add` refuses before the gate is approved and requires both `verify` and `must_haves.truths`.
 - To add a new slice to a frozen plan: unapprove shape and execution, rewrite `## Cells — current slice (preview)`, run `bee state plan-rev bump`, derive and verdict every conflict candidate, preview, commit, re-approve, then run `bee cells add`.
 - `bee gate --merge --approved true --actor auto --reason "<why>"` is one command: it runs the preview and the conflict derive when they are missing or old, checks, approves and adds the packet cells. Read the packet first.
-- `standard` or `high-risk` work refuses `GATE_SCOPE_PENDING` until the owner answered: send the scope summary (done, not done, what to know, the answer needed; with a supervisor, `bee lead mail --kind question`), then `bee gate --name context --approved true --reason "<answer>"`.
 
 ## Merge and close
 
 - Run `bee test --affected --base <ref>` once in the worktree before merging; it writes the record the merge door reads (rule: agents-proof-at-cap).
 - `bee worktree merge` refuses a dirty worktree (commit `.bee/*.jsonl` and `plan.md` first) and refuses a stray untracked `plan.md` in main; if a dirty tracked file in main blocks merge, stash it (`git stash push -- <file>`), run `bee worktree merge --id <wt> --detached`, then pop.
-- `bee feature finish` refuses inside a worktree: exit the worktree (keeping it), then run `bee feature finish --feature <feature> --areas <areas>` or `bee worktree merge --id <wt>` from main.
 - Avoid deferral words ("deferred", "until", "later") in `CONTEXT.md` and knowledge concepts unless paired with a trigger; `bee close` flags them on the `doc-deferral` door.
 - Write `<feature> D<n>` on a single line in knowledge concepts (never wrap `D1,\nD2` across lines) so the close routing door matches each citation.
-- `bee gate --name uat --actor auto` is refused even under full bypass; record `bee audit log --kind uat-deferral --feature <feature> --note "<why>"` to clear the UAT door.
 
 ## Release lane
 

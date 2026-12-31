@@ -16,17 +16,33 @@ here is needed to pick the next skill.
 
 The owner has two stops: the scope and the acceptance. `tiny`, `small`,
 `docs` and `spike` work does not stop at the scope. The scope question: "Done:
-<...>. Not done: <...>. Know: <...>. Approve this scope?" The review question:
+<...>. Not done: <...>. Know: <...>. Approve this scope?" It also names each
+`WORKSPACE_PROTOCOL.md` boundary that the plan touches; with no scope stop, the
+gate reason and the closing report name it, and a boundary adds no stop. With a
+supervisor (`BEE_LEAD_CORR` set), send it with
+`bee lead mail --kind question --text <text>`. Record the answer, then run the
+merged command:
+
+```
+bee gate --name context --approved true --reason "<the answer of the owner>"
+bee gate --merge --approved true --actor auto --reason "<why>"
+```
+
+The unattended herding loop runs `tiny` and `small` work and parks
+`standard` and `high-risk` work at the scope stop. The review question:
 with P1 > 0, "P1 findings block merge. Fix before proceeding?"; with P1 = 0,
 "Review complete. Approve merge?" (rule: agents-review-user-invoked).
 `--actor auto` never sets `context`, and refuses `shape` and `execution` with
 `GATE_SCOPE_PENDING` until the owner answered. A user approval of `--merge`
 answers the scope too. A new plan revision does not reopen the scope; on a
-changed scope summary, revoke `context` and ask again.
+changed scope summary, run `bee gate --name context --approved false` and ask
+again.
 
 Config `uat_stop` names the position of the acceptance stop. Under `"close"`
-(default) the agent merges on green, the user tests on main, and the stop is
-at `bee close`. Under `"merge"` `bee worktree merge` refuses
+(default, also when the key is absent) the agent merges on green, keeps the
+worktree, the user tests on main, and the stop is at `bee close`. Staging
+(`bee staging add`) is the opt-in test ground, with
+`staging_before_merge: true`. Under `"merge"` `bee worktree merge` refuses
 `WORKTREE_MERGE_UAT_PENDING` until approval. `bee gate --name uat --actor
 auto` is refused at every level. Its escape hatches: `--skip-uat` for one
 merge, a `bee audit log --kind uat-deferral` row at close, or `uat_stop: "off"`.
@@ -68,7 +84,7 @@ The user sets `gate_bypass` in `.bee/config.json` from `bee-hive`'s Gates
 section; log the change as a decision and state the row of the level. It
 decides about a secret-file read and a review P1 finding, not about the gates
 of the plan. The two stops stay at every level. The level is also one of the two
-arming conditions of the unattended review of bee-herding.
+arming conditions of the unattended review of the herding loop.
 
 | Level | Config value | Secret-file read | Review P1 finding |
 |---|---|---|---|
@@ -117,7 +133,7 @@ The one orchestration pattern bee runs: the session model (the owner's best mode
 
 - **Decide-altitude stays on the session model**: gates, Socratic questions, the mode gate, synthesis of findings, accept/reject of worker results, state writes, human conversation.
 - **Delegation rubric** — a mechanical step delegates down-tier when its content is needed as a digest, not verbatim (rule: doctrine-layer-delegation-threshold); the orchestrator may override either way at dispatch. Prose-ruled — no hook enforces the threshold.
-- **Lane rule** — the rubric applies in every lane and every phase, tiny/small included. The "0 subagents" rule for tiny/small caps *ceremony* subagents only (reviewers/checkers/panels) — it never speaks about execution workers (rule: agents-never-zero-execution-workers), and I/O workers are exempt from both counts. A tiny code fix is still a dispatched implementer; it never runs inline and never certifies itself (tester rule by lane: agents-never-zero-execution-workers).
+- **Lane rule** — the rubric applies in every lane and every phase, tiny/small included. The "0 subagents" rule for tiny/small caps *ceremony* subagents only (reviewers/checkers/panels) — it never speaks about execution workers (rule: agents-never-zero-execution-workers), and I/O workers are exempt from both counts. A tiny code fix is still a dispatched implementer; it never runs inline and never certifies itself (tester rule by lane: agents-never-zero-execution-workers). The owner prefers team delegation because each role runs its own configured model. There is one light tester for each feature: when the existing evidence is sufficient, it finishes with no new file.
 - **Digest contract** — an I/O worker returns paths read, the facts extracted (with file:line anchors), and verbatim quotes only where asked; the orchestrator never re-reads what a digest already answers.
 - **Brief discipline** — a reviewer or advisor brief carries the artifact, the constraints and the open question, never the leader's preferred answer; `bee dispatch prepare` warns with `purpose_leaning` when a purpose leans. A worker brief never asks for a menu of options.
 - **Transport** — the door is `.bee/bin/bee dispatch prepare --runtime <rt> --kind <cell|gather|reviewer|advisor> [--role <name>] --json`. `--role <name>` names the job and overrides the slot the kind would resolve (`--kind gather --role extraction` gets `bee-scout`). Any name `team.<runtime>` configures is legal; an unconfigured `--role` is refused by name with a FIX. A model-shaped slot returns an Agent/Task payload naming the rendered bee agent (`subagent_type: bee-worker|bee-comb|bee-forager|bee-scout|bee-guard|bee-elder`), a `{kind:"herding"}` slot returns a Bash `bee herding run` payload, and a `{kind:"cli"}` slot returns a Bash external-executor payload. Naming the rendered agent declares its role; alternatives are an anchored `[bee-tier: <role>]` marker (`ceiling` escalates to the session model) or a `model` param. Include one work-language intent sentence plus the model name in the Agent description (a description that is only a model name or codename is a red flag), use background dispatch where supported, and use the dispatch log as the audit trail. I/O workers do **not** register in `bee state worker add` — the registry stays swarm-cell-scoped.
@@ -144,7 +160,7 @@ Two or three isolated advisor consults design an answer to ONE hard question, cr
 
 **Move 0, Frame.** Before move 1, the leader writes a few gradeable criteria, each with an id (`R1`, `R2`, …), as a bold **Rubric** block inside the dossier's `## Question` section, after the brief's fenced block. The rubric never goes inside that fence and never into the brief, so the brief's neutrality lint still holds: a lane that sees the scoring leans toward it. A criterion is gradeable when two readers would score one proposal the same way against it. Write it before the first dispatch; a rubric written after the proposals arrive is fitted to them.
 
-**The four moves** — the shape `bee-reviewing`'s wave already uses, applied to generation instead of critique:
+**The four moves** — the shape the review wave already uses, applied to generation instead of critique:
 
 1. **Fan out.** One `bee dispatch prepare --runtime <rt> --kind advisor --role lane-N --brief-file <path>` per lane, in parallel — lane one takes `--role lane-1`, lane two `--role lane-2`, lane three `--role lane-3`, so each lane can be pointed at a DIFFERENT model. Each lane gets the SAME brief bytes and the read diet that brief declares; it is denied every sibling proposal, the orchestrator's own leaning, session history, and `--expertise` beside a brief (a second, unlinted reading channel is refused at the door). A lane never runs as `--kind cell` — refused by type, before the file is read. Each lane answer ends with the recommendation, confidence and falsifier the advisor prompt requires (`packages/bee/prompts/advisor.md`, the line after the digest contract).
 2. **Cross-critique.** Round two: fresh advisor dispatches, each handed the rival proposal VERBATIM inside a fence whose info string is the one tag `lane-proposal`. A brief over the 8192-byte cap does not paste the proposal: the round-2 brief names its PATH in the read diet and the lane reads it there.
@@ -223,7 +239,7 @@ plan.md has reached its gate-ready bytes and AFTER the last pre-gate
 active feature, the newest active decision id, and the sha256 of that feature's
 plan.md (`verbs/state_group/advisor_ref.rs:166-180`) — so a ref recorded at
 wave time goes stale by construction and refuses the very gate it was meant to
-open. **bee-reviewing and Gate 3 are untouched by this absorption**: the
+open. **Independent review and Gate 3 are untouched by this absorption**: the
 independent review stays user-invoked (rule: agents-review-user-invoked).
 
 **Mandate ownership (the absorbed plan-checker's two vocabularies).** The two
@@ -333,7 +349,7 @@ its ordinary refusal.
 **No checker verb.** Unlike blind convergence, nothing here autonomously
 logs a decision — the HUMAN is the check, and which human moment differs by
 window: the plan-step wave's check is the **scope stop**, and the pre-Lock wave's check stays **Lock**. Same
-checker-less posture bee-reviewing's critique wave already holds.
+checker-less posture the review critique wave already holds.
 
 ### Judgment contract — rails for workers, boundaries for the orchestrator
 

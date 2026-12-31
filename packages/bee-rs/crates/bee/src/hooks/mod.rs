@@ -15,6 +15,7 @@ pub mod agy_belt;
 pub mod chain_nudge;
 pub mod cli_shape;
 pub mod codex_subagent_audit;
+pub mod combined;
 pub mod compaction;
 pub mod model_guard;
 pub mod prompt_context;
@@ -63,21 +64,62 @@ fn read_stdin_once() -> Vec<u8> {
 /// `BEE_HOOK_NO_DELEGATE` stays: it is the test tripwire that proves a hook ran
 /// NATIVE, and it turns this arm into a loud exit 42 that no fixture can
 /// mistake for success.
-fn emit_undecidable(name: &str) -> ExitCode {
-    if std::env::var_os("BEE_HOOK_NO_DELEGATE").is_some() {
-        eprintln!("bee(rs): hook {name} UNDECIDABLE (BEE_HOOK_NO_DELEGATE tripwire)");
-        return ExitCode::from(42);
+fn emit_undecidable(name: &str) -> Reply {
+    let (stderr, code) = if std::env::var_os("BEE_HOOK_NO_DELEGATE").is_some() {
+        (format!("bee(rs): hook {name} UNDECIDABLE (BEE_HOOK_NO_DELEGATE tripwire)\n"), 42)
+    } else {
+        (
+            format!("bee: hook {name} could not decide this payload — allowing the operation (fail-open).          The guard did NOT run on it.\n"),
+            0,
+        )
+    };
+    Reply { stdout: String::new(), stderr, code }
+}
+
+#[derive(Default)]
+pub(crate) struct Reply {
+    pub(crate) stdout: String,
+    pub(crate) stderr: String,
+    pub(crate) code: u8,
+}
+
+fn print_reply(reply: &Reply) -> ExitCode {
+    use std::io::Write;
+    let _ = std::io::stdout().write_all(reply.stdout.as_bytes());
+    let _ = std::io::stderr().write_all(reply.stderr.as_bytes());
+    ExitCode::from(reply.code)
+}
+
+pub(crate) fn deliver(reply: Result<Reply, ()>) -> Outcome {
+    match reply {
+        Ok(reply) => Outcome::Done(print_reply(&reply)),
+        Err(()) => Outcome::Delegate,
     }
-    eprintln!(
-        "bee: hook {name} could not decide this payload — allowing the operation (fail-open).          The guard did NOT run on it."
-    );
-    ExitCode::SUCCESS
+}
+
+pub(crate) fn installed_hook_names(repo_root: &std::path::Path) -> Vec<String> {
+    let bin = repo_root.join(".bee").join("bin");
+    ["bee", "bee.exe"]
+        .iter()
+        .find_map(|name| {
+            std::process::Command::new(bin.join(name))
+                .args(["hook", "--help"])
+                .stdin(std::process::Stdio::null())
+                .output()
+                .ok()
+        })
+        .map(|out| {
+            String::from_utf8_lossy(&out.stdout).lines().map(|line| line.trim().to_string()).collect()
+        })
+        .unwrap_or_default()
 }
 
 /// The hook names `bee hook <name>` dispatches to. Kept as one list so the
 /// usage line and the dispatch match arm can never drift apart silently —
 /// add a hook to both, or the usage line lies.
-const HOOK_NAMES: [&str; 14] = [
+const HOOK_NAMES: [&str; 16] = [
+    "pre-tool",
+    "post-tool",
     "tools-logger",
     "activity",
     "agy-belt",
@@ -97,7 +139,24 @@ const HOOK_NAMES: [&str; 14] = [
 /// The herded-worker marker (herding/run.rs D2): set and non-empty means
 /// this process runs inside a pane `bee herding run` opened.
 pub(crate) fn herding_worker_marker_set() -> bool {
-    std::env::var("BEE_HERDING_WORKER").is_ok_and(|v| !v.is_empty())
+    std::env::var(MARKER_VAR).is_ok_and(|v| !v.is_empty())
+}
+
+pub(crate) const MARKER_VAR: &str = "BEE_HERDING_WORKER";
+pub(crate) const HELD_MARKER_VAR: &str = "BEE_HERDING_WORKER_HELD";
+
+fn take_back_held_marker() {
+    if !std::env::var_os(MARKER_VAR).is_some_and(|marker| marker.is_empty()) {
+        return;
+    }
+    let Some(held) = std::env::var_os(HELD_MARKER_VAR).filter(|held| !held.is_empty()) else {
+        return;
+    };
+    // SAFETY: a `bee hook pre-tool` or `post-tool` process has one thread here; the part threads start later, in combined::run.
+    unsafe {
+        std::env::set_var(MARKER_VAR, held);
+        std::env::remove_var(HELD_MARKER_VAR);
+    }
 }
 
 /// herding-activity-hook D1, as one testable predicate: under the marker,
@@ -179,6 +238,12 @@ pub(crate) fn try_native_with(
     // never prints, and always exits 0 — so the guard silence D3 buys is
     // untouched, and the pane gains the one thing the orchestrator needs
     // back: its own state, written into the job mailbox (D2).
+    if let Some(phase) = combined::Phase::of_hook(&name) {
+        take_back_held_marker();
+        let rest = text_args(args);
+        let stdin = read_stdin();
+        return Some(print_reply(&combined::run(phase, &rest, &String::from_utf8_lossy(&stdin))));
+    }
     if herding_worker_marker_set() {
         if name == "write-guard" {
             let stdin = read_stdin();
@@ -204,12 +269,7 @@ pub(crate) fn try_native_with(
         eprintln!("bee hook: unknown hook \"{name}\"");
         return Some(ExitCode::FAILURE);
     }
-    let rest: Vec<String> = args
-        .get(2..)
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(|a| a.to_str().map(str::to_string))
-        .collect();
+    let rest = text_args(args);
     let stdin = read_stdin();
     let stdin_str = String::from_utf8_lossy(&stdin).into_owned();
     let outcome = match name.as_str() {
@@ -227,12 +287,15 @@ pub(crate) fn try_native_with(
         "stage-tools" => stage_tools::run(&rest, &stdin_str),
         "worker-guard" => worker_guard::run(&rest, &stdin_str),
         "supply-chain" => supply_chain::run(&rest, &stdin_str),
-        // Every name that reaches here passed the HOOK_NAMES membership
-        // check above, and the arms cover exactly that list.
+        // Every name that reaches here passed the HOOK_NAMES membership check above.
         _ => unreachable!("unknown hook names are refused before the stdin read"),
     };
     Some(match outcome {
         Outcome::Done(code) => code,
-        Outcome::Delegate => emit_undecidable(&name),
+        Outcome::Delegate => print_reply(&emit_undecidable(&name)),
     })
+}
+
+fn text_args(args: &[OsString]) -> Vec<String> {
+    args.get(2..).unwrap_or(&[]).iter().filter_map(|a| a.to_str().map(str::to_string)).collect()
 }

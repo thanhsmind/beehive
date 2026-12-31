@@ -41,7 +41,7 @@ are different facts, and only one of them is written down.
 - Start proof: `job.json` plus `ack-N.json` in the mailbox (and, where the
   host writes one, a `dispatch.jsonl` row under `.bee/logs/`). Absent
   artifacts = not started, whatever the pane shows; a log file the host
-  never writes names a gap, never a verdict (`.bee/LEADER.md`, environment-fact
+  never writes names a gap, never a verdict (`bee-hive/references/gates-and-delegation.md`, environment-fact
   rule).
 
 ## Recover — a stall is retryable, blind Enter is not
@@ -97,7 +97,7 @@ note says w1:p7, checking looks distrustful" · "pipe result-1.json
 straight into herdr-result".
 
 Cockpit roles (bootstrap/dispatch/merge), agent registry, and wave
-occupancy live in bee-herding — invoke bee-herding, never restate it here.
+occupancy live in bee-herding. Never restate them here. To read them, follow `bee-hive`, "Skills that only the user starts".
 Mechanism depth: docs/knowledge/areas/bee-herding/
 (the-run-verb-and-worker-outcomes.md, handing-a-foreign-agent-its-brief.md).
 

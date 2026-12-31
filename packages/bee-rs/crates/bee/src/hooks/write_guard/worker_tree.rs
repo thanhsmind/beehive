@@ -1,6 +1,6 @@
 use super::*;
 use crate::hooks::adapter::{read_hook_context, HookContext};
-use crate::hooks::Outcome;
+use crate::hooks::{deliver, Outcome, Reply};
 use crate::state::hook_enabled;
 use serde_json::{Map, Value};
 
@@ -9,15 +9,18 @@ const UNRESOLVED_REMEDY: &str =
 A genuinely path-scoped `git commit -- <your paths>` is allowed too.";
 
 pub(crate) fn run_herded(argv: &[String], stdin: &str) -> Outcome {
+    deliver(reply_herded(argv, stdin))
+}
+
+pub(crate) fn reply_herded(argv: &[String], stdin: &str) -> Result<Reply, ()> {
     let argv = argv.to_vec();
     let stdin = stdin.to_string();
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let ctx = read_hook_context(HOOK_NAME, &argv, &stdin);
         emit_for(&ctx)
-    })) {
-        Ok(emit) => flush(emit, None),
-        Err(_) => Outcome::Delegate,
-    }
+    }))
+    .map(|emit| flush(emit, None))
+    .map_err(|_| ())
 }
 
 pub(crate) fn emit_for(ctx: &HookContext) -> Emit {

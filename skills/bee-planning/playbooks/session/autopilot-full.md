@@ -64,7 +64,7 @@ verification, countersigns and audits. A unit is one cell in its own worktree.
    value, a limit CI only lets tighten, needs your fresh countersign, granted
    only after reviewer proof. Absorbing values that already landed on main is
    drift, not a raise. Run an audit tick over all owners at a fixed interval,
-   armed under `bee-herding` (`bee herding control-loop`), never left to memory
+   armed as `bee herding control-loop`, never left to memory
    or to lossy completion notices, because a cadence nobody armed stops without
    anyone noticing. At each tick, re-read this playbook from main with
    `git show main:skills/bee-planning/playbooks/session/autopilot-full.md`,

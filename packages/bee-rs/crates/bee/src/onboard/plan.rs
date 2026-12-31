@@ -1665,7 +1665,14 @@ pub fn compute_plan(engine: &Engine, repo_root: &Path, opts: &Options) -> Comput
             }
         }
         let settings_path = repo_root.join(".claude").join("settings.json");
-        if hw::merge_needs_apply(&hw::merge_repo_settings(&settings_path)) {
+        let installs_this_program =
+            plan.iter().any(|item| item["action"].as_str() == Some("copy_binary"));
+        let merged = if installs_this_program {
+            hw::merge_repo_settings_for_this_program(&settings_path)
+        } else {
+            hw::merge_repo_settings(&settings_path)
+        };
+        if hw::merge_needs_apply(&merged) {
             plan.push(plan_item("merge_repo_hook_settings", ".claude/settings.json"));
         }
         if !hw::repo_owns_hook_catalog(repo_root) {

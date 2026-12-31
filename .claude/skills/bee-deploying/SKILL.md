@@ -1,6 +1,7 @@
 ---
 name: bee-deploying
 description: "Learn, record and replay how one host project deploys, stopping before any live step. Use when the user says deploy, release or ship for their project, or asks to record how it deploys. Not for the bee repo's own release, which scripts/release.sh owns."
+disable-model-invocation: true
 metadata:
   skillstation_alias: bee-deploying
 ---

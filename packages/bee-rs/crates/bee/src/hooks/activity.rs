@@ -50,7 +50,7 @@
 
 use crate::fsutil::{append_jsonl, read_json, ReadJson};
 use crate::hooks::adapter::{bee_installed, log_crash, now_iso, read_hook_context, HookContext};
-use crate::hooks::Outcome;
+use crate::hooks::{deliver, Outcome, Reply};
 use crate::lock::{acquire_store_lock_once, AcquireOnce};
 use crate::state::hook_enabled;
 use crate::verbs::decisions::scanners::SECRET_PATTERNS;
@@ -63,7 +63,6 @@ use crate::verbs::workflow_store::{
 };
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
-use std::process::ExitCode;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const HOOK_NAME: &str = "activity";
@@ -153,22 +152,22 @@ fn is_turn_boundary(event: &str) -> bool {
 // ── entry point ─────────────────────────────────────────────────────────────
 
 pub fn run(argv: &[String], stdin: &str) -> Outcome {
-    Outcome::Done(run_inner(argv, stdin))
+    deliver(Ok(reply(argv, stdin)))
 }
 
-fn run_inner(argv: &[String], stdin: &str) -> ExitCode {
+pub(crate) fn reply(argv: &[String], stdin: &str) -> Reply {
     run_with(read_hook_context(HOOK_NAME, argv, stdin))
 }
 
-fn run_with(ctx: HookContext) -> ExitCode {
+fn run_with(ctx: HookContext) -> Reply {
     let Some(root) = ctx.root.clone() else {
-        return ExitCode::SUCCESS; // not in a bee repo — decide nothing
+        return Reply::default(); // not in a bee repo — decide nothing
     };
     if !bee_installed(&root) {
-        return ExitCode::SUCCESS;
+        return Reply::default();
     }
     if !hook_enabled(&root, HOOK_NAME) {
-        return ExitCode::SUCCESS;
+        return Reply::default();
     }
     let shell_call = matches!(
         field(&ctx.payload, "hook_event_name").as_deref(),
@@ -199,12 +198,13 @@ fn run_with(ctx: HookContext) -> ExitCode {
         let error = ctx.payload.get("error").and_then(Value::as_str);
         crate::errors::record_tool_failure(store, &tool, error, field(&ctx.payload, "session_id").as_deref());
     }
+    let mut reply = Reply::default();
     if let Some((since, listed, home, ctrl, session_id, scope)) = note_check
         && let Some(reason) = unhomed_note_reason(&home, since, &ctrl, session_id.as_deref(), &listed, &scope)
     {
-        crate::hooks::adapter::write_hook_stdout(&crate::hooks::adapter::encode_block(&reason));
+        reply.stdout = crate::hooks::adapter::encode_block(&reason);
     }
-    ExitCode::SUCCESS
+    reply
 }
 
 pub(crate) fn harness_home() -> Option<PathBuf> {
@@ -633,6 +633,7 @@ fn write_activity(
 ) -> Result<(), String> {
     let dir = sessions_dir(ctrl);
     std::fs::create_dir_all(&dir).map_err(|e| format!("ensureDir({}): {e}", dir.display()))?;
+    let _turn = crate::lock::sibling_turn();
     match acquire_store_lock_once(ctrl, "sessions") {
         AcquireOnce::Busy { .. } => Ok(()), // typed refusal, never a throw
         AcquireOnce::Acquired(mut guard) => {

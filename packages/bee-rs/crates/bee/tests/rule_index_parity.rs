@@ -333,19 +333,12 @@ fn a_paragraph_quoting_the_heading_does_not_move_the_rule_homes_section() {
     assert_eq!(ids, vec!["real".to_string()]);
 }
 
-const LEADER_DETAIL: &str = "packages/bee/playbooks/leader-detail.md";
-
 #[test]
 fn the_shipped_leader_doctrine_carries_the_generic_leader_rules() {
     let leader = read(LEADER);
-    let detail = read(LEADER_DETAIL);
     let pins = [
         (LEADER, &leader, "\n## Act. Don't ask.\n"),
-        (LEADER, &leader, "Detail: leader-detail § Act. Don't ask."),
-        (LEADER_DETAIL, &detail, "\n## Act. Don't ask.\n"),
         (LEADER, &leader, "\n## A question is a question\n"),
-        (LEADER, &leader, "Detail: leader-detail § A question is a question."),
-        (LEADER_DETAIL, &detail, "\n## A question is a question\n"),
         (LEADER, &leader, "- `.bee/playbooks/verb-shapes.md` — read when:"),
         (LEADER, &leader, "Keep working in the main thread while subagents run"),
         (LEADER, &leader, "**Plain replies**"),

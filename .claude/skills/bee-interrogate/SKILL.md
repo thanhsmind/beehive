@@ -17,7 +17,7 @@ metadata:
 
 Spawn several reviewers to adversarially review a change. Every reviewer gets the same prompt and rubric. The adversarial signal comes from independence, not assigned personas. Models differ in blind spots, priors, and reasoning patterns. Agreement across reviewers on different models is high-confidence signal; lone-reviewer findings are worth reading but lower confidence.
 
-The deliverable is a synthesized verdict. Do NOT auto-apply changes. This is advice before a gate: the review gate and its record stay `bee-reviewing`'s.
+The deliverable is a synthesized verdict. Do NOT auto-apply changes. This is advice before a gate: the review gate and its record are separate.
 
 ## Step 1, Determine Scope
 
@@ -56,7 +56,7 @@ The same filled template goes to every reviewer, so every reviewer applies the c
 
 When a payload names the same model for every reviewer, the verdict says so: reviewers on one model share its blind spots, and their agreement is not independent corroboration.
 
-Each reviewer produces structured findings as described in the prompt template, with severity in `bee-reviewing`'s vocabulary:
+Each reviewer produces structured findings as described in the prompt template, with severity in the vocabulary of the review gate:
 
 - **P1**: security breach, data loss, breaking change, production blocker. Blocks approval.
 - **P2**: real performance, architecture, reliability, or test gap.

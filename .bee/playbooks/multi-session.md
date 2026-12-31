@@ -33,3 +33,9 @@ When a live leader opens a parallel leader for new work in the same project,
 first check `waggledance state` for a run already on the same PBI and steer
 that owning leader with `--follow-up-of`; otherwise dispatch the parallel
 leader with `--no-handoff` so it is not folded into a handoff of the live run.
+
+<!-- rule: agents-hold-handed-out-work -->
+A turn that ends while work you handed out still runs marks the wait with
+`waggledance hold`; the session-start hook prints the full rule when
+`waggledance` is on PATH.
+<!-- /rule -->

@@ -97,7 +97,7 @@ Review is on demand: no lane auto-dispatches a reviewer wave or asks Gate 3 afte
 | `standard` | full `CONTEXT.md` + `plan.md` | SMALLER PATH check + the plan-step hat wave as the plan check — 3 seats dispatched `--kind advisor`, no review-tier reviewer (home: `gates-and-delegation.md` ("Hat wave")); ≤5-file diff (0 hard-gate flags): inline self-review, no dispatch | swarm workers | on user request only: session panel scaled to scope risk (4 core reviewers) | 2 — scope, acceptance |
 | `high-risk` | full `CONTEXT.md` + `plan.md` + brief | SMALLER PATH check + the plan-step hat wave, all 5 seats `--kind advisor`; its synthesis IS the gate's advisor consult, recorded with `bee state advisor-ref record` | swarm workers | on user request only: session panel scaled to scope risk (full wave + conditionals) | 2 — scope, acceptance |
 
-The situation the task matches seeds the leader's session todo list as a projection: `bee orient --class <c>` prints the class's situation lines, the leader opens the matching situation file, its numbered steps open the list, and a skipped step stays with `skip:` and its reason. The situation file stays the one home of the steps; the list never replaces it.
+The class belongs to the task in front of you, never to the session. Before any other work on a task that writes something, classify it into one of the nine classes (bugfix, feature, refactor, perf, docs, research, spike, content, release). The situation the task matches seeds the leader's session todo list as a projection: `bee orient --class <c>` prints the class's situation lines, the leader opens the matching situation file, its numbered steps open the list, and a skipped step stays with `skip:` and its reason. The situation file stays the one home of the steps; the list never replaces it. A session that the preamble has not bound to a record holds no route and no principles until you classify. A class with no situation lines has one playbook file; open that. A session situation (pick up, pause, run until done, orchestrate, babysit, ship) comes from `skills/bee-planning/playbooks/session/index.md` and binds no class.
 
 No added plan ceremony rides along with any of this (D1): `tiny`/`small`/`docs` gain exactly a brief, never a `plan.md` requirement they didn't already have.
 
@@ -139,7 +139,7 @@ When a worker caps a cell, the leader must verify completion before accepting th
 - **Risk-based depth**: Verification depth stays risk-based. Deeper checks (reading full diffs, verifying call sites, inspecting runtime evidence) apply to high risk, missing evidence, or contradictions. Low-risk mechanical changes need only direct artifact spot-checks.
 - **Recorded check**: Record the check with `bee cells leader-check --id <cell> --verdict ok|gap --file <answers.json>`. The payload answers every derived requirement with an artifact. The verb verifies that these artifacts exist. An artifact that looks like a repo path must exist on disk. At least one answer must name a path from the cell's `trace.files_changed`. Every `trace.files_changed` path must also appear in the real diff of a commit that carries the `cell: <id>` trailer (last `COMMIT_TRAILER_WINDOW` commits of the feature's history). A claimed path that no such commit touched refuses. No trailer commit refuses unless `trace.commit_pending` is set. Each entry records `commit_diff`: `checked`, `skipped: commit_pending`, or `skipped: git unavailable`.
 - **Verdict and doors**: A `gap` verdict records the check and reopens the cell — status back to `open`, the gap answers as its reopen reason — so the next dispatch reworks it. Both `bee close` and `bee worktree merge` refuse a feature whose capped cells carry no `ok` mark. This rule applies at every lane. Cells capped before `LEADER_CHECK_DOOR_INTRODUCED_AT` are grandfathered. A `bee audit log --kind leader-check-deferral` row is the one named escape.
-- **Due findings first**: Before recommending the next open review finding, read `bee triggers list --due` and handle each due one by `bee-reviewing`'s Finish rule.
+- **Due findings first**: Before recommending the next open review finding, read `bee triggers list --due` and handle each due one by the section "Finish" of `bee-reviewing/SKILL.md`, which you read by its path. This duty needs no request from the user.
 
 ### Capture discipline
 
@@ -159,7 +159,7 @@ Lanes scale ceremony, never memory — zero exceptions, the docs lane and non-ce
 | capturing | `behavior_change` cells + test-result records, CONTEXT.md, active decisions, UAT/worker reports, feature history, traces, commits, code + user interview (harvest) | with a bundle: `docs/knowledge/areas/<area>/` concepts (BA-grade merge); with no bundle: `docs/specs/<area>.md` (BA-grade merge), `docs/specs/reading-map.md`; plus `docs/history/learnings/YYYYMMDD-<slug>.md`, critical-patterns promotions, decision log entries, backlog friction, state record |
 | grooming | entropy inputs, backlog, traces, diffs | kill proposals, tiny/small cells, outcome records |
 
-**Recommended-next after execution:** once a feature's execution work is done, the recommended next action is LANDING (`bee worktree merge` from main); capture is recorded as pending — `bee status`/`bee orient` report the pending capture alongside the review-candidate count, and neither `bee-capturing` nor `bee-reviewing` is chained into automatically. Both run deferred, on the owner's call, over any scope the owner names. The feature closes truthfully `unreviewed` (and `uncaptured` until Compound runs); the reminders stand until each is settled.
+**Recommended-next after execution:** once a feature's execution work is done, the recommended next action is LANDING (`bee worktree merge` from main); capture is recorded as pending — `bee status`/`bee orient` report the pending capture alongside the review-candidate count, and neither `bee-capturing` nor independent review is chained into automatically. Both run deferred, on the owner's call, over any scope the owner names. The feature closes truthfully `unreviewed` (and `uncaptured` until Compound runs); the reminders stand until each is settled.
 
 Every skill ends with an explicit handoff: `[Outcome]. Invoke bee-<next-skill> skill.`
 
@@ -197,17 +197,42 @@ chatter. They trust fresh output, not assurance.
 1. **Questions** are formatted apart from progress text, batched per the policy in
    "Question Format", phrased so the user can restate what they are deciding in
    their own words (the Gate Presentation Contract is the template). A question buried in a
-   progress paragraph does not count as asked.
+   progress paragraph does not count as asked. A turn that ends waiting on the
+   human marks the wait first: `bee state waiting-on set --kind
+   <gate|question> --subject "<what>"` (the agent passes only `gate` or
+   `question`). The Stop hook sets a mark by itself, but it cannot name your
+   question. Never leave a question pending without its mark.
 2. **A red or a refusal is never silenced** — not by a quiet switch, not by a
    bypass level, not by "I'll mention it at the end".
 3. **Work language**, with the two exemptions below.
+4. **Next action.** When it is the agent's own move, "Say go" or "continue?"
+   mid-work is drift. Between the merged gate and the `uat` stop, a finished
+   slice with approved work left continues without asking; the only asks are
+   the gates, the `uat` door and the questions shaping needs before the plan.
+5. **Progress lines** are on by default: `▸` started, `✓` green, `⚡`
+   auto-approved, `✗` red. No switch and no bypass level composites or delays a
+   red. The work is the subject of each line; ids and counts trail it.
+6. **Records are linked, not pasted.** Name a doc by its bare repo-relative
+   path, never a viewer URL; a file in an unmerged feature worktree takes its
+   absolute path, because a relative path resolves against main.
+7. **Report a result** with the entry points that passed, failed, are missing
+   or were skipped. A confirmed failure is rejected; insufficient proof is
+   unverified. A worker's word, a smoke result, a clean upkeep report or a
+   `green:live` label is not verified by itself. `unverified` with the list of
+   what is missing is a full result: never write an approval or a decision for
+   the owner to change it. Keep optional suggestions apart from blockers, and
+   state UAT, merge and release separately.
+8. **Pre-send check.** The first and last line of the message alone must answer
+   what happened and what is next. Then strip every bee term: if nothing the
+   user needs is lost, it did not belong there.
 
 One standing exception: a destructive or irreversible action gets full explicit
 clarity — safety beats brevity, always.
 
 **Craft.** Give concrete units for anything over a minute ("verify ~2 min", never "a while"); state a failure as cause, fix, and who acts, quoting the shortest decisive line; file a tangent and mention it once at the close. Protocol and record surfaces — worker status tokens, cap traces, decision logs, CONTEXT.md — keep their ids, because that is where ids live. Write user-facing prose through `bee-unslop`'s rules, and saved documents — plan,
-spec, CONTEXT.md, capture, PR body, commit body — through `bee-technical-writing`
-as well. Neither ever rewrites a progress tick, a red or refusal line, command
+spec, CONTEXT.md, capture, PR body, commit body, and a README, guide or handbook
+page with no bee template (type first, one type per file, linked where types
+meet) — through `bee-technical-writing` as well. Neither ever rewrites a progress tick, a red or refusal line, command
 output, quoted evidence, an id or code. When the project's own instructions set
 tone, length, style or language, they win, and the reply stays in the user's
 language.
@@ -251,6 +276,14 @@ Triage: docs — rewrites one reference section, no code
 Triage: standard — new verb across three modules
 Triage: high-risk — touches auth flag, data-model change
 ```
+
+Plain prose counts as evidence: a `path` or `path:line` of a file that exists, or
+a backtick command that ran. In a numbered list a source line is `[n] path:line`,
+or `[n]` the command with its result. One source keeps one number, and a claim
+with the `[unverified]` marker gets none. A claim about how something works now
+cites the `docs/knowledge` concept that holds it, then code `file:line`;
+`docs/history` is cited only for why a decision was made, and a decision hit
+leads first to the concept that cites its D-number.
 
 Claim-label examples:
 

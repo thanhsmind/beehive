@@ -198,15 +198,20 @@ pub(crate) fn memory_scope(roots: &[&Path]) -> Vec<String> {
             keys.push(key);
         }
     };
+    let real_path = |path: &Path| dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut listed: HashSet<PathBuf> = HashSet::new();
     for root in roots {
         add(root);
-        if let Ok(real) = dunce::canonicalize(root) {
-            add(&real);
+        let real = real_path(root);
+        add(&real);
+        if listed.contains(&real) {
+            continue;
         }
         let listing = crate::verbs::worktree::run_git(root, &["worktree", "list", "--porcelain"]);
         for line in listing.stdout.as_deref().unwrap_or_default().lines() {
             if let Some(path) = line.strip_prefix("worktree ") {
                 add(Path::new(path));
+                listed.insert(real_path(Path::new(path)));
             }
         }
     }

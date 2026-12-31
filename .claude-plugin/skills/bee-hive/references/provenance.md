@@ -5,7 +5,7 @@ Decision IDs and supersession history removed from live `bee-hive` text.
 ## Gates and UAT
 - **Gate renumbering (`validation-diet` D2):** bee previously had four gates; `validation-diet` D2 merged shape and execution into one `bee gate --merge` call (today's Gate 2). Old Gate 4 (review) is today's Gate 3; the old standalone execution gate no longer exists.
 - **`uat` placement & no auto-approve (`defaults-and-agent-env` D1, `uat-gate-before-merge` D1):** `uat_stop` defaults to `"close"`, and `bee gate --name uat --actor auto` is refused outright.
-- **Gate record scope (`traceable-runs` D2, `two-stops` D8):** the brief and the approval record are written with or without a stop; `gate_bypass` decides about secret reads and review P1 findings, and is one of the two arming conditions of the unattended review of bee-herding.
+- **Gate record scope (`traceable-runs` D2, `two-stops` D8):** the brief and the approval record are written with or without a stop; `gate_bypass` decides about secret reads and review P1 findings, and is one of the two arming conditions of the unattended review of the herding loop.
 
 ## Wait Mark
 - **Waiting-on mark (`awaiting-human` D1/D2/D4, `auto-wait-mark` D3):** The agent marks `gate` or `question` on `bee state waiting-on set`; the Stop hook sets `turn-end`; the mark works with or without an active feature and expires with the session heartbeat.

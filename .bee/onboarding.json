@@ -26,7 +26,7 @@
       "performance.md": "2c209581857a02b49e43cc6552beb581408058cb859859d7274371b7051a0ab8",
       "planning.md": "a419ad9f6358fa45c9f17e0976fa69222be6c976150dd8ee4bbd9fa098adb753",
       "review-author.md": "beb672166d30e844fdf50591c22c5a31de70e9fa32ac5fb1b936e36c65485f1d",
-      "review.md": "88fcd2a024576182f2f2c9ed16020178b9283f6ef5f35882dd338b426fef3dc5",
+      "review.md": "73fea0e1cbed4a8506e0c290a10a851e95404dabe1aa1cfbadf299475000a721",
       "security.md": "c39709516b888a41ae620fa7b070f8c2b28623c8f1d8f4639267385de4edeed8",
       "static-rules.md": "61cffeee4b35ccef35f38546a6881a69a18e4b674b2b9e89e4db336ccca6a4c9",
       "tests.md": "decb2e0a75fef84b5d7ca4412c1f00f23f5635184ac01192f87054e221d6b1ae",
@@ -46,18 +46,17 @@
       "worker-cell.md": "64023f1f26d4a93dfdb7c9cfcd351976e168a32ad173c5f8b36a65cd87f4d24d"
     },
     "leader": {
-      "LEADER.md": "1fa0e9561faac062cafab0ed23e994c98d8a56a41bfe8d7ca2c5d7893a189891"
+      "LEADER.md": "d789e4c7408988f34c6e2cbc87842b673848d764e28183027a362f29c42acee8"
     },
     "playbooks": {
       "bee-defects.md": "128820aaccc3644492f753d10cfba5231bfd7939624aba943da7ab74340a5dc5",
       "cli-before-mcp.md": "4fcf1fbe97f9b91306fb344121d7ffcb5fa3511c916fcd446de07a817d920492",
-      "cross-project.md": "ebb2f07c3b9eb77c093b8f554041dff98ce6be6530d3ef51dea685ab9997259a",
+      "cross-project.md": "251768c61457a4e43eaee1ec2d7fd87744b09ca13491c76c0c1eb14b23f99bfe",
       "handoff.md": "dc2a3bd8c0cfa9cbbae66eeabd422afb9719d29df9e5c1bd519d8ce3fb42eba2",
-      "leader-detail.md": "69c44e614dafd036145d1510548c3c55941d45cdef48d57a6940640fbcefe67a",
-      "multi-session.md": "d91b013472787239a9d1e1bb1e9324b2f271e26635088e26409ec450ae258292",
+      "multi-session.md": "8fa960018e5a26f2a8b90b2a568fefe278edea0310c5c27a1efd75e0560dcff3",
       "project-supervisor.md": "5c934d4dc5f9f8efc43e620836ad0ff3d81749f480a6424e6c4506e0be1742a7",
       "supervisor.md": "dddfa001f4b91f19af5e8dd08750ca9543ff4360f7744d6c9350262c127c1a0a",
-      "verb-shapes.md": "95373023a6c3d85346287295130d22415745b2157d3b088552c6da75173fb560"
+      "verb-shapes.md": "829b4c6fb81cf32b9418968b93de28d7f371cf613ff3b67b77027ee7ae19f502"
     },
     "repo_hooks": {
       ".codex/hooks.json": "5656cd577619afc11f441452347620a3481a079dbe7ae78913e90b558747743a"
@@ -243,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-28T04:11:12.294Z"
+  "updated_at": "2026-12-31T01:18:56.671Z"
 }

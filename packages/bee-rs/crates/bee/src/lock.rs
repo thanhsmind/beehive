@@ -483,6 +483,11 @@ impl Drop for LockGuard {
     }
 }
 
+pub(crate) fn sibling_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    TURN.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 pub enum AcquireOnce {
     Acquired(LockGuard),
     Busy { holder: Option<Value> },

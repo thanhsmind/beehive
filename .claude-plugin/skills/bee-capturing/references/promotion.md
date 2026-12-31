@@ -215,3 +215,16 @@ one harness layer — `spec` (the task was underspecified), `context`
 failed), `verification` (feedback was missing or wrong), `state`
 (continuity/records failed). Grooming aggregates these to find the
 bottleneck layer.
+
+## Recording a mistake
+
+Record it when you notice it, with `bee mailbox reflect --wrong "<what went
+wrong>" --better "<what would have been better>" --fix-at <layer>`. Name a
+concrete thing in `--wrong` (a file, a command, something you saw), never "the
+approach", and pick the strongest layer someone would build now
+(`bee mailbox reflect --help`). A cap answers for its own cell (`--mistake
+"<wrong> — <better>" --fix-at <layer>`, or `--no-mistakes`); a closing session
+answers for named cells with `bee mailbox reflect --cell <ids>`. A user's
+correction of how you worked is a mistake too: use `--source user` with their
+own words in `--wrong`; an accepted P1 or P2 review finding takes
+`--source review`; a key seen twice is a fix-first candidate.

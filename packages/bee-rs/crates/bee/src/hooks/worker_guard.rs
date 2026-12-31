@@ -1,11 +1,10 @@
-use super::Outcome;
+use super::{deliver, Outcome, Reply};
 use super::write_guard::{
     command_basename, outward_segment_head, codex_read_only_exec, gh_read_only_form,
     gh_sub_and_args, fence_heredocs, is_separator, tokenize, tokenize_deep, find_git_invocations,
 };
 use serde_json::{Map, Value};
 use std::path::{Component, Path, PathBuf};
-use std::process::ExitCode;
 
 pub(crate) const READ_ONLY_ALLOWED: &str = "Bash(cd:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(wc:*),Bash(date:*),Bash(echo:*),Bash(stat:*),Bash(pwd:*),Bash(ls:*),Bash(rg:*),Bash(grep:*),Bash(fd:*),Bash(jq:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*),Bash(git status:*),Bash(git blame:*),Bash(.bee/bin/bee status:*),Bash(.bee/bin/bee orient:*),Bash(.bee/bin/bee herding status:*),Bash(.bee/bin/bee herding notify:*),Bash(mv:*)";
 
@@ -21,6 +20,10 @@ const WRITE_TOOLS: [&str; 4] = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 const MV_SAFE_FLAGS: [&str; 8] = ["-f", "-n", "-v", "-i", "--force", "--no-clobber", "--verbose", "--"];
 
 pub fn run(_argv: &[String], stdin: &str) -> Outcome {
+    deliver(Ok(reply(stdin)))
+}
+
+pub(crate) fn reply(stdin: &str) -> Reply {
     let herding_worker = std::env::var("BEE_HERDING_WORKER").unwrap_or_default();
     let paseo_agent_id = std::env::var("PASEO_AGENT_ID").unwrap_or_default();
     let supervisor_allowed = std::env::var("BEE_SUPERVISOR_ALLOWED").unwrap_or_default();
@@ -31,11 +34,11 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
     let mode_b = !supervisor_allowed.is_empty();
 
     if !mode_a && !mode_b && read_only_job.is_none() && herded_job.is_none() {
-        return Outcome::Done(ExitCode::SUCCESS);
+        return Reply::default();
     }
 
     let Ok(Value::Object(payload)) = serde_json::from_str::<Value>(stdin) else {
-        return Outcome::Done(ExitCode::SUCCESS);
+        return Reply::default();
     };
 
     let tool_name = payload
@@ -64,7 +67,7 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
     }
 
     if tool_name != "Bash" {
-        return Outcome::Done(ExitCode::SUCCESS);
+        return Reply::default();
     }
 
     let command = payload
@@ -75,7 +78,7 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
         .unwrap_or("");
 
     if command.is_empty() {
-        return Outcome::Done(ExitCode::SUCCESS);
+        return Reply::default();
     }
 
     if let Some(job) = &herded_job {
@@ -101,11 +104,10 @@ pub fn run(_argv: &[String], stdin: &str) -> Outcome {
             return deny(&payload, &reason);
         }
 
-    Outcome::Done(ExitCode::SUCCESS)
+    Reply::default()
 }
 
-fn deny(payload: &Map<String, Value>, reason: &str) -> Outcome {
-    eprintln!("{reason}");
+fn deny(payload: &Map<String, Value>, reason: &str) -> Reply {
     let cwd = payload
         .get("cwd")
         .and_then(Value::as_str)
@@ -116,7 +118,7 @@ fn deny(payload: &Map<String, Value>, reason: &str) -> Outcome {
     let root = store_root(&cwd);
     let session = payload.get("session_id").and_then(Value::as_str);
     crate::errors::record_guard_deny(&root, "worker-guard", None, reason, session);
-    Outcome::Done(ExitCode::from(2))
+    Reply { stdout: String::new(), stderr: format!("{reason}\n"), code: 2 }
 }
 
 pub(crate) fn evaluate_mode_a(command: &str) -> Option<String> {

@@ -136,6 +136,8 @@ A hive is a staged, self-regulating system — each bee role maps to a workflow 
 | Undertaker bees | `bee-grooming` | — | Hunt and kill tech debt in the current project — dead code, stale docs, TODO/stubs, duplication, drifted specs |
 | The keeper's cockpit | `bee-herding` | — | The autonomous cockpit's three roles — bootstrap, dispatch, merge — that start safe backlog work in fresh worktrees and land finished ones |
 
+`bee-reviewing`, `bee-herding`, `bee-deploying` and `bee-evolving` have an outward effect, so an agent never starts one by itself. Type `/<name>`, or ask in words (`review this`) and the agent reads that skill's file.
+
 Gate-bypass autopilot lives inside `bee-hive` ("Gates"). The maintainer guides for building bee's own skills and running its self-improvement loop moved out of the product into [docs/handbook/writing-skills.md](docs/handbook/writing-skills.md) and [docs/handbook/evolving.md](docs/handbook/evolving.md).
 
 Craft skills sit beside the hive roles. They shape how the agent writes and explains:
@@ -655,6 +657,8 @@ Self-arming (silent unless the repo has `.bee/onboarding.json`); per-repo kill s
 | `bee hook state-sync` | after task tools / stop | refreshes cell counts + last activity into `state.json` |
 | `bee hook chain-nudge` | subagent stop | nudges the orchestrator to collect worker status / synthesize reviews |
 | `bee hook session-close` | session stop | warns about claimed-uncapped cells, missing HANDOFF, or unlogged decisions |
+
+In the Claude project settings that onboarding writes, `bee hook pre-tool` and `bee hook post-tool` run the before-tool and after-tool hooks in one process each.
 
 The six core hooks are tabled above; `bee hook model-guard`, `bee hook tools-logger` and `bee hook codex-subagent-audit` complete the 9-hook set. Both runtimes are wired from the same shared catalog — `.codex/hooks.json` (8 lifecycle events) for Codex, `packages/bee/hooks/claude-hooks.json` (7) for Claude Code. Hook execution on installed Codex 0.154.0 is live-verified with an isolated `CODEX_HOME` (`scripts/codex-parity-canary.sh`: denied patch and shell writes, allowed history writes, unmarked spawn denied as `codex-spawn-unmarked`). The helper commands stay the shared foundation across all runtimes. Parity matrix: [docs/06-runtime-integration.md](docs/06-runtime-integration.md).
 

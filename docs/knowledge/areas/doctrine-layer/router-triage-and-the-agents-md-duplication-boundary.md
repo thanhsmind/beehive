@@ -140,7 +140,7 @@ rule never disappears — only its elaboration moves.
 - The session preamble prints the Route line and the routed principles only when the session owns the route (per-task-router D4): bound through its session record lane or `session_binding`, or the repo has no lane records. An unbound session in a repo with lanes gets one hint line naming `bee orient --class <c>`. Rejected: reading the default record for an unbound session — it handed one feature's bugfix principles to an unrelated task. Find the predicate with `grep route_is_session_owned`.
 
 - `bee orient` applies the same predicate, and `bee orient --class <c>` is the per-task door: it prints the class playbook path and that class's principle lines, writes nothing, and never records a route. An unknown class is refused naming the valid ones, which come from `ROUTE_CLASS_VALUES`.
-- LEADER.md `## Trigger index` holds no list of skills. It has one sentence that tells the leader to pick the skill whose `Use when` matches, and to use `bee-figure-it-out` when no skill fits. It then has the `WORKSPACE_PROTOCOL.md` pointer and the agents-knowledge-before-code rule. `## Route each task` seeds the session todo list from the numbered steps of the situation that matches, after `bee orient --class <c>` names the class playbook (per-task-router D5 (1), (2)). Rejected: restating each skill's description in the index — a second copy drifts from the skill's own trigger line.
+- LEADER.md holds no list of skills: each skill's `Use when` line is the trigger index. Its Work section says each writing task gets its own class and skill, and `skills/bee-hive/references/routing-and-contracts.md` holds the classes and the todo-list step (per-task-router D5 (1), (2); lean-prompt D2). Rejected: restating each skill's description in the doctrine — a second copy drifts from the skill's own trigger line.
 - A principle text comes from the bee program, not from the hub or the repo (principles-full-text D1, D3): `build.rs` embeds every
   `skills/bee-principle-*` skill and `bee principle show` prints one, so a host with no hub and no skill tree can still open it, and
   an edit to a principle reaches workers only with a new build. A count over 59 worker transcripts found 10 that opened a principle
@@ -210,9 +210,9 @@ rule never disappears — only its elaboration moves.
 
 ## AGENTS.md rule homes
 
-Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages/bee/playbooks/`, and have no YAML frontmatter. Each row names the file that carries its marker, and the thin `packages/bee/AGENTS.block.md` carries none. Their `applied_at` records are tracked here:
+Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages/bee/playbooks/`, and have no YAML frontmatter. Each row names the file that carries its marker, and the thin `packages/bee/AGENTS.block.md` carries none. A user can speak an id ("apply agents-never-build-on-red"): resolve it in this section, apply it to the work in hand and name the decision it changed, or say plainly that it changed nothing. A bare acknowledgement is not an answer. Their `applied_at` records are tracked here:
 
-- `agents-proof-at-cap` (packages/bee/LEADER.md § Prove, then say so):
+- `agents-proof-at-cap` (packages/bee/LEADER.md § Work):
   spoken: run the proof your change type needs, then record it on the cap as command, result, and why that scope — bee close runs no tests
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md`
@@ -223,7 +223,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-shaping/references/mini-brief-template.md`
     - `skills/bee-shaping/references/implement-plan-template.md`
     - `skills/bee-swarming/references/swarming-reference.md`
-- `agents-never-build-on-red` (packages/bee/LEADER.md § Prove, then say so):
+- `agents-never-build-on-red` (packages/bee/LEADER.md § Work):
   spoken: never build on a red base — the red is the work now: fix it first, then carry on
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/lane-and-working-discipline.md`
@@ -232,28 +232,28 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/gates-and-delegation.md`
     - `skills/bee-swarming/SKILL.md`
     - `skills/bee-swarming/references/swarming-reference.md`
-- `agents-verify-before-agreeing` (packages/bee/LEADER.md § Prove, then say so):
+- `agents-verify-before-agreeing` (packages/bee/LEADER.md § Work):
   spoken: open with a triage line, give evidence for each claim about code, behavior or data this session checked, in the sentence or as a numbered source (the Stop hook blocks once when the reply holds no evidence), and agree only once the key assumption has evidence, cite how-it-works claims from the `docs/knowledge` concept then code file:line and `docs/history` only for why a decision was made (cite-knowledge-first D1) — a pushback states the goal, the code with file:line, then options, because an unchecked agreement ships a wrong premise
   - applied_at:
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`
-- `agents-never-zero-execution-workers` (packages/bee/LEADER.md § Work in parallel, coordinate through the store):
+- `agents-never-zero-execution-workers` (packages/bee/LEADER.md § Work):
   spoken: a dispatched worker writes each code cell; standard and high-risk work gets one separate tester, tiny and small work one `bee test --affected` run — nothing runs inline and no writer accepts its own work
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`
     - `skills/bee-hive/references/gates-and-delegation.md`
-- `agents-capture-line-at-close` (packages/bee/LEADER.md § Capture what settles):
+- `agents-capture-line-at-close` (packages/bee/LEADER.md § Close):
   spoken: write it down the moment it settles, and close every task with a capture line or a plain 'nothing settled' — lanes scale ceremony, never memory
   - applied_at:
     - `skills/bee-capturing/SKILL.md`
     - `skills/bee-hive/SKILL.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
-- `agents-feedback-changes-framework` (packages/bee/LEADER.md § Capture what settles):
+- `agents-feedback-changes-framework` (packages/bee/LEADER.md § Close):
   spoken: in every host, owner feedback about how agents work is a change request, never a private memory note alone — a fit-every-project correction goes to the beehive leader through waggledance, a this-project one to the project's own `LEADER.md`, and a memory note holds only a pointer with a `Home:` line that the write guard demands (framework-feedback-rule D1; owner-rules-enforced D5, D6)
   - applied_at:
     - `CLAUDE.md`
     - `skills/bee-capturing/SKILL.md`
-- `agents-reply-in-owner-language` (packages/bee/LEADER.md § Capture what settles):
+- `agents-reply-in-owner-language` (packages/bee/LEADER.md § Talk):
   spoken: a chat reply uses the language the owner writes in — code, commands, paths, commits and shipped docs keep the project's own language rules (owner-rules-enforced D4)
   - applied_at:
     - `LEADER.md`
@@ -283,14 +283,14 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-swarming/SKILL.md`
     - `skills/bee-swarming/references/swarming-reference.md`
     - `skills/bee-swarming/references/worker-details.md`
-- `agents-gates-never-self-approved` (packages/bee/LEADER.md § Bee workflow):
+- `agents-gates-never-self-approved` (packages/bee/LEADER.md § Boundaries):
   spoken: the owner has two stops, scope and acceptance; you record the other gates; decision answers and privacy calls belong to the user
   - applied_at:
     - `skills/bee-herding/README.md`
     - `skills/bee-herding/references/role-dispatch.md`
     - `skills/bee-hive/SKILL.md`
     - `skills/bee-hive/references/gates-and-delegation.md`
-- `agents-no-code-comments` (packages/bee/LEADER.md § Care for the session):
+- `agents-no-code-comments` (packages/bee/LEADER.md § Close):
   spoken: write no comment in code — the why goes to a docs/knowledge concept or the decision log
   - applied_at:
     - `docs/knowledge/areas/hook-runtime/write-guard-request-shapes.md`
@@ -300,11 +300,11 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
   - applied_at:
     - `docs/knowledge/areas/feedback-digest/bee-report-issues.md`
     - `skills/bee-evolving/SKILL.md`
-- `agents-one-commit-per-cell` (packages/bee/LEADER.md § Care for the session):
+- `agents-one-commit-per-cell` (packages/bee/LEADER.md § Close):
   spoken: one commit per cell — imperative subject, and the cell id on the last line of the body
   - applied_at:
     - `skills/bee-swarming/references/worker-details.md`
-- `agents-review-user-invoked` (packages/bee/LEADER.md § Bee workflow):
+- `agents-review-user-invoked` (packages/bee/LEADER.md § Work):
   spoken: ask for a review when you want one — it never runs by itself as a step of the flow
   - applied_at:
     - `docs/knowledge/areas/workflow-state/review-sessions.md`
@@ -312,15 +312,15 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/gates-and-delegation.md`
     - `skills/bee-hive/references/go-mode.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
-- `agents-one-next-action` (packages/bee/LEADER.md § Communication):
+- `agents-one-next-action` (packages/bee/LEADER.md § Act. Don't ask.):
   spoken: close on exactly one next action — your own next move or the one call only the user can make
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/the-communication-contract.md`
     - `skills/bee-hive/references/routing-and-contracts.md`
-- `agents-hold-handed-out-work` (packages/bee/LEADER.md § Communication):
+- `agents-hold-handed-out-work` (packages/bee/playbooks/multi-session.md § Multi-session etiquette):
   spoken: when the `waggledance` CLI is on PATH and a turn ends while work you handed out still runs — a dispatched worker, a background job or a waggledance run — run `waggledance hold --why "<what it waits for>"` first; when that work reports, mail the result with `waggledance mail send` or run `waggledance hold --release` (leader-waggledance-hold D1, D2, D3; decision 33348f86)
   - applied_at:
-- `agents-worktree-first` (packages/bee/LEADER.md § Bee workflow):
+- `agents-worktree-first` (packages/bee/LEADER.md § Boundaries):
   spoken: start code-touching feature work in its own worktree; main takes integration, release and a solo tiny fix — sessions never write over each other
   - applied_at:
     - `docs/knowledge/areas/workflow-state/worktree-isolation.md`
@@ -330,10 +330,10 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/scout-and-ticks.md`
     - `skills/bee-planning/SKILL.md`
     - `skills/bee-swarming/SKILL.md`
-- `agents-name-applied-principles` (packages/bee/LEADER.md § Judgment and deviation):
+- `agents-name-applied-principles` (packages/bee/LEADER.md § Close):
   spoken: name each principle you applied and the decision it changed — or say plainly it changed nothing
   - applied_at:
-- `agents-knowledge-before-code` (packages/bee/LEADER.md § Trigger index):
+- `agents-knowledge-before-code` (packages/bee/LEADER.md § Work):
   spoken: the hook names the knowledge pages for a source file on its first read and what changed; to answer how something works, search the knowledge store before `docs/history` (cite-knowledge-first D2)
   - applied_at:
     - `docs/knowledge/areas/hook-runtime/advisories-and-turn-control.md`
@@ -703,11 +703,11 @@ Slice 4 (pstack-playbook-port D5, cell ppb-29): classes follow each pstack
   `packages/bee/LEADER.md` and `packages/bee/playbooks/*.md` hold the leader doctrine and every rule marker;
   onboarding vendors them to `.bee/LEADER.md` and `.bee/playbooks/` (`onboard/plan.rs`, `onboard/apply.rs`),
   and `verbs/knowledge/check.rs` resolves `(rule: id)` references against them.
-  `packages/bee/playbooks/leader-detail.md` holds only what `LEADER.md` does not say, under the heading of the block it extends
-  (agent-text-ablation D5). Do not copy a `LEADER.md` sentence into it.
-  `packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs` turns that copy and a dead section pointer red, because only a reader could see them before;
-  it reads the sources in `packages/bee/`, not the vendored copies, and it has no size limit on purpose.
-  The same file turns a quoted citation of `AGENTS.md` red when the root file lacks the name (cell ata-7). It sees only quoted names:
+  `packages/bee/LEADER.md` holds only what an agent cannot find in the code, a hook or a refusal and would do wrong without; detail
+  sits in the skill reference or playbook that uses it (lean-prompt D1, D2). Rejected: a second detail file read on a pointer
+  (`leader-detail.md`), because the leader paid a second read for half of each rule. `packages/bee-rs/crates/bee/tests/agent_context_surface/mod.rs`
+  turns a copied paragraph red; it has no size limit on purpose.
+  It also turns a quoted citation of `AGENTS.md` red when the root file lacks the name (cell ata-7). It sees only quoted names:
   a bare `(AGENTS.md)` beside a removed rule passes, so grep for those by hand when a root rule leaves.
 - `skills/bee-hive/references/routing-and-contracts.md` — where deferred detail lands.
 - scripts/tests/test_gate_bypass_doctrine.mjs (retired with the Node runtime, 2026-08-02), packages/bee/tests/test_misc.mjs (retired with the Node runtime, 2026-08-02) — the

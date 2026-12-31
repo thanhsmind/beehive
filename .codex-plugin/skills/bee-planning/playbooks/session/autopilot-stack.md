@@ -20,7 +20,7 @@ chain lands as a whole.
    `bee-show-me-your-work` under `docs/history/<feature>/` and returns it in its
    report.
 2. **Audit on a fixed cadence.** The root runs an audit tick at a fixed
-   interval, armed under `bee-herding` (`bee herding control-loop`), never left
+   interval, armed as `bee herding control-loop`, never left
    to memory or to lossy completion notices, because a cadence nobody armed
    stops without anyone noticing. At each tick, re-read this playbook from main
    with `git show main:skills/bee-planning/playbooks/session/autopilot-stack.md`,

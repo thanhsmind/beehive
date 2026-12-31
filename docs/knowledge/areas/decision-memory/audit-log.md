@@ -11,7 +11,7 @@ bee:
   decisions: ["knowledge-first-lean-decisions D3, D4, D5, D6 (docs/history/knowledge-first-lean-decisions/plan.md, 2026-11-07)", "outcome-scorecard D2 (docs/history/outcome-scorecard/CONTEXT.md, 2026-11-17 — every gate set appends a gate audit row; gate-bypass stays for auto)"]
   sources: ["knowledge-first-lean-decisions cells kbc-2, kbc-3, kbc-4 (traces in .bee/cells/, 2026-11-07)", "outcome-scorecard cells osc-2/osc-2t (docs/history/outcome-scorecard/plan.md, 2026-11-17)", packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/audit.rs, packages/bee/LEADER.md (§ Capture what settles)]
   authoritative_for: "decision-memory: what belongs in the audit log and what stays a decision"
-  anchors: [packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
+  anchors: [skills/bee-capturing/references/promotion.md, packages/bee-rs/crates/bee/src/audit.rs, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/set_gate.rs]
   verified_at: 2026-12-18
   verified_commit: 5f23924b63ca81a1f99dc1c8528fbb0c9046641c
 ---
@@ -69,7 +69,7 @@ real rules carry them.
 
 **B5 — Doctrine names the home where no check can** (plan D6). For
 close/merge/release/scribing/promote/handoff bookkeeping with no tag to refuse,
-`packages/bee/LEADER.md` § Capture what settles says it goes to the audit log.
+`skills/bee-capturing/references/promotion.md` says it goes to the audit log.
 That line is prose, not a check, and it is the named limit of this design.
 
 **B6 — Two kinds are last-run records, not bookkeeping about a feature**

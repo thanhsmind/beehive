@@ -23,8 +23,6 @@ const HAND_WRITTEN_FILES: &[&str] = &["packages/bee/AGENTS.block.md", "packages/
 const HAND_WRITTEN_TREES: &[&str] = &["packages/bee/playbooks/", "packages/bee/prompts/", "skills/"];
 
 const COPY_FLOOR: usize = 160;
-const SENTENCE_FLOOR: usize = 60;
-const SECTION_POINTER: &str = "leader-detail \u{a7}";
 const BOUNDARY_WORDS: &str = "is data, never";
 const BOUNDARY_BLOCK: &str = "content-boundary:";
 
@@ -55,12 +53,16 @@ const DEEP_RUN: &str = "states that the deep run owns this work and orders no st
 const BOUNDARY_NAME: &str = "a `Not for` or `that is` boundary that names the owner of other work and orders no start";
 const TO_THE_USER: &str = "tells the agent to point the user at the skill, and the user starts it";
 const ROUTE_ORDER: &str = "orders the agent to route to the skill when its own precondition is missing: a real order, open until repaired";
+const RULE_HOME: &str = "the one home of the rule for a skill that only the user starts, and the routing rows that point at it";
+const BY_PATH: &str = "names a file of the skill that the agent reads by its path, which needs no Skill call";
+const PAGE_PATH: &str = "the path of a knowledge area that has the same name, not a start of the skill";
 
 const LISTED_NAMES: &[(&str, &str, &str)] = &[
-    ("packages/bee/LEADER.md", "bee-deep-verify", DEEP_RUN),
-    ("packages/bee/playbooks/leader-detail.md", "bee-deep-verify", DEEP_RUN),
+    ("skills/bee-blast-radius/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-capturing/SKILL.md", "bee-knowledge-upkeep", BOUNDARY_NAME),
+    ("skills/bee-comment-review/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-curating/SKILL.md", "bee-knowledge-upkeep", BOUNDARY_NAME),
+    ("skills/bee-deep-verify/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-deploying/SKILL.md", "bee-deep-verify", DEEP_RUN),
     (
         "skills/bee-deploying/references/nightly-drive.sh.template",
@@ -68,6 +70,7 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "a failure message that the script writes to its log for a person",
     ),
     ("skills/bee-eval-upkeep/SKILL.md", "bee-curating", BOUNDARY_NAME),
+    ("skills/bee-eval-upkeep/SKILL.md", "bee-evolving", BY_PATH),
     ("skills/bee-evolving/SKILL.md", "bee-eval-upkeep", "names the skill that starts this one; a scheduled job or the owner starts that skill"),
     (
         "skills/bee-formal-upkeep/SKILL.md",
@@ -75,6 +78,30 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "tells the agent to direct the user to the skill, and reads a reference file of it by path",
     ),
     ("skills/bee-formal-verifying/SKILL.md", "bee-formal-upkeep", TO_THE_USER),
+    (
+        "skills/bee-herdr/SKILL.md",
+        "bee-herding",
+        "names the owner of the cockpit roles and points at the rule that has the agent read it by path",
+    ),
+    ("skills/bee-hive/SKILL.md", "bee-deploying", RULE_HOME),
+    (
+        "skills/bee-hive/SKILL.md",
+        "bee-eval-upkeep",
+        "names the skill that starts the drafting entry; a scheduled job or the owner starts that skill",
+    ),
+    ("skills/bee-hive/SKILL.md", "bee-evolving", RULE_HOME),
+    ("skills/bee-hive/SKILL.md", "bee-herding", RULE_HOME),
+    ("skills/bee-hive/SKILL.md", "bee-reviewing", RULE_HOME),
+    ("skills/bee-hive/references/gates-and-delegation.md", "bee-herding", BY_PATH),
+    ("skills/bee-hive/references/gates-and-delegation.md", "bee-reviewing", BY_PATH),
+    (
+        "skills/bee-hive/references/onboarding.md",
+        "bee-deploying",
+        "states that onboarding publishes the skill to the hub, and orders no start",
+    ),
+    ("skills/bee-hive/references/routing-and-contracts.md", "bee-herding", PAGE_PATH),
+    ("skills/bee-hive/references/routing-and-contracts.md", "bee-reviewing", BY_PATH),
+    ("skills/bee-interrogate/SKILL.md", "bee-reviewing", BOUNDARY_NAME),
     ("skills/bee-knowledge-setup/SKILL.md", "bee-knowledge-upkeep", ROUTE_ORDER),
     ("skills/bee-knowledge-upkeep/SKILL.md", "bee-knowledge-setup", ROUTE_ORDER),
     (
@@ -92,6 +119,8 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
         "bee-formal-verifying",
         "orders the agent to keep a model with the skill: a real order, open until repaired",
     ),
+    ("skills/bee-swarming/SKILL.md", "bee-herding", BOUNDARY_NAME),
+    ("skills/bee-swarming/references/swarming-reference.md", "bee-herding", PAGE_PATH),
     ("skills/bee-verify-upkeep/SKILL.md", "bee-verifying", ROUTE_ORDER),
     ("skills/bee-verifying/SKILL.md", "bee-verify-upkeep", TO_THE_USER),
 ];
@@ -193,86 +222,6 @@ fn paragraphs(text: &str) -> Vec<String> {
     out
 }
 
-fn after_list_mark(line: &str) -> Option<&str> {
-    let numbered = line.trim_start_matches(|c: char| c.is_ascii_digit());
-    let numbered = (numbered.len() < line.len()).then(|| numbered.strip_prefix(". ").or_else(|| numbered.strip_prefix(") "))).flatten();
-    numbered.or_else(|| ["- ", "* ", "+ "].iter().find_map(|mark| line.strip_prefix(mark)))
-}
-
-fn sentences(text: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let mut words: Vec<String> = Vec::new();
-    let mut close = |words: &mut Vec<String>| {
-        let joined = words.join(" ");
-        let sentence = joined.trim_end_matches(['.', '!', '?', ')', ']', '"', '\'', '*', '`']);
-        if sentence.chars().count() >= SENTENCE_FLOOR {
-            out.insert(sentence.to_string());
-        }
-        words.clear();
-    };
-    for line in unfenced_lines(text) {
-        let item = after_list_mark(line);
-        let heading = line.starts_with('#');
-        if line.is_empty() || heading || item.is_some() || line.starts_with('|') {
-            close(&mut words);
-        }
-        for word in item.unwrap_or(line).split_whitespace() {
-            words.push(word.to_lowercase());
-            if word.trim_end_matches([')', ']', '"', '\'', '*', '`']).ends_with(['.', '!', '?']) {
-                close(&mut words);
-            }
-        }
-        if heading {
-            close(&mut words);
-        }
-    }
-    close(&mut words);
-    out
-}
-
-fn repeated_sentence_problems(short: &str, detail: &str) -> Vec<String> {
-    sentences(short).intersection(&sentences(detail)).map(|sentence| format!("sentence in both leader files: {sentence}")).collect()
-}
-
-fn section_pointer_problems(short: &str, detail: &str) -> Vec<String> {
-    let pointed_text = unfenced_lines(short).join(" ").split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut sections: Vec<(&str, bool)> = Vec::new();
-    for line in unfenced_lines(detail) {
-        if line.starts_with("##") {
-            sections.push((line.trim_start_matches('#').trim(), false));
-        } else if line.starts_with("Read when:") {
-            if let Some(section) = sections.last_mut() {
-                section.1 = true;
-            }
-        }
-    }
-    let mut pointed = BTreeSet::new();
-    let mut problems = Vec::new();
-    for target in pointed_text.split(SECTION_POINTER).skip(1) {
-        let target = target.trim_start();
-        let named = sections
-            .iter()
-            .map(|(name, _)| *name)
-            .filter(|name| {
-                target.strip_prefix(name).is_some_and(|rest| name.ends_with('.') || rest.is_empty() || rest.starts_with(['.', ',', ';', ':', ')', '`']))
-            })
-            .max_by_key(|name| name.len());
-        match named {
-            Some(name) => {
-                pointed.insert(name);
-            }
-            None => problems.push(format!("pointer to a missing section: {SECTION_POINTER} {}", target.chars().take(60).collect::<String>())),
-        }
-    }
-    problems.extend(
-        sections
-            .iter()
-            .filter(|(name, read_when)| !read_when && !pointed.contains(name))
-            .map(|(name, _)| format!("section with no pointer and no `Read when:` line: {name}")),
-    );
-    problems
-}
-
 fn root_citations(text: &str) -> Vec<String> {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut names = Vec::new();
@@ -310,11 +259,6 @@ fn boundary_problems(root_block: &str, blocks: &str) -> Vec<String> {
         .then(|| format!("the root text does not hold {BOUNDARY_WORDS:?} and no open {BOUNDARY_BLOCK} line stops the release"))
         .into_iter()
         .collect()
-}
-
-fn leader_texts() -> (String, String) {
-    let read = |path: &str| std::fs::read_to_string(repo_root().join(path)).unwrap_or_else(|error| panic!("{path}: {error}"));
-    (read("packages/bee/LEADER.md"), read("packages/bee/playbooks/leader-detail.md"))
 }
 
 fn copied_paragraphs(files: &[(String, String)]) -> BTreeMap<String, BTreeSet<&str>> {
@@ -440,40 +384,6 @@ fn a_copied_paragraph_and_a_stale_entry_are_reported() {
     assert!(copy_problems(&files, &[("word word", &["a.md", "b.md"], "control")]).is_empty());
     let stale = copy_problems(&files[..1], &[("word word", &["a.md", "b.md"], "control")]);
     assert!(stale.len() == 1 && stale[0].starts_with("stale list entry"), "{stale:#?}");
-}
-
-#[test]
-fn no_sentence_is_in_both_leader_files() {
-    let (short, detail) = leader_texts();
-    let problems = repeated_sentence_problems(&short, &detail);
-    assert!(problems.is_empty(), "{problems:#?}");
-}
-
-#[test]
-fn a_sentence_in_both_leader_files_is_reported() {
-    let repeated = "The worker keeps the store clean before it hands the cell back to the leader";
-    let fenced = "```text\nThis fenced sentence is long enough to count and it stands in both of the files.\n```\n";
-    let short = format!("- {repeated}.\n- Too short to count.\n\n{fenced}");
-    let detail = format!("Intro. {}. Too short to count.\n\n{fenced}", repeated.to_uppercase().replacen(' ', "\n  ", 3));
-    let problems = repeated_sentence_problems(&short, &detail);
-    assert_eq!(problems, [format!("sentence in both leader files: {}", repeated.to_lowercase())]);
-}
-
-#[test]
-fn every_leader_pointer_and_detail_section_resolve() {
-    let (short, detail) = leader_texts();
-    let problems = section_pointer_problems(&short, &detail);
-    assert!(problems.is_empty(), "{problems:#?}");
-}
-
-#[test]
-fn a_dead_pointer_and_an_unreachable_section_are_reported() {
-    let short = "Detail: leader-detail\n\u{a7} Act. Don't ask. Then leader-detail \u{a7}\nTwo words. And leader-detail \u{a7} Gone.\n";
-    let detail = "## Act. Don't ask.\n## Two\nwords\n## Two words\n## Read by itself\nRead when: always.\n## Orphan\n";
-    let problems = section_pointer_problems(short, detail);
-    assert_eq!(problems.len(), 3, "{problems:#?}");
-    assert!(problems[0].ends_with("\u{a7} Gone."), "{problems:#?}");
-    assert!(problems[1].ends_with(": Two") && problems[2].ends_with(": Orphan"), "{problems:#?}");
 }
 
 #[test]

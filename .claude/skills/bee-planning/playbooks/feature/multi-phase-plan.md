@@ -85,7 +85,7 @@ A PR is verified when each of its criteria has a result from the real surface.
   - [ ] `git show main:<verify-app skill path, or the real interface's doc>`
   - [ ] `git show main:skills/bee-planning/playbooks/session/opening-a-pr.md`
   - [ ] `git show main:skills/<each other leaf skill the program uses>/SKILL.md`
-- [ ] Arm the 30-minute audit tick under `bee-herding` (`bee herding control-loop`). Never leave the cadence to memory.
+- [ ] Arm the 30-minute audit tick with `bee herding control-loop`. Never leave the cadence to memory.
 - [ ] Use this tick prompt, verbatim. "Re-read the execution playbook from trunk and the exit condition. Audit the operation against both and fix drift in this tick. Probe every active lane and judge progress by side effects only. Stand down a stuck lane and dispatch its replacement now. Then send the operator a status message, whether or not anything changed, with the queue table of PR, owner, state, and head SHA, the verdicts since the last tick, what merged, open operator gates, and blockers."
 - [ ] On the operator's hold or stand-down, send every owner a zero-writes order at once.
 

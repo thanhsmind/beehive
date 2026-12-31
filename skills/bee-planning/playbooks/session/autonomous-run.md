@@ -12,8 +12,8 @@ You own the exit condition. Define done, then drive to it without stopping.
    iteration: tests green, repro fixed, all N cells capped, pixel-diff zero. A
    vague goal stalls; a predicate lets you stop.
 3. Pick the wake mechanism. Work that fits this session keeps driving in it.
-   Work that must outlive the session runs under `bee-herding`: `bee herding
-   control-loop` wakes one cold iteration per role, and each iteration reads
+   Work that must outlive the session runs under `bee herding
+   control-loop`, which wakes one cold iteration per role, and each iteration reads
    the state on disk, never a memory of the last one. Size the wake interval to
    when the result is worth re-checking, because an interval shorter than the
    thing being watched wastes iterations and a longer one idles past the

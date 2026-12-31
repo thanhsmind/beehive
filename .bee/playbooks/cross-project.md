@@ -1,6 +1,9 @@
 # Cross-project work
 
-Read when: work belongs to another project.
+Read when: work belongs to another project, or owner feedback fits every project.
+
+For such feedback the beehive leader changes the doctrine, hook or skill that owns
+the behavior through the bee chain and releases it.
 
 <!-- rule: agents-other-project-to-its-leader -->
 - Work that belongs to another project goes to that project's leader
