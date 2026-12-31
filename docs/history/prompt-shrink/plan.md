@@ -1174,7 +1174,7 @@ One slice: writers, then the generator, then the proof.
    ],
    "open_choices": []
   },
-  "verify": ".bee/bin/bee test --affected --base 9f253eb96",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test agent_text_unhobbled --test rule_index_parity",
   "behavior_change": false
  }
 ]
