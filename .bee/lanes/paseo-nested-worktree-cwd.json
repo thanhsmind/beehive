@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Trên bảng còn ba kết quả cũ chờ bạn nhận. Câu hỏi \"có cho push main không\" của `sup-20261227-2fac` đã được 5A trả lời, vì 12 commit đó lên c",
-    "asked_at": "2026-12-28T06:46:25.670Z",
-    "session": "cf602764-8197-4f94-bfd6-19e3130eceac"
+    "subject": "Nếu đồng ý, anh/chị trả lời \"nghiệm thu cả ba, bỏ câu 7\" để tôi dọn bảng.",
+    "asked_at": "2026-12-31T01:04:43.462Z",
+    "session": "b0bf5f5d-9dc3-4fe5-a9be-82dd460b876b"
   },
   "route": {
     "class": "bugfix",

@@ -48,10 +48,10 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "open",
   "tester_rule": true,
   "trace": {
-    "worker": "w-rel21410-1",
+    "worker": null,
     "outcome": null,
     "files_changed": [],
     "deviations": [],
@@ -61,8 +61,15 @@
     "verification_evidence": null,
     "verify_output": null,
     "verify_passed": null,
-    "claim_session": "7e7b7727-c236-4fc0-8295-bc15fac1a093",
+    "claim_session": null,
     "verify_command": null,
-    "claimed_at": "2026-12-28T06:47:39.018Z"
+    "claimed_at": null,
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null
   }
 }

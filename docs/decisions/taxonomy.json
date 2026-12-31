@@ -1222,6 +1222,7 @@
     "lean-like-pstack",
     "contract:lean-like-pstack",
     "contract:better-hard-reminders",
-    "contract:two-stops"
+    "contract:two-stops",
+    "contract:lean-prompt"
   ]
 }
