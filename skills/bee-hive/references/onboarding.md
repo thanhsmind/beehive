@@ -8,8 +8,7 @@ steps a running session executes.
 
 ## Onboarding Protocol
 
-This file is the full status contract behind the three steps in `SKILL.md`'s
-Onboarding section (the router keeps the steps, this file keeps the detail). Run the bee
+Run the bee
 binary from the bee source root (the checkout or installed plugin package) — `onboard` is a
 subcommand of the same binary every other verb uses:
 
@@ -20,7 +19,7 @@ subcommand of the same binary every other verb uses:
 Then inspect the result:
 
 - `status: "up_to_date"` → continue.
-- `status: "changes_needed"` → summarize the plan to the user, ask for approval, and only then re-run with `--apply`. Never apply silently. Never replace an existing compact prompt or AGENTS.md content outside the BEE markers without explicit consent. Every `--apply` also syncs the bee skill set into the host repo's two managed roots (`<repo>/.claude/skills/bee-*` for Claude Code, `<repo>/.agents/skills/bee-*` for Codex) in the same run — one command keeps vendored helpers and installed skills at the same version. The trees are committed to the host repo, never gitignored. `--global-skills` additionally syncs the legacy global `~/.claude/skills/bee-*` root; without the flag the global root is never read, written, or deleted. `--skillstation` also publishes the `bee-deploying` skill into the user's skillstation hub through the `skillstation` CLI (commit, then activate); without the CLI the onboard still succeeds and reports one skipped entry with target `skillstation`. The payload's `skills.targets` carries one entry per target root: `{kind: "repo-claude" | "repo-agents" | "global", target_root, mode, blocked, versions, items}`. When the repo being onboarded contains the running script's own skill tree (bee's own repo), the per-project targets sync through the ordinary skill-sync path (mode `sync`/`fresh`/`noop`) like every other managed target; only the exact source-equals-target root is a `noop`. Each managed root is rendered per runtime (Claude vs Codex) and stamped with a render provenance marker, so a rendered projection is never accepted back as an onboarding source. Global sync there is unchanged.
+- `status: "changes_needed"` → summarize the plan to the user, ask for approval, and only then re-run with `--apply`. Never apply silently. Never replace an existing compact prompt or AGENTS.md content outside the BEE markers without explicit consent. Every `--apply` also syncs the bee skill set into the host repo's two managed roots (`<repo>/.claude/skills/bee-*` for Claude Code, `<repo>/.agents/skills/bee-*` for Codex) in the same run — one command keeps vendored helpers and installed skills at the same version. The trees are committed to the host repo, never gitignored. `--global-skills` additionally syncs the legacy global `~/.claude/skills/bee-*` root; without the flag the global root is never read, written, or deleted. `--skillstation` also publishes the `bee-deploying` skill into the user's skillstation hub through the `skillstation` CLI (commit, then activate); without the CLI the onboard still succeeds and reports one skipped entry with target `skillstation`. The payload's `skills.targets` carries one entry per target root: `{kind: "repo-claude" | "repo-agents" | "global", target_root, mode, blocked, versions, items}`. When the repo being onboarded contains the running script's own skill tree (bee's own repo), the per-project targets sync through the ordinary skill-sync path (mode `sync`/`fresh`/`noop`) like every other managed target; only the exact source-equals-target root is a `noop`. Each managed root is rendered per runtime (Claude vs Codex) and stamped with a render provenance marker, so a rendered projection is never accepted back as an onboarding source.
 - `status: "blocked_downgrade"` → the source tree is older than the repo's vendored helpers or a target's installed skills (or a version could not be read — reported as `unknown`, refused the same way). The three-version preflight runs per target; ANY blocked target blocks the whole run (blocked-first), zero mutations happen anywhere, and the top-level `reason`/`versions` surface the blocked target(s). Surface the reported `versions` to the user; only pass `--force-downgrade` on explicit user instruction, and only when every blocked target resolved all three versions numeric — an `unknown` version is never forceable.
 - `status: "blocked_no_source"` → no authoritative skill source resolved for this run (identity check failed, or source/target/repo roots overlap). Fail-closed, zero mutations, never forceable with `--force-downgrade` — surface it to the user and resolve the source location before retrying. `versions` is still reported on every blocked return (identity/overlap included), with `unknown` for each of the three (resolution was never attempted) — never `null`.
 - **Forced-apply transparency:** whenever a blocked result is forceable, both the plain `--json` dry-run and a refused `--apply` (no `--force-downgrade` yet) carry every target's computed `items` inside `skills.targets` — the full per-target list of `sync_skill`/`remove_skill`/`blocked_*` items a `--force-downgrade` would apply. Show this list to the user BEFORE they authorize the force — it is exactly which skills get overwritten or DELETED, per target; a forced apply then executes precisely that reviewed set.
@@ -96,18 +95,10 @@ asks. `bee onboard` never writes the file.
 - Each item is one concrete action or path that an agent can recognize. Write
   "a database migration that drops a column", not "risky changes".
 - A protected area names the path and the only allowed way to change it.
-- Every line you add has a source in `## Sources`.
+- Every key has a source, and every line you add has one in `## Sources`.
 - Four to ten boundaries is normal. Fewer means the tree was not read.
 - Do not copy bee's own rules that the base set already carries.
 - Never invent an owner. When no source names one, keep `human`.
-
-**Self-check before commit.**
-
-- Every key has a source.
-- No item is generic.
-- No test command is in the file.
-- `bee protocol check` is `valid`.
-- `bee onboard` reports `action_needed` false.
 
 The repo-root `WORKSPACE_PROTOCOL.md` of the bee repo is the reference result.
 

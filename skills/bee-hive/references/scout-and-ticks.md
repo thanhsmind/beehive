@@ -2,8 +2,8 @@
 
 Load when a session is deciding HOW MUCH to read before acting, when a lane
 is being re-judged against evidence, or when a tick line, a ship-visibility
-line, or a route record has to be written exactly. Routing itself, the
-contracts, and the gates live in `routing-and-contracts.md`.
+line, or a route record has to be written exactly. Routing and the contracts
+live in `routing-and-contracts.md`, the gates in `gates-and-delegation.md`.
 
 ## Scout Contract (just-enough reading)
 
@@ -20,10 +20,7 @@ wrong-behavior report — is a pull moment on its own: `bee knowledge search
 --text "<symptom>"` reaches across the whole bundle by symptom text, not just
 the touched area.
 
-**Reading order per area (state layer, bundleMode):**
-
-- **With a bundle** — read `docs/knowledge/areas/<area>/` FIRST: its `index.md` names the area's concepts. Then decision index (the area's section of `docs/decisions/index.md`, complete by construction; drill into events via `decisions search --tag/--scope`) → history. `docs/specs/<area>.md` is the read-only compatibility surface only ("Note the state layer" below).
-- **With no bundle** — **spec → decision index (the area's section of `docs/decisions/index.md`, complete by construction; drill into events via `decisions search --tag/--scope`) → history**. `docs/specs/reading-map.md` answers "where does X live" before any broad grep.
+**Reading order per area:** "State layer reading order (bundle vs no bundle)" below.
 
 **Orphaned scribing debt:** when `bee status --json` reports a non-zero `scribing_debt.orphaned` count (the preamble already prints one loud line for it), surface it and offer it as fix-first knowledge work with the same one-line offer discipline as the capture-queue flush — e.g. "N cell(s) across M feature(s) never got their scribing sync — close the gap now, or after the current task?" One line, user chooses; orphaned scribing debt is never silently ignored. The repair verb is `bee state scribing-run --feature <feature> --areas "<a,b>" --next-action "<n>"`, which can stamp a non-active feature directly — no need to reactivate it first.
 
@@ -46,7 +43,7 @@ Read cheap to expensive: outline, symbol list and signatures first; then a line 
 - `flags[]` — every entry from the canonical mode-gate list (auth, authorization, data-model, audit-security, external-systems, public-contracts, cross-platform, covered-contract-change, proof-weakening, multi-domain)
 - `product_files` — a non-negative integer
 
-**Record same turn as the count, never after.** The mode gate's flag count and the record are the same act — counting without recording is the "đoán" (guess) this law kills. `status --json` carries the `route` block; the session preamble renders one line when a route exists for the active feature, nothing when absent:
+**Record same turn as the count, never after.** The mode gate's flag count and the record are the same act. `status --json` carries the `route` block; the session preamble renders one line when a route exists for the active feature, nothing when absent:
 
 ```
 Route: class=<c> | lane=<l> | flags=<n> [<names>] | files=<n>
@@ -54,7 +51,7 @@ Route: class=<c> | lane=<l> | flags=<n> [<names>] | files=<n>
 
 Mode-gate records in `plan.md` and cells cite this line rather than re-deriving it. `cells claim` emits a one-line stderr warning when the claimed cell's feature has no route record — soft enforcement: a safety net that catches a missed record, never the trigger that prompts one; the record is written at triage time, not discovered missing at claim time.
 
-**The re-lane checkpoint below updates this same record in place — never a second record.** A demotion rewrites `lane` (and `flags`/`product_files` when the touch set changed) on the existing record and logs the audit decision exactly as the checkpoint already does; one route per feature, for its whole life, always current.
+**The re-lane checkpoint below updates this same record in place — never a second record:** it rewrites `lane` (and `flags`/`product_files` when the touch set changed). One route per feature, for its whole life, always current.
 
 ### Re-lane checkpoint (evidence-based demotion)
 
@@ -81,7 +78,7 @@ It fires on whichever path came first, and a feature that passed through explori
 
 - **Downward only, along the triage ladder:** `standard` → `small`, and on to `tiny` when the measured touch set is one hand-authored file AND the work is one direct task — both read from the same single evidence pass. A demoted `tiny` keeps `tiny`'s whole contract: one direct task, merged shape+execution gate, one dispatched worker. **`high-risk` never demotes here at all**, and a lane carrying any hard-gate flag can never demote regardless of file count — condition 2 is the floor, not a threshold to get under.
 - **At most once per feature.** Not once per path, not once per slice, not once per lane change.
-- **It uses the scouted touch set.** A checkpoint that re-argues flag counts to land under a threshold is the triage rule's existing prohibition wearing a new name, and the answer is still `standard`.
+- **It uses the scouted touch set.** A checkpoint never re-argues flag counts to land under a threshold; the answer is still `standard`.
 
 **Log it or it did not happen.** A demotion writes a one-line audit decision naming the evidence counts:
 
@@ -92,11 +89,11 @@ It fires on whichever path came first, and a feature that passed through explori
   --relation none
 ```
 
-Alongside the decision, `bee route --set` rewrites the same route record's `lane` in place ("Route record" above) — never a second record — so the decision log and the route record agree on the target lane.
+Alongside the decision, `bee route --set` rewrites the route record ("Route record" above), so the decision log and the route record agree on the target lane.
 
 Then emit the re-lane tick (Progress ticks below) and continue on the new lane — its gates, ceremony, and worker shape from that point are the target lane's, exactly as if triage had picked it.
 
-**Promotion is always available.** Discovered risk up-lanes the work at any time, on any path, as many times as the evidence demands — the mode gate's "re-runs upward" rule is never spent by this checkpoint. No demotion ever bars a later promotion. Gate semantics, bypass levels, and the declared-test law do not move.
+**Promotion is always available.** Discovered risk up-lanes the work at any time, on any path, as many times as the evidence demands; no demotion ever bars a later promotion. Gate semantics, bypass levels, and the declared-test law do not move.
 
 ### Transcript recovery and session mining
 
@@ -133,8 +130,7 @@ Mining runs on **two triggers (crashed or asked-for), under one discipline**:
 
 ### Ship visibility
 
-Two mechanisms surface results where humans already look — bee otherwise works
-invisibly in `docs/history/` and `.bee/` state. No gate, proof, or evidence rule
+Two mechanisms surface results where humans already look. No gate, proof, or evidence rule
 moves; never auto-merge; code-touching feature work runs in its worktree,
 never on `main` directly (rule: agents-worktree-first — the docs-lane and
 solo-`tiny` exemptions are `.bee/LEADER.md`'s).
@@ -171,20 +167,16 @@ slice's demo posts as a PR comment.
 
 ### Progress ticks — worked examples
 
-**This file is the declared home of the tick rule's substance** — the fixed format
-`<glyph> <event>: <what> — <key fact>`, the glyph table, and the only two switches that
-produce silence (`quiet`, which never silences the `✗` line, and `ship_visibility`, which
-reaches only the two PR ticks) are catalogued below. `routing-and-contracts.md` ("Communication contract")
-states the rule bare — one short chat line per perceivable pipeline step, on by default,
-four glyphs, never silenced by a bypass level — and points here for the full
-form. This section shows the shape of a line, not whether a tick is owed.
+**This file is the declared home of the tick rule's substance**: one short chat line per
+perceivable pipeline step, on by default, in the fixed format
+`<glyph> <event>: <what> — <key fact>`, with the catalog and the only two switches that
+produce silence below. `routing-and-contracts.md` ("Communication contract") states the
+rule bare, with the four glyphs.
 
-Two things the catalog does not repeat, and that the rule depends on. Ticks are chat
-output the agent writes as it goes, not an emitter subsystem — nothing to build, nothing
-to poll. And the work-language litmus still applies to every line (`routing-and-contracts.md`,
-"Work language"): no cell ids as the subject, no "capped cell xyz-3" as the whole line; say
-what happened to the work, an id may ride at the end. The litmus governs the WORDS of a
-tick, not whether it is owed — a mechanical step is ticked like any other.
+Ticks are chat output the agent writes as it goes, not an emitter subsystem — nothing to
+build, nothing to poll. The work-language rule applies to every line
+(`routing-and-contracts.md`, "Work language"): it governs the words of a tick, not whether
+it is owed — a mechanical step is ticked like any other.
 
 **An auto gate record is a tick.** It posts its own `⚡` line (`gates-and-delegation.md`, "Gate bypass mode").
 
@@ -227,8 +219,7 @@ alone the moment it happens. `standard`/`high-risk` keep one line per step.
 which stay visible regardless. `ship_visibility: "off"` silences exactly two rows —
 draft PR opened and demo posted — and leaves every other row firing; it governs PR
 wiring, not general visibility. Nothing else reaches these rows: gate bypass, at any
-level, touches neither switch, so the catalog fires identically with bypass off, on
-`normal`, or on `total`.
+level, touches neither switch.
 
 ## Session Scout in full
 
@@ -254,10 +245,10 @@ The preamble's `### Critical patterns (digest)` and `### Recent decisions` secti
 
 ### State layer reading order (bundle vs no bundle)
 
-Note the state layer in the orientation summary. Which layer that is depends on one predicate — `bundleMode` (`docs/knowledge/` holding at least one concept that actually parses; a directory alone is not a bundle). Both branches below are live guidance, not a migration path:
+Note the state layer in the orientation summary. Which layer that is depends on one predicate — `bundleMode` (`docs/knowledge/` holding at least one concept that actually parses; a directory alone is not a bundle). In both branches, "decisions" is the decision index first: the area's section of `docs/decisions/index.md`, complete by construction; drill into events via `decisions search --tag/--scope`.
 
 - **With a bundle — the reading order is `bundle → decisions → history`.** Read `docs/knowledge/areas/<area>/` FIRST: its `index.md` names the area's concepts, and each concept states the subject it is authoritative for. Then decisions for the why; `docs/history/` only for archaeology. `docs/specs/` is named for exactly one job — the **read-only compatibility surface**: a legacy citation like `docs/specs/<area>.md#R7` resolves through that file's pointer stub (its anchor map) to the concept that owns the anchor now. Never send an agent there for current truth, and never write new content there. `docs/specs/reading-map.md` stays the hand-written "where does X live" map and points at the bundle. When an area has no overview concept, offer a `bee-capturing` bootstrap pass to author one **in the bundle** — user-approved, never silent, never auto-run.
-- **With no bundle.** When `docs/specs/` exists, note it in the orientation summary. Before working in any area, the reading order is **spec → decisions → history**: read `docs/specs/<area>.md` (what the area does now) before its code, decisions for the why, `docs/history/` only for archaeology. `docs/specs/reading-map.md` answers "where does X live" before any broad grep. When `docs/specs/` lacks `system-overview.md` or `reading-map.md`, offer a `bee-capturing` bootstrap pass to skeleton the missing file(s) — user-approved, never silent, never auto-run. The fence never fires here and nothing in this branch mentions a bundle: a repo that never migrated keeps working exactly as before.
+- **With no bundle.** When `docs/specs/` exists, note it in the orientation summary. Before working in any area, the reading order is **spec → decisions → history**: read `docs/specs/<area>.md` (what the area does now) before its code, decisions for the why, `docs/history/` only for archaeology. `docs/specs/reading-map.md` answers "where does X live" before any broad grep. When `docs/specs/` lacks `system-overview.md` or `reading-map.md`, offer a `bee-capturing` bootstrap pass to skeleton the missing file(s) — user-approved, never silent, never auto-run.
 
 ### Worktree routing
 
