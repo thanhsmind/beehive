@@ -27,8 +27,18 @@ The answer covers the work on a branch with a test. It does not cover a merge, a
 
 ## Read set
 
-- `packages/bee-rs/crates/bee/src/herding/claude_session.rs`
-- `packages/bee-rs/crates/bee/src/herding/paseo.rs`
-- `packages/bee-rs/crates/bee/src/herding/run.rs`
-- `docs/knowledge/areas/bee-herding/claude-session-transport.md`
-- `docs/knowledge/areas/bee-herding/the-paseo-channel.md`
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---------|---------------|----------------|
+| docs/knowledge/areas/bee-herding/claude-session-transport.md | suspect | It states the worker name form and steer_to |
+| docs/knowledge/areas/bee-herding/the-paseo-channel.md | suspect | It states the title and the labels of a Paseo run |
+| docs/knowledge/areas/bee-herding/own-project-supervisor.md | suspect | It states how bee opens a leader |
+
+### Code
+
+| Path | What it decides |
+|------|-----------------|
+| `packages/bee-rs/crates/bee/src/herding/claude_session.rs` | the worker name and the parser that reads it back |
+| `packages/bee-rs/crates/bee/src/herding/paseo.rs` | the title and the labels of a Paseo run |
+| `packages/bee-rs/crates/bee/src/herding/run.rs` | which name each run sends and what steer_to records |
