@@ -41,13 +41,13 @@ Short names: `LEADER` is `packages/bee/LEADER.md`. `gates`, `routing` and `ticks
 | L7 | Form of `bee decisions log` | `LEADER` Boundaries, `bee-capturing/references/promotion.md` |
 | L8 | `agents-worktree-first` | `LEADER` Boundaries; `uat_stop` and staging in `gates` |
 | L9 | Boundary and form rules | `LEADER` Boundaries, `gates` (Judgment contract) |
-| L10 | A spoken rule id | `index`; `LEADER` Close |
+| L10 | A spoken rule id | `index`; `LEADER` Close says to find the `rule: <id>` marker in `LEADER` or the playbooks |
 | L11 | `agents-name-applied-principles` | `LEADER` Close |
 | L12 | Act, do not ask | `LEADER` |
 | L13 | A question is a question | `LEADER` |
 | L14 | Start a session | session preamble, `bee-hive` Start |
 | L15 | Nine task classes | `routing` (Lane ceremony in full); pointer line in `bee-hive` |
-| L16 | Triage of a PBI | `bee-shaping` Qualify, step 5 |
+| L16 | Triage of a PBI | `bee-shaping` Qualify, step 5; `bee-hive` Route says to judge each PBI when it arrives |
 | L17 | Trigger index | skill descriptions, `bee-figure-it-out` |
 | L18 | `WORKSPACE_PROTOCOL.md` | `bee-hive` Start; scope message in `gates`. The old copy was not in `bee-hive`. |
 | L19 | `agents-knowledge-before-code` | `LEADER` Work, `knowledge_first` hook |
@@ -69,7 +69,7 @@ Short names: `LEADER` is `packages/bee/LEADER.md`. `gates`, `routing` and `ticks
 | L35 | Work of another project | write guard, `cross-project.md` |
 | L36 | Supervised leader note | `hooks/session_init.rs` (`SUPERVISED_LEADER_NOTE`) |
 | L37 | CLI before MCP | `cli-before-mcp.md`, index line |
-| L38 | `agents-capture-line-at-close` | `LEADER` Close, `bee-capturing` |
+| L38 | `agents-capture-line-at-close` | `LEADER` Close, `bee-capturing`; the feature page goes to a brief by `bee-swarming` step 2 |
 | L39 | `agents-feedback-changes-framework` | `LEADER` Close, `cross-project.md`, memory-note refusal (`Home:` form) |
 | L40 | `agents-reply-in-owner-language` | `LEADER` Talk |
 | L41 | `agents-one-next-action` | `LEADER`; forms in `routing` rules 4 to 6, `ticks` |
@@ -90,11 +90,25 @@ Short names: `LEADER` is `packages/bee/LEADER.md`. `gates`, `routing` and `ticks
 
 | Text | Words before | Words after | Lines before | Lines after |
 |---|---|---|---|---|
-| `LEADER` | 3019 | 1293 | 366 | 118 |
+| `LEADER` | 3019 | 1298 | 366 | 118 |
 | All shipped playbooks | 7823 | 5904 | 956 | 688 |
-| All of `skills/*.md` | 172247 | 173299 | 17955 | 18037 |
+| All of `skills/*.md` | 172247 | 173618 | 17955 | 18061 |
 
-A leader reads `LEADER` in place of 3019 words, and 4888 words with `leader-detail.md`. The sum of `LEADER`, playbooks and skills goes down by about 2600 words.
+A leader reads `LEADER` in place of 3019 words, and 4888 words with `leader-detail.md`. The sum of `LEADER`, playbooks and skills goes down by 2269 words. The skill numbers include the changes of lp-4.
+
+## lp-3: fix round
+
+The proof of cell lp-5 found five orders of the old texts that were lost or weaker.
+
+| Order | Change |
+|---|---|
+| Short sentences and short paragraphs; explain a big word | Back in `LEADER` Plain replies |
+| A commit subject does not name the process, the counts or the cell | Back in `LEADER` Close |
+| Add the feature page to the brief when the worker needs it | The sentence of `bee-swarming` step 2 now says it |
+| Judge each proposed PBI when it arrives | New sentence in `bee-hive` Route |
+| Look up a spoken rule id | `LEADER` Close names the marker. A host project has no rule index, so the text names no index |
+
+`LEADER` stays at 118 lines. The room came from words that repeat a reason or a refusal, and from two blank lines.
 
 ## Knowledge pages changed
 

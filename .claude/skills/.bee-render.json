@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "33e15ac669a42ebe51928685dfb4f8744aab8532b14b3003c9202ef4400ced2c"
+      "sha256": "3b3a6e9b6302f684076f25d3d7072c5ba18602646a413cd72144e482ad891157"
     },
     {
       "name": "bee-interrogate",
@@ -96,7 +96,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "bf818ef520a3866faeb973589bf1b120a19bb7f48c83049e28d02ffdc96925ed"
+      "sha256": "729749870e789b7083c2fc28cc1dad6c3c34c353845442214ba349f727331304"
     },
     {
       "name": "bee-tdd",

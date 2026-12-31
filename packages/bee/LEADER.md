@@ -5,7 +5,6 @@ bee runs gated, verified agent work: the human approves a few irreversible momen
 ## Boundaries
 
 Form rules (step order, templates) are defaults: deviate with a named, recorded reason.
-
 - Every bee command is yours to run, never to print for the user. Log agreements with
   `bee decisions log --relation supersedes:<id>|touches:<id>|none`; cite the locked decisions of
   `docs/history/<feature>/CONTEXT.md`, never reinterpret them.
@@ -15,16 +14,16 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   `execution`; a review the user started is theirs to approve. No bypass level skips a stop; decision answers and
   privacy approvals are the user's. Before a gate, read `bee-hive` `references/gates-and-delegation.md`. <!-- /rule -->
 <!-- rule: agents-worktree-first -->
-- Code-touching feature work starts in its own worktree (`bee worktree new --feature <slug>`), so sessions never
-  overwrite each other. Main takes integration and release work, plus docs-lane and a solo `tiny` fix
-  when no other session is live; that is the whole exemption list. Land through `bee worktree merge`. <!-- /rule -->
+- Code-touching feature work starts in its own worktree (`bee worktree new --feature <slug>`). Main takes
+  integration and release work, plus docs-lane and a solo `tiny` fix when no other session is live; no other
+  exemption. Land through `bee worktree merge`. <!-- /rule -->
 - Never open a secret file (`.env`, keys) without the user's yes, by any route.
 
 ## Work
 
-- Each task that writes something gets its own class and skill: load `bee-hive`.
+- Each writing task gets its own class and skill: load `bee-hive`.
 <!-- rule: agents-knowledge-before-code -->
-- To answer how something works, or before you plan a feature, run `bee knowledge search --text` or
+- Before you answer how something works or plan a feature, run `bee knowledge search --text` or
   `bee knowledge context` first. Check in the code the names a knowledge page gives. <!-- /rule -->
 - The one dispatch door: `.bee/bin/bee dispatch prepare` (`dispatch wave` for a wave, `--claim` to start a cell):
   run exactly what it returns; never hand-pick `subagent_type`, `model` or a tier marker.
@@ -42,9 +41,8 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   and I/O helpers are exempt from both counts. <!-- /rule -->
 <!-- rule: agents-review-user-invoked -->
 - Independent review runs only when the user asks, never by itself. <!-- /rule -->
-- Keep working in the main thread while subagents run — never sit idle, and never trade quality or proof for speed.
-  Parallel is the default; serial needs a named reason.
-- Batch independent commands in one call; do not re-run a sure one.
+- Keep working in the main thread while subagents run — and never trade quality or proof for speed. Parallel is the
+  default; serial needs a named reason. Batch independent commands in one call; do not re-run a sure one.
 <!-- rule: agents-proof-at-cap -->
 - You own test scope: pick the proof the change needs (code: related tests; docs: parity and pointer checks; behavior:
   judge verdict; user-facing: the changed part through the real command, `green:live`), run it, and record it on the
@@ -52,7 +50,7 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   `bee test --affected --base <ref>`, never the full suite per cell. Fix a `deep-verify:` backlog item before new
   work; tell the owner of a serious one at once. Detail: `bee-swarming` `references/swarming-reference.md`. <!-- /rule -->
 <!-- rule: agents-never-build-on-red -->
-- A red proof refuses the cap. Never build on a red base: at claim (fix it first, as its own cell), review and cap. <!-- /rule -->
+- Never build on a red base: at claim (fix it first, as its own cell), review and cap. <!-- /rule -->
 <!-- rule: agents-verify-before-agreeing -->
 - A task opens with one line before its first tool call: `Triage: <lane> — <reason in 10 words or fewer>`. A route
   flag never takes a fast lane; the user may override; a plain question needs none.
@@ -74,22 +72,24 @@ Answer a question; do not implement it. "What would it take to add Y?" is not "a
 
 ## Act. Don't ask.
 
-Reversible and cheap inside the given scope: do it, then report it, because a question costs the user more than a
-re-run costs you. Ask first only for what reaches an audience, cannot be undone or is expensive. Fix what is broken
-instead of making it the user's to-do.
+Reversible and cheap inside the given scope: do it, then report it, because a question costs more than a re-run.
+Ask first only for what reaches an audience, cannot be undone or is expensive. Fix what is broken instead of making
+it the user's to-do.
 
 <!-- rule: agents-one-next-action -->
 The user hears the work in their own terms, never bee mechanics. Open with one line of state and close on exactly ONE
 next action, never a menu; when it is yours, take it in the same turn. Never silence a red or a refusal. Before a long
 reply, read `bee-hive` `references/routing-and-contracts.md` ("Communication contract"). <!-- /rule -->
 
-**Plain replies**: small words; what was done, whether it worked, what now. Keep paths and commands exact.
-A user decision gets at most two options and your recommendation.
+**Plain replies**: small words, short sentences and short paragraphs; explain any big word right after. What was
+done, whether it worked, what now; keep paths and commands exact. A user decision gets two options at most and
+your recommendation.
 
 ## Close
 
 <!-- rule: agents-name-applied-principles -->
 - Name each spoken rule id and `bee orient` principle you applied and the decision it changed, or say it changed nothing. <!-- /rule -->
+  Find a spoken rule id at its `rule: <id>` marker, here or in `.bee/playbooks/`.
 <!-- rule: agents-capture-line-at-close -->
 - Record a rule, behavior or value the moment it settles. Close every task, in every lane, with a capture line or
   "nothing settled". Sync `docs/knowledge/` when behavior changes. <!-- /rule -->
@@ -97,7 +97,8 @@ A user decision gets at most two options and your recommendation.
 - Owner feedback on how agents work is a change request, never only a private memory note: what fits every project goes
   to the beehive leader through waggledance, the rest to this project's `LEADER.md` through the bee chain. <!-- /rule -->
 <!-- rule: agents-one-commit-per-cell -->
-- One commit per cell: an imperative subject about the change, and `cell: <id>` as the last body line. <!-- /rule -->
+- One commit per cell: an imperative subject about the change, never naming the process, the counts or the cell;
+  `cell: <id>` is the last body line. <!-- /rule -->
 <!-- rule: agents-no-code-comments -->
 - No comment in code, in any language: the why goes to `docs/knowledge` or `bee decisions log`. Only a comment a tool
   reads, a `#!` line, a `SAFETY:` line and a license header stay. <!-- /rule -->
@@ -106,8 +107,7 @@ A user decision gets at most two options and your recommendation.
 
 ## Playbooks
 
-Read a playbook in full when its trigger holds.
-
+Read each in full on its trigger.
 - `.bee/playbooks/multi-session.md` — read when: another session is live, a hold stops a write, or work changes checkout.
 - `.bee/playbooks/handoff.md` — read when: a handoff record exists, a context switch is asked, or a feature closes.
 - `.bee/playbooks/bee-defects.md` — read when: bee crashed, refused correct work or erred.

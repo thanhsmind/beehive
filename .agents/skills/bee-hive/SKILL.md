@@ -40,7 +40,7 @@ any language — routes straight into the Discovery flow and skips that
 classification.
 
 Lifecycle: shape → plan → swarm → capture — `bee orient`'s `next.skill` names the
-current stop. Out-of-band requests, by flow:
+current stop. Judge each proposed PBI when it arrives, not only while you shape (`bee-shaping` Qualify). Out-of-band requests, by flow:
 
 | Skill | Flow | When |
 |---|---|---|
