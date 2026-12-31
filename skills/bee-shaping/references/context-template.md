@@ -50,7 +50,7 @@ a CONTEXT.md written before the section existed carries
 
 ### Knowledge
 
-Which concepts did this feature read, and how fresh was each? Fed by the pack's knowledge lines (`bee knowledge pack --feature <feature> --stage shaping`; symptom searches via `bee knowledge search --text "<symptom>"`), the grade copied as printed. Drop a row the plan never cites. A host with no `docs/knowledge/` writes the one row `| (no bundle) | — | this host has no docs/knowledge/ |`.
+Which concepts did this feature read, and how fresh was each? Fed by the pack's knowledge lines (symptom searches via `bee knowledge search --text "<symptom>"`), the grade copied as printed. Drop a row the plan never cites. A host with no `docs/knowledge/` writes the one row `| (no bundle) | — | this host has no docs/knowledge/ |`.
 
 | Concept | Grade at read | Why it matters |
 |---------|---------------|----------------|

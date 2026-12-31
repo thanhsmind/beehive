@@ -63,11 +63,13 @@ only after its uat gate.
 
 Reading scales with the lane: tiny keeps its two targeted reads; small adds
 `CONTEXT.md` and recent decisions; standard/high-risk add area truth, critical
-patterns, decisions, and prior learnings — precedent beats research. Research runs
+patterns, decisions, and prior learnings. Research runs
 `bee knowledge pack --feature <feature> --stage planning`, and load-bearing claims
 anchor into the pack's code paths where they apply. Remove uncertainty at the
-lowest cost: cite a pattern or verify one fact; unfamiliar territory or competing
-approaches dispatch `bee-researching`, findings merged in.
+lowest cost: cite a pattern or verify one fact. Dispatch `bee-researching` when
+the user asks, when the territory is unfamiliar, or when approaches lead to
+different results and the repository has no pattern; else use the pattern. Merge
+its findings in.
 Start from CONTEXT.md's `## Read set`: a cell's `read_first` cites paths from
 it first, and the plan's `## Discovery` extends it with what planning read.
 When `.bee/verify/verify-app/features/` maps the ask, read the ONE matching
@@ -77,14 +79,18 @@ feature file: its "How to get to it" seeds the cell file lists, its
 **One reality touch per novel surface, every lane, before the gate.** A
 surface the plan leans on and nobody here has opened yet gets touched once,
 cheaply: open the real file at the real line, or run the real path and keep
-the output. Existence is not evidence — that a file, flag, or table is named
-somewhere proves nothing about what it holds. Record the touch where the lane
-keeps its evidence: `## Discovery` and the claims table in plan.md
+the output. Existence is not evidence: a file, flag, or table named somewhere
+proves nothing about what it holds. Record the touch where the lane keeps its
+evidence: `## Discovery` and the claims table in plan.md
 (`references/plan-artifact.md` ("The load-bearing claims table")), the
-gate message itself on `tiny`/`small`. A touch that contradicts the draft is
-the cheapest finding of the whole feature.
+gate message itself on `tiny`/`small`.
 
 ## Shape
+
+Some standard work and all high-risk work ask the hats one time, on a sketch,
+before the shape is chosen. When they open and how:
+`bee-hive/references/gates-and-delegation.md` ("Hat wave"). What planning
+checks after it: `references/plan-artifact.md` ("Plan check — one self-check").
 
 Draft the smallest honest shape — the smallest that still covers what the
 work endangers (decomposition, walking skeleton, dependency thinking:
@@ -105,10 +111,6 @@ Once drafted, the SMALLER PATH check — every lane, one inline question, one
 line of evidence: *is there a cheaper shape that still honors every locked
 decision?* FAIL → redraft. That inline check is the ONE home for the SMALLER
 PATH question — the `hat-alternatives` seat cites it, never copies it.
-Some standard work and all high-risk work ask the hats one time, on a sketch,
-before the shape is chosen. When they open and how:
-`bee-hive/references/gates-and-delegation.md` ("Hat wave"). What planning
-checks after it: `references/plan-artifact.md` ("Plan check — one self-check").
 When new code has an open shape on standard or high-risk work — several
 whole shapes viable and no pattern in the repo to copy — load
 `references/design-sketch.md` before the gate; the design sketch lands in the plan.
@@ -128,9 +130,7 @@ table exists, every row carries label, anchor, and evidence, every label is
 `read`/`ran`/`guessed`, no row is still `guessed`, and no load-bearing claim
 sits only in the prose. Fix what the walk finds — upgrade the label with a
 real read or run, or move the claim to `## Open Questions`. The mechanical
-refusal is the net under that walk, never the way you find out: a gate that
-refuses after the human already said yes spends their approval on your
-homework.
+refusal is the net under that walk, never the way you find out.
 
 Standard/high-risk: run `bee gate --preview` first to parse the cell packet from `plan.md`, validate required execution fields (`action`, `files`, `read_first`, `must_haves`, `verify`), and record the preview hash. Shape approval refuses without a fresh preview matching `plan.md`. Open with the plan's `## Summary`, then the "you see"
 line of each cells-preview row — never the full preview table. Then say why
@@ -211,7 +211,6 @@ at the owner's stop.
 
 - Locked decisions are cited, never reinterpreted (.bee/LEADER.md), never scope-reduced.
 - No cells, no prep artifacts, before the gate is approved.
-- Current slice only — a future-slice cell does not exist yet.
 - Scope gaps go back to `bee-shaping`; the finished shape only to `bee-swarming`.
 
 ## References

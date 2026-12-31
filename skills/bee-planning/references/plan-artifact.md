@@ -5,11 +5,8 @@ cell, or runs the hat wave on `standard` or `high-risk` work.
 
 ## Artifact fan-out — separate files are earned, not default
 
-`plan.md` is the truth artifact for **standard/high-risk** (and small only on
-request). Tiny drops it entirely; small's default is the logged scoping
-synthesis + cells. Where `plan.md` exists, discovery and approach content
-default to **sections inside it**; they graduate to their own files only when
-real complexity makes a standalone file worth reading on its own.
+`plan.md` is the truth artifact for **standard/high-risk**; small's default is
+the logged scoping synthesis + cells.
 
 | Artifact | Separate file when | Otherwise |
 |---|---|---|
@@ -18,12 +15,11 @@ real complexity makes a standalone file worth reading on its own.
 | `approach.md` | high-risk, or rejected alternatives + a risk map substantial enough to stand alone | an `## Approach` section inside `plan.md` |
 
 A separate file that would repeat what `plan.md` already says is a section.
-Fold, don't fan out.
 
 ## Artifact: plan.md
 
 Frozen once the shape gate is approved: the only permitted post-approval
-write is the approval stamp in the frontmatter. No in-place enrichment.
+write is the approval stamp in the frontmatter.
 
 ```markdown
 ---
@@ -126,17 +122,16 @@ Tiny and small keep their gate-message shape (`references/cells.md` ("Tiny/small
 product shows when the cell lands: "`bee close` names the uncapped cell",
 not "edits close.rs". A cell with no visible effect says what it unblocks.
 
-**The preview is not the cells.** No section is added post-approval: the
-plan stays frozen, and after the execution gate the current slice lives
-only in the persisted cells. Where a persisted cell and its preview row
+**The preview is not the cells.** After the execution gate the current slice
+lives only in the persisted cells. Where a persisted cell and its preview row
 differ, the cell wins.
 
 ### The load-bearing claims table
 
-**Mandatory, and the gate enforces it.** A `## Load-bearing claims` table
-is required in every plan.md. A claim is load-bearing when the shape
-changes if the claim turns out to be false — that is the whole membership
-test. Five columns, in this order:
+A `## Load-bearing claims` table is required in every plan.md, and the gate
+enforces it. A claim is load-bearing when the shape changes if the claim
+turns out to be false — that is the whole membership test. Five columns, in
+this order:
 
 | Column | Carries |
 |---|---|
@@ -154,11 +149,10 @@ the gate.
 **Match rule (the audit's one rule).** The evidence column is a verbatim
 byte substring of the anchored line(s); multi-line evidence joins the lines
 with `" / "`. Reflowed, trimmed, prettified, or paraphrased text is a
-MISMATCH, not a near miss — a quote that drops a prefix is the exact defect
-this table exists to catch.
+MISMATCH, not a near miss.
 
-**Membership converse.** Every load-bearing claim must be a row. A
-load-bearing claim living only in the plan's prose is a plan defect, caught
+**Membership converse.** Every load-bearing claim must be a row; one living
+only in the plan's prose is a plan defect, caught
 by the leader's pre-flight check and by the audit
 (`.bee/expertise/review.md` ("Claims-table audit")) — the binary cannot
 judge prose.
@@ -169,8 +163,7 @@ lacks a label, anchor, or evidence, while a label sits outside the three
 words, or while any row is still `guessed`. There is no waiver flag. Two
 remedies, both self-serve: upgrade the label by doing the real read or the
 real run, or move the claim to `## Open Questions` and reshape so nothing
-load-bearing rests on it. The refusal fires at `shape` and at `--merge` —
-where plan.md is still editable — and never at a plain
+load-bearing rests on it. The refusal never fires at a plain
 `--name execution`, which lands after the freeze where no edit could
 answer it.
 
@@ -282,11 +275,7 @@ the plan. The hat wave answers on the sketch, before the plan exists. **The
 procedure of both lives in one home** —
 `bee-hive/references/gates-and-delegation.md` ("Hat wave"): firing point,
 seats and instruments, the one round, the record, headless, and
-communication. This section is what planning consumes, by pointer; it never
-restates that procedure.
-
-When the wave opens, what the seats see and how many rounds run are all in
-that home. The gate never happens while a wave is outstanding.
+communication. The gate never happens while a wave is outstanding.
 
 **Findings.** After the plan is written, the leader applies WARNINGs and
 mechanically fixable findings to the plan's cells preview table. A BLOCKER that
