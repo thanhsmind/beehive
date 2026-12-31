@@ -154,7 +154,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "21c61006ea31aa230ed1dac1a9179934350cda70bd64c3e8b726cb5258040ae0",
+      "sha256": "73c391b0d85f693b36b25f7ae6e2e6c55f97dffe88edda9ce7e299185b2944df",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -1078,7 +1078,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-principle-exhaust-the-design-space/SKILL.md",
-      "sha256": "1ed918bddab28b63346a4cf7aed2f0b9fd0ef7e247526c479c93ca78f87b5030",
+      "sha256": "f85cb5e4c16a9092eb11bbbcdbae5a129d1e95496c24e541718a3eb74a53eae9",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-principle-exhaust-the-design-space/SKILL.md"
@@ -1596,7 +1596,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-shaping/SKILL.md",
-      "sha256": "c9dbaec37568779212976df95c6f19b17a766425e023816d607cd8a0acf2f2c3",
+      "sha256": "37aff2c6536763b6dc927878a51445676721846b538a99c06155ddd55a87be31",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-shaping/SKILL.md"
@@ -1869,7 +1869,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "b0acf140c9cb1fbffb81086404c0c1d6eab6ca5caefa66e661a3b7479f1eb245",
+      "sha256": "d8cce3ac37b622e557d702d6ee4b86fcd7a9b37846034788ab0f2de30dd69ef4",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2793,7 +2793,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-principle-exhaust-the-design-space/SKILL.md",
-      "sha256": "1ed918bddab28b63346a4cf7aed2f0b9fd0ef7e247526c479c93ca78f87b5030",
+      "sha256": "f85cb5e4c16a9092eb11bbbcdbae5a129d1e95496c24e541718a3eb74a53eae9",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-principle-exhaust-the-design-space/SKILL.md"
@@ -3311,7 +3311,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-shaping/SKILL.md",
-      "sha256": "c9dbaec37568779212976df95c6f19b17a766425e023816d607cd8a0acf2f2c3",
+      "sha256": "37aff2c6536763b6dc927878a51445676721846b538a99c06155ddd55a87be31",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-shaping/SKILL.md"
@@ -6039,7 +6039,7 @@
     },
     {
       "path": "skills/bee-principle-exhaust-the-design-space/SKILL.md",
-      "sha256": "1ed918bddab28b63346a4cf7aed2f0b9fd0ef7e247526c479c93ca78f87b5030",
+      "sha256": "f85cb5e4c16a9092eb11bbbcdbae5a129d1e95496c24e541718a3eb74a53eae9",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-principle-exhaust-the-design-space/SKILL.md"
@@ -6557,7 +6557,7 @@
     },
     {
       "path": "skills/bee-shaping/SKILL.md",
-      "sha256": "c9dbaec37568779212976df95c6f19b17a766425e023816d607cd8a0acf2f2c3",
+      "sha256": "37aff2c6536763b6dc927878a51445676721846b538a99c06155ddd55a87be31",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-shaping/SKILL.md"

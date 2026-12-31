@@ -81,7 +81,7 @@ questions are stalling — never ask "anything else?", present what's locked.
 
 Two hat-wave windows touch shaping, and the PROCEDURE for both is
 single-homed in `bee-hive/references/gates-and-delegation.md` ("Hat wave"),
-decision 07328333 — these are pointers, never a second copy.
+decision d218d2db — these are pointers, never a second copy.
 
 - **Pre-Lock spec critique (only when the owner asks).** The fixed perspectives
   critique the drafted spec at SPEC altitude, and accepted findings route back

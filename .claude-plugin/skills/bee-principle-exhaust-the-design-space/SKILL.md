@@ -14,12 +14,9 @@ It applies to a novel interaction with no prior art in the codebase, an
 architectural choice with several viable approaches, and a product decision
 whose answer depends on feel and not on logic.
 
-The candidates go out as blind lanes, each as
-`bee dispatch prepare --runtime claude --kind advisor --role lane-1 --json`,
-then `--role lane-2` and `--role lane-3` for a third, and the judge as
-`--kind reviewer`. `bee blind check` checks the blind brief before the lanes
-run. With no lanes available, write the second candidate yourself as a
-deliberate break from the first.
+Write the second candidate yourself, alone, as a deliberate break from the
+first. Blind lanes run only when the owner asks; the procedure is in
+`bee-hive/references/gates-and-delegation.md` ("Blind lanes and convergence").
 
 **Check:** which two or three alternatives did you compare, and what makes each
 a different shape rather than a variation of the first?
