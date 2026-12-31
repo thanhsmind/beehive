@@ -91,7 +91,7 @@ The runner executes `paseo run --no-wait --json` with the following arguments. T
 - `--provider <provider>[/<model>]`
 - `--cwd <directory>`
 - `--workspace <id>` when the run has a Paseo workspace (see "Worktree workspaces")
-- `--title <cell-id> <agent>` when the run has a cell id, else `<agent> <job-id>` (herding-leader-toil D7, store `e1dcf730`)
+- `--title <session name>`. The name shows the task (task-names D2); its form is in [claude-session-transport.md](claude-session-transport.md), "Session names"
 - `--label bee_job=<job_id>`
 - `--label bee_agent=<agent>`
 - `--label bee_cell=<cell_id>` when the run has a cell id
@@ -565,7 +565,7 @@ Do not run `cargo test -- --ignored paseo_live` or `cargo test --bin bee -- --ig
 
 Read when: you change how `bee lead dispatch` opens or feeds a project leader, or how `bee lead mail` reaches the supervisor (own-project-supervisor D3).
 
-- The leader is one `paseo run` built by the unchanged `run_argv`, so its labels are `bee_job=<corr>` and `bee_agent=leader`. A new label family (`bee.role`, `bee.corr`) was planned and rejected: the herding callers read `bee_job` and a second family would need a second scan.
+- The leader is one `paseo run` built by the same `run_argv` as a worker, so its labels are `bee_job=<corr>` and `bee_agent=leader`. A new label family (`bee.role`, `bee.corr`) was planned and rejected: the herding callers read `bee_job` and a second family would need a second scan.
 - The only new argv builder is `send_queued_file_argv` (`send <agent> --behavior queue --no-wait --prompt-file <path>`). Follow-ups, steers and supervisor notes all use it, because the leader is mid-turn and an interrupt would cut its work; a prompt file keeps a multi-line task out of argv.
 - The request row is written right after the spawn and a repeat request id returns it without a second spawn: a second `paseo run` for one id would run one task twice. A row-write failure after a spawn names the agent id in the refusal, because that leader is live with no record.
 - A failed supervisor note keeps the mail file (`note_error` in the output): the file is the record, the note only a signal.
