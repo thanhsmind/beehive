@@ -3,20 +3,12 @@
 Load when a lesson, a behavior, or a settled fact is about to become a
 concept file under `docs/knowledge/`. The judgment (what earns a record)
 lives in SKILL.md and `references/promotion.md` ("Promotion Decision
-Tree"); this file is the mechanical loop that turns an earned record
-into a canonical, linked, validated file — and nothing else.
+Tree"); this file is the mechanical loop.
 
 Five steps, always in this order: **search → decide → write → relate →
-validate**. Skipping the first produces a duplicate; skipping the fourth
-produces an orphan (`knowledge check` names it in `profile.orphans`);
-skipping the last ships a file `knowledge check` will refuse next
-session.
+validate**.
 
 ## 1. Search before you write
-
-The bundle is the memory. A concept written without a search is a
-second home for a fact that may already have one — and every later
-reader pays for both.
 
 - `bee knowledge search --text "<symptom or topic words>" --json` —
   OR-substring over patterns and area concepts, ranked. Try the
@@ -45,7 +37,8 @@ in order:
 | An existing concept is the natural home but lacks the fact | Extend it — a new bullet, rule, or edge case under the right heading. Same file, same id. |
 | No home exists, and the fact has its own lifecycle | New concept (step 3). "Own lifecycle" means it will change, retire, or be cited on its own — a sibling of the nearest concept, never a fork of it. |
 
-Split a concept only on independent lifecycle, never on length.
+Split a concept along independent lifecycles, never by length alone; one that
+passes 300 lines is split along its lifecycles.
 A `-v2`, `-new`, or `-fixed` twin of an existing id is the duplicate
 the authoring gate names `duplicate_authority`; the fix is the edit
 above, not a second file.
@@ -55,9 +48,8 @@ unconfirmed by a run" is a valid line; a confident sentence over thin
 evidence is not. A claim with no evidence and no decision behind it is
 an Open Gap, not a rule.
 
-Chat noise never enters the body: no "we discussed", no "the user
-asked", no timestamps of the conversation. The body reads as the truth
-of the system; the provenance rides in `bee.sources` and
+No chat noise in the body: no "we discussed", no "the user asked", no
+timestamps of the conversation. The provenance rides in `bee.sources` and
 `bee.decisions`.
 
 ## 3. Write through the CLI
@@ -111,9 +103,8 @@ Hand edits reorder nothing: keep the emitted key order (`id`,
 validation. Title and description are your words about the fact,
 never invented from the search results.
 
-The profile records trust only through `bee.sources` and
-`bee.decisions`; there is no generated/verified field. State the
-evidence in the source line instead of inventing a flag.
+There is no generated/verified field: state the evidence in the `bee.sources`
+line instead of inventing a flag.
 
 **A why that would have been a code comment** goes here: the concept names the
 file in its Pointers, and a public item's description lives in the owning
@@ -122,9 +113,7 @@ the concept, never from the code.
 
 ## 4. Relate — no orphans
 
-A concept nobody links to is found by search alone, and search is a
-fallback. Every new concept gets at least one inbound link before the
-close:
+Every new concept gets at least one inbound link before the close:
 
 1. `bee.required_context` — the area overview
    (`areas/<area>/overview.md`) at minimum; bundle-relative paths, and
@@ -135,8 +124,7 @@ close:
 3. Verify: `bee knowledge show --id <new id> --json` — `links_in`
    must be non-empty. `bee knowledge check --json` lists every unlinked
    area/pattern concept under `profile.orphans` (a note, never a
-   failure — the bundle carries old link debt); the new file must not
-   be in that list.
+   failure); the new file must not be in that list.
 
 A pattern that generalizes an area rule links both ways: the area
 concept names the pattern where the rule is stated, the pattern's
@@ -149,35 +137,19 @@ bee knowledge check --strict
 bee knowledge index --check
 ```
 
-Both green, or the write is not done. Note that `check --strict` also
-fails on existing bundle warnings, so the bar is no NEW finding on the
-files you wrote. `check` reads the file back through the same emitter
-`new` used, so a clean hand edit passes and a reordered or misspelled
-key does not. `index --check` proves the re-rendered `index.md` files
-match the tree.
+Both green, or the write is not done. `check --strict` also fails on
+existing bundle warnings, so the bar is no NEW finding on the files you
+wrote.
 
 ## End-of-task review
 
-Before the capture line of any task that touched the bundle — the
-docs lane and quick work included — answer four questions in one
-breath:
-
-1. Did I search before every write?
-2. Does every fact I added have exactly one home?
-3. Does every new concept have an inbound link?
-4. Are `check --strict` and `index --check` green in this message?
-
-A "no" on any of them is the next action, not a note.
+Before the capture line of any task that touched the bundle — the docs lane
+and quick work included — confirm steps 1, 2, 4 and 5, with step 5 green in
+this message. A "no" on any of them is the next action, not a note.
 
 ## Which verb, when
 
 | Situation | Verb |
 |---|---|
-| A symptom, an error text, a "have we seen this?" | `bee knowledge search --text` |
-| What does area X already hold? | `bee knowledge list --area X` |
-| Read one concept and its neighbourhood | `bee knowledge show --id` |
-| Write a new concept file | `bee knowledge new` |
 | Mine a closed feature for candidates | `bee knowledge promote --work <feature>` — proposes only; each surviving proposal is reviewed against the bundle, then lands through `new` or an in-place edit |
-| Prove the bundle is well-formed | `bee knowledge check --strict` |
-| Prove the indexes match the tree | `bee knowledge index --check` |
 | The curated read-set for a work item | `bee knowledge context --work <feature>` |
