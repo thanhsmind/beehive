@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "feature": "remove-stale-worktree-folder",
+  "mode": "tiny",
+  "phase": "planning",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"remove-stale-worktree-folder\" started at phase \"planning\" (lane).",
+  "next_action": "Continue bee-planning for \"remove-stale-worktree-folder\" (lane).",
+  "created_at": "2026-12-31T13:30:50.605Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "refactor",
+    "lane": "tiny",
+    "flags": [],
+    "product_files": 0,
+    "rationale": "Move one leftover folder of a merged worktree to the trash; the owner ordered it",
+    "updated_at": "2026-12-31T13:30:54.990Z",
+    "feature": "remove-stale-worktree-folder"
+  }
+}

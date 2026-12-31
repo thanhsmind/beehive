@@ -1,0 +1,48 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "remove-stale-worktree-folder",
+  "closed_at": "2026-12-31T13:31:05.182Z",
+  "sessions": [
+    {
+      "session_id": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e",
+      "models": {
+        "claude-opus-5-6": {
+          "input": 238,
+          "output": 77135,
+          "cache_write": 355619,
+          "cache_read": 26091866,
+          "new": 432992,
+          "cached": 26091866,
+          "total": 26524858
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1798719418078,
+      "ended_ms": 1798723862220,
+      "totals": {
+        "new": 432992,
+        "cached": 26091866,
+        "total": 26524858
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 432992,
+      "cached": 26091866,
+      "total": 26524858
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 432992,
+      "cached": 26091866,
+      "total": 26524858
+    }
+  }
+}
