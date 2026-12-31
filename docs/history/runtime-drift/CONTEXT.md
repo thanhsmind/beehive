@@ -38,13 +38,17 @@ The order also says: show with fake input that is never executed that both entry
 
 ## Read set
 
-| Knowledge | Why |
-|---|---|
-| docs/knowledge/areas/hook-runtime/supply-chain-hook.md | What the guard decides |
-| docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md | B14, the joined entry |
-| docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md | How a prompt template is filled |
+### Knowledge
 
-| Code | Why |
+| Concept | Grade at read | Why it matters |
+|---|---|---|
+| docs/knowledge/areas/hook-runtime/supply-chain-hook.md | unverified | What the guard decides |
+| docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md | suspect | B14, the joined entry |
+| docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md | suspect | How a prompt template is filled |
+
+### Code
+
+| Path | What it decides |
 |---|---|
 | packages/bee-rs/crates/bee/src/hooks/combined.rs | The joined entry |
 | packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs | The guard |
