@@ -73,6 +73,11 @@ const LISTED_NAMES: &[(&str, &str, &str)] = &[
     ("skills/bee-eval-upkeep/SKILL.md", "bee-evolving", BY_PATH),
     ("skills/bee-evolving/SKILL.md", "bee-eval-upkeep", "names the skill that starts this one; a scheduled job or the owner starts that skill"),
     (
+        "skills/bee-evolving/agents/openai.yaml",
+        "bee-eval-upkeep",
+        "the rendered copy of the description of the skill, which names the skill that starts this one",
+    ),
+    (
         "skills/bee-formal-upkeep/SKILL.md",
         "bee-formal-verifying",
         "tells the agent to direct the user to the skill, and reads a reference file of it by path",
