@@ -16,14 +16,13 @@ metadata:
 
 # Knowledge setup — build the bundle once
 
-A repo with no `docs/knowledge/` has nowhere for what its work learns to land.
 This skill stands the bundle up once, from the tree. You write it for the next
 agent, who reads it cold, mid-task, and has never seen the repo.
 
 Read `.bee/expertise/knowledge.md` before writing a concept: it holds the craft
 (what belongs, what never enters, how to write the orientation file). Run
 `bee knowledge consolidate` once and keep its printed writing rules beside you
-while you write. This skill restates neither.
+while you write.
 
 ## Read the tree, never interview
 
@@ -53,7 +52,7 @@ user only for what no file can answer, and never to dictate a concept's content.
 
 4. **Prove.** Run `bee knowledge check --strict` and `bee knowledge index --check`.
    Fix what they name, regenerate the indexes with `bee knowledge index`, and
-   run both again until they pass. A bundle that was never checked is a draft.
+   run both again until they pass.
 
 5. **Offer the upkeep loop.** Point the user at `bee-knowledge-upkeep` for keeping
    the bundle honest as the code changes. Suggest a cadence only if they ask.

@@ -16,14 +16,13 @@ metadata:
 
 # Curating — drain the flagged debt
 
-Agents flag knowledge debt well and settle it badly: a capture stub, a promote
-proposal at close, a feature that ended without a scribing run. This skill is
-the separate pass that settles that debt, on a cadence, in a fixed budget. It
-is the loop of `docs/history/curator-drain-2026-11-22/audit.md`, bounded.
+A separate, bounded pass that settles the knowledge debt agents flag, on a
+cadence: a capture stub, a promote proposal at close, a feature that ended
+without a scribing run.
 
 Read `.bee/expertise/knowledge.md` for the craft and `bee knowledge consolidate`
-for the printed writing rules. This skill restates neither, and it never audits
-concepts — that is `bee-knowledge-upkeep`.
+for the printed writing rules. This skill never audits concepts — that is
+`bee-knowledge-upkeep`.
 
 ## Outcomes
 
@@ -54,9 +53,8 @@ by hand needs no due signal.
 
 ## Pass
 
-Each step has its own cap, because a pass that tries to drain everything runs
-out of context before it records anything. Name what the caps left over for
-the next run.
+Each step has its own cap, so that the pass does not run out of context before
+it records. Name what the caps left over for the next run.
 
 1. **Capture queue.** `bee capture list`, then give each stub, oldest first,
    its full spec merge by the `bee-capturing` Compound step 1, and

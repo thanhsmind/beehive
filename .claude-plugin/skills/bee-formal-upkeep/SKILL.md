@@ -16,7 +16,7 @@ metadata:
 
 # Formal upkeep — keep formal checks true to the code
 
-A formal check only speaks for the model or harness it executes. When covered implementation files evolve while the model stays static, green runs describe stale behavior. Use this skill to reconcile project-local formal checks after merges, refactors, or edits that bypassed verification.
+Use this skill to reconcile project-local formal checks with code that changed: after merges, refactors, or edits that bypassed verification.
 
 ## Outcomes
 

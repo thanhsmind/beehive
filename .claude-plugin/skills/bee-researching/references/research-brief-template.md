@@ -1,6 +1,6 @@
 # Research Brief Template (standalone mode)
 
-Written to `docs/history/research/<topic-slug>.md`. Concise, with explicit evidence boundaries. In-chain runs do NOT use this file — their findings merge into the feature's approach.
+Written to `docs/history/research/<topic-slug>.md`. In-chain runs do NOT use this file — their findings merge into the feature's approach.
 
 ```markdown
 ---
@@ -59,5 +59,3 @@ date: <yyyy-mm-dd>
 - Upstream repos/pages checked:
 - Docs pages checked:
 ```
-
-Rules: every non-trivial claim sits under its evidence label — never blurred. A finding that contradicts a locked decision is noted here with evidence; it never silently overrides the decision.

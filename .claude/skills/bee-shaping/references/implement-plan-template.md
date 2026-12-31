@@ -1,6 +1,6 @@
 # Implement-Plan Reference
 
-Load when shaping's Brief move renders an implement plan. The template is present tense, projection-ruled, D-ID-cited, drop-empty, with no fabricated validation.
+Load when shaping's Brief move renders an implement plan.
 
 Path: `docs/history/<feature>/implement-plan.md`. One file per feature, chosen at first render, updated in place forever. Never `-v2`/`-new`/dated.
 
@@ -23,14 +23,11 @@ Every section projects from a named source; source silent → Open Question, nev
 | **Rollback Plan** | authored | how *this* work reverts; undecided → Open Question |
 | Open Questions | `approach.md` + uncovered gaps | honest home for every gap/guess |
 
-The two **authored** sections are written from judgment — reading what the artifacts imply, never designing anew:
-
-- **Technical Design** — the flow the approach implies: components, data shape, API/UI/security surface. A choice the artifacts don't contain is a proposal, not a rendering — it goes to Open Questions and flows back through planning, never smuggled in.
-- **Rollback Plan** — how *this* change is undone (revert commits / disable a flag / reverse a migration). Undecided → "OPEN QUESTION: …", never a plausible procedure nobody agreed to. `high-risk` must resolve it before the gate.
+Only two sections are **authored**, written from judgment — reading what the artifacts imply, never designing anew. §5 and §10 of the template give their content. A choice the artifacts don't contain flows back through planning, never smuggled in. An undecided rollback is never a plausible procedure nobody agreed to; `high-risk` must resolve it before the gate.
 
 ## Full template (`standard` / `high-risk`)
 
-Drop any section with no real content (except where the lane makes it mandatory). Do NOT keep an empty header with "N/A" — a dropped section reads as "not relevant"; an "N/A" header reads as ceremony.
+Drop any section with no real content (except where the lane makes it mandatory). Do NOT keep an empty header with "N/A".
 
 ````markdown
 ---
@@ -141,23 +138,13 @@ If none: "No blocking open questions. Ready for review.">
 
 ## Writing guide (bee-specific; deduped against what the chain already enforces)
 
-1. **Consolidate, do not originate.** Render from the truth artifacts; author only Technical Design and Rollback. Anything you cannot source is an Open Question.
-2. **Only real references.** Name only files/APIs/tables that exist or are marked "to be created" in a cell. No invented paths.
-3. **Separate facts from assumptions.** No plausibility language ("should work"). A guess is labeled a guess and lives in Open Questions.
-4. **Present tense, projected.** "The sender retries on 5xx" — describe the planned system as the artifacts define it. Do not narrate history ("we changed…").
-5. **Never claim validation ran** unless a test-result record (`.bee/logs/test-results.json`) exists; the Validation Plan links evidence, it does not assert green.
-6. **Status mirrors the gate.** Never `Approved` before the gate fires; flip to `Needs Revision` when a source changes after approval.
+1. **Only real references.** Name only files/APIs/tables that exist or are marked "to be created" in a cell. No invented paths.
+2. **Separate facts from assumptions.** No plausibility language ("should work"). A guess is labeled a guess and lives in Open Questions.
+3. **Present tense, projected.** "The sender retries on 5xx" — describe the planned system as the artifacts define it. Do not narrate history ("we changed…").
+4. **Status mirrors the gate.** Never `Approved` before the gate fires; flip to `Needs Revision` when a source changes after approval.
 
 **Not restated here because bee enforces them elsewhere** (do not re-add): "do not modify files before approval" (the write-guard denies source writes before the merged Gate 2 approves execution), "inspect the codebase first" (shaping/planning own that), "always include validation steps" (the agent owns test scope, rule: agents-proof-at-cap).
 
 ## Rendering procedure (concise)
 
-```text
-1. Read plan.md frontmatter → lane. tiny/spike → no brief, stop.
-2. small → mini-brief (mini-brief-template.md). standard/high-risk → full template.
-3. Fill each section from its source (the map above). Source silent → Open Question.
-4. Author Technical Design + Rollback from what the artifacts imply.
-5. Drop empty sections (respect lane-mandatory ones).
-6. Set frontmatter status from .bee/state.json gates.
-7. Return; the calling skill links the brief at its gate.
-```
+Read the lane from the `plan.md` frontmatter: tiny/spike → no brief, stop; small → mini-brief (`mini-brief-template.md`); standard/high-risk → full template. The calling skill links the brief at its gate.

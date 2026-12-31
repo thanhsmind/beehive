@@ -18,20 +18,20 @@ enable marker, and a wave has no interlock, no classifier, and no gate.
 
 ## What a wave does NOT do
 
-**It does not create panes, and it does not create worktrees.** This is the
-first thing that surprises a caller. Every worker's `name` must already be a
+**It does not create panes, and it does not create worktrees.** Every
+worker's `name` must already be a
 pane id on the active transport, or the name of an agent that transport
 already knows. Splitting a pane into a worktree is the CALLER's act, exactly
-as §8 of `role-dispatch.md` does it:
+as §8 of `role-dispatch-spawn.md` does it:
 
 ```
-bee herding pane split <anchor-pane-id> --direction right --ratio 0.5 \
+bee herding pane split <anchor-pane-id> --direction right|down --ratio <r> \
   --cwd <worktree_path>
 ```
 
-The direction is not a free choice — it follows §8's fixed rule: `right` only
-for a tab's FIRST split, `down` from the second pane on, so extra workers stack
-as full-width bands instead of halving the width again.
+Direction and ratio are not free choices — they follow §8's fixed rule: `right`
+only for a tab's FIRST split, `down` from the second pane on, so extra workers
+stack as full-width bands instead of halving the width again.
 
 Read the new pane's id out of that reply with `bee herding result pane_id` and
 use it as the worker's `name`. The `worktree` field in a worker's input is
@@ -72,8 +72,8 @@ failed, timed out, or unverifiable afterwards.
 available tracks a pane's attention, not its work, so a worker that took its
 brief and answered correctly is still classified `unverifiable_after_send` —
 and the run's overall `success` is therefore `false` even when every worker did
-its job. That verdict is honest, not broken: claiming success from a signal
-that does not mean success is the failure this refuses to commit.
+its job. That verdict is expected, not a fault: the signal does not mean
+success, so the run does not claim it.
 
 So read two things instead:
 
@@ -93,8 +93,7 @@ token 0 is the agent kind, the rest are the agent's own arguments, and `{MODEL}`
 is substituted per token. Tokens are never joined into one string and re-split,
 so a configured command cannot smuggle shell metacharacters through a
 placeholder. With the key absent the built command is the byte-equivalent
-default. An unrecognised token 0 is a typed error naming that config key — never
-a generic start failure.
+default. bee does not check token 0; on herdr, herdr refuses an unknown kind.
 
 ## Two live facts worth knowing before you run one
 

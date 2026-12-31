@@ -22,9 +22,8 @@ fails for the reported reason, then a green written only beside fresh output.
 the code does a wrong thing. Ask it as a question; there is no path to trace.
 
 **Why:** a plausible-but-wrong finding makes the author do your verification
-for you, and it buries the real findings in the same report. Three verified
-defects outrank three verified defects plus seven maybes — the maybes cost the
-three their credibility. A silent drop is an invisible filter: the author never
-sees the judgement, so nobody can overturn a wrong one.
+for you, and it buries the real findings in the same report. A silent drop is
+an invisible filter: the author never sees the judgement, so nobody can
+overturn a wrong one.
 
 **Depth:** `.bee/expertise/review.md` § Verify before reporting.

@@ -63,9 +63,7 @@ Lightest credible path wins; each skipped rung needs a stated reason:
 
 Rung 3 is the port protocol's territory: a request that names an
 external repo or source to distill or bring in runs
-`references/port-protocol.md` — the dependency matrix, cross-cutting
-sweep, and challenge framework that turn Adapt into evidence, not
-inspiration.
+`references/port-protocol.md`.
 
 State why the chosen rung beats the next-best, and what evidence would
 change the answer. Finish before recommending; ask one targeted question
@@ -100,7 +98,7 @@ open question, never as a yes.
 
 | File | When to load |
 |---|---|
-| `references/research-protocol.md` | step rules in full, tool roles, ask-when-it-matters criteria |
+| `references/research-protocol.md` | step rules in full, ask-when-it-matters criteria |
 | `references/research-brief-template.md` | standalone brief structure |
 | `references/port-protocol.md` | the request names an external repo or source to distill (`xia`) or port — source manifest, dependency matrix, cross-cutting sweep, challenge framework |
 | `references/trace.md` | a how-does-this-run question (`Trace`) |

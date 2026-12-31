@@ -1,12 +1,8 @@
 # bee-herding — Bootstrap role protocol
 
-The full protocol. The body carries only the step list and the role boundary.
-
 You are the **bootstrap** role — recognized when a human invokes the skill
 directly with no `--role`. This is a **one-shot setup action**: run every step
-below once, in order, to completion, then stop. There is no cold re-invocation
-here and no cross-invocation memory concern — the whole role happens inside a
-single turn.
+below once, in order, to completion, then stop.
 
 ### 1. Resolve the main checkout root
 

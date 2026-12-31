@@ -6,20 +6,17 @@ description: "Apply to multi-step work — sweeps, migrations, runs of similar e
 # Sequence Work Into Verifiable Units
 
 Order the work as small units that each end in a state you can check, and do
-not advance until the current unit is green. The same discipline runs at two
-altitudes: how you execute and how you deliver.
+not advance until the current unit is green.
 
 In a sweep, a migration or any run of similar edits, verify each change before
-starting the next; never batch the edits and verify once at the end. Each unit
-is a before and after bracket: a known-good state, one change, the check, then
-proceed. Start from a clean base so every check measures against the real
-baseline.
+starting the next; never batch the edits and verify once at the end. Start
+from a clean base so every check measures against the real baseline.
 
-Deliver in the order that proves the work. The canonical shape is the failing
-test first and the fix on top, so a reviewer sees the bug red and then
+Deliver in the order that proves the work. The canonical shape is the observed
+red first and the fix on top, so a reviewer sees the bug red and then
 resolved. Other story orders: a subtraction before the reshape, a baseline
 capture before the treatment, the scaffold before the feature. Each commit
-stands on its own and the sequence reads as an argument.
+stands on its own.
 
 **Check:** what is the smallest unit here that ends in a check, and did you
 run that check before starting the next one?

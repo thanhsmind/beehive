@@ -11,8 +11,7 @@ directly, your own collaborators replaced by mocks. Mock at genuine boundaries
 only: network, clock, filesystem, third-party services.
 
 **The refactor litmus:** a refactor that preserves behavior must not break the
-suite. If a rename, an inlined helper or a reordered internal call turns tests
-red, those tests were pinned to structure.
+suite.
 
 One exception — when the algorithm IS the deliverable. A sort must be stable, a
 cache must evict least-recently-used, a retry must back off exponentially:

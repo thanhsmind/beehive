@@ -24,10 +24,7 @@ Two cases invert this rule, and both are common enough to name:
   contract itself — a manifest another implementation must reproduce, a
   rendered artifact under a pin. Then compare bytes and normalize nothing.
 
-Pick deliberately, and say which one you are in. The failure mode of getting
-this wrong is silent in both directions: a text comparison that breaks on a
-harmless reserialization, or a parsed comparison that sails past reordered
-output some consumer depends on.
+Pick deliberately, and say which one you are in.
 
 ## Example
 

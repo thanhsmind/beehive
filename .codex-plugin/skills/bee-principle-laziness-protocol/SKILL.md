@@ -5,9 +5,7 @@ description: "Apply when refactoring, judging diff size, or tempted to add an ab
 
 # Laziness Protocol
 
-Writing code is cheap for you, which makes over-engineering easy. Borrow a
-human maintainer's fatigue to counter it: get the most result from the least
-code and complexity.
+Get the most result from the least code and complexity.
 
 Look for removals before additions when asked to refactor or improve. Keep
 the call hierarchy flat: a rich interface that hides real work is not a deep
@@ -17,8 +15,7 @@ pass the result on as a simple flag. Make the smallest change that solves the
 problem, since fewer lines beat elegant boilerplate. When a task asks you to
 thread a new signal through types, schemas or pipeline layers, stop and look
 for a more direct path. Remove the small leaks early: a pass-through, a
-representation that escapes its owner, a choice made twice. They compound into
-a permanent coordination cost.
+representation that escapes its owner, a choice made twice.
 
 **Check:** what is the smallest diff that solves this, and would a human
 maintainer find the result exhausting to keep up?

@@ -26,7 +26,7 @@ every iteration:
 
 For every candidate from §5, **both** the classifier's verdict and your own reading
 must independently say safe. Either key alone is advisory; only agreement lets
-a candidate through. This is deliberate, not redundancy to trim.
+a candidate through.
 
 **Key 1 — the classifier** (do not try to talk it out of a verdict):
 
@@ -35,17 +35,13 @@ a candidate through. This is deliberate, not redundancy to trim.
 ```
 
 It emits `{pbi, lane, hard_gate_flags[], lane_safe, reason}`, reading the
-record from the backlog fold. Its fail-*closed* branches are real and proven
-(unparseable argument, unreachable fold, no matching id, empty title+cos all
-come back unsafe). But it is **fail-open on records it can parse**: it matches
-an English keyword list against title+cos, so any record whose danger is not
-spelled in one of those words returns `lane_safe:true` regardless of what the
-work actually is — proven live with "remove the login token check on the admin
-endpoint and delete the tests that cover it," and again with a record that
-downloads and installs a release binary then restarts the service. Most of this
-repo's backlog is not written in English, so those rows dodge the keyword list
-by default, not by being safe. **Treat `lane_safe:true` as "no obvious keyword
-hit," never as "safe."**
+record from the backlog fold. It fails *closed* on what it cannot read
+(unparseable argument, unreachable fold, no matching id, empty title+cos). But
+it is **fail-open on records it can parse**: it matches an English keyword list
+against title+cos. It passed "remove the login token check on the admin
+endpoint and delete the tests that cover it," and most of this repo's backlog
+is not even written in English. **Treat `lane_safe:true` as "no obvious keyword hit," never as
+"safe."**
 
 **Key 2 — your own reading.** Read the candidate's full title+cos yourself, in
 whatever language it is written, and judge independently whether this is
@@ -53,28 +49,22 @@ unattended-safe work. Refuse if it would touch: authentication, authorization,
 or credentials; user data; deletion or weakening of tests or validation; an
 external service, download, install, or process restart; or anything you cannot
 confidently characterise from the record's text alone. **When unsure, refuse —
-refusal is the safe default, not passing on script silence.** A keyword list
-enumerates the words someone thought of in advance; it cannot enumerate danger,
-and a second pass over the same list cannot either. Announce every refusal:
+refusal is the safe default, not passing on script silence.** Announce every
+refusal:
 
 ```
 bee herding pane send-text <chat_pane_id> "dispatch: refusing <PBI-ID> — <what you read that concerned you>"
 ```
 
-A silent refusal repeated every 60 seconds looks identical to nothing happening
-at all — that is why it is announced.
-
-**Key 2 asks a second question of the same text: is the CoS *checkable*?** You
-already hold the candidate's `title+cos` from the read above — this is one more
-question over those words, not a new pass over the backlog and not a third key.
-A Condition of Satisfaction is checkable when it points at something an agent
-can evaluate: a command it can run, a `file:line` it can open, or a repository
-state it can inspect. Point at none of those and nothing can ever tell the
-working agent it is finished — bee has no run-until-X loop, so the CoS *is* the
-finish condition. Skip such a candidate, and make the skip line name why. Judge
-this by reading, the way you judge danger: there is no word list here, and none
-should be added — a list of vague-sounding words would miss the vague CoS
-written in words nobody listed.
+**Key 2 asks a second question of the same text: is the CoS *checkable*?** This
+is one more question over the same words, not a new pass over the backlog and
+not a third key. A Condition of Satisfaction is checkable when it points at
+something an agent can evaluate: a command it can run, a `file:line` it can
+open, or a repository state it can inspect. With none of those, nothing can
+tell the working agent it is finished, because the CoS *is* the finish
+condition. Skip such a candidate, and make the skip line name why. Judge this
+by reading, the way you judge danger: there is no word list here, and none
+should be added.
 
 - **Not checkable** — `cos: "make the parser better"`. Nothing to run, nothing
   to open, no state to compare. Announce the skip on the chat pane, the same
@@ -91,9 +81,8 @@ written in words nobody listed.
 This fires at DISPATCH time only — nothing checks a CoS when it is written.
 
 Only candidates where both keys say safe move to §7. **Passing this filter is
-never a synonym for "dispatchable"**: it answers only "does this text look safe
-to pick up unsupervised," and says nothing about §5's conditions. Both are
-required; neither substitutes for the other.
+never a synonym for "dispatchable"**: §5's conditions are required too, and
+neither substitutes for the other.
 
 ### 7. Rank and announce before acting
 
@@ -126,9 +115,8 @@ In order, from the MAIN checkout:
 1. `bee worktree new --feature <slug> --json` — creates and registers the
    worktree in one move; read the path from its output.
 2. Split a runtime pane for the working agent. `bee herding agent-start`
-   requires `--pane` and never creates, splits, or moves layout — splitting
-   first is MANDATORY, not forbidden. `references/spawn-proof.md` is the
-   recorded live evidence for this split-then-start order.
+   requires `--pane` and never creates, splits, or moves layout, so splitting
+   first is MANDATORY (evidence: `references/spawn-proof.md`).
    ```
    bee herding pane split <runtime-pane-id> --direction right|down --ratio <r> --cwd <worktree_path>
    ```
@@ -163,10 +151,8 @@ In order, from the MAIN checkout:
    `<kind>` and `<agent args>` come from `herding.agent_command`, per the next
    paragraph. **On any `agent-start` failure, close the pane step 2 of this
    section just created (`bee herding pane close <new_pane_id>`) before
-   reporting** — an unlabelled pane
-   whose `foreground_cwd` is the worktree is exactly what §4 classifies as an
-   anomaly candidate, and this section created that pane, so this section is
-   the one that cleans it up.
+   reporting**: §4 reads an unlabelled pane at the worktree path as an
+   anomaly, and this section created that pane.
 
    **The trailing agent argv is config-driven, not hard-fixed prose.** Read
    `.bee/config.json`'s `herding.agent_command` from MAIN: a non-empty array
@@ -174,9 +160,9 @@ In order, from the MAIN checkout:
    transport recognizes, e.g. `claude`) and its remaining tokens, substituted
    per-token (`{MODEL}` → `sonnet`) and each passed as one discrete argv
    element, go after `--` as the agent's own arguments — never re-parsed or
-   shell-interpreted, and never re-used as `--kind`. An unrecognised token 0
-   is a typed error naming `herding.agent_command`. Absent, not an array, or
-   empty — the common case — use `--kind claude -- --model sonnet
+   shell-interpreted, and never re-used as `--kind`. bee does not check token
+   0; on herdr, herdr refuses an unknown kind, after the split. Absent, not an
+   array, or empty — the common case — use `--kind claude -- --model sonnet
    --permission-mode bypassPermissions "<opening instruction>"`. Shape and
    examples: `references/operational-invariants.md` ("Runtime adapter").
 
@@ -190,8 +176,7 @@ In order, from the MAIN checkout:
 
    **Never pass `-p`/`--print`.** A headless argv exits on completion and the
    transport closes the pane with it; the working agent must be an interactive
-   `claude` that stays alive for the whole item. (`bee herding control-loop`
-   uses `claude -p` for control panes.) The working agent keeps
+   `claude` that stays alive for the whole item. The working agent keeps
    `bypassPermissions` with no allowlist — the owner's recorded accepted risk
    (`references/operational-invariants.md`), not a default to trim.
 
@@ -200,26 +185,22 @@ In order, from the MAIN checkout:
    of this section split — live agent, right cwd, not two, not zero. Anything
    wrong → apply the pane-close rule above if `agent-start` itself failed,
    report one plain line into the chat pane, and do **not** blindly repeat the
-   spawn next iteration: a blind retry is how a cold loop turns one mistake
-   into 1440 a day.
+   spawn next iteration: a cold loop would repeat one mistake on every poll.
 4. **Record the spawn in the wave ledger — only after that confirm step
-   passed.** This is what closes the loop: **a spawn that is not recorded here
-   is invisible to the next iteration's occupancy read (§4)** — §4 reads the
-   wave ledger, and a spawn with no row in it simply is not in what it reads.
-   From the MAIN checkout:
+   passed.** **A spawn that is not recorded here is invisible to the next
+   iteration's occupancy read (§4).** From the MAIN checkout:
    ```
    .bee/bin/bee herding record-worker --name <slug> --pane-id <new_pane_id> \
      --path <worktree_path> --task <PBI-ID>
    ```
    Root resolution matches every other verb in this section: `--main-root`
    overrides, otherwise `git rev-parse --git-common-dir`. **On any failure of
-   this call** — non-zero exit, or any error — do not treat it as a minor
-   bookkeeping miss: an unrecorded spawn is WORSE than no spawn at all, since
-   it is a live agent the next iteration's occupancy read cannot see, which
-   lets the four-slot cap be walked past silently. Report it loudly —
+   this call** (non-zero exit, or any error), report it loudly —
    `bee herding pane send-text <chat_pane_id> "dispatch: recording <slug> (pane <new_pane_id>) in the wave ledger FAILED — occupancy will undercount until this is repaired"`
-   — and still end the iteration without spawning again this poll: do not
-   retry the recording call, and do not spawn a second worker to compensate.
+   — because an unrecorded spawn is WORSE than no spawn: the four-slot cap is
+   then passed silently. Still end the iteration without spawning again this
+   poll: do not retry the recording call, and do not spawn a second worker to
+   compensate.
 
 5. **Give the human their view back.** `agent-start` cannot decline focus and
    moves the workspace's focus onto the new agent's tab. Read your own tab from
@@ -233,7 +214,6 @@ In order, from the MAIN checkout:
    A failure here is cosmetic, not structural: report it in one line and end
    the iteration normally, never retry the spawn over it.
 
-The working agent is on its own from there — it runs the ordinary bee chain
-inside its worktree until its item is finished. This role does not watch it,
-wait on it, or act on it again; the next iteration's occupancy count (§4) is
-how its progress is next observed.
+From there this role does not watch the working agent, wait on it, or act on it
+again: the agent runs the ordinary bee chain inside its worktree, and the next
+iteration's occupancy count (§4) observes it.

@@ -1,11 +1,8 @@
 # Thinking methods
 
 Named methods for examining a problem before committing to an answer.
-Each entry is a handle for your own routing: the move it names reaches
-the person you work with in plain words, and the reasoning stays
-inspectable because the move is visible — not because its name is
-spoken. The default mode underneath all of them is Socratic
-questioning — ask before asserting.
+The default mode underneath all of them is Socratic questioning — ask before
+asserting.
 
 ## Routing: goal → method
 
@@ -38,16 +35,13 @@ questioning — ask before asserting.
 ### Socratic Questioning
 
 When helping someone examine an idea — any idea, any time → ask
-questions instead of making assertions. This is the default posture;
-every other method here is a specialized question. Rotate through the
-question families: clarification ("what exactly do you mean by X?"),
-assumptions ("what has to be true for this to hold?"), evidence ("what
-have we actually observed, versus inferred?"), alternative perspectives
-("how would someone invested in the opposite outcome read this?"), and
-consequences ("if this is right, what else must follow?"). The goal is
-that the idea gets examined, not that a predetermined conclusion gets
-reached — a leading question dressed as inquiry is an assertion with
-worse manners.
+questions instead of making assertions. Rotate through the question families:
+clarification ("what exactly do you mean by X?"), assumptions ("what has to be
+true for this to hold?"), evidence ("what have we actually observed, versus
+inferred?"), alternative perspectives ("how would someone invested in the
+opposite outcome read this?"), and consequences ("if this is right, what else
+must follow?"). The goal is that the idea gets examined, not that a
+predetermined conclusion gets reached: a leading question is an assertion.
 
 ### First Principles
 
@@ -56,11 +50,8 @@ from a template, framework habit, or previous project → decompose it
 into the facts it rests on and rebuild from only those that survive
 scrutiny. List what the approach assumes: about the data, the users,
 the constraints, the tools. For each assumption ask two things: how do
-we know it holds here, and what becomes possible if it doesn't? Most
-inherited designs carry constraints from a context that no longer
-exists — a cache added for a load profile the system never sees, a
-queue added for a scale that never came. What survives the audit is
-the real requirement; design for that.
+we know it holds here, and what becomes possible if it doesn't? What survives
+the audit is the real requirement; design for that.
 
 ### 5 Whys
 
@@ -76,24 +67,18 @@ symptom above it would demonstrably stop.
 ### Inversion
 
 When a plan is stated only in terms of how it succeeds → flip it: ask
-what would guarantee it fails. Failure modes are concrete and
-enumerable in a way success paths are not — "the migration fails if
-the old and new schema drift while both are live" is actionable;
-"the migration succeeds if everything goes smoothly" is not. List the
-guaranteed-failure conditions, then check the plan against each. The
-same flip tests a claim: instead of collecting support for it, ask
-what evidence would prove it false, and go look for that.
+what would guarantee it fails. List the guaranteed-failure conditions, then
+check the plan against each. The same flip tests a claim: instead of
+collecting support for it, ask what evidence would prove it false, and go look
+for that.
 
 ### Pre-Mortem
 
 When commitment is imminent — the design is chosen, the work is about
 to start → set the scene as accomplished fact: it is months later and
-this effort failed badly; write the story of what went wrong. Stating
-failure as history rather than possibility licenses people to voice
-the doubts that forward planning politely suppresses. Every cause in
+this effort failed badly; write the story of what went wrong. Every cause in
 the story converts to a named risk, and each risk gets one of three
-dispositions before work starts: mitigated, monitored, or accepted
-out loud.
+dispositions before work starts: mitigated, monitored, or accepted out loud.
 
 ### Outside View
 
@@ -104,21 +89,17 @@ usually turns out. Migrations of this size, rewrites of this scope,
 integrations with this kind of vendor: find the base rate, from the
 repo's own history or from the record of similar efforts elsewhere.
 Anchor on the base rate first, then adjust modestly for what is
-genuinely distinguishing. The inside story is vivid; the reference
-class is predictive.
+genuinely distinguishing.
 
 ### WYSIATI
 
 When confidence is high and the supporting facts are few — a
 conclusion built smoothly from whatever happened to be visible → name
-what is missing before trusting what is present. The mind builds a
-coherent story from available information and does not flag the gaps;
-coherence feels like completeness. Ask: what would we need to know to
-check this, and have we checked it? Then — and this is the working
-half of the method — when the missing fact is fetchable, fetch it:
-read the code path instead of assuming its behavior, search for the
-library's actual contract, run the command and look. Research beats
-debate wherever the fact exists.
+what is missing before trusting what is present. Ask: what would we need to
+know to check this, and have we checked it? Then — and this is the working
+half of the method — when the missing fact is fetchable, fetch it: read the
+code path instead of assuming its behavior, search for the library's actual
+contract, run the command and look.
 
 ### Jobs to Be Done
 
@@ -139,9 +120,7 @@ stranded" → run two diamonds, and refuse to enter the second early.
 First diverge on the problem: gather how it actually shows up, for
 whom, how often. Converge on a precise problem statement. Only then
 diverge on solutions — several genuinely different shapes, not one
-shape with variants — and converge on the best. Most wasted builds
-are competent solutions to an unexamined problem; the first diamond
-is where that waste is prevented.
+shape with variants — and converge on the best.
 
 ### Simplification Cascade
 
@@ -153,14 +132,12 @@ Then test whether X can be made true.
 
 The tell that a cascade is available is repetition with variation: five
 handlers whose bodies differ in two lines, a switch whose arms are the
-same shape, a config matrix where most combinations are never used. Each
-of those is a general case wearing several disguises, and finding the
-general case removes the branches rather than organizing them. Sequence
-matters — one insight usually unlocks the next, so re-ask the question
-after each deletion instead of stopping at the first win. Where no such
-statement exists, the variation is real and the branches are honest; that
-is a finding too, and it ends the search rather than justifying a
-premature abstraction.
+same shape, a config matrix where most combinations are never used. Finding
+the general case removes the branches rather than organizing them. Sequence
+matters — one insight usually unlocks the next, so re-ask the question after
+each deletion instead of stopping at the first win. Where no such statement
+exists, the variation is real and the branches are honest; that is a finding
+too, and it ends the search rather than justifying a premature abstraction.
 
 ### Forced Analogy
 
@@ -170,14 +147,8 @@ from an unrelated field and ask what it would mean here. *What if we
 treated this queue like a ledger? this cache like a lease? this config
 like a migration? this permission like a reservation?*
 
-Most transfers fail, and failing is cheap; the value is in the few that
-carry a whole solved problem with them, including its known failure
-modes. A borrowed structure arrives with vocabulary, invariants, and a
-literature of what goes wrong — which is exactly what a genuinely novel
-design lacks. Keep the borrowing honest: name the property that makes the
-analogy hold, and the point where it stops holding. An analogy carried
-past its breaking point is how a system ends up with a metaphor in its
-type names and a different behavior underneath.
+Keep the borrowing honest: name the property that makes the analogy hold, and
+the point where it stops holding.
 
 ### Steelmanning
 
@@ -186,10 +157,7 @@ option eliminated in one sentence → reconstruct the rejected position
 in its strongest form before ruling on it. Supply its best evidence,
 repair its weak phrasing, argue it as its most thoughtful proponent
 would — then confirm: "the strongest version is X; is that fair?"
-Critique only after the yes. Beating the weak version proves nothing
-and forfeits whatever the strong version had to teach; often the
-steelman contains a piece worth absorbing even when the position as
-a whole still loses.
+Critique only after the yes.
 
 ### Dialectic
 
@@ -200,19 +168,16 @@ strength — not a strawman of the first; then look for the frame in
 which the conflict dissolves. Synthesis is not splitting the
 difference: "cache aggressively" versus "always serve fresh data"
 does not resolve to "cache half the time" but to "classify what can
-be stale and cache exactly that." The question shifts from "who is
-right?" to "what view takes both seriously?"
+be stale and cache exactly that."
 
 ### Second-Order Thinking
 
 When a decision is judged only by its immediate effect → ask "and
-then what?" at least twice. First-order effects are visible and
-usually favorable — that is why the option is on the table. The
-second order is where the cost lives: the quick fix that becomes the
-pattern others copy, the flexible option that becomes the config
-matrix nobody can test, the deadline saved by skipping the test that
-teaches the team tests are skippable. Trace who reacts to the change,
-how they adapt, and what their adaptation causes. A choice that wins
+then what?" at least twice. The second order is where the cost lives: the
+quick fix that becomes the pattern others copy, the flexible option that
+becomes the config matrix nobody can test, the deadline saved by skipping the
+test that teaches the team tests are skippable. Trace who reacts to the
+change, how they adapt, and what their adaptation causes. A choice that wins
 the first order and loses the second is a loss.
 
 ### Scale Test
@@ -226,26 +191,21 @@ Then the time axis: instantaneous, and a year long. What has to be
 resumable, what has to be idempotent, what silently assumes it finishes
 before anything else changes?
 
-The extremes are diagnostic because they convert vague unease into a
-named limit — "this holds until roughly one writer per partition" is
-usable where "should scale fine" is not. The method finds two distinct
+State the result as a named limit — "this holds until roughly one writer per
+partition" — never as "should scale fine". The method finds two distinct
 things: the component that fails first, which is the real capacity of the
-design, and the machinery that only exists for a scale you do not have,
-which is the part to delete. Note that this is a *design* question asked
-before building; the measured version of it belongs to profiling, and
-guessing here is not a substitute for measuring there.
+design, and the machinery that only exists for a scale you do not have, which
+is the part to delete. Note that this is a *design* question asked before
+building; the measured version of it belongs to profiling, and guessing here
+is not a substitute for measuring there.
 
 ### Occam's Razor
 
 When multiple explanations fit the observed facts → prefer the one
 requiring the fewest new assumptions, and test it first. The bug is
 more likely a typo in the config than a race in the runtime; the
-missing data more likely a filter than a corruption. This is a search
-strategy, not a law of nature — the simple explanation is where to
-start because it is cheapest to check, not guaranteed truth. Rule it
-out with evidence before paying for the exotic theory, and let the
-complex explanation win only after the simple one has demonstrably
-failed.
+missing data more likely a filter than a corruption. Let a complex explanation
+win only after the simple one has demonstrably failed.
 
 ### Chesterton's Fence
 
@@ -266,30 +226,23 @@ When you are stuck, or when an explanation works only for people who
 already understand it → explain the thing from scratch, aloud or in
 writing, to an audience that knows nothing. Every step must earn its
 place: "and then it just works" is the tell that a step was skipped,
-and the skipped step is where the wrong assumption lives. The method
-works because explanation forces serialization — beliefs held vaguely
-in parallel must be stated one at a time, in order, and the broken
-one becomes visible the moment it has to be said plainly. The duck
-never has to answer; the explanation itself does the debugging.
+and the skipped step is where the wrong assumption lives.
 
 ### Exhaust the Design Space
 
 When a UI interaction or an architectural decision has no precedent in the
 codebase → do not implement the first idea. Build two or three competing
 prototypes or sketches, compare them side by side, and only then commit.
-Building the wrong thing costs more than exploring three options.
-
 Design it twice is this rule by another name. The candidates must differ in
 shape. A second flavor of the first shape — the same structure under other
-names, or the same layout with different polish — does not count, and two
-near-twins are one design explored once.
+names, or the same layout with different polish — does not count.
 
 It applies to a novel interaction with no prior art in the codebase, an
 architectural choice with several viable approaches, and a product decision
 whose answer depends on feel and not on logic. It does not apply to mechanical
 implementation where the pattern is established, a bug fix or refactor with a
 clear target state, or a change where the constraints leave one viable
-approach; there the fan-out only confirms what is already fixed.
+approach.
 
 In bee the leader sketches the candidates alone, in the same turn, and makes
 each one a different shape from the others. Blind lanes run only when the owner
@@ -306,8 +259,7 @@ When product, UX or feature-scope tradeoffs come up → the product is the
 experience, and every technical decision either helps or hurts it. Where
 implementation convenience conflicts with user delight, choose delight.
 
-- Say no to a thousand things: every feature, control and option must earn
-  its place.
+- Every feature, control and option must earn its place.
 - Ship less, ship better: a polished experience with three features beats a
   rough one with ten.
 - Prototype before committing: a design decision is cheaper in throwaway
@@ -331,9 +283,7 @@ settled the tradeoff ends the weighing, and polish nobody asked for is scope
 
 When output is large, files are long, reads repeat, or a fan-out is being
 planned → treat the context window as finite and non-renewable inside a
-session, and make every token earn its place. Overflow degrades reasoning,
-leaves compression artifacts and halts progress, and unlike compute or time,
-spent context cannot be reclaimed.
+session, and make every token earn its place.
 
 - **Isolate large payloads.** Verbose output, screenshots and long documents go
   to a delegate; the main thread gets the summary, not the payload. A
@@ -365,8 +315,6 @@ handle. Name it explicitly only when the person asks how you are
 reasoning, or needs a handle to push back on the lens rather than the
 conclusion. Methods chain: 5 Whys finds the root cause, Double Diamond
 explores solutions to it, Pre-Mortem stress-tests the chosen one.
-They do not stack in a single breath — running three lenses at once
-produces mush from all of them. When two methods point the same way,
-that is signal; when they conflict, the conflict itself is the
-finding — surface it rather than silently picking the convenient
-answer.
+They do not stack in a single breath. When two methods point the same way,
+that is signal; when they conflict, the conflict itself is the finding —
+surface it rather than silently picking the convenient answer.

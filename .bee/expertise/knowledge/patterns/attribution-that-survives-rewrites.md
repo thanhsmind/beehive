@@ -35,37 +35,17 @@ matching entry, not by reading the footnote's prose. Prose in the footnote
 is a courtesy for humans and carries no meaning for a consumer.
 
 **Why positional references fail silently.** `sources[0]` is correct until
-someone prepends an entry — and then it is wrong, points at a real source,
-and reads as perfectly well-formed. Nothing errors. The claim now cites a
-document that does not support it, and the only way to notice is to
-re-check every claim by hand. A key that no longer resolves, by contrast,
-is a detectable broken reference: a check can find it, and a reader sees
-immediately that something moved.
-
-```markdown
-Bad — breaks silently the first time the list is reordered:
-  The cap is enforced inside the loop (see sources[0]).
-
-Bad — unfalsifiable; nothing can check it and nothing can follow it:
-  The cap is enforced inside the loop (per the ops docs).
-
-Good — resolvable, checkable, reorder-proof:
-  The cap is enforced inside the loop.[^retry-policy]
-```
+someone prepends an entry; then it points at a real source that does not support
+the claim, and nothing errors. A key that no longer resolves is a detectable
+broken reference.
 
 ## Notes
 
-The same rule governs references between entries: link by a stable
-identifier or a path that a check can resolve, never by "the third item
-under that heading" or by a title that the next author will reword. When an
-entry is superseded, leave its key resolvable rather than deleting the
-file — every claim that cited it becomes unverifiable the moment the key
-stops resolving, and the citing entries are exactly the ones nobody is
-looking at.
+The same rule governs references between entries: link by a stable identifier or
+a path that a check can resolve, never by "the third item under that heading" or
+by a title that the next author will reword. When an entry is superseded, keep
+its key resolvable rather than deleting the file.
 
-Attribution also has a direction worth preserving: an entry citing a source
-that is itself an entry in the layer creates a derivation edge. Follow it
-and the signals attached to the upstream entry are available to a reader
-judging the downstream one — which is why keys should point into the layer
-where an internal source exists, rather than restating the upstream content
-inline.
+Where a cited source is itself an entry in the layer, point the key into the
+layer rather than restating the upstream content inline, so a reader can follow
+the signals of the upstream entry.

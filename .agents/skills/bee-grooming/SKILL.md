@@ -35,9 +35,7 @@ on.
 Before the hunt, compute bee's own entropy score and its trend vs. the
 last run (formula, counting rules, trend record:
 `references/grooming-reference.md` ("Entropy Computation")). Report
-both in a few lines — never as the headline. Stale specs — the one
-term about the user's own docs — carries into the hunt; broken tools
-and bee-lib bugs are harness health, routed upstream.
+both in a few lines — never as the headline.
 
 ## Hunt
 
@@ -86,9 +84,9 @@ its "related" neighbors.
 
 When the round carries three or more candidates, or any structural
 one, render the proposal report
-(`references/grooming-reference.md` ("Proposal report")) and hand the
-user its viewer URL — the report is for looking, never for deciding:
-every approval still happens per-candidate in the conversation.
+(`references/grooming-reference.md` ("Proposal report")) — the report
+is for looking, never for deciding: every approval still happens
+per-candidate in the conversation.
 
 ## End every round on the count line
 
@@ -130,8 +128,8 @@ cheap subagents under the Delegation contract
 
 After each kill, record the actual outcome against the prediction with
 `bee backlog add` (fields: `references/grooming-reference.md`
-("Outcome Template")). A wrong prediction is signal, not
-embarrassment — feed durable lessons to bee-capturing.
+("Outcome Template")). A wrong prediction is signal: feed durable
+lessons to bee-capturing.
 
 ## Headless
 

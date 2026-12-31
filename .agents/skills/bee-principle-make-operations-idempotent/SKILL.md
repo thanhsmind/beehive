@@ -6,8 +6,7 @@ description: "Apply when you design a command, a lifecycle step or a processing 
 # Make Operations Idempotent
 
 Design every state-changing operation to converge on the correct state however
-many times it runs and wherever it starts from. Ask of each one: what happens
-if this runs twice, and what happens if the previous run crashed halfway?
+many times it runs and wherever it starts from.
 
 Start by scanning for state that already exists, clean what is stale, and
 adopt what is live, rather than assuming a blank slate. Compare by content, not

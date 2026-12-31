@@ -14,12 +14,9 @@ rule carries a citable name (its heading, or a bolded handle in prose),
 and each guide opens with a routing table — situation → entry — so a
 reader jumps straight to the rule they need.
 
-Domain guides carry one extra constraint: they teach **judgment that
-outlives the tooling**. No framework choices, no version-dated claims, no
-statistics without a source, no code sample unless the rule is ambiguous
-without one. A guide that names this year's favorite library is a guide
-that will be wrong on a schedule; the reason a parameterized query is
-safe does not expire.
+Domain guides carry one extra constraint: they teach **judgment that outlives
+the tooling**. No framework choices, no version-dated claims, no statistics
+without a source, no code sample unless the rule is ambiguous without one.
 
 ## Distribution
 
@@ -37,22 +34,3 @@ pointers resolve identically in a host repo and in the bee checkout.
 
 [INDEX.md](INDEX.md) is the router: one row per guide — what it covers
 and when to load it. Pick by task; never load all the guides at once.
-
-| Guide | Discipline |
-|---|---|
-| [thinking.md](thinking.md) | Choosing a reasoning approach, stress-testing arguments |
-| [planning.md](planning.md) | How to shape work |
-| [architecture.md](architecture.md) | Structure, boundaries, dependencies, anti-patterns |
-| [decisions.md](decisions.md) | How to make and record decisions |
-| [tests.md](tests.md) | What to test and how to judge coverage |
-| [behavior-acceptance.md](behavior-acceptance.md) | Which risks count, correct operation first and how to observe a behavior |
-| [review.md](review.md) | Finding quality, severity, verification |
-| [documentation.md](documentation.md) | Specs a human can rebuild from |
-| [knowledge.md](knowledge.md) | Building the project's own knowledge layer |
-| [debugging.md](debugging.md) | Repro-first, instrument before guessing |
-| [data.md](data.md) | Schemas, queries, transactions, migrations |
-| [apis.md](apis.md) | Contracts across an ownership boundary |
-| [security.md](security.md) | Boundaries, authorization, injection, secrets |
-| [operations.md](operations.md) | Shipping, observing, and recovering |
-| [performance.md](performance.md) | Measuring, then making it fast |
-| [frontend.md](frontend.md) | Surfaces people use |

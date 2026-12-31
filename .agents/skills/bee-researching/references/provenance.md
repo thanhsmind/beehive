@@ -97,8 +97,7 @@ Report rules, which are the point of the procedure:
 
 - A category that returned NOTHING is reported BY NAME as empty.
 - A category you did not sweep is reported as UNSWEPT, with the reason.
-- An omitted category is the defect this procedure exists to stop. Seven
-  rows go in, seven rows come out.
+- Seven rows go in, seven rows come out.
 - One record that several rows cite is one reference in the account, with
   every row that found it named beside it.
 
@@ -188,7 +187,8 @@ Write the account in these sections:
   against. Drop this section when one answer is clear.
 - **What we do not know** — each gap: the question, the sources searched,
   the terms used, and who would likely know (the commit author, the
-  decision owner). An account with no gap is suspect; check it again.
+  decision owner). An account with no gap is suspect; check it again, and
+  say why there is none.
 - **Sources** — the seven category rows, per the report rules above, each
   as what was searched and then what was found, EMPTY, or UNSWEPT with its
   reason.
@@ -199,11 +199,5 @@ the plan: **Preserve** (what the change must keep), **Change** (what the
 evidence lets move), **Avoid** (what the evidence warns against), and
 **Risk** (what can break).
 
-Before you send, run this self-check and fix what fails:
-
-- Every claim under What we found has its source beside it, and you opened
-  that source once to see it says what the claim says.
-- Each claim's wording matches its tier.
-- No claim uses the code as its own reason.
-- The guess in the question, if any, was checked as a hypothesis.
-- What we do not know names a gap, or says why there is none.
+Before you send, open the source of each claim under What we found once, to
+see that it says what the claim says.

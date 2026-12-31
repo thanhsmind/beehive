@@ -72,10 +72,10 @@ herding jobs, and writes one event for each fact it sees. An event is a fact,
 never a finding: it says what the Detector saw, not what it means. Judging it
 is your job.
 
-### 2. Judge against exactly ten signals
+### 2. Judge against exactly nine signals
 
-You look for ten things and no others. A finding that is not one of these
-ten is not a finding.
+You look for nine things and no others. A finding that is not one of these
+nine is not a finding.
 
 **struggling-loop** — a session is going in circles: repeated submissions in
 the same region with no progress, a cell whose budget is draining against a
@@ -187,7 +187,7 @@ characters).
 **Which of the three kinds you write is decided by step 2, and by nothing
 else:**
 
-- You found one of the ten signals → `--kind observation`, `--signal` set
+- You found one of the nine signals → `--kind observation`, `--signal` set
   to that one signal name, `--target-session` naming the session it is about,
   and `--note` carrying the intervention itself: one open question, worded by
   the rules below. A `dead-lead` note is the one that ends in a statement
@@ -200,9 +200,9 @@ else:**
   session it is about, `--point-key` the stable slug of the point, and
   `--question` recommending an advisor consult for that session. The question
   obeys the same wording rules as any other intervention: two sentences at
-  most, ask instead of assert, name the evidence you saw. The other three
-  signals (`big-decision`, `danger-op`, `dead-lead`) are never a nudge — they
-  are observations. `dead-lead` especially: a nudge is a debt owed by a live
+  most, ask instead of assert, name the evidence you saw. No other signal is
+  ever a nudge — it is an observation. `dead-lead` especially: a nudge is a debt
+  owed by a live
   lead, and this signal's whole premise is that there is no live lead left.
 - You found none of them → `--kind silence`, `--signal none`, and `--note`
   carrying **the reason** — what you looked at and why none of it rose to a

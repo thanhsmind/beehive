@@ -1,8 +1,8 @@
 # Walkthrough Reference
 
-Load when shaping's Brief move writes the post-ship walkthrough (post-Gate-3, `standard`/`high-risk` only). The walkthrough is the post-implementation summary: reconstructed from execution records, evidence-honest, findings-transparent.
+Load when shaping's Brief move writes the post-ship walkthrough (post-Gate-3, `standard`/`high-risk` only).
 
-Path: `docs/history/<feature>/walkthrough.md`. One file per feature, written once at Gate 3, updated in place if the feature is reopened.
+Path: `docs/history/<feature>/walkthrough.md`. One file per feature, written once at Gate 3, updated in place if the feature is reopened; no `-v2` or dated copies.
 
 ## The one rule that shapes everything
 
@@ -13,7 +13,7 @@ Path: `docs/history/<feature>/walkthrough.md`. One file per feature, written onc
 | What shipped | capped cells' `outcome` + `files_changed` | `implement-plan.md` prose |
 | How it was verified | the cells' recorded `verify` command output + the UAT record | "should pass" / the plan's Validation section |
 | How to test it yourself | UAT record + SEE·CALL·RUN decisions | invented steps |
-| Deviations from plan | cells' `deviations` field | (this section only exists because the plan and reality differ) |
+| Deviations from plan | cells' `deviations` field | — |
 | Known limitations / follow-ups | review P2/P3 findings + their backlog links + open gaps | omission to look clean |
 
 Where the plan and the records disagree, the records win and the difference is named.
@@ -74,13 +74,12 @@ polished is a violation, not a courtesy.>
 
 ## Quiz (optional)
 
-When presenting the walkthrough, offer: "Muốn kiểm tra nhanh 3–5 câu về thay đổi này trước khi chốt không?" On yes, append a `## Quiz` section — 3–5 questions whose answers come ONLY from the walkthrough's own sections (What shipped / How it was verified / Deviations / Known limitations). Good questions probe understanding the gate litmus cares about: "what does actor X observe now that they didn't before?", "which check was NOT run?", "what changed versus the plan, and why?". Grade conversationally, cite the section for each answer. A miss is a signal to walk that section together — never a blocker, never recorded as a failure.
+When presenting the walkthrough, offer: "Muốn kiểm tra nhanh 3–5 câu về thay đổi này trước khi chốt không?" On yes, append a `## Quiz` section — 3–5 questions whose answers come ONLY from the walkthrough's own sections (What shipped / How it was verified / Deviations / Known limitations). For example: "what does actor X observe now that they didn't before?", "which check was NOT run?", "what changed versus the plan, and why?". Grade conversationally, cite the section for each answer. A miss is a signal to walk that section together — never a blocker, never recorded as a failure.
 
 ## Rules
 
-- **Evidence honesty (shared with the rest of bee).** Never claim broader verification than the evidence shows. Unit-level `verify` passes do not establish end-to-end behavior; a skipped or pending UAT is stated as an outstanding gap the human should close, never smoothed into "works end-to-end".
-- **Findings-transparent.** Every deferred finding and every deviation appears, with its link. "Polished" means honest and well-organized, not curated to hide open edges. A vague "minor cleanup remains" is worse than either naming or omitting — it alarms without informing.
-- **Lane-scaled.** Only `standard`/`high-risk` features get a walkthrough. `tiny`/`spike`/`small` close on the cap trace and commit; do not manufacture a walkthrough for them.
+- **Evidence honesty.** Never claim broader verification than the evidence shows. Unit-level `verify` passes do not establish end-to-end behavior; a skipped or pending UAT is stated as an outstanding gap the human should close, never smoothed into "works end-to-end".
+- **Findings-transparent.** Every deferred finding and every deviation appears, with its link, never curated to hide open edges. Never write a vague "minor cleanup remains".
+- **Lane-scaled.** `tiny`/`spike`/`small` close on the cap trace and commit; do not manufacture a walkthrough for them.
 - **Closes the status.** After writing, set the feature's `implement-plan.md` frontmatter `status: Shipped`.
-- **In place, never forked.** A reopened feature updates its existing walkthrough; no `-v2`/dated copies.
 - Secrets and PII never appear.

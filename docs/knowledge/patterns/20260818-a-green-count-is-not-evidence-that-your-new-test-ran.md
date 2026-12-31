@@ -14,7 +14,7 @@ bee:
   evidence: wired
   evidence_ref: "run the new test by exact name and read its own count — `cargo test --release <manifest> --bin <bin> <test_name>` printing `0 passed, N filtered out` is the signal; the whole-suite total cannot show it"
   signature_kind: "doctrine"
-  doctrine_ref: ".bee/expertise/tests/patterns/proving-the-code-under-test-ran.md:29"
+  doctrine_ref: ".bee/expertise/tests/patterns/proving-the-code-under-test-ran.md:28"
   doctrine_quote: "plus a silent tripwire is the proof; a green outcome alone is not."
 ---
 

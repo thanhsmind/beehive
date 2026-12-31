@@ -24,22 +24,20 @@ one. `bee orient` shows which move the work needs.
 
 **Entry check, before anything else.** If the request names no outcome
 the user can state — pure fog, not a gray area — stop here and route to
-bee-wayfinding instead of interviewing (D6.4); the triage table below is
-for requests that already name a destination.
+bee-wayfinding instead of interviewing (D6.4).
 
-The craft is interviewing, not writing. Scout lightly, then triage the
-request. With a bundle, the scout starts at the touched area's
-`docs/knowledge/areas/<area>/index.md` and its Open Gaps (no bundle:
-`docs/specs/<area>.md` when present): settled rules get cited, never
-re-asked, and Open Gaps are ready-made interview questions. That same scout
-runs `bee knowledge pack --feature <feature> --stage shaping` first
+Scout lightly, then triage the request. With a bundle, the scout starts at
+the touched area's `docs/knowledge/areas/<area>/index.md` and its Open Gaps
+(no bundle: `docs/specs/<area>.md` when present): settled rules get cited,
+never re-asked, and Open Gaps are ready-made interview questions. That same
+scout runs `bee knowledge pack --feature <feature> --stage shaping` first
 (replacing the separate `bee knowledge context` step; `bee knowledge search
 --text "<symptom>"` stays for symptoms) and keeps each hit with the grade
 the command printed, plus the code paths the concepts anchor: Lock records
 the read set from that scout, never from a second read pass. Read
 `.bee/verify/verify-app/features/README.md` when that index exists, for one
 question: is this ask a new feature, or a change to one already mapped? A
-mapped feature is a change — never a second door to the same room. `bee orient`
+mapped feature is a change, never a second entry for the same thing. `bee orient`
 names the open gaps and the stale behaviors of the map. An expectation that the
 request removes or weakens is a real decision: ask it. Default: effort follows
 the signal, not a fixed script:
@@ -105,8 +103,7 @@ on this path; everything unresolved is written down, never guessed.
    searching decisions and the backlog for the same domain concept,
    never by matching the request's wording.
 2. Risk territory (auth, data loss, security, external providers,
-   validation removal) parks at any confidence — risk is a property of
-   the change, not of the assessor's certainty.
+   validation removal) parks at any confidence.
 3. Ask whether we should build it at all: who needs it (a named user or
    caller), how we will know it worked (a check that can pass or fail),
    and what makes us stop. An item that cannot answer the first two
@@ -124,8 +121,7 @@ on this path; everything unresolved is written down, never guessed.
    Questions`; a later human Explore starts there, not from scratch. When
    the park cause is vagueness, not risk, also run `bee discovery stub
    --effort <slug> --from '<item text>'` so the parked fog becomes a
-   visible map stub instead of sinking silently (D6.3); risk parks keep
-   the Outstanding Questions path unchanged.
+   visible map stub (D6.3).
 
 A **foreign-origin spec drop** (decision 12deaa34) arrives as an ordinary
 proposed PBI whose id IS the sender's correlation id and whose CoS carries
@@ -133,8 +129,7 @@ the provenance line (`from <repo>@<commit>`), usually with a spec file
 already written into this repo's docs tree. Qualify it like any other item —
 the evidence is the spec file itself; risk content parks at any confidence.
 It is deliberately NOT dispatchable by herding until this triage locks
-CONTEXT.md and flips it in-flight: the proposed-until-shaped hop is the
-safety net for work another repo authored.
+CONTEXT.md and flips it in-flight.
 
 ## Lock (single writer)
 
@@ -144,19 +139,17 @@ what Explore or Qualify resolved — it never originates a decision, term,
 boundary, or scope note; a section the input left silent is an Open
 Question, never a guess. Concrete language only. Deferred ideas that are
 real future work get `bee backlog pbi add --brief-file <draft>` in the
-same turn, the cost paragraph saying why the scope moved out and what
-waiting costs. Downstream work
+same turn, with the same cost paragraph. Downstream work
 cites D-IDs, never reinterprets them (.bee/LEADER.md). When a
 `docs/discovery/<effort>/` map backs the feature, Lock consumes the
 map's Decisions so far — the settled answers and their D-IDs — straight
 into CONTEXT.md, citing them; it never re-asks a question the map
 already resolved (D8).
 
-Lock fills the `## Read set` section of CONTEXT.md from the pack's
-knowledge and code lines (knowledge concepts with their grades, and the
-anchored code paths; `context-template.md` names that source), the section
-the shape gate checks. A CONTEXT.md written before the section existed passes
-with the recorded escape `<!-- bee:no-read-set: <reason> -->`.
+Lock fills the `## Read set` section of CONTEXT.md, which the shape gate
+checks, from the pack's knowledge and code lines (`context-template.md`). A
+CONTEXT.md written before the section existed passes with the recorded escape
+`<!-- bee:no-read-set: <reason> -->`.
 
 Lock also writes `docs/briefs/<feature>.md`, the owner brief, drawn from
 the Feature Boundary and the Locked Decisions in the owner language, and
@@ -191,7 +184,7 @@ execution records, never the plan (`references/walkthrough-template.md`).
 ## Hard rules
 
 - Lock and Brief render; they never originate scope, decisions, or
-  approach — invented filler is the failure this skill exists to prevent.
+  approach.
 - Explore locks product decisions only; implementation choices belong to
   planning. No architecture proposals, cells, or code — the one exception
   is a throwaway mock under `.bee/spikes/`.

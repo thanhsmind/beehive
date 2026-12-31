@@ -4,27 +4,27 @@
   "skills": [
     {
       "name": "bee-architect",
-      "sha256": "d969cb3994b4c23d589439d4078367180a28b609f5daff616477d33d93438c12"
+      "sha256": "8e6c13fc37064de18a61e89b700074089757c89837903531829eb8f1ee4e0fe5"
     },
     {
       "name": "bee-arena",
-      "sha256": "925b868d8394eaa5de8d5dbefb52b969a1a2344d2a1b80b10547c5f921f15359"
+      "sha256": "d972c2c6999e3e7e2493f1bedf3b15aa8d9a63bbaeaae74fc8b43c3ec7232afc"
     },
     {
       "name": "bee-blast-radius",
-      "sha256": "ee6c2303a1e69b008c83c290cbb319fce75c0e178b7f1041f61d47ac8611e363"
+      "sha256": "e9f03835e85cbb788c809ae42e0070133754a4a0d9caca4cc0f50d972b0905e1"
     },
     {
       "name": "bee-capturing",
-      "sha256": "e0713744e4049b9729fba28ca70918301a3e7a36738c6b44d1ecf523c4e8caa5"
+      "sha256": "3ccd9f2020a2f35f32cc73b2c27c7192c45d2331735f81ba13a5500a670ae09f"
     },
     {
       "name": "bee-comment-review",
-      "sha256": "76f87ef52393722cf7cc0b22595c10b8becd8c52de4768a01f103a7010a83269"
+      "sha256": "658fd321fda748c682a237883266e7c615203eca0a35c11bb990eedc7c6d1b9b"
     },
     {
       "name": "bee-curating",
-      "sha256": "6566d572357d568d80ec9fac7f42f2f7f711cc6c444b7d1b3dcc65ef4c506e4b"
+      "sha256": "b5d8092cade12b7a3a0ed6360da0d2800d71a08d0dfd8ee3295c51d02ba5c767"
     },
     {
       "name": "bee-deep-verify",
@@ -32,11 +32,11 @@
     },
     {
       "name": "bee-deploying",
-      "sha256": "5586ec94e90eca5f82c528918071f415119da324494af23de918d17e52308c73"
+      "sha256": "32881a500f2eb73f8cf1d7bdf80be2fd28cb46862a80c0e3c55689f751e3b074"
     },
     {
       "name": "bee-design",
-      "sha256": "c7a3db78a1ba344a27a6173ec364f0001ab6f839ac4ca55a581fce051e236671"
+      "sha256": "ea942c98a90a84bdc4d7e603c0a714b41885b6c401990d0ba321827fdb106a8c"
     },
     {
       "name": "bee-design-charts",
@@ -48,43 +48,43 @@
     },
     {
       "name": "bee-eval-upkeep",
-      "sha256": "84c9cf9a611f4f1ef7a5b479ec2dbc13446c87602e940899aa116a5d012518d5"
+      "sha256": "636a00d044a2d42fa848235ac57956b763811fa1b35c7f4d276605d8ad51c8e1"
     },
     {
       "name": "bee-evolving",
-      "sha256": "6f3f399b321a193e550dc16df3221be041b8d057528c97cb6f0b1982f2da18de"
+      "sha256": "b3e20d90cbf9c2d08b7b7eb8c7db9eb7dcafbb14443d108ae1d638068402b8f1"
     },
     {
       "name": "bee-fanout",
-      "sha256": "b6f711ae785e116b7869208cc4a1c455b0e9c8f8a8b5dac2801cc2e0514f6eae"
+      "sha256": "1e82e045b58cff692fed35723ba35ed613ed46e3df7ec7c2edf47c5281ec44ff"
     },
     {
       "name": "bee-figure-it-out",
-      "sha256": "fdccc75e2ce350c3d76cf6e1cc456e55571ce37f33b393826a0edd6ae1cf92c0"
+      "sha256": "fac1bc4d088f7752916d24244d1360c30482776d7f53729f7a332df2fea00ec6"
     },
     {
       "name": "bee-formal-upkeep",
-      "sha256": "0b6d3459d129b749aefd32eb022bbca8890a4ce5e9d1d2baa847daeb2599187c"
+      "sha256": "ec333701bb8f756dd1e12f647bf02e13fe3ca9634d74d07e46616d3794ab8693"
     },
     {
       "name": "bee-formal-verifying",
-      "sha256": "f71113c3129e3c475bdbb64b733957cd35d564724021f0eca10c4eeea6be7277"
+      "sha256": "db3d0fbadc9a468f5ee51250b4a15dc0e5053d3cc7cf7539d0661d80a20faa48"
     },
     {
       "name": "bee-grooming",
-      "sha256": "5d8782f484ff8fab5912ba20e6d1448001f8d57b1f6ecefd9d875004e002fe3e"
+      "sha256": "1331cc3c01f303b891513ac61fdbcefa36ccd6e3a2572e4e067a8f6b924df8de"
     },
     {
       "name": "bee-herding",
-      "sha256": "35d3dc3f1deacfaba39d02f953c46506bbb3cfc2a45a65abb57093cf49318e41"
+      "sha256": "6e19f41f4e834d08a6d55a6881c25a8fbcd9fecec77d768016e46ac6002ce8e0"
     },
     {
       "name": "bee-herdr",
-      "sha256": "5c2f8c4207d4ff1c596faa7fc005543ed14e3075c1bdbdac2b950804eb3f34e8"
+      "sha256": "b880dd2eb2f972a2bcc3f7b3330b673d0b7816c42c19577bc4e030c6c767ea84"
     },
     {
       "name": "bee-hive",
-      "sha256": "b6504e5798ab81925c54374fde4ec0d9b050b7f864d8d5887a20efdb219995a4"
+      "sha256": "0d9bdfb4098efb9b9ee55a457adc25f27e49e349aa9c87763171c58a488f0044"
     },
     {
       "name": "bee-how",
@@ -92,51 +92,51 @@
     },
     {
       "name": "bee-interrogate",
-      "sha256": "66965a464001d33d2f753aa85c6c5dfe4e9e60509d1dce60260b98110ff03d48"
+      "sha256": "4b9bc28e95fddfa8b50b1312efbc69b39b3f42e01bfaf653b9b5fdfe8dadf96e"
     },
     {
       "name": "bee-knowledge-setup",
-      "sha256": "d3d0ab668baa447beb8bb3620c43a50571d6a6b7e8185dd1acca62f7e6ff985d"
+      "sha256": "1e631b0c66bed6f1ed3eb08fe73acd2a7a644e7c82f67696ec5532671f56e5fb"
     },
     {
       "name": "bee-knowledge-upkeep",
-      "sha256": "0002b9bbb02b94d6fdfb2ee1c087245e828767f0427b0519c91deff61b4a5222"
+      "sha256": "e044e62e88ea29b45afe2f807665338fbba9ca192ccdd2c73c1ff95c17292038"
     },
     {
       "name": "bee-planning",
-      "sha256": "80eb688bb434274c4887ec09cdd12ac042dd12a899823af24f9f848d692778f2"
+      "sha256": "1bce767fb5288c5749cc6ce7f9ac6abe4edbe9362ae8e8bd92b201eeca310212"
     },
     {
       "name": "bee-principle-attack-the-premise",
-      "sha256": "5c3197e9d317c95a797327e1bf99e2be901168d7be01c684854a33b7221d0713"
+      "sha256": "91d8733d863e7b54854d58487d5d4119183fce3e339bdcf4a772ada8d8bcc987"
     },
     {
       "name": "bee-principle-boundary-discipline",
-      "sha256": "692772683bba6db025f21eb37e38cd786ed0bd4f89bd0ac72bbcc7c0d36acb9b"
+      "sha256": "35614821578ba55944e6058102a3c2bd2f9c815eea033abd916461997eaac66f"
     },
     {
       "name": "bee-principle-build-the-lever",
-      "sha256": "ccfca35467b43caff630b2e632db92bd333f0eb011152272a64652fe981f4884"
+      "sha256": "61ebb1ac1036a1459d1e29c6bb854816374306607a107bd6247a4739081b0ad4"
     },
     {
       "name": "bee-principle-chestertons-fence",
-      "sha256": "5c058b9a98389f00e63168008ec592c9e90bd18ec6a75c78067153000311b99f"
+      "sha256": "b15bfc93135a8858f9a2e899ae6e41a95933d6ac19c832ed8cb60fb8b3c613c8"
     },
     {
       "name": "bee-principle-crash-site-versus-fault-site",
-      "sha256": "97d6b76717607021b7877900795547a2a415ed1a42281ae02707bf138487a899"
+      "sha256": "21afca31a61d1f008bcb9822e6ae13efe572a39df6842259f545ef977a9a88ff"
     },
     {
       "name": "bee-principle-encode-lessons-in-structure",
-      "sha256": "0f5c183eb2c732369b2a72126809c9f9ebc029e358ef56587f679906d77a925d"
+      "sha256": "8359e74d063959cfbd0c8bbf35a379b65f611d5e1990a172e584986bf10d779a"
     },
     {
       "name": "bee-principle-exhaust-the-design-space",
-      "sha256": "07807314d43c88b55bf94a8054a0f49c6b02331878ed94514187f5a07a7ddf84"
+      "sha256": "80e05b659b29d989d3a2294c33ee36e4bf788709b4e9f1305c17e28015204ffd"
     },
     {
       "name": "bee-principle-experience-first",
-      "sha256": "8e6d372fcfdf23361aa346dbd50b8a1d682479a7deba1295f68e299f5db40cd5"
+      "sha256": "409c149bdc3fe888c8ca9ec1a2723ab4075a4312f7e3b1ab336a7e79093877b6"
     },
     {
       "name": "bee-principle-explain-the-number",
@@ -144,67 +144,67 @@
     },
     {
       "name": "bee-principle-foundational-thinking",
-      "sha256": "99834f95444389504cc4faae4c5844944fabac77aca05aa80187555cc5d8f5a6"
+      "sha256": "6291c99a95e334e7cc4ad176a18c286fab9e323ed75f8a959e58a1bdea5f20e7"
     },
     {
       "name": "bee-principle-guard-the-context-window",
-      "sha256": "f9cbc7633c7e818b34a44bd9751c0c75d5daa9f1be75182581c8f2b4dfac7dfc"
+      "sha256": "238d4c2b4224300fea0b5fbe0278ca484c1d38c83a195870ee7d065a9b91dc20"
     },
     {
       "name": "bee-principle-laziness-protocol",
-      "sha256": "9ac9feede4acebb0b75a1535f71db1bb1fd8cd7082b8c1b8d517c935540475f1"
+      "sha256": "0dd303ab016eef1dd11c0a08b396f5b72d8af6d3f9e5380c07ee5d4754993ccb"
     },
     {
       "name": "bee-principle-lock-the-contract",
-      "sha256": "8292e4aa3ce5542fc4c542a9c6b8af2e675e1500d9bf8263c37f4ef2da2ff0fd"
+      "sha256": "100a6d79baa903916334544cfb96318a1b8bf884d67a79f3f593ddaf32fb4522"
     },
     {
       "name": "bee-principle-make-illegal-states-unrepresentable",
-      "sha256": "85037229de471035ce3d11d4bd965725d6f552c05c93af92043c50efbe0883d3"
+      "sha256": "ad623fb7995bbf42132af901102aa0aabfdb58d166460e13ad630402fb05e2dc"
     },
     {
       "name": "bee-principle-make-operations-idempotent",
-      "sha256": "c13ac2b3e9390510759612ea37662a7572020fd56c65618c351ac3170be6cb9f"
+      "sha256": "95635877900d7d189632778f6b50f02f45226b057404c77c810bf59058b8cbd3"
     },
     {
       "name": "bee-principle-migrate-callers-then-delete",
-      "sha256": "8eb2a9fd927752598edc8819cc58d4b93bcc92664d18cf559cf72fa0b6e1d9ff"
+      "sha256": "73385b9826645b562dbcbe7c4d4c5c5f11d620d776b19875100cd56a127d5dfa"
     },
     {
       "name": "bee-principle-minimize-reader-load",
-      "sha256": "f5795a055e5948482d8e1408dac5cefd85dbf00a14122903fb9559b10964e044"
+      "sha256": "dfa71563637129f43d7776e7cfcb56a1df7812901b914a18c85060f8e6e85292"
     },
     {
       "name": "bee-principle-model-the-domain",
-      "sha256": "922e10a115e7064b409bd9fe3ae7f50e88fd161eb9af3f202f4df7c52034cb63"
+      "sha256": "c6cd85c0b9e9fbad8534f62c069592cb5d9b530f5d0b4977d99b2ed198224b1c"
     },
     {
       "name": "bee-principle-never-block-on-the-human",
-      "sha256": "4b56f371798344d0a2712c62309fd7f014f49b6c62f151c0ec16182febbbdf51"
+      "sha256": "a3ed84f429dc9a824e049a981ee467283f29fb566d48ce016f4a9b5f56a65acb"
     },
     {
       "name": "bee-principle-never-invent-behavior-neither-side-has",
-      "sha256": "4230d8c46673ee72bfed1242239c1ddcb45ac5b6b0841e6f6138138c30ee74b3"
+      "sha256": "f1680a5a1efeb586fab43f87dc5d1c6df27bfb8565a859109808b72340e25573"
     },
     {
       "name": "bee-principle-one-fact-one-home",
-      "sha256": "972b58f76a6ee07ec828bc9aae75135ae64770a4b94a1c4a8eba0027768f164e"
+      "sha256": "4b66b72d1baad62657f9b87791064eaff40ee80bc5c879a81d941c7d40355c79"
     },
     {
       "name": "bee-principle-outcome-oriented-execution",
-      "sha256": "f9c9e04e9b8af128c63f7a245fc2bdfda69c63025be182e6973da5d87c8121d0"
+      "sha256": "e1d42d44cc9f68589332280e1d4a358ac9a503dc3ca523277d9bc0b3cdabbe59"
     },
     {
       "name": "bee-principle-prove-it-works",
-      "sha256": "e870f24f516784fba70c18ecf363a69581c1981d0600e7f040b6073feed5f603"
+      "sha256": "64177913c38acfb5a6dc01af11ed4091c144b10457ae1264b41020b2bfdc97f6"
     },
     {
       "name": "bee-principle-record-at-the-moment-of-settlement",
-      "sha256": "744ddd34ba71e8985287a31e88a22591fbfee675b2aad060213ea839a84d9f9b"
+      "sha256": "311d50581bcbb864f9055a8bffe8954ee21cfe18ce52f608a084e18dba11ce26"
     },
     {
       "name": "bee-principle-red-before-green",
-      "sha256": "1bbe9700281ebc905d339199553633e5b05e30b0c318d7198810f2a6dce76802"
+      "sha256": "72511a506980de6d68fbde4e107a3d92ec170e7f33e20904d99aea0dab08ffa0"
     },
     {
       "name": "bee-principle-redesign-from-first-principles",
@@ -212,7 +212,7 @@
     },
     {
       "name": "bee-principle-reproduce-first",
-      "sha256": "e507189c36065ceff12ba34da0bc29e1abd11a54b6b3bb3e3f75a709afcdcb8e"
+      "sha256": "94ba48176a10544eb497d48bacdf8106b71e7007fb0f20af6f08db5eb6849715"
     },
     {
       "name": "bee-principle-separate-before-serializing-shared-state",
@@ -220,7 +220,7 @@
     },
     {
       "name": "bee-principle-sequence-verifiable-units",
-      "sha256": "96e7f17a51c8e9c231dc2ca9c36f6ba7cb4c3ea6e6dd8d57b4a9a0c6cb04f327"
+      "sha256": "163435b652bcb10561f30876636f9c8ab83dd1aae8e29e45ce5fcbea9165b494"
     },
     {
       "name": "bee-principle-single-source-of-truth",
@@ -228,91 +228,91 @@
     },
     {
       "name": "bee-principle-smallest-honest-shape",
-      "sha256": "4a38cca8eaaf06fdac77dacde0a1c94b18b36d23d00221f744d13abdf1fa7c05"
+      "sha256": "7f688d14e206607ac30114bb21b3b1f7097b423fe7444d4337e3a378b9825d57"
     },
     {
       "name": "bee-principle-split-never-shrink",
-      "sha256": "a620813ed9a8f378d3612a673c1d4e372b62adf0ed871710786fcfdc85a2e7ab"
+      "sha256": "f87a60e705f80ad336ec008391f3b6567e74bc2d01cf75f3bac7cfa564888bc9"
     },
     {
       "name": "bee-principle-split-on-a-real-dependency",
-      "sha256": "72da3b99be0d77f63c6c70c0f9f3306e83fe2b33f43ee269deeeab1d510704eb"
+      "sha256": "cc1d187402ec51279c51f323cb77713dec7f4837c293ca7f88bd0f30871fe793"
     },
     {
       "name": "bee-principle-subtract-before-you-add",
-      "sha256": "4b617d01b885f35880e0891f3992e51c5e0c9d8d5d2144832e0bcb593bc7e7ee"
+      "sha256": "0ab9ffa240059dba11beffb1f006116db63185fee6849fe85a635ea02d301707"
     },
     {
       "name": "bee-principle-test-behavior-not-structure",
-      "sha256": "6097efffbc8085a25945ef639b9c8cdfa9184c9b791f8f9f34ee9b5f414f10be"
+      "sha256": "666452fbe8e736450bbeafdf7bd6da09b0a53356a0594e8a49cfd6251ab4ef96"
     },
     {
       "name": "bee-principle-the-deletion-test",
-      "sha256": "b7f1d0b9d9327a5336933cd64e60d7ddb5ba74b8c59119fc76169b4b3c435e66"
+      "sha256": "fac6d1abbd804094742a9efd9f8a47deccce3d6004d385b3803ce428fe6043a0"
     },
     {
       "name": "bee-principle-the-rebuild-test",
-      "sha256": "baf2815aeb208bf3a44aae9513e25cec6eaecb83baa47da7e15b5b2cb949307c"
+      "sha256": "597752c30c51c3ca4513094de1b66f21362bad3eb8a2540515db60c1732547e7"
     },
     {
       "name": "bee-principle-verify-before-reporting",
-      "sha256": "f69469be586bae36bf026e4084e68c5c7db024040e0df6ea5d75352b091b5d31"
+      "sha256": "b8e3d31910d50a0e711251f1a4ac2e446ddd18d1eded253f846b43ae0b78eaed"
     },
     {
       "name": "bee-recall",
-      "sha256": "f0e80cb0f235d946ae369d4a55f61ff6ab4be3d73f3be87c89daa5a763a329ea"
+      "sha256": "d53336c88c609647c80f842b63aa85921ead2871d37a547c097e7597b6b5954e"
     },
     {
       "name": "bee-reflect",
-      "sha256": "24acc366ce16ffa9569f579a58c2b54e09a7018a057876cc9c6e23f262d4b20e"
+      "sha256": "61e4c920a1a912d5c856d4c84ff5282384c3fbb3f95abab137336bf154645af7"
     },
     {
       "name": "bee-researching",
-      "sha256": "9c8c74cc0224e67dfe8ba2bb511fbcc1056d142190fa33d6ba4f9214083ca1bb"
+      "sha256": "9a3bd7058d9c246cb3d2364c97f3eafa1b726cca0f42eb0d24990dae390ffdc5"
     },
     {
       "name": "bee-reviewing",
-      "sha256": "d1b0a8e5ac399238f574b48c48348179a42376d56d1ded913b8977462864a450"
+      "sha256": "002d61dca320fdbe91aa93260bd8ece8a3b5fb7d210da915cd01405a5dd76774"
     },
     {
       "name": "bee-shaping",
-      "sha256": "817664c5cf1ddd67dc22fa3167d08a18fa20e5bf8a97708038c90d5f8ed80d9e"
+      "sha256": "9ed1f7225c99c40af226f423e0a3fd11d4bfdda06a914b409097dea99f1cf616"
     },
     {
       "name": "bee-show-me-your-work",
-      "sha256": "ecfa6c543d0fa9d93ad4e1ae8a5d45e9cea47b9bb30083914b6c9b8da9473851"
+      "sha256": "50a861e2c49b42880d9d7959e4748fe3e237324cfb8a049a0d6fcfacee12ee86"
     },
     {
       "name": "bee-swarming",
-      "sha256": "1db76b6fa7b242ae5d26fe29639be94e05a4d686aa314900dc4377c5b71cf773"
+      "sha256": "193dcc17b2c2ad8a877d4c1f86362c613fada42dc710e698720982d62b3d3dce"
     },
     {
       "name": "bee-tdd",
-      "sha256": "b67721e58f1a31b7f05bb849189df5edd463b60515dffde4b6b0364dd96faed9"
+      "sha256": "80c0efe88e8a1da938df24b4d6a8a25c2264abfc3fd68cd90650d90d0f9c8370"
     },
     {
       "name": "bee-teach",
-      "sha256": "6631d269ef2dbe9fbe5e2b2312869a910d32c4a55a587afbd00b6b40665b7645"
+      "sha256": "bbd92a97a2777a85c3038e3234b39b6c46d6ba54e31c4cb89e1626f979d24ef7"
     },
     {
       "name": "bee-technical-writing",
-      "sha256": "f6fb2052d62ceb8e77b155a58bea187e40f298ef175743fc6666180a5d9357ee"
+      "sha256": "6fb1593b83240a557344d3e7f0b99fc17c552493ac1bdb347d68bb4847b2b042"
     },
     {
       "name": "bee-unslop",
-      "sha256": "184cd60c514cba321c06a053e91cbddf5dff62f7829403357f70b72d62f7f239"
+      "sha256": "0671d65c6b17a99198dbf5327bd2c5be05e9b6551f70616f5be23c0ae2f696aa"
     },
     {
       "name": "bee-verify-upkeep",
-      "sha256": "4e5856a398ab89a8b64ecbd5cea9f47cdf42eeb02169d671bdf7ac56765e0be2"
+      "sha256": "339cd20193d484ae56028ef15df6f89e502205d153fbab2112e58ac84c7a9c6c"
     },
     {
       "name": "bee-verifying",
-      "sha256": "37cff8302ceb5a080caaabccd7c5ad9988e33577a742275b84d5d668c72840ed"
+      "sha256": "597179db9eae3f5d1281be68ddf8966eeec4505b6a4c5e26ad058ce5d977065d"
     },
     {
       "name": "bee-wayfinding",
-      "sha256": "09c3de0c7aa17b09d74a61da051a97b435a83ada02c1dc9fc2358c7c7fdc04aa"
+      "sha256": "0146cf2173832680884fb00682143ed8cf1a8a2332aebf492053ef450ae150fe"
     },
     {
       "name": "bee-why",
@@ -320,7 +320,7 @@
     },
     {
       "name": "bee-writing-skills",
-      "sha256": "374897babd4f73172e9555eb9df280cb96b5b31bddcd8e7e5fea5fc63f1b0dfd"
+      "sha256": "546c54dad5261fd5e1b2401d985ebbdb4322504289350491bbd722d74e9434b3"
     }
   ]
 }

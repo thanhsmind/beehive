@@ -84,6 +84,17 @@ carries it. Presence-pinned strings are the one asymmetry: a pinned string
 may gain occurrences (a presence test tolerates extras) but an existing
 occurrence is never reworded.
 
+**A repeat is judged by its reader and transport.** The same rule in two files
+is a repeat only when one reader gets both at the same moment. A herding worker
+gets its prompt and its brief and follows no pointer into a skill; a cold
+process reads no other file first. Their copies stay. A leader or a skill
+reader may follow one pointer to one home.
+
+**Five habits lose a rule in a shrink:** "only" or "never" falls off; a stop
+condition goes as filler; a merge of two lines drops the safety half; a named
+thing becomes an adjective; the actor changes. Read each removed line again
+against these five.
+
 **Verifiable-imperative style.** Commands with arguments over adjectives:
 "run X" over "be careful about X", "cite the file and heading" over "cite
 properly". An imperative with a concrete object can be obeyed, checked, and

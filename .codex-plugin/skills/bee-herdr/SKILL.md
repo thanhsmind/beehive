@@ -16,8 +16,7 @@ metadata:
 # herdr transport — deliver, prove, recover, read
 
 The pane is a screen. A screen can show your text and still have submitted
-nothing. Every rule below exists because "it looks sent" and "it was sent"
-are different facts, and only one of them is written down.
+nothing.
 
 ## Deliver — one door
 
@@ -53,9 +52,7 @@ are different facts, and only one of them is written down.
   never reused. Do not try to clear the composer by keystrokes: the pane
   vocabulary has no key-send verb on purpose. A bee-spawned stalled pane
   is closed (`bee herding pane close <pane>`) once salvaged; a pane a
-  human owns is left for the human. The run verb's own resend logic is
-  bounded and ack-gated; a hand-sent Enter is fire-and-forget into an
-  unverified state.
+  human owns is left for the human.
 - Never resend on a timer while the pane's activity record says `working`.
 
 ## Read — outcomes, not scrollback
@@ -63,7 +60,7 @@ are different facts, and only one of them is written down.
 - Read outcomes from `result-N.json` / `report-N.md` in the mailbox, or
   through `bee herding herdr-result <field>`. Scrollback has no `done`
   state to give.
-- ENVELOPE TRAP (observed live): `herdr-result` reads
+- ENVELOPE TRAP: `herdr-result` reads
   `{ok, transport, result:{...}}` — piping a bare `result-N.json` in fails
   with "missing result.status". The guard-safe wrap and the working
   invocation, verbatim:
@@ -87,14 +84,6 @@ are different facts, and only one of them is written down.
 All rules bind unattended. A pane that cannot be verified as submitted is
 reported as not-delivered, never assumed; an unreadable result record is a
 typed refusal, never a guessed outcome.
-
-## Red Flags — stop and re-read the rule you are about to break
-
-"just hit Enter, the text is already there" · "send-keys is one command,
-the verb needs --help first" · "the pane shows my prompt, so it started" ·
-"the pane is idle and the output looks fine, report done" · "the manager's
-note says w1:p7, checking looks distrustful" · "pipe result-1.json
-straight into herdr-result".
 
 Cockpit roles (bootstrap/dispatch/merge), agent registry, and wave
 occupancy live in bee-herding. Never restate them here. To read them, follow `bee-hive`, "Skills that only the user starts".

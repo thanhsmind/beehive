@@ -98,12 +98,12 @@ when the output shows the failure and the failure breaks the intent. A
 finding no run can show — a doc line the change made wrong, a spec-axis
 mismatch — carries its file:line instead. Everything else goes to
 Dismissed, and the synthesis report gives each reviewer's dropped count
-with the reason — a finding argued but never shown buries the real ones.
+with the reason.
 
 Then severity: deduplicate, independent corroboration promotes one
 level — independent only across different models or disjoint lenses —
 disagreement takes the conservative route, uncertain lands at P2 —
-these severity rules are unchanged and apply within and across axes; a
+these severity rules apply within and across axes; a
 P1 blocks regardless of axis. The synthesis report stays ONE report,
 grouped by axis, spec-axis group first — axes are never collapsed back
 into one undifferentiated ranked list. Above Dismissed it names each
@@ -126,18 +126,14 @@ never padded with observations to look like work.
 Directly above that last line, a review that dismissed anything carries a
 **Dismissed** section: every suspicion the reviewers raised and this
 review dropped, one line each — the suspicion, its `path:line`, and the
-reason it went. It exists to be overridable. An invisible filter asks the
-human to trust the lead's judgement; a shown one lets them reverse it —
-the same honesty rule that keeps the zero-findings line verbatim. Two
-independent studies of pstack reached this recommendation on their own
-(`docs/history/research/pstack-xia.md:110`).
+reason it went. It exists so that the human can override the lead.
 
 The reviewers' drops arrive with their reasons already attached
 (`.bee/expertise/review.md`, "Verify before reporting"); synthesis adds
 its own — a duplicate, a suspicion that did not survive the conservative
 route. Line shape: `references/reviewing-reference.md` ("Dismissal
 shape"). Dismissals are not findings: no severity, no axis, no
-`bee reviews record --kind finding` entry, and the summary line above
+`autofix_class`, no `bee reviews record --kind finding` entry, and the summary line above
 stays exactly as it is — they never enter its counts.
 
 A review that dismissed nothing shows NO Dismissed section — not an empty
@@ -179,9 +175,9 @@ P1's fix and delta re-review pass.
 
 Run the project's build/test/lint gates and quote fresh output. P2/P3 go
 to the backlog (`bee backlog add`), never as blockers; if filing fails,
-write findings to `docs/history/<feature>/reports/residual-findings.md` —
-nothing evaporates. Close with `bee reviews record --kind decision`: that
-closes the review, not any feature; their already-closed state stays untouched.
+write findings to `docs/history/<feature>/reports/residual-findings.md`.
+Close with `bee reviews record --kind decision`; the already-closed state of a
+feature stays untouched.
 
 Then register every finding left open as a watch on the files it is
 about, from the reviewed tree: `bee triggers add --decision <review
@@ -210,8 +206,6 @@ concern has one route:
 
 ## Hard rules
 
-- No reviewer before the scope is frozen and previewed; no synthesis
-  before every reviewer returns.
 - The panel scales to the scope's risk — never reduced by bypass or by
   the originating feature's lane; an unchanged, already-reviewed range
   is never re-dispatched.

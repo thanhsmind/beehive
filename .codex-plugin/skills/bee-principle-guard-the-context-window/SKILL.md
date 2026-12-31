@@ -5,10 +5,6 @@ description: "Apply when context is filling up: large outputs, long files, repea
 
 # Guard the Context Window
 
-The context window is finite and does not refill inside a session. Every token
-that enters should earn its place: bulk goes to a delegate, and the main
-thread keeps the summary.
-
 Route verbose output, large documents and multi-file hunts to a read-only
 gather that returns paths, facts with anchors and quotes only where asked; a
 gather goes out as `bee dispatch prepare --runtime claude --kind gather --json`.

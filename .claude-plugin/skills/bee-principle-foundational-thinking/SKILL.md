@@ -5,9 +5,7 @@ description: "Apply before writing logic: choosing core types and data structure
 
 # Foundational Thinking
 
-Get the data structures right before you write logic. The right shape makes
-the code that reads and writes it obvious, and a change to it made late is a
-rewrite where made early it is often a one-line diff. Define the core types
+Get the data structures right before you write logic. Define the core types
 first, trace every access pattern against them, and choose the structure that
 matches the dominant paths.
 

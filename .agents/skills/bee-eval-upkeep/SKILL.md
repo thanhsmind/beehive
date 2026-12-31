@@ -16,11 +16,9 @@ metadata:
 
 # Eval upkeep — file what keeps failing
 
-The error ledger records every failure with a fingerprint, and nobody reads it
-until something hurts. This skill is the separate pass that reads it on a
-cadence, finds the fingerprints that repeat and no one has filed, and files each
-one as a proposed backlog item with an owner named. It measures and files. It
-fixes nothing.
+A separate pass that reads the error ledger on a cadence, finds the
+fingerprints that repeat and no one has filed, and files each one as a proposed
+backlog item with an owner named. It measures and files. It fixes nothing.
 
 The counts, the grouping, the filed check and the L0 scores are the verb's
 output. The only model-scored judgment is the L1 step: a reviewer grades a
@@ -44,27 +42,21 @@ Pick one, and say which:
   only step that writes a proposal, and it writes no source either.
 - Approve no gate. Gates belong to the owner.
 - Write bee state only through the CLI. Never edit `.bee/` files by hand.
-- Score only through the CLI. L0 rows come from `bee eval run`. L1 rows come from
-  a reviewer dispatched with `bee dispatch prepare` and recorded with
-  `bee scores record`. Write no score row by hand and no `scores.jsonl` line.
-- Run L1 only when `l1.allowed` is true. Pick the model from the dispatch
-  payload, never from a scorer file or from this skill.
+- Score only through the CLI: write no score row by hand and no `scores.jsonl`
+  line.
+- Pick the L1 model from the dispatch payload, never from a scorer file or from
+  this skill.
 - A scorer file is source. Change none: a rubric edit is a PBI's work, and it
   restarts that scorer's calibration. A score files no PBI by itself.
 
 ## When a run is due
 
 Run `bee upkeep due --kind eval --json`; exit 10 means a run is due. The
-reasons are `new_errors` (error events since the last eval run reached
-`eval.thresholds.new_errors`), `unscored_closed_features` (closed features
-since that run reached `eval.thresholds.unscored_closed_features`),
-`clusters_at_threshold` (keys in `proposals_due` reached
-`eval.thresholds.clusters_at_threshold`) and `after_merge_checks_due` (merged
-keys with the runs for a verdict reached `eval.thresholds.after_merge_checks_due`).
-The cadence
-is `eval.cadence_hours`; debt inside the window is not due. The item is present
-only when `eval.enabled` is `true`. A run the owner starts by hand needs no due
-signal.
+reasons are `new_errors`, `unscored_closed_features`, `clusters_at_threshold`
+and `after_merge_checks_due`, each reached when its count meets the
+`eval.thresholds` key of the same name. The cadence is `eval.cadence_hours`;
+debt inside the window is not due. The item is present only when `eval.enabled`
+is `true`. A run the owner starts by hand needs no due signal.
 
 ## Pass
 
@@ -98,11 +90,11 @@ signal.
    - Send one reviewer per scorer, never one per cell and never a second one
      for the same scorer in the same step.
 
-   After the last scorer, when at least one reviewer was sent, write one row:
+   After the last scorer, when at least one reviewer was sent, write one row
+   for the step, not one per scorer:
    `bee audit log --kind eval-l1 --feature upkeep --note "scored <scorer ids>: <rows recorded> rows"`.
-   One step writes one row, not one per scorer. It writes the row even when a
-   reply was refused, so a bad reply does not start a second step inside 24
-   hours. When no reviewer was sent, write no row.
+   Write it even when a reply was refused, so a bad reply does not start a
+   second step inside 24 hours. When no reviewer was sent, write no row.
 
 3. **Name the owner.** For each fingerprint in `candidates`, take its `code`,
    `surface` and `source` from the matching `fingerprints` entry and find what
@@ -115,8 +107,7 @@ signal.
    `bee backlog pbi add --title "<owner>: <code> on <surface> (<fingerprint>, <count>×)" --cos "<one line: what stops the failure>"`.
    The title or the condition of satisfaction must hold the fingerprint, the
    count, the code and the surface, because the next run reads a PBI that holds
-   the fingerprint as filed. File one PBI per candidate, never a batch and never
-   a duplicate of one already filed.
+   the fingerprint as filed. Never batch candidates and never file a duplicate.
 
 5. **Check proposals.** `bee eval run` also wrote `proposals_due` (keys that
    need a proposal) and `verdicts` (merged keys, each `moved`, `not_moved` or
@@ -181,5 +172,4 @@ longer count.
    Report the numbers and the cells that disagree. Do not edit the rubric in
    this pass.
 
-Calibration rows are left out of the pass rates of `bee report scores`. They
-grade hand-picked cells.
+Calibration rows are left out of the pass rates of `bee report scores`.

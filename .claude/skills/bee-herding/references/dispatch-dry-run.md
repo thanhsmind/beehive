@@ -152,6 +152,8 @@ them), `-10` open. **PBI-043 fails condition (d) too**, for the same underlying 
 (c): this feature is mid-execution right now, and this very proof is part of that execution.
 
 **§5 conclusion: zero rows survive all four conditions. The dispatchable set is empty.**
+That is expected, not a bug: the dispatcher never decides readiness on its own — a human explores
+each item first — and conditions (c) and (d) stop it from starting running work a second time.
 
 ### §6/§7 — Nothing to classify, nothing to rank
 
@@ -161,26 +163,6 @@ quietly." This iteration is not perfectly silent — §4 found one real anomaly 
 reported it (printed, under `--dry-run`) — but it dispatches **nothing to dispatch** this
 iteration, and stops before §8. No `bee worktree new`, `herdr pane split`, or
 `herdr agent start` was run.
-
-### Why the real dispatchable set is empty today — read this as expected, not a bug
-
-Two independent, structural reasons, both already surfaced in §5:
-
-1. **Only one backlog item has ever been promoted through exploring.** `docs/backlog.md`
-   carries ~20 `proposed` rows (PBI-044 down to PBI-039 and others) that are completely
-   invisible to condition (a) until a human runs `bee-shaping` (Explore) on each one — that is what
-   creates its `docs/history/<slug>/CONTEXT.md` and is the only thing that can flip its
-   Status to `in-flight`. The dispatcher has no mechanism, and must have none, to decide
-   readiness on its own; that decision belongs to a human running exploring per item first.
-2. **The one item that passed (a) and (b) — PBI-043, this feature — is already under way.**
-   It holds a worktree grant and ten cells (this proof run among them) precisely because
-   dispatch already happened for it, by a human, before this automated dispatcher existed.
-   Conditions (c) and (d) exist to stop the dispatcher from double-starting work that is
-   already running — seeing them fire here is the mechanism working, not failing.
-
-A future reader seeing an empty dispatchable set should conclude: *nobody has explored a new
-item since PBI-043, and PBI-043 itself is already claimed* — not that the reverse index, the
-grant check, or the cell check is broken.
 
 ## Runs (b) and (c) — classifier level, against `.bee/tmp/` fixtures
 

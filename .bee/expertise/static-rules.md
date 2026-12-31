@@ -1,11 +1,10 @@
 # How to turn a check into a static rule
 
-A mistake that a check can stop belongs as high in the stack as a check
-can sit. A reviewer's comment, a line of prose, and a test that runs only
-when someone remembers are all weaker than a tool that refuses the wrong
-code before anyone reads it. This guide covers the case where a past
-mistake's fix lives at the check layer and you must decide what kind of
-check to write.
+A mistake that a check can stop belongs as high in the stack as a check can sit:
+a tool that refuses the wrong code beats a reviewer's comment, a line of prose,
+or a test that someone must remember to run. This guide covers a past mistake
+whose fix lives at the check layer, when you must decide what kind of check to
+write.
 
 ## Where to look
 
@@ -26,8 +25,7 @@ rule:
 
 1. **A type the compiler enforces.** Make the wrong value impossible to
    build: a distinct type for a validated id, an enum in place of a string
-   flag, a constructor that refuses bad input. The compiler runs on every
-   build, so nothing needs to be remembered or wired.
+   flag, a constructor that refuses bad input.
 2. **A rule in the linter the project already runs.** Right for "never call
    this function", "never import that module here", "never write this
    shape of expression".
@@ -53,16 +51,10 @@ there.
   cannot express the rule. Each takes a rule file that matches code by
   shape.
 
-Other ecosystems keep their rules in .NET banned-API analyzers,
-ErrorProne or ArchUnit for Java, detekt for Kotlin, RuboCop custom cops,
-PHPStan custom rules, SwiftLint `custom_rules`, and Credo for Elixir.
-
 ## Show it red, then green
 
-A rule never seen red proves only that it loads. A linter that ignores
-your config, a pattern with a typo, and a rule scoped to the wrong
-directory all pass silently on every file, including the one that
-holds the mistake.
+A rule never seen red proves only that it loads: an ignored config, a typo in
+the pattern or a wrong directory scope all pass silently on every file.
 
 Prove the rule in this order:
 
@@ -93,10 +85,10 @@ the project's own lint run reads.
 
 ## Make the rule run
 
-A rule counts only when CI sees it. The check must be a member of the
-project's `commands.test` list, because that list is what the test run
-and the proof on a cap come from. A linter the project runs only in an
-editor, or a script nobody calls, never fails a build.
+A rule counts only when CI sees it: the check must be a member of the project's
+`commands.test` list, because that list is what the test run and the proof on a
+cap come from. A linter run only in an editor, or a script nobody calls, never
+fails a build.
 
 If the rule rides on a linter the project already lists, it runs already.
 If it needs its own command, add the command to `commands.test`, placed
@@ -108,10 +100,9 @@ that nothing runs.
 
 ## Ask before adding a tool
 
-A linter, analyzer, or rule tool the project does not already run is the
-owner's decision. Each one adds a dependency, a config file, a CI step, and
-a new way for the build to fail. Describe the mistake, name the tool and
-the alternative of a test, and ask. Never install it on your own.
+A linter, analyzer, or rule tool the project does not already run is the owner's
+decision. Describe the mistake, name the tool and the alternative of a test, and
+ask. Never install it on your own.
 
 ## When not to write a rule
 

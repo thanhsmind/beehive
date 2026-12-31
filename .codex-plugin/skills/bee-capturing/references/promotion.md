@@ -10,16 +10,11 @@ template applies.
 
 **Read the layer before you read the feature.** Two reads, in this
 order: the existing patterns and area concepts for every area this
-feature touched, then the feature's own artifacts. Reversed, the
-harvest duplicates entries the layer already holds — each clears the
-promotion bar on its own merits, then taxes every future session
-twice.
+feature touched, then the feature's own artifacts.
 
 **Rank the sources by what they observed.** Review findings and
-verification output rank first: an independent reader or a command
-saw them. Cell traces and worker reports rank second: an agent
-believed them. The plan ranks last: it records intent from before
-contact. A finding that exists only in the plan is not a finding, and
+verification output rank first, cell traces and worker reports second,
+the plan last. A finding that exists only in the plan is not a finding, and
 a worker's claim that no verification output supports is a lead, not
 evidence.
 
@@ -34,32 +29,23 @@ the learning itself.
 
 - **A one-off of this change.** If restating it requires naming this
   feature's cells or files to make sense, it has not generalized yet.
-- **Generic software advice.** That layer already exists and is
-  written once, universally: `.bee/expertise/`. An entry that would
-  read as sound advice dropped into any repo is in the wrong layer —
-  and the knowledge bundle is where a reader looks for what is true
-  *here*.
+- **Generic software advice.** It lives in `.bee/expertise/`. An entry
+  that would read as sound advice dropped into any repo is in the wrong
+  layer; the knowledge bundle is for what is true *here*.
 - **Anything the layer already holds.** When an existing entry is
-  merely incomplete, extend that entry. A neighbor filed beside it
-  splits the topic in two, and the next reader finds whichever half
-  the index shows first.
+  merely incomplete, extend that entry; file no neighbor beside it.
 
 **Every attributed claim carries its quote.** A learning that rests on
 a review finding, a user answer, or a command's output quotes the
-words it rests on, verbatim, and names where they came from. A
-paraphrase cannot be checked later, and an uncheckable attribution
-lets an invented finding wear the authority of an observed one.
-Decisions additionally carry their
-short8 id (`references/citations.md`) so a supersede sweep can reach
-the passage.
+words it rests on, verbatim, and names where they came from. Decisions
+additionally carry their short8 id (`references/citations.md`) so a
+supersede sweep can reach the passage.
 
 **When writes are denied** — a read-only pass, a headless run without
 authority, a feature abandoned before its owner returned — produce
 the same analysis as a *proposal*: the candidate learnings with their
 evidence, in the reply, and change nothing under `docs/knowledge/` or
-`docs/history/`. A proposal nobody acted on costs one read. A record
-written without authority is load-bearing the moment the next session
-loads it.
+`docs/history/`.
 
 ## Learnings File Template
 
@@ -138,10 +124,7 @@ the root cause, the check that would have caught it earlier).
    — a description edit so it triggers next time — never a body edit
    (text added to a skill nobody opens changes nothing). A finding
    routing to neither is filed as a learning rather than forced into
-   a skill. (Reason prose survives without a mechanical owner: nothing
-   in `hooks/` records a Skill invocation, and the cell field
-   `affects_skills` records which skills the work EDITS, a different
-   fact — so no mechanical owner exists today.)
+   a skill.
 4. Recurrence escalation: an ALREADY-promoted pattern whose violation
    happens again despite the doc never takes another doc line as the
    answer. Re-ask question 2 against the fresh evidence — can this
@@ -171,9 +154,8 @@ on the next `bee knowledge index` — never append to
 **Full entry:** docs/history/learnings/YYYYMMDD-<slug>.md
 ```
 
-The critical-patterns digest is injected into every session preamble —
-every low-signal block taxes every future session. When in doubt, do
-not promote.
+The critical-patterns digest is injected into every session preamble:
+when in doubt, do not promote.
 
 ## Decision Logging
 
@@ -187,8 +169,8 @@ bee decisions log --decision "..." --rationale "..." --relation supersedes:<id>|
   `*-deferral` door note go to
   `bee audit log --kind <k> --feature <f> --note "<text>"`, never to a decision.
 - `--relation` is required: `supersedes:<id>` retires an earlier
-  decision here (or use `bee decisions supersede` instead — never
-  rewrite the log), `touches:<id>` notes a related one without
+  decision here (or use `bee decisions supersede` instead),
+  `touches:<id>` notes a related one without
   retiring it, `none` when nothing active is related. A deferral-shaped
   decision ("defer"/"for now"/"revisit when"/"later") also needs
   `--trigger <id>` naming a registered trigger (`bee triggers add`) —
@@ -213,8 +195,7 @@ bee backlog add --type friction --severity <P1|P2|P3> --layer <layer> --title "<
 one harness layer — `spec` (the task was underspecified), `context`
 (the right information wasn't provided), `environment` (tooling/setup
 failed), `verification` (feedback was missing or wrong), `state`
-(continuity/records failed). Grooming aggregates these to find the
-bottleneck layer.
+(continuity/records failed).
 
 ## Recording a mistake
 

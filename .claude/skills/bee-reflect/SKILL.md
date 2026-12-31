@@ -20,11 +20,7 @@ Mine the current conversation for durable learnings, then route them into record
 
 ## When to invoke
 
-- The user said "reflect" or "/bee-reflect".
-- A complex task (5+ tool calls) just landed cleanly and the recipe is worth keeping.
-- The agent hit dead ends, found the working path, and the path generalizes.
-- The user corrected the agent's approach mid-task.
-- A non-trivial workflow emerged that isn't captured anywhere.
+Only when the user types `/bee-reflect` or says "reflect" or "retrospective".
 
 Skip when the conversation is trivial, off-topic, or already covered by an existing skill the parent followed correctly. One-offs are not learnings.
 
@@ -40,7 +36,7 @@ For each candidate, read the first line and check that it contains the conversat
 
 ### 2. Dispatch three reviewers in parallel
 
-Issue one `bee dispatch prepare --runtime claude --kind reviewer --json` per reviewer, all three in the same turn, and run every returned payload in the background. Use each payload exactly as it returns. Never pick a model or a subagent type by hand. Which model a reviewer runs on is a setting of the review role in the bee team table, never a choice made here.
+Issue one `bee dispatch prepare --runtime claude --kind reviewer --json` per reviewer, all three in the same turn, and run every returned payload in the background. Use each payload exactly as it returns. Never pick a model or a subagent type by hand.
 
 | Lens | Prompt template |
 |---|---|
@@ -48,7 +44,7 @@ Issue one `bee dispatch prepare --runtime claude --kind reviewer --json` per rev
 | Tooling | `references/tooling-reviewer.md` |
 | Divergent | `references/divergent-reviewer.md` |
 
-Pass each template verbatim, substituting the transcript path or digest where marked. The prompt forbids file writes; the parent applies edits. Reviewers return findings in their response. A reviewer that looks up context referenced in the transcript (tickets, chat threads, traces) uses whatever tools its payload gives it.
+Pass each template verbatim, substituting the transcript path or digest where marked. The prompt forbids file writes; the parent applies edits. Reviewers return findings in their response.
 
 A return that is not a numbered list of Principle, Evidence and Routing, or that cites a skill path that does not resolve, gets one re-dispatch with the failure named. A second failure is listed as an uncovered lens in the summary.
 
@@ -60,13 +56,13 @@ Issue one `bee dispatch prepare --runtime claude --kind reviewer --json` for the
 
 ### 4. Structural enforcement check
 
-Sanity-check the synthesizer's Accepted list. For any item that would be enforced more reliably by a lint rule, script, metadata flag, or runtime check, move it from Accepted to Backlog. The synthesizer already applies this criterion; this is a final pass before edits land. See `bee-principle-encode-lessons-in-structure`.
+Sanity-check the synthesizer's Accepted list. For any item that would be enforced more reliably by a lint rule, script, metadata flag, or runtime check, move it from Accepted to Backlog. See `bee-principle-encode-lessons-in-structure`.
 
 ### 5. Apply
 
 Before applying any Accepted edit, present the synthesizer's full Accepted/Rejected/Backlog output to the user and wait for explicit approval. The user picks which subset to apply and may redirect routings. Skill changes affect every future agent in the org; do not auto-apply.
 
-Backlog items file with `bee backlog add`. Those are backlog entries, not skill edits. Only the Accepted list waits for approval.
+Backlog items file with `bee backlog add`. Only the Accepted list waits for approval.
 
 For each approved Accepted item, follow the Routing field exactly:
 
@@ -75,7 +71,7 @@ For each approved Accepted item, follow the Routing field exactly:
 - `tune description: <skill path>` (the skill exists but didn't trigger when it should have): hand to `bee-writing-skills`.
 - `new skill via bee-writing-skills: <kebab-name>`: hand creation to `bee-writing-skills`. Do not invent the shape ad hoc.
 
-Run `cargo test --manifest-path packages/bee-rs/Cargo.toml --test skill_triggers` after every touched skill: it fails a skill whose `description` passes 300 chars or whose trigger cases are missing. The `bee:only`/`bee:end` marker grammar is validated when the skill trees render.
+Run `cargo test --manifest-path packages/bee-rs/Cargo.toml --test skill_triggers` after every touched skill: it fails a skill whose `description` passes 300 chars or whose trigger cases are missing.
 
 Record each approved learning before the edit lands, by what it is:
 
