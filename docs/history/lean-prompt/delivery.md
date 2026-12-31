@@ -92,9 +92,9 @@ Short names: `LEADER` is `packages/bee/LEADER.md`. `gates`, `routing` and `ticks
 |---|---|---|---|---|
 | `LEADER` | 3019 | 1298 | 366 | 118 |
 | All shipped playbooks | 7823 | 5904 | 956 | 688 |
-| All of `skills/*.md` | 172247 | 173618 | 17955 | 18061 |
+| All of `skills/*.md` | 172247 | 173615 | 17955 | 18061 |
 
-A leader reads `LEADER` in place of 3019 words, and 4888 words with `leader-detail.md`. The sum of `LEADER`, playbooks and skills goes down by 2269 words. The skill numbers include the changes of lp-4.
+A leader reads `LEADER` in place of 3019 words, and 4888 words with `leader-detail.md`. The sum of `LEADER`, playbooks and skills goes down by 2272 words. The skill numbers include the changes of lp-4.
 
 ## lp-3: fix round
 

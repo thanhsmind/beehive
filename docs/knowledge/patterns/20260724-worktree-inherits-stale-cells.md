@@ -13,7 +13,7 @@ bee:
   critical: true
   signature: "startFeature: refused — claimed cell\\(s\\) remain: "
   signature_sample: "startFeature: refused — claimed cell(s) remain: "
-  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs:558"
+  signature_source: "packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs:566"
 ---
 
 # A fresh worktree inherits every other feature's stale claimed cells because .bee/cells/ is git-tracked

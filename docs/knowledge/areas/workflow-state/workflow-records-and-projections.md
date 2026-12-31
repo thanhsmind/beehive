@@ -987,7 +987,7 @@ generator; `p-62f0566d` (backlog) already tracks closing that gap generally.
 - Creation seam and retirement verb (R105): `ensure_workflow_record_for_feature`
   in `packages/bee-rs/crates/bee/src/verbs/state_group/feature.rs:337-385`
   (idempotent by feature; refuses an empty slug), wired into the feature start
-  at `state_group/policy.rs:684` — and since state-swap-hygiene cell ssh-1
+  at `state_group/policy.rs:783` — and since state-swap-hygiene cell ssh-1
   (2026-08-11) into the `state set --feature` SWAP path too (`run_set_body`,
   after the C1 direct write and outside the mutation locks): a swap closes
   every other live record and ensures the incoming feature's, so the

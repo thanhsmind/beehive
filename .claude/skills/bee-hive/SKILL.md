@@ -1,7 +1,7 @@
 ---
 name: bee-hive
 description: >-
-  Route the bee workflow: session start, the next skill, gates, onboarding. Use when starting or resuming a bee session, asking where work stands or which step comes next, asking in words for a review, a deploy or the herding, checking onboarding state, running go mode, or setting the gate-bypass level (off/normal/full/total).
+  Route the bee workflow: session start, the next skill, gates, onboarding. Use when starting or resuming a bee session, asking where work stands or which step comes next, asking in words for a review, a deploy or the herding, checking onboarding, running go mode, or setting gate bypass.
 metadata:
   version: '0.2'
   ecosystem: bee
