@@ -48,21 +48,31 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "rel141-deploy",
     "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "The generated deploy brief did not have --wait-ci; the leader added it, because D1 requires it",
+      "The worker ran the script; the leader ran the manifest check with the published program",
+      "The release commit also holds one decision line that another session wrote during the run",
+      "The macOS files were not there at the final OK",
+      "sync-ack: Two version fields moved; no rule or verb changed"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2026-12-31T05:47:14.076Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "the script printed its final OK and the manifest check matched 979 files; https://github.com/thanhsmind/beehive/actions/runs/52910285058",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "d1388f30-068b-4c77-a6e4-c2a2025e235a",
-    "verify_command": null,
+    "verify_command": "bash scripts/release.sh 2.141.0 --wait-ci && bee dev release-manifest --check",
     "claimed_at": "2026-12-31T05:31:45.665Z",
     "verified_at": null,
     "baseline": null,
@@ -70,6 +80,34 @@
     "skipped": null,
     "unknowns": null,
     "found": null,
-    "stopped": null
-  }
+    "stopped": null,
+    "knowledge_delta": [],
+    "sync_ack": "Two version fields moved; no rule or verb changed",
+    "no_mistakes": true,
+    "no_principles_used": true,
+    "commit_pending": "The release commit is made by scripts/release.sh and carries no cell trailer",
+    "changed_lines": 67,
+    "report": {
+      "outcome": "bee 2.141.0 is published: tag v2.141.0 on 6c0ab6515, with the two Linux files, the Windows file and SHA256SUMS; CI and Windows were green on that commit before the tag",
+      "commit": "6c0ab6515",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.141.0 --wait-ci && bee dev release-manifest --check — green:live — the script printed its final OK and the manifest check matched 979 files; https://github.com/thanhsmind/beehive/actions/runs/52910285058",
+      "deviations": [
+        "The generated deploy brief did not have --wait-ci; the leader added it, because D1 requires it",
+        "The worker ran the script; the leader ran the manifest check with the published program",
+        "The release commit also holds one decision line that another session wrote during the run",
+        "The macOS files were not there at the final OK"
+      ],
+      "mistakes": [],
+      "patch_id": "402b64651fd9dd90d7ea1d6d3697ce9165ecc240"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

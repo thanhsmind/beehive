@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Việc còn chờ anh/chị vẫn là xác nhận đóng đợt phát hành chung `run-c7315ec3fa17abc1` và chỉ đi tiếp với 2.141.0.",
-    "asked_at": "2026-12-31T05:31:19.139Z",
-    "session": "570b0572-27b9-491e-87ed-d14624b0a2d5"
+    "subject": "- [9] `.bee/bin/bee lead mail --kind result`, file `.bee/lead/mail/remove-old-tests-merge-push-20261225/001-result.json`",
+    "asked_at": "2026-12-31T05:35:51.969Z",
+    "session": "37acf9bd-63ed-4f2e-887b-be248cbe0a33"
   },
   "route": {
     "class": "bugfix",
