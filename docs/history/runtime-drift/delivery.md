@@ -83,6 +83,56 @@ The owner found the first version (six bullets, 340 words) too long. The section
 
 These clauses of main are no longer written out in the section: a successful command alone proves no user outcome; a check of the test proves no criterion; high risk alone does not widen the scope; use one folder again. The header line points to `behavior-acceptance.md` for the detail, and bullets 1 and 2 still limit the scope.
 
+| 7 | A successful command alone proves no user outcome | 1 |
+
+No clause is without a home.
+
+## Criterion 6: the reflect example (D6)
+
+The script reads both commands from the `AGENTS.md` that onboarding wrote in the throwaway project and runs them with no change. The project had two capped cells, `auth-3` and `auth-4`.
+
+| Step | `bee close --feature tiny --dry-run`, line `door mistakes` |
+|---|---|
+| Before | `BLOCKING — pending — 2 capped cell(s) recorded no reflection and no clean-run statement (auth-3, auth-4)` |
+| After the example with a mistake, `exit 0` | `BLOCKING — pending — 1 capped cell(s) recorded no reflection and no clean-run statement (auth-4)` |
+| After the example with no mistake, `exit 0` | `open — answered by this run` |
+
+A real `bee close --feature tiny` then stopped at a different door, the leader check, and did not ask for a reflection. No entry went to the mailbox of this repository.
+
+## Criterion 7: regen (D2)
+
+- `python3 -I d2.py` reads each TOML file with a TOML parser and compares name, description and body with the template. All six are equal on the branch. On main only `bee-guard` is equal.
+- `bee dev regen`, one run on the committed candidate: `bee dev regen: all 4 steps green.`
+- `git status --porcelain` is empty before and after. The hash of all tracked files is `719903aa63a773e8` before and after. The files on the branch come from the regen of rd-2, so this run is the repeat that changes nothing.
+
+## Affected checks
+
+Command: `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main`, one run on `cb6b3731e`.
+
+- Scope: `full suite because no test_impact rule matches` the changed file `packages/bee-rs/crates/bee/tests/fixtures/skill_command_refs_allow.txt`.
+- Clippy: passes, 11.7 s.
+- Tests: exit 101, 36.8 s. 139 tests pass and 1 fails.
+
+The red test is `no_shipped_command_spelling_is_refused_by_the_shape_guard` in `repository_text_rules`. It reads each `bee` command in a fenced block of a document and refuses one that does not match the CLI. It names two texts, both in the fenced JSON of `docs/history/runtime-drift/plan.md`:
+
+- In the action of rd-2: the command `cells finish` with `--id` and no value.
+- In the truths of rd-2: the sentence that starts with `worker-details.md names`. The test reads the rest of the sentence as a command with no `--id`.
+
+State on main: `plan.md` is not on main, and the test file is the same there. With `plan.md` moved aside for one run on this branch, the same test binary gives `17 passed; 0 failed`. The file is back and has no change. Thus this branch brought the red. The test did not run in a checkout of main.
+
+Repair, not done here because this cell may change only this file: write the two texts in the plan so that the word `bee` does not stand before `cells finish`, then run the affected checks again.
+
+### Second run
+
+The leader reworded the two texts and ran the same command one time on 2027-01-01, after the commit of that repair. Clippy passes in 13.5 s and all tests pass in 70.7 s. `.bee/logs/test-results.json` holds `green: true`.
+
+## Lines outside D1 to D6
+
+- `devtools/mod.rs`: the comments on the history and the order of the chain are gone, and three other comment lines no longer say "three". They describe the step count that D2 changes.
+- `docs/handbook/register.md`, `cells-authoring-and-revision.md`, `cells/obligation.rs` and `registry_payload.json`: only the text on the regen steps (D2).
+- `verbs/status_full/orient.rs`: `playbook_ref` uses the shared lookup (D3). The list of folders and the fallback text did not change.
+- No other source line is outside D1 to D6. No file of `wt/task-names` changes. The one change in a test folder removes the allowlist line, so that check is stricter.
+
 ## Not proven
 
 - The second round ran the nine text contract tests (75 passed), clippy and a repeated regen with no change. The full affected run was green at `60ce6fc28`; it did not run again after the change of the review path. It must run before a merge.
