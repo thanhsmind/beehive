@@ -131,8 +131,9 @@ so a reader who only wants to understand never wades through critique.
    Noted or Dismissed, a pragmatic lead and not an aggregator. A finding
    about behavior reaches the verdict only after you traced it.
 
-The lenses. Use the ones that apply; the principle beside each homes the
-rule, so cite it rather than restate it.
+The lenses. Use the ones that apply. The principle beside each lens is the
+home of its rule, for a reader who wants more. A finding needs its reason,
+not the name of a principle.
 
 - **Abstraction fit** — does each abstraction stand for a real concept or is
   it an indirection "in case we need it"? Do the boundaries separate things
