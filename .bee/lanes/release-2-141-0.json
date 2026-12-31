@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "release-2-141-0",
   "mode": "small",
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": false,
     "shape": true,
@@ -11,15 +11,10 @@
     "uat": false
   },
   "summary": "Feature \"release-2-141-0\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"release-2-141-0\" (lane).",
+  "next_action": "bee close finished \"release-2-141-0\" — feature is closed.",
   "created_at": "2026-12-28T06:47:26.739Z",
   "run_state": "awaiting-approval",
-  "waiting_on": {
-    "kind": "turn-end",
-    "subject": "- [2] `bee dispatch prepare` output for dispatch `4664793d`; new row in `.bee/backlog.jsonl`",
-    "asked_at": "2026-12-31T05:48:14.972Z",
-    "session": "d1388f30-068b-4c77-a6e4-c2a2025e235a"
-  },
+  "waiting_on": null,
   "route": {
     "class": "release",
     "lane": "small",
