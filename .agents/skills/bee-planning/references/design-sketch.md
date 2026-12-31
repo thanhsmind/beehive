@@ -115,8 +115,8 @@ headings:
 - **Shape** — data structures first, then the flow through the signatures.
   Name the load-bearing decisions, the invariants the types encode, where
   validation lives, and what the system does not do. State what complexity
-  the public surface hides and why it is no larger. Cite the principle
-  behind each decision; never restate it.
+  the public surface hides and why it is no larger. Give the reason for
+  each decision.
 - **Synthesis decision** — taken from the blind-lane dossier: its chosen
   answer as the base, what the design took from each other proposal, and its
   rejected set with the reasons. When no lanes ran, say why.

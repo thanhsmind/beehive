@@ -11,7 +11,7 @@
       "INDEX.md": "80c4f4d1b7a9c01381cfc2ccc62ff5da77aa854a02317fc7332cb1e2c5a5097b",
       "README.md": "764bdb9ea0e5b908e7b7393ed989bfd946a5e51525233cc8497e3b6cdbdb5b03",
       "apis.md": "b7350c145f4442d4d0cf0f58a4e21e118ab4bb96654256a6837e10ccd5a070a8",
-      "architecture.md": "acace3dc7a8d839e3058607df4bd4816ea125807e3c0f20d7b30d6da3f212ca6",
+      "architecture.md": "b1838bca6b4f2a2ad6e61efd1b15975a22f9cb09e0bbc0c69bb7748c26d12bdd",
       "behavior-acceptance.md": "2464009d8bacd24c7b084da1975ba796c5fea1138ea4e78c34630611023108f3",
       "data.md": "799000e64e6c274447e94571ec8b78dfeba8df015a3d566e7b9afc7ea7ef7785",
       "debugging.md": "fc4d3c633d46c272e2e89483dba3cd3b08ad0bf091f1b5ef5ef38b43a3865d4d",
@@ -242,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2026-12-31T11:02:50.086Z"
+  "updated_at": "2026-12-31T12:27:47.930Z"
 }
