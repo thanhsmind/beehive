@@ -11,8 +11,8 @@ in [taste-rubric.md](../references/taste-rubric.md), and the critic's duties are
 [rules.md](../references/rules.md). Review of a design change on a pull request is
 [design-review.md](../references/design-review.md), not this file.
 
-This file lives outside `references/` on purpose: `scripts/sync-design-os.sh` deletes and re-copies
-`references/` on every sync, and this brief is bee's own.
+This brief is bee's own: it stays outside `references/`, which `scripts/sync-design-os.sh` deletes and
+re-copies.
 
 ## What the critic gets
 
@@ -78,6 +78,5 @@ frames you looked at.
 ## Source
 
 Adapted from Stageshow by Benji Taylor (MIT, https://github.com/benjitaylor/skills), its
-`references/review.md`, rewritten in bee's words for rendered UI in general. The scene kit and the
-device rules of that skill were not taken; its frame scripts live in the motion pack, at
-`bee-design-motion/additions/frame-rehearsal.md`.
+`references/review.md`, rewritten in bee's words for rendered UI in general. Its frame scripts live in
+the motion pack, at `bee-design-motion/additions/frame-rehearsal.md`.

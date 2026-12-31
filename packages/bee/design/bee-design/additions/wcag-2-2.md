@@ -11,8 +11,8 @@ honesty rule holds here too: a page that follows them is not "compliant". The st
 none of them; each one is checked by eye, by keyboard, or in a rendered browser, and lands under
 `NOT_VERIFIED` in the hand-over when it was not.
 
-This file lives outside `references/` on purpose: `scripts/sync-design-os.sh` deletes and
-re-copies `references/` on every sync, and these rules are bee's own.
+These rules are bee's own: they stay outside `references/`, which `scripts/sync-design-os.sh`
+deletes and re-copies.
 
 ## Focus not obscured
 
@@ -64,5 +64,4 @@ with `aria-describedby` and `aria-invalid="true"`; the summary never replaces th
 
 Ported from ui-ux-pro-max-skill (https://github.com/nextlevelbuilder/ui-ux-pro-max-skill, commit
 28b3b8d, MIT, Copyright (c) 2024 Next Level Builder), its quick reference and pre-delivery
-checklist, rewritten in bee's words. The rest of that skill was not taken; the reasons are in
-`docs/history/research/ui-ux-pro-max-into-bee-design-port.md`.
+checklist, rewritten in bee's words.

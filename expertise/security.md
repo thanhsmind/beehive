@@ -1,11 +1,6 @@
 # Building it secure
 
-Security is not a feature added at the end; it is a property of where you
-put the checks. Almost every real breach traces back to one of a small
-number of mistakes — a boundary that was never drawn, a permission that
-was checked once instead of every time, data that was interpreted as
-code, a credential that lived somewhere it could be read. This guide is
-about those mistakes and where they hide.
+Security is a property of where you put the checks.
 
 Two boundaries on the work itself. Testing that probes a running system —
 scanning, fuzzing, attempting an exploit — is done only against systems
@@ -37,12 +32,11 @@ demonstrated at their expense.
 
 ## Draw the boundary first
 
-When beginning any security reasoning → identify the trust boundaries
-before anything else. A trust boundary is any line where data or control
-passes between parties with different privileges: the network edge, the
-browser and the server, one service and another, your process and a
-subprocess, your code and a third-party library, the user's row and
-another user's row.
+When beginning any security reasoning → identify the trust boundaries before
+anything else: any line where data or control passes between parties with
+different privileges — the network edge, the browser and the server, one service
+and another, your process and a subprocess, your code and a third-party library,
+the user's row and another user's row.
 
 Everything arriving from across a boundary is attacker-controlled until
 proven otherwise, and "everything" is broader than it feels: request
@@ -52,80 +46,59 @@ and are receiving back, records another team wrote to a shared store,
 webhook payloads, environment configuration on a shared host, and the
 contents of any file whose path was influenced by input.
 
-The single most useful sentence in a security discussion is *"which side
-of the boundary is this check on?"* A check the client performs is a
-usability feature. Only the check on the trusted side is a control.
+Ask of every check: *which side of the boundary is it on?* A check the client
+performs is a usability feature. Only the check on the trusted side is a control.
 
 ## Authentication is not authorization
 
-When handling a request → keep the two questions separate, because
-conflating them is the most common serious flaw in real systems.
-Authentication answers *who is this*. Authorization answers *may this
-actor do this particular thing to this particular object*. A valid
-session proves the first and says nothing about the second.
+When handling a request → keep the two questions separate. Authentication answers
+*who is this*. Authorization answers *may this actor do this particular thing to
+this particular object*. A valid session proves the first and says nothing about
+the second.
 
-The pattern that follows is **deny by default**: the absence of an
-explicit permission is a denial, never a gap. Build it so a new endpoint,
-a new field, a new record type is unreachable until someone grants access
-deliberately. The opposite arrangement — allow unless denied — fails
-every time someone adds a surface and forgets the rule, and the failure
-is silent and total.
+Build **deny by default**: the absence of an explicit permission is a denial,
+never a gap. A new endpoint, field, or record type is unreachable until someone
+grants access deliberately.
 
-Two corollaries. Enforce on the trusted side, always: a hidden menu item,
-a disabled button, and a client-side role check are presentation, and the
-request they were hiding can be sent by hand. And keep the permission
-model small enough to reason about — a system whose access rules nobody
-can state in a paragraph has access rules nobody can review.
+Enforce on the trusted side, always: a hidden menu item, a disabled button, and a
+client-side role check are presentation. Keep the permission model small enough
+that someone can state it in a paragraph.
 
 ## Check the object, every time
 
-When a request names a resource — an id in a path, a key in a body, a
-filename → verify that *this* actor may access *that* object, on every
-request, at the point of use. Checking at the front door and then trusting
-the identifier is the flaw behind an enormous share of real data
-exposure: the caller changes the number in the URL and receives someone
-else's record, because the code confirmed they were logged in and then
-asked the store for whatever id it was handed.
+When a request names a resource — an id in a path, a key in a body, a filename →
+verify that *this* actor may access *that* object, on every request, at the point
+of use. A login check at the front door does not do this: the caller changes the
+number in the URL and receives someone else's record.
 
-Two habits make this durable rather than heroic. Scope the *query*, not
-the result — fetch "this record belonging to this owner" in one operation
-instead of fetching by id and then comparing owners afterward, because
-the comparison is what gets forgotten in the next handler. And apply it
-to every operation on the object, including the ones that feel harmless:
-list, count, export, sub-resource, bulk endpoint, and the "check if this
-exists" call whose response reveals existence.
+Scope the *query*, not the result — fetch "this record belonging to this owner"
+in one operation instead of fetching by id and then comparing owners. And apply
+it to every operation on the object, including list, count, export, sub-resource,
+bulk endpoint, and the "check if this exists" call whose response reveals
+existence.
 
-In a system with tenants, this check is the tenant boundary. Everything
-else about multi-tenancy is bookkeeping; this is the property that keeps
-customers separate.
+In a system with tenants, this check is the tenant boundary.
 
 ## Validate at the boundary, allow-list first
 
-When accepting input → validate as it enters the trusted side, and define
-what is *acceptable* rather than what is *forbidden*. A deny-list enumerates
-the attacks you thought of; an allow-list enumerates what your system
-actually needs, which is a much smaller and much more stable set.
+When accepting input → validate as it enters the trusted side, and define what is
+*acceptable* rather than what is *forbidden*.
 
-Validate the shape completely: type, length, range, format, and
-membership in a permitted set. Check length before doing expensive work
-with a value, and cap sizes explicitly — a field with no maximum is a
-memory budget donated to strangers, and the same is true of upload sizes,
-array lengths, and pagination limits.
+Validate the shape completely: type, length, range, format, and membership in a
+permitted set. Check length before doing expensive work with a value, and cap
+sizes explicitly, including upload sizes, array lengths, and pagination limits.
 
-Two traps worth naming. **Normalize before validating, then use exactly
-what you validated** — if you decode, unescape, or canonicalize a value
-*after* checking it, you validated a different string than the one you
-use. And **validation is not sanitization**: rejecting a bad value is a
-boundary decision; making a value safe to *use* is a destination decision,
-and it belongs at the destination, which is the next two entries.
+**Normalize before validating, then use exactly what you validated** — a value
+decoded, unescaped, or canonicalized *after* the check is a different string.
+And **validation is not sanitization**: rejecting a bad value is a boundary
+decision; making a value safe to *use* is a destination decision, and it belongs
+at the destination, which is the next two entries.
 
 ## Injection is data mistaken for code
 
-When building a query, command, path, or document out of values you did
-not write → the whole family of injection flaws has one cause: a string
-that mixes instructions with data, parsed by something that cannot tell
-which is which. Escaping is a patch on that mistake. The fix is
-structural — keep the data out of the instruction entirely.
+When building a query, command, path, or document out of values you did not write
+→ keep the data out of the instruction entirely. Escaping only patches a string
+that mixes instructions with data.
 
 - **Database queries** — pass values as parameters, never concatenate
   them into the statement. This holds for every query language, not only
@@ -153,13 +126,10 @@ change the mechanism, do not add escaping.
 
 ## Encode for the destination
 
-When placing user-supplied data into an output → encode it for the exact
-context it lands in, at the moment it lands there. The same string is
-harmless in one position and executable in another: inside HTML text,
-inside an attribute, inside a URL, inside a script, inside a style,
-inside a header, inside a generated document. There is no single
-"sanitized" form that is safe everywhere, which is why sanitizing on
-input and forgetting it later is unreliable.
+When placing user-supplied data into an output → encode it for the exact context
+it lands in — HTML text, an attribute, a URL, a script, a style, a header, a
+generated document — at the moment it lands there. No single "sanitized" form is
+safe everywhere.
 
 Prefer mechanisms that encode automatically by construction, and treat
 every escape hatch that inserts raw markup as a place a reviewer must
@@ -177,65 +147,46 @@ makes every other attack cheaper.
 
 ## Passwords are hashed, never encrypted
 
-When storing a password → use a purpose-built password hash with a work
-factor and a per-password salt, and nothing else. Not encryption
-(reversible by design, which is the wrong property), not a fast
-general-purpose digest (built to be quick, which is exactly what an
-attacker with your database wants), not your own construction.
+When storing a password → use a purpose-built password hash with a work factor
+and a per-password salt, and nothing else: not encryption, not a fast
+general-purpose digest, not your own construction.
 
-The properties to insist on, whatever the current algorithm names are:
-deliberately slow and memory-hard, salted per password so identical
-passwords hash differently, and tunable so the cost can be raised as
-hardware gets faster. Verify with the library's own comparison function,
-which is constant-time — a naive equality check on secrets leaks their
-contents through timing.
+Insist on a hash that is deliberately slow and memory-hard, salted per password,
+and tunable so the cost can be raised. Verify with the library's own comparison
+function, which is constant-time.
 
-The same guide applies to anything password-shaped: recovery codes, API
-tokens you store, and any secret you only ever need to *check*, never to
-*read back*. Store the hash. If you can recover the original, so can
-whoever reads your database.
+The same applies to anything password-shaped: recovery codes, API tokens you
+store, and any secret you only ever need to *check*, never to *read back*. Store
+the hash.
 
 ## Use the boring primitive
 
 When reaching for encryption, signing, tokens, or randomness → use the
-well-reviewed implementation your platform or ecosystem already provides,
-at its documented defaults. Cryptographic code fails silently: a
-construction with a subtle flaw produces output that looks identical to
-correct output, passes every test you would think to write, and is broken.
-Nothing in your test suite will tell you.
+well-reviewed implementation your platform or ecosystem already provides, at its
+documented defaults. Broken cryptography passes every test you would think to
+write.
 
-Three concrete rules cover most of it. Use the platform's *cryptographic*
-random source for anything security-bearing — tokens, ids, salts, nonces
-— never the general-purpose random function, which is predictable by
-design. Never reuse a nonce or an initialization vector with the same
-key. And prefer an authenticated construction, so tampering is detected
-rather than decrypted into garbage that the next layer parses.
+Use the platform's *cryptographic* random source for anything security-bearing —
+tokens, ids, salts, nonces. Never reuse a nonce or an initialization vector with
+the same key. And prefer an authenticated construction, so tampering is detected.
 
-The rule extends beyond crypto: authentication protocols, session
-management, and permission frameworks are also things where the
-well-trodden implementation beats the one you understand better because
-you wrote it.
+The same rule holds for authentication protocols, session management, and
+permission frameworks.
 
 ## Trust nothing the client hands back
 
-When issuing a session or token → remember that everything given to a
-client comes back modified sometimes. A value is only trustworthy if you
-can verify it: signed by you and checked on every use, or a meaningless
-handle whose meaning lives in your own store.
+When issuing a session or token → trust a value the client returns only if you
+can verify it: signed by you and checked on every use, or a meaningless handle
+whose meaning lives in your own store.
 
-The properties worth being deliberate about: an expiry short enough that
-a stolen credential has a limited life; a revocation path that actually
-works before the expiry — a token you cannot revoke is a permission you
-cannot withdraw; transport that cannot be observed; and storage on the
-client that is not readable by injected script. Rotate the session
-identifier when privilege changes, especially at login, so a value the
-attacker planted earlier does not survive into an authenticated session.
+Be deliberate about: an expiry short enough that a stolen credential has a limited
+life; a revocation path that works before the expiry; transport that cannot be
+observed; and storage on the client that is not readable by injected script.
+Rotate the session identifier when privilege changes, especially at login.
 
-Verify the claims you rely on, not the ones that are convenient — a token
-that is validly signed by *someone* is not a token issued for *your*
-system, for *this* audience, and still within its window. Check all of it,
-with the library's verification path rather than by decoding and reading
-fields.
+Verify the claims you rely on, not the ones that are convenient: issued for *your*
+system, for *this* audience, and still within its window. Check all of it, with
+the library's verification path rather than by decoding and reading fields.
 
 ## Secrets live outside the code
 
@@ -244,54 +195,38 @@ environment or a secret store at run time. Never from the source, never
 from a config file that is committed, never from a comment, a fixture, a
 test file, or a sample script that "will be cleaned up later."
 
-Three practices make the rule survive contact with reality. **Assume any
-secret that has ever been committed is compromised** — rewriting history
-does not un-copy it, and rotation is the only real remediation. **Give
-each environment and each service its own credential**, so a leak has a
-blast radius and a rotation has a scope. And **make the leak detectable**:
-a check that refuses to commit secret-shaped strings catches the mistake
-at the only moment when it is still cheap.
+**Assume any secret that has ever been committed is compromised** — rewriting
+history does not un-copy it, and rotation is the only real remediation. **Give
+each environment and each service its own credential.** And **make the leak
+detectable**: a check that refuses to commit secret-shaped strings.
 
-Secrets also leak sideways, through paths that feel unrelated: an error
-message, a log line, a crash report, a debug endpoint, a URL query string
-that lands in access logs and browser history, an environment dump on a
-status page. Treat every place data is written down as a place a secret
-can end up.
+Secrets also leak sideways: an error message, a log line, a crash report, a debug
+endpoint, a URL query string that lands in access logs and browser history, an
+environment dump on a status page.
 
 ## Least privilege applies to machines
 
-When granting access to a service, a job, a build, or a database user →
-grant exactly what that component needs to do its work, and nothing else.
-The account a background job uses to read one table should not be able to
-drop it; a service that never deletes should not hold the permission; a
-build that publishes one artifact should not hold credentials for
-everything else.
+When granting access to a service, a job, a build, or a database user → grant
+exactly what that component needs to do its work, and nothing else: a job that
+reads one table cannot drop it, and a build that publishes one artifact holds no
+other credentials.
 
-This is what turns a compromise into an incident instead of a catastrophe.
-The attacker's next move after any foothold is to use whatever credentials
-that foothold holds, and the size of the damage is decided in advance by
-how those credentials were scoped. The same reasoning applies to network
-reach (what can this component talk to), to filesystem access, and to the
-lifetime of the credential.
+Scope network reach, filesystem access, and the lifetime of the credential the
+same way.
 
-Check it from the other direction periodically: for each credential in
-the system, name what would happen if it leaked today. Any answer longer
-than a sentence is a scope that needs narrowing.
+Periodically, name for each credential what would happen if it leaked today. Any
+answer longer than a sentence is a scope that needs narrowing.
 
 ## The supply chain is part of your code
 
-When adding or updating a dependency → understand that you are adding
-code you did not write, that runs with your privileges, and that will
-change under you. The judgment before adopting: is it maintained, is it
-widely used, how much does it pull in transitively, and what would this
-package need permission to do — because a formatting helper that reads
-the network is a question, not a detail.
+When adding or updating a dependency → you are adding code you did not write,
+that runs with your privileges and will change under you. Before adopting, judge:
+is it maintained, is it widely used, how much does it pull in transitively, and
+what would it need permission to do — a formatting helper that reads the network
+is a question.
 
-Then hold it in place: pin versions with a lockfile so builds are
-reproducible, keep something watching for known vulnerabilities in what
-you depend on, and review updates rather than accepting them
-automatically — a compromised release of a package you already trust is
-the attack that bypasses all of the judgment above.
+Then pin versions with a lockfile, keep something watching for known
+vulnerabilities, and review updates rather than accepting them automatically.
 
 Build and deployment inputs are part of the same chain. A pipeline that
 fetches a script from the internet and executes it, a base image that
@@ -307,11 +242,9 @@ Do not log credentials, tokens, keys, session identifiers, full payment
 details, or personal data that has no business being in a searchable
 store with a long retention and a wide audience.
 
-The security-relevant events specifically worth recording: authentication
-success and failure, permission denials, privilege changes, changes to
-access rules themselves, and administrative actions. These are what turn
-"we think something happened" into an answer, and they are almost always
-found to be missing *during* the incident that needed them.
+Record the security-relevant events: authentication success and failure,
+permission denials, privilege changes, changes to access rules themselves, and
+administrative actions.
 
 Assume logs are read by more people and kept for longer than anyone
 intends, and make them tamper-evident where the record matters.
@@ -329,10 +262,8 @@ something they shouldn't, read something they shouldn't, deny service to
 others, or do something with no record left behind. *What would we do
 about it* — for each plausible one, mitigate, monitor, or accept out loud.
 
-The output is a short list of specific risks with named dispositions, not
-a document. Its value is almost entirely in the second question: teams
-that skip it defend against the attacker they imagined, who is usually
-more sophisticated and less relevant than the one they will get.
+The output is a short list of specific risks with named dispositions, not a
+document. Do not skip the second question, *who would want it*.
 
 ## Where to look first in a review
 
@@ -359,11 +290,9 @@ investigate, not a finding to file.
 
 ## Handling a live vulnerability
 
-When a real vulnerability is found in a running system → stop the bleeding
-first and understand it second. Reduce exposure with whatever is fastest
-and reversible — disable the path, block the pattern, revoke the
-credential — then work out the fix, because a system under active
-exploitation is not a place for a considered redesign.
+When a real vulnerability is found in a running system → stop the bleeding first:
+reduce exposure with whatever is fastest and reversible — disable the path, block
+the pattern, revoke the credential — then work out the fix.
 
 Then, in order: determine whether it was exploited and what was reached,
 using the logs you hopefully have; rotate every credential the flaw could
