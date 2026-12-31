@@ -355,6 +355,7 @@ fn run_start(tokens: &[OsString], t0: Instant) -> Option<ExitCode> {
         println!("{instruction}");
     }
     record_timing(&main_root, "feature start", t0, true);
+    crate::herding::paseo::rename_leader(&main_root, &feature);
     Some(ExitCode::SUCCESS)
 }
 

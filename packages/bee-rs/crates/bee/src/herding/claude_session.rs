@@ -96,16 +96,63 @@ impl ClaudeCli for RealClaudeCli {
     }
 }
 
-pub(crate) fn session_name(cell_id: Option<&str>, seat: Option<&str>, job_id: &str) -> String {
-    let label = cell_id.or(seat).map(str::trim).filter(|l| !l.is_empty()).unwrap_or("run");
-    let alnum: String = job_id
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect::<String>()
-        .trim_matches('-')
-        .to_string();
-    let tail: String = alnum.chars().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect();
-    format!("bee-{label}-{}", tail.trim_start_matches('-'))
+const TITLE_MAX_CHARS: usize = 40;
+
+fn one_line(text: &str) -> String {
+    text.split(|c: char| c.is_whitespace() || c.is_control())
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+pub(crate) fn cut_title(text: &str) -> String {
+    let clean = one_line(text);
+    if clean.chars().count() <= TITLE_MAX_CHARS {
+        return clean;
+    }
+    let kept: String = clean.chars().take(TITLE_MAX_CHARS - 1).collect();
+    format!("{}…", kept.trim_end())
+}
+
+fn join_name(parts: &[&str]) -> String {
+    let joined = parts.iter().map(|p| one_line(p)).filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
+    joined.trim_start_matches(['-', ' ', '·']).to_string()
+}
+
+pub(crate) fn leader_name(main_root: &Path, task: &str) -> String {
+    let project = main_root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    join_name(&[&project, task])
+}
+
+fn job_tail(job_id: &str) -> String {
+    let groups: Vec<&str> = job_id.split('-').collect();
+    if let ["job", stamp, pid, count] = groups[..]
+        && [stamp, pid, count].iter().all(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return format!("{pid}-{count}");
+    }
+    let safe: String = job_id.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+    let safe = safe.trim_matches('-');
+    safe[safe.len().saturating_sub(12)..].trim_start_matches('-').to_string()
+}
+
+pub(crate) fn session_name(
+    cell_id: Option<&str>,
+    seat: Option<&str>,
+    role: Option<&str>,
+    feature: Option<&str>,
+    title: Option<&str>,
+    job_id: &str,
+) -> String {
+    let known = |part: Option<&str>| part.map(one_line).filter(|p| !p.is_empty());
+    let tail = job_tail(job_id);
+    match known(cell_id) {
+        Some(cell) => join_name(&[&cell, role.unwrap_or_default(), &cut_title(title.unwrap_or_default()), &tail]),
+        None => {
+            let who = known(seat).or_else(|| known(role)).unwrap_or_else(|| "run".to_string());
+            join_name(&[&who, feature.unwrap_or_default(), &tail])
+        }
+    }
 }
 
 pub(crate) fn settings_json(env: &BTreeMap<String, String>) -> String {
@@ -152,8 +199,8 @@ pub(crate) fn stop_argv(session_id: &str) -> Vec<String> {
 
 pub(crate) fn parse_backgrounded(output: &str) -> Result<(String, String), String> {
     for line in output.lines() {
-        let parts: Vec<&str> = line.split('·').map(str::trim).collect();
-        if parts.len() >= 3 && parts[0].ends_with("backgrounded") && !parts[1].is_empty() {
+        let parts: Vec<&str> = line.splitn(3, '·').map(str::trim).collect();
+        if parts.len() == 3 && parts[0].ends_with("backgrounded") && !parts[1].is_empty() {
             return Ok((parts[1].to_string(), parts[2].to_string()));
         }
     }
