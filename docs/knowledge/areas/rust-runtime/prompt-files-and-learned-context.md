@@ -63,6 +63,8 @@ from a behavior change until a worker acts on it.
 
 **`execute_contract` is a resolved path, not fixed text.** An installed project has no `skills/` folder, so dispatch looks in the tree where the worker works and in the skill folder of the runtime; when no tree has the file, the prompt says how to load the skill and to go on without it.
 
+**`review_guide` is resolved the same way, for the review guide.** The bee source checkout gets `expertise/review.md` only when its `packages/bee/AGENTS.block.md` marker is there, so a host project's own `expertise/review.md` is never taken. An installed project gets `.bee/expertise/review.md`, and the default reviewer reading list uses the same answer.
+
 **The worker prompt carries a machine-assembled learned-context block.** It
 lists PATHS and one-line titles, never file contents — the reading budget belongs
 to the worker, and handing it prose it did not ask for spends that budget for it.

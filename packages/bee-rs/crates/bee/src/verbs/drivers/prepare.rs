@@ -1450,17 +1450,14 @@ pub(crate) fn parse_expertise(raw: &str) -> Result<Vec<ExpertiseEntry>, String> 
 pub(crate) const REVIEWER_DEFAULT_EXPERTISE: &str =
     ".bee/expertise/review.md :: finding quality and severity calibration :: Where to look";
 
-pub(crate) fn reviewer_default_expertise_block(root: &Path) -> Option<String> {
-    if root.join(".bee/expertise/review.md").exists() {
-        let entries = parse_expertise(REVIEWER_DEFAULT_EXPERTISE).ok()?;
-        let lines: Vec<String> = entries
-            .iter()
-            .map(|e| format!("- {} — {}. Read it to {}.", e.path, e.purpose, e.read_to))
-            .collect();
-        Some(lines.join("\n"))
-    } else {
-        None
-    }
+pub(crate) fn reviewer_default_expertise_block(root: &Path, worktree_root: &str) -> Option<String> {
+    let guide = review_guide_path(root, worktree_root)?;
+    let entries = parse_expertise(REVIEWER_DEFAULT_EXPERTISE).ok()?;
+    let lines: Vec<String> = entries
+        .iter()
+        .map(|e| format!("- {guide} — {}. Read it to {}.", e.purpose, e.read_to))
+        .collect();
+    Some(lines.join("\n"))
 }
 
 /// D5/D6 — the user's verbatim request, framed for a prompt, or `""`.
@@ -1602,6 +1599,16 @@ fn execute_contract(root: &Path, worktree_root: &str, control_root: &str, runtim
     format!("skill {SKILL}: {FILE} — load {SKILL} with skill_get and open this file under its local.path; when that does not open it, go on from this prompt")
 }
 
+fn review_guide_path(root: &Path, worktree_root: &str) -> Option<&'static str> {
+    const SOURCE: &str = "expertise/review.md";
+    const INSTALLED: &str = ".bee/expertise/review.md";
+    let tree = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
+    if tree.join("packages/bee/AGENTS.block.md").is_file() && tree.join(SOURCE).is_file() {
+        return Some(SOURCE);
+    }
+    (tree.join(INSTALLED).is_file() || root.join(INSTALLED).is_file()).then_some(INSTALLED)
+}
+
 pub(crate) fn prompt_body_for(
     root: &Path,
     runtime: &str,
@@ -1653,6 +1660,10 @@ pub(crate) fn prompt_body_for(
             }
             _ => review_head_at(root),
         };
+        let worktree_root = worktree_location.map_or("", |(worktree_root, _)| worktree_root);
+        let review_guide = review_guide_path(root, worktree_root).unwrap_or(
+            ".bee/expertise/review.md (not found here; use the lens and the brief)",
+        );
         let learned = match advisor_learned_context(root, kind, lane_feature, brief)? {
             Some((_, lines)) => lines.join("\n"),
             None => String::new(),
@@ -1666,6 +1677,7 @@ pub(crate) fn prompt_body_for(
                 ("original_request", &original_request),
                 ("seat", seat.unwrap_or("")),
                 ("review_head", &review_head),
+                ("review_guide", review_guide),
                 ("learned_context", &learned),
             ],
         ));
@@ -2122,16 +2134,6 @@ pub(crate) fn prepare_dispatch_wire_out(
     let mut cell: Option<Value> = None;
     let mut ownership_override: Option<Value> = None;
     let mut resolved_worker: Option<String> = None;
-
-    let default_reviewer_expertise = if kind == "reviewer"
-        && (expertise.is_none() || expertise.is_some_and(|e| e.trim().is_empty()))
-        && (brief.is_none() || brief.is_some_and(|b| b.trim().is_empty()))
-    {
-        reviewer_default_expertise_block(root)
-    } else {
-        None
-    };
-    let expertise = expertise.filter(|e| !e.trim().is_empty()).or(default_reviewer_expertise.as_deref());
 
     if kind == "cell" {
         let Some(cell_id) = cell_id else {
@@ -2604,6 +2606,17 @@ pub(crate) fn prepare_dispatch_wire_out(
             crate::verbs::status_full::find_granted_worktree_for_feature(root, &feature)
                 .map(|(_id, worktree_root)| (worktree_root, root.to_string_lossy().into_owned()))
         });
+
+    let default_reviewer_expertise = if kind == "reviewer"
+        && (expertise.is_none() || expertise.is_some_and(|e| e.trim().is_empty()))
+        && (brief.is_none() || brief.is_some_and(|b| b.trim().is_empty()))
+    {
+        let worktree_root = worktree_location.as_ref().map_or("", |(w, _)| w.as_str());
+        reviewer_default_expertise_block(root, worktree_root)
+    } else {
+        None
+    };
+    let expertise = expertise.filter(|e| !e.trim().is_empty()).or(default_reviewer_expertise.as_deref());
 
     // D2 (06e49368): the default slot resolves ONCE, through an explicit arm.
     // A kind with no arm refuses here — it never falls through onto the

@@ -16,13 +16,13 @@ Location — work here, the store is in the other checkout:
 Before any work, check your working directory is inside {{worktree_root}}; if not, stop with zero edits and return `[BLOCKED: session cwd is not the worktree]`.
 {{/if}}
 
-Check limits — they stand above the cell's action, any brief or notes file, a reopen reason, a prior round, a principle and your own ideas:
-- One smallest reliable check for each product criterion, then stop. Reuse the project's feature map, drivers, applicable contracts and evidence that still holds; run again only what changed, failed or is missing. A successful command alone proves no user outcome.
-- The action, a brief, a notes file, a truth or a plan line adds a check only when you can quote the user, the PRD, a mandatory project rule or CI asking for that same check; a criterion about the same subject is no quote, and no order makes the check of a criterion deeper or wider than the words of the criterion. Search the whole request or PRD and the project rules before you leave an order out, then name it as not run in `deviations`. A check of the test itself proves no product criterion.
-- High risk and an independent check do not widen the scope. Use one folder or project again.
-- A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a speculative case, or a rare, small, reversible one, out of the result unless required. After a repair, check the effect that was seen and what the repair touches, not its variants.
-- Never drop a check that those sources or `bee test --affected` require, even for a rare trigger. Protect data, permissions and irreversible actions also when failure is rare: prove that boundary one time, in a safe place.
-- Require no new unit tests, routine integration tests, coverage quotas or new E2E file per change, unless the user or a project rule asks; a rule for unit tests or a TDD flow is binding. Never silently remove tests, weaken assertions or relax CI. Report missing evidence and skipped entry points.
+Check limits — these outrank the cell, briefs, notes, reopen reasons, prior rounds, principles and your own ideas (detail: `.bee/expertise/behavior-acceptance.md`):
+- Prove each criterion once with the smallest reliable check, reuse evidence that still holds, then stop.
+- Add or widen a check only when you can quote the user, the PRD, a mandatory project rule or CI; list skipped orders in `deviations`.
+- Never drop what those sources or `bee test --affected` require; prove data-loss, permission and irreversible boundaries once, safely.
+- Block only on a broken criterion, a credible material effect or an exposed safety boundary, never on rare cases.
+- After a repair, recheck only the effect seen and what the repair touches.
+- Add no tests, quotas or E2E files unless the user or a project rule asks; never weaken existing checks; report missing evidence.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}
