@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "prompt-shrink",
   "mode": "high-risk",
-  "phase": "exploring",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"prompt-shrink\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at ba0f914; capture what settled, then bee close --feature prompt-shrink, then write the handoff and continue in this session.",
+  "next_action": "bee close prompt-shrink",
   "created_at": "2026-12-31T15:08:57.401Z",
   "run_state": "done",
   "waiting_on": null,
@@ -2262,5 +2262,14 @@
         }
       ]
     }
+  },
+  "last_scribing_run": {
+    "feature": "prompt-shrink",
+    "date": "2026-12-31",
+    "at": "2026-12-31T16:12:14.982Z",
+    "areas_synced": [
+      "doctrine-layer"
+    ],
+    "next_action": "bee close prompt-shrink"
   }
 }

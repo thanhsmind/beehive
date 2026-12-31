@@ -3048,5 +3048,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2026-12-31T13:22:58.224Z"
+  },
+  "prompt-shrink": {
+    "capped": 13,
+    "dropped": 0,
+    "archived_at": "2026-12-31T16:12:34.390Z"
   }
 }

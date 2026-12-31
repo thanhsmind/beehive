@@ -2139,3 +2139,4 @@
 {"id":"449b469f-9888-4b3b-bbfb-8235637bb93e","ts":"2026-12-31T15:23:17.971Z","kind":"gate","feature":"prompt-shrink","note":"gate execution set to true by auto","source":"bee gate"}
 {"id":"525a71c3-2e7b-425d-8d04-d60bc5b4c930","ts":"2026-12-31T15:23:17.974Z","kind":"gate-bypass","feature":"prompt-shrink","note":"gate shape, execution set to true by auto: The owner approved the scope in words; five hats answered on the sketch and the plan holds their synthesis","source":"bee gate"}
 {"id":"42b089eb-1e5f-4cc3-a445-27f94210715b","ts":"2026-12-31T16:11:37.122Z","kind":"gate","feature":"prompt-shrink","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"e7adb4d1-fe79-4cb9-a027-5c3ab99be64f","ts":"2026-12-31T16:12:29.860Z","kind":"doc-deferral","feature":"prompt-shrink","note":"Both lines describe text: ps-8.md:6 says 'later phases' of a skill, ps-9.md:67 names the heading 'Later sessions'. No work is deferred.","source":"bee audit log"}
