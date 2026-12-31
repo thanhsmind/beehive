@@ -478,10 +478,10 @@ These probe **before** the verb tree, so nothing in it can shadow them:
 - `bee dev render-skill-trees | render-prompt | render-hook-manifests | statusline |
   release-manifest | plugin-distribution | install-support` — the maintainer surface:
   the first three regenerate payload assets, the last two build what ships.
-- `bee dev regen` — chains the three-step regen in order (render-skill-trees →
-  `onboard --repo-root . --apply` → `release-manifest --write`), stopping at the
-  first red with that step named. Run it after any doctrine or skill edit instead
-  of sequencing the three steps by hand.
+- `bee dev regen` — chains the four-step regen in order (render-skill-trees →
+  render-codex-agents → `onboard --repo-root . --apply` → `release-manifest
+  --write`), stopping at the first red with that step named. Run it after any
+  doctrine or skill edit instead of sequencing the four steps by hand.
 - `bee herding classify-lane | interlock | command-template | …` — the cockpit's
   executable helpers.
 - `bee rs-info` — diagnostic: runtime, version, and the ported-shape list.

@@ -76,7 +76,7 @@ pub(crate) const REGEN_GUARDS: [RegenGuardDef; 2] = [
         covers: "the release manifest hashes",
         required: "bee dev release-manifest --check",
         command: "bee dev release-manifest --check",
-        regen: "bee dev regen (render-skill-trees, then onboard --repo-root . --apply, then release-manifest --write, in that order)",
+        regen: "bee dev regen (render-skill-trees, then render-codex-agents, then onboard --repo-root . --apply, then release-manifest --write, in that order)",
         derive: derive_manifest_scope,
     },
     RegenGuardDef {
