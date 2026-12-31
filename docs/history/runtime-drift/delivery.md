@@ -8,7 +8,7 @@ The person who made these checks did not write the code.
 
 The seven pass criteria are proven, with the limits in `Not proven`.
 
-The affected checks are red. One test fails, because of two texts in `docs/history/runtime-drift/plan.md`. The cause is not in the code. The branch cannot pass CI until that file changes, so the state of the cell is `unverified`.
+The first affected run was red in one test, because of two texts in `docs/history/runtime-drift/plan.md`. The cause was not in the code. The leader reworded the two texts, and the second run is green (see `Second run`).
 
 ## How the proof ran
 
@@ -126,6 +126,10 @@ The red test is `no_shipped_command_spelling_is_refused_by_the_shape_guard` in `
 State on main: `plan.md` is not on main, and the test file is the same there. With `plan.md` moved aside for one run on this branch, the same test binary gives `17 passed; 0 failed`. The file is back and has no change. Thus this branch brought the red. The test did not run in a checkout of main.
 
 Repair, not done here because this cell may change only this file: write the two texts in the plan so that the word `bee` does not stand before `cells finish`, then run the affected checks again.
+
+### Second run
+
+The leader reworded the two texts and ran the same command one time on 2027-01-01, after the commit of that repair. Clippy passes in 13.5 s and all tests pass in 70.7 s. `.bee/logs/test-results.json` holds `green: true`.
 
 ## Lines outside D1 to D6
 
