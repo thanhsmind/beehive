@@ -11,14 +11,14 @@
     "uat": false
   },
   "summary": "Feature \"task-names\" started at phase \"exploring\" (lane).",
-  "next_action": "Run tn-1, then tn-3, then tn-2",
+  "next_action": "Merged into main at af96529; reload the product and test \"task-names\", then either approve uat (\"bee gate --name uat --approved true --lane task-names\") or fix it in the worktree and merge again.",
   "created_at": "2026-12-31T13:39:43.150Z",
   "run_state": "awaiting-approval",
   "waiting_on": {
-    "kind": "turn-end",
-    "subject": "**Anh có đồng ý nghiệm thu, merge vào main rồi phát hành bản mới luôn không?** Em khuyên làm luôn, vì các dự án chỉ có tên mới sau khi phát",
-    "asked_at": "2026-12-31T13:55:03.669Z",
-    "session": "d55e11f7-af3a-4b41-81d4-74f6dab32b8e"
+    "kind": "gate",
+    "subject": "uat: task-names",
+    "asked_at": "2027-01-01T13:12:46.051Z",
+    "session": "bee-worktree-merge-sessionless"
   },
   "route": {
     "class": "feature",
@@ -685,12 +685,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2026-12-31T13:54:52.909Z",
-    "branch": "wt/task-names",
-    "worktree_id": "task-names",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
