@@ -1254,6 +1254,7 @@
     "contract:rbv-build-caches",
     "contract:rbv-verification-upkeep",
     "contract:rbv-own-commit",
-    "contract:release-2-146-0"
+    "contract:release-2-146-0",
+    "contract:rbv-windows-fixtures"
   ]
 }
