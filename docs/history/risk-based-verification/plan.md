@@ -561,7 +561,7 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build the config, run, packet, claim, store and never parts of contract:rbv-verification-upkeep of CONTEXT.md exactly, as the new module verbs/session_learning/verification.rs, so it can call the v3.8 reader directly. Data shape first: an enum CauseState {Confirmed, Fixed, Checked}, a struct Cause (id, locus, kind, title, behavior_kept, refuter, evidence, needs, question, state, fix_commit, check), a struct State (schema, revision, marks by feature, causes, runs) and an enum Next {Repair(cause), Nothing, Read(feature)}. Pure functions: next(state, facts), check_claims(items, packet, facts) and merge(state, accepted). The model turn is the one that session learning already uses, through the same dispatch door and filter; take the prompt text in this module. Wire bee upkeep verification run and bee upkeep verification status; the cell after this one adds the due row and the two state verbs. Write state one time at the start (a started row, with no mark moved) and one time at the end, each a short lock; never hold the lock across the model turn. A newer revision at the end means another run was faster: keep its state, save nothing, and say so. Two runs on the same evidence give the same causes. A test uses a fake model turn through the seam the module already has for its tests, or a small trait that you add. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "action": "Build the config, run, packet, claim, store and never parts of contract:rbv-verification-upkeep of CONTEXT.md exactly, as the new module verbs/session_learning/verification.rs, so it can call the v3.8 reader directly. Data shape first: an enum CauseState {Confirmed, Fixed, Checked}, a struct Cause (id, locus, kind, title, behavior_kept, refuter, evidence, needs, question, state, fix_commit, check), a struct State (schema, revision, marks by feature, causes, runs) and an enum Next {Repair(cause), Nothing, Read(feature)}. Pure functions: next(state, facts), check_claims(items, packet, facts) and merge(state, accepted). The model turn is the one that session learning already uses, through the same dispatch door and filter; take the prompt text in this module. Wire bee upkeep verification run and bee upkeep verification status; the cell after this one adds the due row and the two state verbs. Write state one time at the start (a started row, with no mark moved) and one time at the end, each a short lock; never hold the lock across the model turn. A newer revision at the end means another run was faster: keep its state, save nothing, and say so. Two runs on the same evidence give the same causes. A test uses a fake model turn through the seam the module already has for its tests, or a small trait that you add. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. Also correct the catalog text of worktree caches: it now reads the siblings of the target folder.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep",
   "must_haves": {
    "why": "Repeated verification faults are found again in each session and only pile up as reports.",
@@ -666,7 +666,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-6",
    "rbv-8",
    "rbv-9",
-   "rbv-10"
+   "rbv-10",
+   "rbv-11"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -730,7 +731,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-5",
    "rbv-6",
    "rbv-9",
-   "rbv-10"
+   "rbv-10",
+   "rbv-11"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -854,14 +856,15 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build the part Ignored files of contract:rbv-test-record of CONTEXT.md. Today content_tree in verbs/test_inputs.rs fails when git ignores .bee/config.json or any file under .bee/verify, so each record of such a project is unproven and its merge needs a waiver. Give the content one small type that holds the tree and the optional hash of an ignored config, and let the record, the merge door and the cell run use it, so no caller handles the hash alone. Use git hash-object for the hash. Replace the test that expects the refusal by one that shows the new rule: this contract change is the named decision for it. Names hold the word ignored_config. First show one red. Run clippy one time with -- -D warnings.",
+  "action": "Build the part Ignored files of contract:rbv-test-record of CONTEXT.md. Today content_tree in verbs/test_inputs.rs fails when git ignores .bee/config.json or any file under .bee/verify, so each record of such a project is unproven and its merge needs a waiver. Give the content one small type that holds the tree and the optional hash of an ignored config, and let the record, the merge door and the cell run use it, so no caller handles the hash alone. Use git hash-object for the hash. Replace the test that expects the refusal by one that shows the new rule: this contract change is the named decision for it. Names hold the word ignored_config. First show one red. Run clippy one time with -- -D warnings. Also close one gap in cells/cell_run.rs: committed_files_equal accepts an empty file list and trusts a short one. Compare the listed files together with the input paths that the trailer commit changed; with no trailer commit and no listed file, refuse with a reason. Show it with one small test.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config",
   "must_haves": {
    "why": "A project that ignores its bee config would need a waiver for each merge.",
    "truths": [
     "With an ignored bee config a green run proves its content",
     "A change of the ignored config after the run asks for a new run",
-    "An ignored scratch file under .bee/verify does not void a record"
+    "An ignored scratch file under .bee/verify does not void a record",
+    "A cap with an empty or short file list is still compared with the files of its trailer commit"
    ],
    "out_of_scope": [
     "A change of the gitignore block"
@@ -876,6 +879,69 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ]
   },
   "behavior_change": true
+ },
+ {
+  "id": "rbv-11",
+  "feature": "risk-based-verification",
+  "title": "Let a herded worker run the cell check that its cap needs",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-3",
+   "rbv-2"
+  ],
+  "decisions": [
+   "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+   "packages/bee-rs/crates/bee/src/herding/run.rs",
+   "skills/bee-principle-red-before-green/SKILL.md",
+   ".claude/skills/bee-principle-red-before-green/SKILL.md",
+   ".agents/skills/bee-principle-red-before-green/SKILL.md",
+   ".claude-plugin/skills/bee-principle-red-before-green/SKILL.md",
+   ".codex-plugin/skills/bee-principle-red-before-green/SKILL.md",
+   ".claude/skills/.bee-render.json",
+   ".agents/skills/.bee-render.json",
+   ".claude-plugin/skills/.bee-render.json",
+   ".codex-plugin/skills/.bee-render.json",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".bee/onboarding.json"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+   "packages/bee/prompts/worker-cell.md"
+  ],
+  "affects_skills": [
+   "skills/bee-principle-red-before-green/SKILL.md"
+  ],
+  "affects_specs": [],
+  "action": "The brief of a herding job (herding/mailbox.rs, near line 431 and the bee_commands text near line 533) bars each bee command but notify and principle show, while the worker prompt and the cap now ask for bee test --cell. For a job that has a cell id, add that one command to the allowed list, with the program path that works from the worktree: the .bee/bin/bee of the control root, because a worktree has none. A job with no cell keeps the old text. Read how the worker guard and the other texts of the brief name the path, and use the same source. Say in the brief that the command writes one run record and that this is allowed beside the mailbox files. Check in herding/run.rs that the settle after a run tells the leader the same command when the cap refuses for a missing record; change it only when it does not. Then correct one sentence of skills/bee-principle-red-before-green/SKILL.md, which still allows a new test only when no path exists or someone asks: say it as expertise/tests.md says it. Run dev regen with the program you build from this worktree, and check with git status that it changed only files of this worktree. Another worker edits verbs/session_learning at the same time: never stage its files. Names of new tests hold cell_check_command. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+   "why": "A worker that is told to run the check and barred from it can never cap its cell.",
+   "truths": [
+    "The brief of a job with a cell allows bee test --cell for that cell, with a path that exists",
+    "The brief of a job with no cell is unchanged",
+    "No active skill sentence forbids a test that protects a behavior"
+   ],
+   "out_of_scope": [
+    "Any other bee command for a worker"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there."
  }
 ]
 ```
