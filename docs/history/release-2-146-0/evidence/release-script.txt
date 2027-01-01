@@ -1,0 +1,20 @@
+release  bump     2.145.0 -> 2.146.0 in .claude-plugin/plugin.json + .codex-plugin/plugin.json
+release  regen    cargo run --release --bin bee -- dev regen
+release  test     bee test --affected --committed --base v2.145.0
+release  smoke    bash .bee/verify/verify-app/control-bee smoke
+release  commit   Release 2.146.0 (6 paths)
+release  warn: working tree has uncommitted changes — they are NOT part of v2.146.0 (tag points at HEAD)
+release  push     main 86940db8
+release  ci       waiting for the required workflows on 86940db8 before v2.146.0 (limit 5400s)
+release  ci       green on 86940db8
+release  tag      v2.146.0 -> 86940db8
+release  push     v2.146.0
+release  publish  waiting for the publish job of release-binaries run 53174007243
+release  assets   bee-aarch64-unknown-linux-gnu bee-x86_64-pc-windows-msvc.exe bee-x86_64-unknown-linux-gnu SHA256SUMS 
+release  macos    bee-aarch64-apple-darwin: not there yet
+release  macos    bee-x86_64-apple-darwin: not there yet
+release  OK       bee 2.146.0 is live — installers now serve v2.146.0 — CI: CI not finished, Windows green
+
+Smoke lines:
+smoke: run smoke-20270102-002834-16196
+smoke: green — 9 steps ok, evidence kept at /srv/ai-workspaces/goglbe/beehive/.bee/tmp/verify-home/evidence/smoke-20270102-002834-16196

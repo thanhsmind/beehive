@@ -1,0 +1,48 @@
+{
+ "assets": [
+  {
+   "name": "bee-aarch64-apple-darwin",
+   "size": 22265968,
+   "digest": "sha256:bd3d373e9513751d262459322fb5817e7bc3f716e505b475104d63cdfd08b43b"
+  },
+  {
+   "name": "bee-aarch64-apple-darwin.sha256",
+   "size": 91,
+   "digest": "sha256:612038d515665a80551753c0f903b61a0f168db56a005eee9f2912957a58772a"
+  },
+  {
+   "name": "bee-aarch64-unknown-linux-gnu",
+   "size": 23385952,
+   "digest": "sha256:01e5a45c1d94950341b660458012dd4efd01ce603b904cabd964967dace867de"
+  },
+  {
+   "name": "bee-x86_64-apple-darwin",
+   "size": 25022952,
+   "digest": "sha256:dab14eed719690a380c78fba171e94900e21c7a32a884c1772d6b5822cb045a4"
+  },
+  {
+   "name": "bee-x86_64-apple-darwin.sha256",
+   "size": 90,
+   "digest": "sha256:cad40921a1b3480e01383ace28cc3392e8db4b7209180b7776fcf2f69c0b6131"
+  },
+  {
+   "name": "bee-x86_64-pc-windows-msvc.exe",
+   "size": 28118016,
+   "digest": "sha256:931a06b3ede210147018da68a85141413a7de3bfb0fae55a3ea66c174e4e48dd"
+  },
+  {
+   "name": "bee-x86_64-unknown-linux-gnu",
+   "size": 26966520,
+   "digest": "sha256:d01e257e59be2ed3791342600c98ebeebe7e44031854086dc8019dc0607d5967"
+  },
+  {
+   "name": "SHA256SUMS",
+   "size": 288,
+   "digest": "sha256:8e7289465666e0c2bbfb8ba2126b4968953482306204f1ce8ddba1a10f10f7f5"
+  }
+ ],
+ "isDraft": false,
+ "publishedAt": "2027-01-01T17:37:29Z",
+ "tagName": "v2.146.0",
+ "url": "https://github.com/thanhsmind/beehive/releases/tag/v2.146.0"
+}

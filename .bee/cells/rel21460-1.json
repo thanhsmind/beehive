@@ -48,21 +48,50 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "w-rel21460",
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "outcome": "Release 2.146.0 is live: scripts/release.sh printed its final OK, the release commit is 86940db8b and tag v2.146.0 is on origin at it",
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: Version bump and generated manifest only"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-01T17:51:39.999Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "docs/history/release-2-146-0/evidence/release-script.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
-    "verify_command": null,
-    "claimed_at": "2027-01-01T17:24:46.902Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.146.0 --wait-ci && bee dev release-manifest --check",
+    "claimed_at": "2027-01-01T17:24:46.902Z",
+    "knowledge_delta": [],
+    "sync_ack": "Version bump and generated manifest only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "commit_pending": "scripts/release.sh makes the release commit with no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "Release 2.146.0 is live: scripts/release.sh printed its final OK, the release commit is 86940db8b and tag v2.146.0 is on origin at it",
+      "commit": "86940db8b7f2c2ce7a9b02ab0294bafe072c7e0b",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.146.0 --wait-ci && bee dev release-manifest --check — green:live — docs/history/release-2-146-0/evidence/release-script.txt",
+      "deviations": [],
+      "patch_id": "e3ed7827e40cd23cdf24cb1246dbd18781437f4f"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }
