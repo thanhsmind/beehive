@@ -154,7 +154,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "3b352df61baddae375c94309f37409fd1a72f112496de9aeac230d7e3f7ee35e",
+      "sha256": "8314ec2c485309daf4b2ce73c067afd8b0b825d1d4b42c232abb1e459dae0c22",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -1288,7 +1288,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-principle-red-before-green/SKILL.md",
-      "sha256": "38de205e0ce30956c093933e0beee878770ae0324470bafc277d626450876871",
+      "sha256": "9268a46167a78e21adb67b69aa8f85eb16c67916c36896d8f3dca69fed9bc555",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-principle-red-before-green/SKILL.md"
@@ -1869,7 +1869,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "fe9574707e39ea2d96d8eda9a382c796a04614d051da815ee0ef1194cf6ad43a",
+      "sha256": "731ed0d95e5f8aefd42b142360aff729cfa5dd47935c6a263e6c2912f6e2d06c",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -3003,7 +3003,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-principle-red-before-green/SKILL.md",
-      "sha256": "38de205e0ce30956c093933e0beee878770ae0324470bafc277d626450876871",
+      "sha256": "9268a46167a78e21adb67b69aa8f85eb16c67916c36896d8f3dca69fed9bc555",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-principle-red-before-green/SKILL.md"
@@ -6249,7 +6249,7 @@
     },
     {
       "path": "skills/bee-principle-red-before-green/SKILL.md",
-      "sha256": "38de205e0ce30956c093933e0beee878770ae0324470bafc277d626450876871",
+      "sha256": "9268a46167a78e21adb67b69aa8f85eb16c67916c36896d8f3dca69fed9bc555",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-principle-red-before-green/SKILL.md"

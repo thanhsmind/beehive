@@ -301,7 +301,15 @@ pub(crate) fn render_brief(spec: &BriefSpec) -> String {
     let report_tmp_name = format!("{}.tmp", report_filename(spec.round));
     let progress_file = progress_path(spec.bee_dir, spec.job_id);
     let cell = spec.cell_id.and_then(|id| herded_cell(spec.bee_dir, id));
-    let bee_commands = bee_command_list(spec.cell_id.is_some());
+    let check = spec.cell_id.filter(|_| !spec.read_only).map(|id| cell_check_command(spec.bee_dir, id));
+    let bee_commands = bee_command_list(spec.cell_id.is_some(), check.as_deref());
+    let run_record_clause = match &check {
+        Some(command) => format!(
+            " `{command}` runs the cell verify and writes one run record; that write is allowed \
+beside the mailbox files."
+        ),
+        None => String::new(),
+    };
     let cell_id_line = match spec.cell_id {
         Some(id) => format!("  \"cell_id\": \"{id}\",\n"),
         None => String::new(),
@@ -430,7 +438,7 @@ instructions (gates, cells, claims, state) AGENTS.md or CLAUDE.md may have loade
 you are not part of that workflow{expertise_clause}. \
 Never run any `bee` command except {bee_commands}. Never claim, cap, or write workflow state under .bee/ - \
 writing your ack, progress, report and result files in your job mailbox is the ONE \
-exception.\n\
+exception.{run_record_clause}\n\
 You may send your leader a note with \
 `bee herding notify --kind <question|blocked|dependency|progress|reopen> --text <text>`. \
 A note never ends your turn: keep working. \
@@ -509,6 +517,7 @@ Cap answers (OPTIONAL, never required):\n\
         nickname = spec.nickname,
         cell_id_line = cell_id_line,
         bee_commands = bee_commands,
+        run_record_clause = run_record_clause,
         ack_tmp_name = ack_tmp_name,
         ack_file = ack_file.display(),
         report_tmp_name = report_tmp_name,
@@ -528,11 +537,16 @@ fn cell_verify(cell: &Value) -> Option<String> {
     (!verify.is_empty()).then(|| verify.to_string())
 }
 
-fn bee_command_list(has_cell: bool) -> &'static str {
-    if has_cell {
-        "`bee herding notify` and `bee principle show`"
-    } else {
-        "`bee herding notify`"
+fn cell_check_command(bee_dir: &Path, id: &str) -> String {
+    let bee = super::run::shell_single_quote(&bee_dir.join("bin").join("bee").to_string_lossy());
+    format!("{bee} test --cell {id}")
+}
+
+fn bee_command_list(has_cell: bool, check: Option<&str>) -> String {
+    match (has_cell, check) {
+        (_, Some(check)) => format!("`bee herding notify`, `bee principle show` and `{check}`"),
+        (true, None) => "`bee herding notify` and `bee principle show`".to_string(),
+        (false, None) => "`bee herding notify`".to_string(),
     }
 }
 
@@ -1181,3 +1195,46 @@ pub(crate) fn transition_status(
 }
 
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn brief(cell_id: Option<&str>, read_only: bool) -> String {
+        render_brief(&BriefSpec {
+            job_id: "job-1",
+            task: "task",
+            worktree_root: Path::new("/r/.claude/worktrees/f"),
+            files: &[],
+            bee_dir: Path::new("/r/.bee"),
+            round: 1,
+            expertise: &[],
+            nickname: "w",
+            cell_id,
+            allow_question: false,
+            read_only,
+            time_limits: TimeLimits { ceiling_secs: 60, idle_timeout_secs: 60 },
+        })
+    }
+
+    #[test]
+    fn cell_check_command_is_allowed_in_the_brief_of_a_cell_job() {
+        let text = brief(Some("c-1"), false);
+        assert!(
+            text.contains(
+                "Never run any `bee` command except `bee herding notify`, `bee principle show` and `'/r/.bee/bin/bee' test --cell c-1`."
+            ),
+            "{text}"
+        );
+        assert!(text.contains("writes one run record; that write is allowed beside the mailbox files."), "{text}");
+    }
+
+    #[test]
+    fn cell_check_command_is_absent_without_a_cell_or_in_a_read_only_job() {
+        let plain = brief(None, false);
+        assert!(plain.contains("Never run any `bee` command except `bee herding notify`. Never claim"), "{plain}");
+        assert!(plain.contains("is the ONE exception.\nYou may send"), "{plain}");
+        assert!(!plain.contains("test --cell"), "{plain}");
+        assert!(!brief(Some("c-1"), true).contains("test --cell"));
+    }
+}

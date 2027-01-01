@@ -1377,7 +1377,7 @@ fn run_poll_loop(
 /// D4: single-quotes `value` for a POSIX shell, escaping any embedded
 /// single quote as `'\''` (close the quote, an escaped literal quote,
 /// reopen) — the standard shell-injection-safe spelling.
-fn shell_single_quote(value: &str) -> String {
+pub(super) fn shell_single_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\\''"))
 }
 
