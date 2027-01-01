@@ -1240,6 +1240,7 @@
     "contract:cell-rounds",
     "contract:next-step-signal",
     "contract:model-trial",
-    "contract:next-step-signal-r2"
+    "contract:next-step-signal-r2",
+    "contract:release-2-145-0"
   ]
 }
