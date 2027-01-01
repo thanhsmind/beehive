@@ -11,10 +11,15 @@
     "uat": false
   },
   "summary": "Feature \"session-learning-pilot\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"session-learning-pilot\" (lane).",
+  "next_action": "Merged into main at bb4ba62; reload the product and test \"session-learning-pilot\", then either approve uat (\"bee gate --name uat --approved true --lane session-learning-pilot\") or fix it in the worktree and merge again.",
   "created_at": "2027-01-01T10:30:21.402Z",
   "run_state": "awaiting-approval",
-  "waiting_on": null,
+  "waiting_on": {
+    "kind": "gate",
+    "subject": "uat: session-learning-pilot",
+    "asked_at": "2027-01-01T13:10:03.461Z",
+    "session": "bee-worktree-merge-sessionless"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -1164,12 +1169,5 @@
   },
   "gate_revoked_at": {
     "execution": "2027-01-01T11:12:04.726Z"
-  },
-  "merge_ready": {
-    "since": "2027-01-01T11:13:13.782Z",
-    "branch": "wt/session-learning-pilot",
-    "worktree_id": "session-learning-pilot",
-    "uat": "pending",
-    "blocked_by": []
   }
 }
