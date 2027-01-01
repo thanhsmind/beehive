@@ -391,26 +391,34 @@ pub(crate) fn record_leader_check(
     saved
 }
 
-/// The union of paths changed by every commit in the last
-/// `COMMIT_TRAILER_WINDOW` commits of `cwd`'s HEAD whose body carries the
-/// exact `cell: <id>` trailer line, each normalized. None when git cannot
+/// Every commit in the last `COMMIT_TRAILER_WINDOW` commits of `cwd`'s HEAD
+/// whose body carries the exact `cell: <id>` trailer line. None when git cannot
 /// answer (no repo, no commits, spawn failure); Some(empty) when no commit
 /// carries the trailer.
-pub(crate) fn cell_commit_files(cwd: &Path, id: &str) -> Option<Vec<String>> {
+pub(crate) fn cell_commits(cwd: &Path, id: &str) -> Option<Vec<String>> {
     let window = COMMIT_TRAILER_WINDOW.to_string();
     let out = crate::verbs::worktree::run_git(cwd, &["log", "-n", &window, "--format=%H%n%B%x00"]);
     if out.status != Some(0) {
         return None;
     }
     let trailer = cell_commit_trailer(id);
-    let mut files: Vec<String> = Vec::new();
+    let mut commits: Vec<String> = Vec::new();
     for record in out.stdout.unwrap_or_default().split('\u{0}') {
         let mut lines = record.trim_start_matches('\n').lines();
         let Some(hash) = lines.next().map(js_trim).filter(|h| !h.is_empty()) else { continue };
-        if !lines.any(|line| js_trim(line) == trailer) {
-            continue;
+        if lines.any(|line| js_trim(line) == trailer) {
+            commits.push(hash.to_string());
         }
-        let show = crate::verbs::worktree::run_git(cwd, &["show", "--name-only", "--no-renames", "--format=", hash]);
+    }
+    Some(commits)
+}
+
+/// The union of paths changed by the commits of [`cell_commits`], each
+/// normalized. None also when git cannot list one of them.
+pub(crate) fn cell_commit_files(cwd: &Path, id: &str) -> Option<Vec<String>> {
+    let mut files: Vec<String> = Vec::new();
+    for hash in cell_commits(cwd, id)? {
+        let show = crate::verbs::worktree::run_git(cwd, &["show", "--name-only", "--no-renames", "--format=", &hash]);
         if show.status != Some(0) {
             return None;
         }

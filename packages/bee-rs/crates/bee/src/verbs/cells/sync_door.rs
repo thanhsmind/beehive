@@ -8,7 +8,7 @@
 use super::*;
 use crate::verbs::worktree::run_git;
 use crate::verbs::knowledge::{
-    anchor_covers, bee_of, diff_words, grade_bundle, load_areas, load_ownership, matches_owned, str_field, words_under, AreaOwnership, RuleHome, Words, ORPHAN, SUSPECT,
+    anchor_covers, bee_of, commit_words, grade_bundle, load_areas, load_ownership, matches_owned, str_field, words_under, AreaOwnership, RuleHome, Words, ORPHAN, SUSPECT,
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -148,7 +148,11 @@ fn freshness_refusal(history_root: &Path, id: &str, touched: &[String]) -> Optio
         })
         .cloned()
         .collect();
-    let cell_words: Words = diff_words(history_root, &run_git, &["HEAD^", "HEAD"], &anchored).unwrap_or_default();
+    let own_commits: BTreeSet<String> = cell_commits(history_root, id).unwrap_or_default().into_iter().collect();
+    let mut cell_words = Words::new();
+    for (file, set) in commit_words(history_root, &run_git, &own_commits, &anchored).into_values().flatten() {
+        cell_words.entry(file).or_default().extend(set);
+    }
 
     let mut paths: BTreeSet<String> = BTreeSet::new();
     let mut named: Vec<String> = Vec::new();
@@ -207,4 +211,39 @@ fn freshness_refusal(history_root: &Path, id: &str, touched: &[String]) -> Optio
         named.join(", "),
         fixes.join("; ")
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+
+    fn commit(root: &Path, cell: &str, path: &str, text: &str) {
+        write(root, path, text);
+        git(root, &["add", path]);
+        git(root, &["commit", "-qm", &format!("work\n\ncell: {cell}")]);
+    }
+
+    #[test]
+    fn sync_door_own_words_come_from_the_commits_of_the_cell() {
+        let dir = repo(&[("a.rs", "fn old_limit() {}\n"), ("b.rs", "one\n")]);
+        let root = dir.path();
+        let verified = git(root, &["rev-parse", "HEAD"]);
+        write(
+            root,
+            "docs/knowledge/areas/x/page.md",
+            &format!("---\ntype: Concept\ntitle: Page\ndescription: d\nbee:\n  id: x-page\n  anchors: [a.rs]\n  verified_commit: {verified}\n---\n\nThe cap reads `old_limit`.\n"),
+        );
+        git(root, &["add", "docs"]);
+        git(root, &["commit", "-qm", "page"]);
+        commit(root, "c-1", "a.rs", "fn new_limit() {}\n");
+        commit(root, "c-2", "b.rs", "two\n");
+
+        let refused = freshness_refusal(root, "c-1", &["a.rs".to_string()]).unwrap();
+        assert!(refused.contains("docs/knowledge/areas/x/page.md (suspect: old_limit)"), "{refused}");
+
+        commit(root, "c-3", "a.rs", "fn new_limit() {}\nfn other() {}\n");
+        assert_eq!(freshness_refusal(root, "c-3", &["a.rs".to_string()]), None);
+        assert_eq!(freshness_refusal(root, "c-4", &["a.rs".to_string()]), None);
+    }
 }
