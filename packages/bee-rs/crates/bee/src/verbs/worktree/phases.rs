@@ -253,9 +253,10 @@ fn capped_cells_for_landing(
     let Ok(all) = crate::verbs::drivers::list_cells_including_archive(main_root, feature, Some("capped")) else {
         return Vec::new();
     };
-    proof
-        .commits
-        .iter()
+    let recorded = proof.commits.iter().map(|(id, commit)| (id, cap_landing::CapCommit::Recorded(commit.clone())));
+    let unrecorded = proof.unrecorded.iter().map(|(id, word)| (id, cap_landing::CapCommit::Unrecorded(word.clone())));
+    recorded
+        .chain(unrecorded)
         .map(|(id, commit)| {
             let files = all
                 .iter()
@@ -267,7 +268,7 @@ fn capped_cells_for_landing(
                 .unwrap_or_default();
             cap_landing::CappedCell {
                 id: id.clone(),
-                commit: commit.clone(),
+                commit,
                 patch_id: proof
                     .patch_ids
                     .iter()
@@ -823,7 +824,7 @@ pub(crate) fn merge_stage(
         .unwrap_or((Vec::new(), Vec::new()));
 
     if let (Some(proof), Some(feature)) = (&proof, identity.feature.as_deref())
-        && !proof.commits.is_empty()
+        && !(proof.commits.is_empty() && proof.unrecorded.is_empty())
     {
         let cells = capped_cells_for_landing(main_root, feature, proof);
         let patch_ids: Option<Vec<String>> = branch_ids

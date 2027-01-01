@@ -435,7 +435,10 @@ Name a test file (`--test <name>`).
   `report.commit` is `pending` under `--commit-pending`, else `unknown` for a
   job report and `none` for a plain one, never HEAD; `names_a_commit` in
   `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` makes each
-  reader treat those words as no commit.
+  reader treat those words as no commit. The merge door still checks the listed
+  paths of a `pending` or `unknown` cell and warns that no commit is recorded,
+  because dropping the cell would let a merge land without its work
+  (`packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs`).
 
 - Coverage-judgement-first trailing test unit and the test shape
   (B44/R94/R95): instruction text only — `skills/bee-planning/SKILL.md`,

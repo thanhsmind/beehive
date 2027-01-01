@@ -46,6 +46,7 @@ pub(crate) struct ProofCheck {
     /// answers.
     pub(crate) commits: Vec<(String, String)>,
     pub(crate) patch_ids: Vec<(String, String)>,
+    pub(crate) unrecorded: Vec<(String, String)>,
     pub(crate) unpaired: Vec<String>,
 }
 
@@ -175,6 +176,7 @@ pub(crate) fn feature_proof_check(
     let mut bad_ids: Vec<String> = Vec::new();
     let mut commits: Vec<(String, String)> = Vec::new();
     let mut patch_ids: Vec<(String, String)> = Vec::new();
+    let mut unrecorded: Vec<(String, String)> = Vec::new();
     let mut proven_count = 0usize;
     let mut legacy_count = 0usize;
     let mut unpaired: Vec<String> = Vec::new();
@@ -207,6 +209,8 @@ pub(crate) fn feature_proof_check(
                     patch_ids.push((id.clone(), pid.to_string()));
                 }
                 commits.push((id, commit));
+            } else if !id.is_empty() && matches!(commit.as_str(), "pending" | "unknown") {
+                unrecorded.push((id, commit));
             }
             continue;
         }
@@ -215,5 +219,5 @@ pub(crate) fn feature_proof_check(
         }
     }
     let blocking = !bad_ids.is_empty() || !unpaired.is_empty();
-    Ok(ProofCheck { blocking, bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids })
+    Ok(ProofCheck { blocking, bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids, unrecorded })
 }
