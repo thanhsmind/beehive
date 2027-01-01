@@ -48,21 +48,56 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "leader-release",
-    "outcome": null,
-    "files_changed": [],
-    "deviations": [],
+    "outcome": "Release 2.145.0 is live: scripts/release.sh printed its final OK, the release commit is 7bc2339d and tag v2.145.0 is on origin at it",
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
+    "deviations": [
+      "sync-ack: the release script owns the manifest bump and its regen chain"
+    ],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-01T13:32:38.831Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "exit 0; clippy and the whole cargo test passed in the script's test gate, the smoke ended green with 9 steps, CI https://github.com/thanhsmind/beehive/actions/runs/53144361464 and Windows https://github.com/thanhsmind/beehive/actions/runs/53144361685 were green on 7bc2339d before the tag",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
-    "verify_command": null,
-    "claimed_at": "2027-01-01T13:18:04.311Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.145.0 --wait-ci && bee dev release-manifest --check",
+    "claimed_at": "2027-01-01T13:18:04.311Z",
+    "knowledge_delta": [],
+    "sync_ack": "the release script owns the manifest bump and its regen chain",
+    "no_mistakes": true,
+    "commit_pending": "scripts/release.sh makes the release commit 7bc2339d with no cell trailer",
+    "report": {
+      "outcome": "Release 2.145.0 is live: scripts/release.sh printed its final OK, the release commit is 7bc2339d and tag v2.145.0 is on origin at it",
+      "tests": "bash scripts/release.sh 2.145.0 --wait-ci && bee dev release-manifest --check — green:live — exit 0; clippy and the whole cargo test passed in the script's test gate, the smoke ended green with 9 steps, CI https://github.com/thanhsmind/beehive/actions/runs/53144361464 and Windows https://github.com/thanhsmind/beehive/actions/runs/53144361685 were green on 7bc2339d before the tag",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "found": [
+        "the two macOS files were not there yet when the script ended",
+        "the script could not remove four temporary paths in /tmp"
+      ],
+      "stopped": "no",
+      "deviations": [],
+      "commit": "pending"
+    },
+    "found": [
+      "the two macOS files were not there yet when the script ended",
+      "the script could not remove four temporary paths in /tmp"
+    ],
+    "stopped": "no",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }
