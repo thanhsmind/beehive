@@ -27,9 +27,14 @@ pub(crate) trait Lookups {
     fn blob_at(&self, side: Side, path: &str) -> Blob;
 }
 
+pub(crate) enum CapCommit {
+    Recorded(String),
+    Unrecorded(String),
+}
+
 pub(crate) struct CappedCell {
     pub(crate) id: String,
-    pub(crate) commit: String,
+    pub(crate) commit: CapCommit,
     pub(crate) patch_id: Option<String>,
     pub(crate) files: Vec<String>,
 }
@@ -76,26 +81,30 @@ enum Carried {
 pub(crate) fn classify(facts: &Facts, lookups: &dyn Lookups) -> Landing {
     let mut out = Landing::default();
     for cell in facts.cells {
-        match place(cell, facts, lookups) {
-            Placement::OnMain => continue,
-            Placement::Unknown => {
-                out.warnings.push(Note {
+        match &cell.commit {
+            CapCommit::Unrecorded(word) => out.warnings.push(Note {
+                cell: cell.id.clone(),
+                reason: format!("no commit of this cell is recorded ({word}), so only its listed paths were checked"),
+            }),
+            CapCommit::Recorded(commit) => match place(commit, cell.patch_id.as_deref(), facts, lookups) {
+                Placement::OnMain => continue,
+                Placement::Unknown => {
+                    out.warnings.push(Note {
+                        cell: cell.id.clone(),
+                        reason: format!(
+                            "could not tell whether commit {commit} is on main or on the branch, so its listed paths were not checked"
+                        ),
+                    });
+                    continue;
+                }
+                Placement::Nowhere => out.warnings.push(Note {
                     cell: cell.id.clone(),
                     reason: format!(
-                        "could not tell whether commit {} is on main or on the branch, so its listed paths were not checked",
-                        cell.commit
+                        "recorded commit {commit} is on neither main nor the branch (a rebase or an amend can do this)"
                     ),
-                });
-                continue;
-            }
-            Placement::Nowhere => out.warnings.push(Note {
-                cell: cell.id.clone(),
-                reason: format!(
-                    "recorded commit {} is on neither main nor the branch (a rebase or an amend can do this)",
-                    cell.commit
-                ),
-            }),
-            Placement::OnBranch => {}
+                }),
+                Placement::OnBranch => {}
+            },
         }
         let mut missing = Vec::new();
         for raw in &cell.files {
@@ -126,13 +135,13 @@ pub(crate) fn classify(facts: &Facts, lookups: &dyn Lookups) -> Landing {
     out
 }
 
-fn place(cell: &CappedCell, facts: &Facts, lookups: &dyn Lookups) -> Placement {
-    let on_main = lookups.commit_on_main(&cell.commit);
+fn place(commit: &str, patch_id: Option<&str>, facts: &Facts, lookups: &dyn Lookups) -> Placement {
+    let on_main = lookups.commit_on_main(commit);
     if on_main == Tri::Yes {
         return Placement::OnMain;
     }
-    let on_branch = lookups.commit_on_branch(&cell.commit);
-    let patch_on_branch = match (&cell.patch_id, facts.branch_patch_ids) {
+    let on_branch = lookups.commit_on_branch(commit);
+    let patch_on_branch = match (patch_id, facts.branch_patch_ids) {
         (Some(pid), Some(ids)) => ids.iter().any(|id| id == pid),
         _ => false,
     };

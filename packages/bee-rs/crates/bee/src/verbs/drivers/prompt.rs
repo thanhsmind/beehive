@@ -118,6 +118,7 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "knowledge_rules",
             "role_build",
             "role_test",
+            "execute_contract",
         ]),
         "gather" | "reviewer" => Some(&[
             "brief",
@@ -126,6 +127,7 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "original_request",
             "seat",
             "review_head",
+            "review_guide",
         ]),
         "advisor" => Some(&[
             "brief",
@@ -134,6 +136,7 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "original_request",
             "seat",
             "learned_context",
+            "review_guide",
         ]),
         _ => None,
     }

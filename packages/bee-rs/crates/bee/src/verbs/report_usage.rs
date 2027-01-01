@@ -1,4 +1,4 @@
-use crate::hooks::session_close::{aggregate_usage, claude_projects_root, event_ms, js_date_parse, ms_to_iso, read_jsonl};
+use crate::hooks::session_close::{aggregate_usage, ModelAcc, claude_projects_root, event_ms, js_date_parse, ms_to_iso, read_jsonl};
 use crate::fsutil::{read_json, ReadJson};
 use crate::jsjson;
 use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
@@ -188,6 +188,27 @@ struct Row {
     cache: f64,
     output: f64,
     total: f64,
+    split: Split,
+}
+
+const SPLIT_KEYS: [&str; 5] = ["new_input", "cache_read", "cache_write", "model_turns", "tool_calls"];
+
+type Split = [Option<f64>; 5];
+
+fn add_split(into: &mut Split, from: Split) {
+    for (sum, part) in into.iter_mut().zip(from) {
+        *sum = sum.zip(part).map(|(a, b)| a + b);
+    }
+}
+
+fn split_of(acc: &ModelAcc) -> Split {
+    [
+        (!acc.lacks_input).then_some(acc.input),
+        (!acc.lacks_cache_read).then_some(acc.cache_read),
+        (!acc.lacks_cache_write).then_some(acc.cache_write),
+        Some(acc.turns as f64),
+        acc.has_tool_source.then_some(acc.tool_calls as f64),
+    ]
 }
 
 struct UsageReport {
@@ -203,12 +224,14 @@ struct UsageReport {
 
 impl UsageReport {
     fn totals(&self) -> Row {
-        let mut t = Row { model: String::new(), input: 0.0, cache: 0.0, output: 0.0, total: 0.0 };
+        let split = [(!self.rows.is_empty()).then_some(0.0); 5];
+        let mut t = Row { model: String::new(), input: 0.0, cache: 0.0, output: 0.0, total: 0.0, split };
         for r in &self.rows {
             t.input += r.input;
             t.cache += r.cache;
             t.output += r.output;
             t.total += r.total;
+            add_split(&mut t.split, r.split);
         }
         t
     }
@@ -323,7 +346,7 @@ fn merge_into(rows: &mut Vec<(String, Row)>, events: &[Value]) {
             None => {
                 rows.push((
                     model.clone(),
-                    Row { model: model.clone(), input: 0.0, cache: 0.0, output: 0.0, total: 0.0 },
+                    Row { model: model.clone(), input: 0.0, cache: 0.0, output: 0.0, total: 0.0, split: [Some(0.0); 5] },
                 ));
                 let last = rows.len() - 1;
                 &mut rows[last].1
@@ -335,6 +358,7 @@ fn merge_into(rows: &mut Vec<(String, Row)>, events: &[Value]) {
         row.cache += cache;
         row.output += acc.output;
         row.total += input + acc.output;
+        add_split(&mut row.split, split_of(&acc));
     }
 }
 
@@ -386,6 +410,17 @@ fn n(v: f64) -> u64 {
     }
 }
 
+fn recorded(v: Option<f64>) -> String {
+    v.map_or_else(|| "not recorded".to_string(), |v| n(v).to_string())
+}
+
+fn with_split(mut object: Value, split: Split) -> Value {
+    for (key, v) in SPLIT_KEYS.iter().zip(split) {
+        object[*key] = v.map_or(Value::Null, |v| Value::from(n(v)));
+    }
+    object
+}
+
 fn hhmmss(ms: f64) -> String {
     let total = if ms.is_finite() && ms > 0.0 { (ms / 1000.0).round() as u64 } else { 0 };
     format!("{:02}:{:02}:{:02}", total / 3600, (total % 3600) / 60, total % 60)
@@ -421,20 +456,26 @@ fn render_text(r: &UsageReport) -> String {
         n(t.output),
         n(t.cache)
     ));
+    let [new_input, cache_read, cache_write, model_turns, tool_calls] = t.split.map(recorded);
+    out.push_str(&format!(
+        "- **Input Split:** New: {new_input} | Cache Read: {cache_read} | Cache Write: {cache_write}\n"
+    ));
+    out.push_str(&format!("- **Model Turns:** {model_turns} | **Tool Calls:** {tool_calls}\n"));
     out.push_str(&format!("- **Herded Sessions:** {}\n\n", r.herding_sessions));
     out.push_str("#### Token Breakdown by Model:\n");
-    out.push_str("| Model Name | Input Tokens | Output Tokens | Total Tokens | Accounting Source |\n");
-    out.push_str("| :--- | :--- | :--- | :--- | :--- |\n");
+    out.push_str("| Model Name | Input Tokens | Output Tokens | Total Tokens | Accounting Source | New Input | Cache Read | Cache Write | Model Turns | Tool Calls |\n");
+    out.push_str("| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n");
     if r.rows.is_empty() {
-        out.push_str(&format!("| no usage in the window | 0 | 0 | 0 | {ACCOUNTING_SOURCE} |"));
+        out.push_str(&format!("| no usage in the window | 0 | 0 | 0 | {ACCOUNTING_SOURCE} |{}", " not recorded |".repeat(SPLIT_KEYS.len())));
     } else {
         for row in &r.rows {
             out.push_str(&format!(
-                "| {} | {} | {} | {} | {ACCOUNTING_SOURCE} |\n",
+                "| {} | {} | {} | {} | {ACCOUNTING_SOURCE} | {} |\n",
                 row.model,
                 n(row.input),
                 n(row.output),
-                n(row.total)
+                n(row.total),
+                row.split.map(recorded).join(" | ")
             ));
         }
         out.pop();
@@ -463,27 +504,28 @@ fn render_json(r: &UsageReport) -> Value {
             r.rows
                 .iter()
                 .map(|row| {
-                    json!({
+                    let object = json!({
                         "model": row.model,
                         "input": n(row.input),
                         "cache": n(row.cache),
                         "output": n(row.output),
                         "total": n(row.total),
                         "accounting_source": ACCOUNTING_SOURCE,
-                    })
+                    });
+                    with_split(object, row.split)
                 })
                 .collect(),
         ),
     );
     m.insert(
         "total".into(),
-        json!({
+        with_split(json!({
             "input": n(t.input),
             "cache": n(t.cache),
             "output": n(t.output),
             "total": n(t.total),
             "accounting_source": ACCOUNTING_SOURCE,
-        }),
+        }), t.split),
     );
     m.insert("transcript".into(), Value::String(r.transcript.display().to_string()));
     m.insert("subagent_files".into(), Value::from(r.subagent_files));

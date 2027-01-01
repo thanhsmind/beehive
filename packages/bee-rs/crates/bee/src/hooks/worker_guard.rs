@@ -2,6 +2,7 @@ use super::{deliver, Outcome, Reply};
 use super::write_guard::{
     command_basename, outward_segment_head, codex_read_only_exec, gh_read_only_form,
     gh_sub_and_args, fence_heredocs, is_separator, tokenize, tokenize_deep, find_git_invocations,
+    quote_end, quoted_text,
 };
 use serde_json::{Map, Value};
 use std::path::{Component, Path, PathBuf};
@@ -413,7 +414,8 @@ fn read_only_bash_blocked(command: &str, cwd: &Path, mailbox: Option<&Path>) -> 
     let moves_cwd = tokenize(command)
         .split(|t| is_separator(t))
         .any(|segment| segment.first().is_some_and(|head| command_basename(head) == "cd"));
-    let cwd = (!moves_cwd).then_some(cwd);
+    let entered = entered_folder(command, cwd);
+    let cwd = entered.as_deref().or((!moves_cwd).then_some(cwd));
     if ["$(", "`", "<(", ">("].iter().any(|s| command.contains(s)) {
         return Some("command substitution".to_string());
     }
@@ -437,10 +439,64 @@ fn read_only_bash_blocked(command: &str, cwd: &Path, mailbox: Option<&Path>) -> 
             return Some(blocked);
         }
     }
-    if stripped.contains('>') {
+    if unquoted(&stripped).map_or(stripped.contains('>'), |bare| bare.contains('>')) {
         return Some(format!("`{stripped}`"));
     }
     prefix_blocked(&tokens, &allowed_prefixes(READ_ONLY_ALLOWED)).map(|blocked| format!("`{blocked}`"))
+}
+
+fn unquoted(command: &str) -> Option<String> {
+    if command.contains("$'") || command.contains("${") {
+        return None;
+    }
+    let chars: Vec<char> = command.chars().collect();
+    let mut bare = String::new();
+    let mut i = 0usize;
+    while i < chars.len() {
+        match chars[i] {
+            '"' | '\'' => {
+                i = quote_end(&chars, i)? + 1;
+                bare.push('q');
+                continue;
+            }
+            '\\' => {
+                bare.extend(chars.iter().skip(i).take(2));
+                i += 2;
+                continue;
+            }
+            '#' if bare.chars().last().is_none_or(|p| p.is_whitespace() || ";&|()<>".contains(p)) => return None,
+            c => bare.push(c),
+        }
+        i += 1;
+    }
+    Some(bare)
+}
+
+fn entered_folder(command: &str, cwd: &Path) -> Option<PathBuf> {
+    let blank = [' ', '\t'];
+    let after_cd = command.trim_start().strip_prefix("cd")?;
+    let argument: Vec<char> = after_cd.strip_prefix(blank)?.trim_start_matches(blank).chars().collect();
+    let (folder, next) = if matches!(argument.first(), Some('"' | '\'')) {
+        quoted_text(&argument, 0)
+    } else {
+        let end = argument.iter().position(|&c| " \t\n\r;&|".contains(c)).unwrap_or(argument.len());
+        (argument[..end].iter().collect(), end)
+    };
+    let rest: String = argument[next..].iter().collect();
+    let literal = !folder.is_empty() && !folder.starts_with('-') && !folder.contains([
+        '$', '`', '*', '?', '[', '{', '~', '\\', '(', ')', '<', '>', '"', '\'',
+    ]);
+    if !literal || !rest.trim_start_matches(blank).starts_with("&&") {
+        return None;
+    }
+    let cds = tokenize(command).iter().filter(|t| command_basename(t) == "cd").count();
+    let bare = unquoted(&fence_heredocs(command))?.replace("&&", " ").replace(">&", ">");
+    if cds != 1 || bare.contains(['&', '\\']) {
+        return None;
+    }
+    let named = cwd.join(folder);
+    let settled = settle(&named);
+    (named.is_dir() && settled.is_dir()).then_some(settled)
 }
 
 fn strip_for_loops(tokens: &[String]) -> Result<Vec<String>, String> {
@@ -499,7 +555,7 @@ fn strip_redirects(command: &str, cwd: Option<&Path>, mailbox: Option<&Path>) ->
     while i < n {
         let ch = chars[i];
         if ch == '"' || ch == '\'' {
-            let end = chars[i + 1..].iter().position(|&c| c == ch).map_or(n, |p| p + i + 2);
+            let end = quote_end(&chars, i).map_or(n, |e| e + 1);
             out.extend(&chars[i..end]);
             i = end;
             continue;
@@ -535,9 +591,9 @@ fn strip_redirects(command: &str, cwd: Option<&Path>, mailbox: Option<&Path>) ->
         while i < n && !chars[i].is_whitespace() && !matches!(chars[i], ';' | '&' | '|' | '<' | '>' | '(' | ')') {
             let c = chars[i];
             if c == '"' || c == '\'' {
-                let close = chars[i + 1..].iter().position(|&q| q == c).map_or(n, |p| p + i + 1);
-                target.extend(&chars[i + 1..close]);
-                i = (close + 1).min(n);
+                let (text, next) = quoted_text(&chars, i);
+                target.push_str(&text);
+                i = next;
                 continue;
             }
             target.push(c);
@@ -580,7 +636,7 @@ fn fd_exec_flag(arg: &str) -> bool {
 fn read_only_denial(blocked: &str, mailbox: Option<&Path>) -> String {
     let zone = mailbox.map(|m| format!(" ({})", m.display())).unwrap_or_default();
     format!(
-        "bee worker-guard denied this call: {blocked} is not allowed — this herded run is read-only. You may still write your ack, report and result files in your job mailbox{zone}. FIX: put a blocker in your result file, or send it with `bee herding notify`."
+        "bee worker-guard denied this call: {blocked} is not allowed — this herded run is read-only. A simpler form of a permitted command is fine. You may still write your ack, report and result files in your job mailbox{zone}. FIX: put a blocker in your result file, or send it with `bee herding notify`."
     )
 }
 

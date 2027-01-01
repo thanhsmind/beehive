@@ -308,3 +308,9 @@ Read when: a `dispatch wave --run` row shows `judged` or `judge_errors`, or a te
 - Why: the leader paid several calls per cell between the implementer result and the cap. Rejected: passing the whole report text with the test cell as expected id, because one foreign block fails the whole text.
 - Rows carry `capped`, read from the store after the run, so the leader needs no follow-up read, and `judged`, the ids of the dep cells whose verdict this run recorded.
 - Find it in `record_judge_blocks` in `verbs/drivers/wave_run.rs`.
+
+## A wave result names its state (harness-chores D8)
+
+Read when: a `dispatch wave --run` exits 1 although no worker failed, or you read `state`, `counts` or `no_answer` in its result.
+
+An empty list and a job that nobody started are not success: `state` is one of `empty`, `incomplete`, `needs_settle`, `waiting` or `done`, and only `empty` and `incomplete` exit 1, also when each claim was refused and all items sit in `skipped`. `waiting` and `needs_settle` exit 0 because the leader has the next move, so read `state`, not the exit code, before you call a wave finished; nothing starts again by itself. Find the order of the states in `finish_value` in `verbs/drivers/wave_run.rs`.

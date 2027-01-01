@@ -102,6 +102,40 @@ pub(crate) fn orient_decision_line(decision: Option<&Value>) -> String {
     }
 }
 
+fn stored_merge_ready(main_root: &Path, feature: &str) -> Option<Value> {
+    let read = |file: PathBuf| {
+        std::fs::read_to_string(file).ok().and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+    };
+    let bee = main_root.join(".bee");
+    let lane = bee.join("lanes").join(format!("{feature}.json"));
+    let record = if lane.exists() {
+        read(lane)
+    } else {
+        read(bee.join("state.json")).filter(|s| str_eq(vget(s, "feature"), feature))
+    };
+    vget(&record?, crate::verbs::workflow_store::merge_ready::KEY).cloned()
+}
+
+fn merge_facts(main_root: &Path, worktree_root: &Path, feature: &str, status: &JMap) -> Value {
+    let mut facts = crate::verbs::worktree::proof_facts(main_root, Some(worktree_root));
+    let stored = stored_merge_ready(main_root, feature);
+    let open_gates: Vec<&str> = GATE_NAMES
+        .iter()
+        .copied()
+        .filter(|gate| !opt_truthy(status.get("gates").and_then(|gates| vget(gates, gate))))
+        .collect();
+    if let Value::Object(m) = &mut facts {
+        for key in ["blocked_by", "uat"] {
+            if let Some(v) = stored.as_ref().and_then(|s| vget(s, key)) {
+                m.insert(key.into(), v.clone());
+            }
+        }
+        m.insert("open_gates".into(), json!(open_gates));
+        m.insert("merge_right".into(), json!("owner"));
+    }
+    facts
+}
+
 /// bee.mjs orientWorktreeContext — BOTH halves. Inside a GRANTED worktree the
 /// packet carries the merge-back state; from the MAIN checkout with a
 /// code-touching active feature that already has a granted worktree, it
@@ -114,6 +148,7 @@ pub(crate) fn orient_worktree_context(ctx: &mut Ctx, status: &JMap) -> R<Option<
         // linked worktree (its own storeRoot === its own worktreeRoot).
         if let Some(linked) = ctx.granted_worktree() {
             let id = linked.id.clone();
+            let worktree_root = linked.worktree_root.clone();
             let branch = read_worktree_branch(&linked.main_root, &id);
             let mut m = JMap::new();
             m.insert("location".into(), json!("worktree"));
@@ -130,6 +165,12 @@ pub(crate) fn orient_worktree_context(ctx: &mut Ctx, status: &JMap) -> R<Option<
                 "merge_command".into(),
                 json!(format!("bee worktree merge --id {id}")),
             );
+            if let Some(feature) = status.get("feature").and_then(Value::as_str)
+                && crate::verbs::worktree::resolve_worktree_feature(&worktree_root).feature.as_deref()
+                    == Some(feature)
+            {
+                m.insert("merge_facts".into(), merge_facts(&linked.main_root, &worktree_root, feature, status));
+            }
             return Ok(Some(m));
         }
         // `resolution.worktreeResolution !== 'ordinary'` — an UNGRANTED linked
@@ -173,6 +214,10 @@ pub(crate) fn orient_worktree_context(ctx: &mut Ctx, status: &JMap) -> R<Option<
         m.insert("feature".into(), feature);
         m.insert("path".into(), json!(worktree_root.clone()));
         m.insert("guidance".into(), json!(format!("bee worktree enter --id {id}")));
+        m.insert(
+            "merge_facts".into(),
+            merge_facts(&root, Path::new(&worktree_root), &feature_str, status),
+        );
         Ok(Some(m))
     };
     match attempt(ctx) {
@@ -752,19 +797,20 @@ pub(crate) fn class_packet(root: &Path, class: &str) -> JMap {
     packet
 }
 
-const PLANNING_SKILL_DIRS: [&str; 3] = [
-    "skills/bee-planning",
-    ".claude/skills/bee-planning",
-    ".agents/skills/bee-planning",
-];
+const PLANNING_SKILL_ROOTS: [&str; 3] = ["skills", ".claude/skills", ".agents/skills"];
+
+pub(crate) fn skill_file_ref(root: &Path, skill: &str, file: &str, skill_roots: &[&str]) -> Option<String> {
+    skill_roots
+        .iter()
+        .map(|skills| format!("{skills}/{skill}/{file}"))
+        .find(|rel| root.join(rel).is_file())
+}
 
 fn playbook_ref(root: &Path, rel: &str) -> String {
-    match PLANNING_SKILL_DIRS.iter().find(|d| root.join(d).join("playbooks").join(rel).is_file()) {
-        Some(dir) => format!("{dir}/playbooks/{rel}"),
-        None => format!(
-            "skill bee-planning: playbooks/{rel} — load bee-planning with skill_get and open this file under its local.path"
-        ),
-    }
+    let file = format!("playbooks/{rel}");
+    skill_file_ref(root, "bee-planning", &file, &PLANNING_SKILL_ROOTS).unwrap_or_else(|| {
+        format!("skill bee-planning: {file} — load bee-planning with skill_get and open this file under its local.path")
+    })
 }
 
 pub(crate) fn render_class_text(packet: &JMap) -> String {
@@ -864,6 +910,14 @@ pub(crate) fn render_orient_text(packet: &JMap) -> String {
         }
     if let Some(line) = worktree_line {
         lines.push(line);
+    }
+    if let Some(facts) = worktree.and_then(|w| vget(w, "merge_facts")) {
+        let dirty = if opt_truthy(vget(facts, "dirty")) { ", uncommitted changes" } else { "" };
+        lines.push(format!(
+            "merge proof: {}{dirty} — the merge is the {}'s",
+            tpl(vget(facts, "state")),
+            tpl(vget(facts, "merge_right"))
+        ));
     }
     // Present only when the route selected something — the packet omits the
     // key otherwise, so there is no empty-block branch to write here.

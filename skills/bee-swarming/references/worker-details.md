@@ -45,7 +45,7 @@ Startup runs ZERO of these: the dispatch prompt inlines the cell JSON and the st
 
 ```text
 .bee/bin/bee reservations reserve --agent "<name>" --cell "<id>" --path "<path>" --ttl 3600
-.bee/bin/bee finish --id <id> --report '<json with the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
+.bee/bin/bee cells finish --id <id> --report '<json with outcome and the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
 .bee/bin/bee decisions active --recent 3
 ```
 
@@ -187,7 +187,7 @@ git commit -m "<Imperative summary matching the cap outcome>" -m "cell: <cell-id
 
 ## Result Field Spec
 
-The Result form — the status token and the fenced JSON block beside it — has one home: `packages/bee/prompts/worker-cell.md`. The four token reports are in `bee-swarming/references/swarming-reference.md` ("Result Formats"). A report file follows "Evidence Report Budget" below.
+The Result form — the status token and the report JSON — has one home: `packages/bee/prompts/worker-cell.md`. The four token reports are in `bee-swarming/references/swarming-reference.md` ("Result Formats"). A report file follows "Evidence Report Budget" below.
 
 When dispatched with native worktree isolation, also report the observed working
 directory, symbolic ref (or detached state), and resulting commit. These values
@@ -254,7 +254,7 @@ A re-dispatched cell (rescue rung) starts a **fresh** budget — the 2-consult c
 
 Both shapes pass **inline in the consult prompt or via stdin — never a `/tmp` path**. Never include secrets or env values.
 
-The **nudge consult** is lead-owned, triggered by a supervisor `advisor-nudge` row rather than a red verify. It reuses the configured `advisor` slot via `bee dispatch prepare --kind advisor --purpose "nudge <row-id>: <cell-id>"`. It carries the nudge bundle shape above, and its budget is one consult per nudge row because the mailbox point key already forbids a second nudge on the same point. The bundle rides the prompt body, never `--brief-file`. The return form is fixed:
+The **nudge consult** is lead-owned, triggered by a supervisor `advisor-nudge` row rather than a red verify. It reuses the configured `advisor` slot via `bee dispatch prepare --runtime <runtime> --kind advisor --purpose "nudge <row-id>: <cell-id>"`. It carries the nudge bundle shape above, and its budget is one consult per nudge row because the mailbox point key already forbids a second nudge on the same point. The bundle rides the prompt body, never `--brief-file`. The return form is fixed:
 
 ```text
 verdict: on-track|redirect|stop

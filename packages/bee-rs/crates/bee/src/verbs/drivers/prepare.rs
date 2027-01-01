@@ -1450,17 +1450,14 @@ pub(crate) fn parse_expertise(raw: &str) -> Result<Vec<ExpertiseEntry>, String> 
 pub(crate) const REVIEWER_DEFAULT_EXPERTISE: &str =
     ".bee/expertise/review.md :: finding quality and severity calibration :: Where to look";
 
-pub(crate) fn reviewer_default_expertise_block(root: &Path) -> Option<String> {
-    if root.join(".bee/expertise/review.md").exists() {
-        let entries = parse_expertise(REVIEWER_DEFAULT_EXPERTISE).ok()?;
-        let lines: Vec<String> = entries
-            .iter()
-            .map(|e| format!("- {} — {}. Read it to {}.", e.path, e.purpose, e.read_to))
-            .collect();
-        Some(lines.join("\n"))
-    } else {
-        None
-    }
+pub(crate) fn reviewer_default_expertise_block(root: &Path, worktree_root: &str) -> Option<String> {
+    let guide = review_guide_path(root, worktree_root)?;
+    let entries = parse_expertise(REVIEWER_DEFAULT_EXPERTISE).ok()?;
+    let lines: Vec<String> = entries
+        .iter()
+        .map(|e| format!("- {guide} — {}. Read it to {}.", e.purpose, e.read_to))
+        .collect();
+    Some(lines.join("\n"))
 }
 
 /// D5/D6 — the user's verbatim request, framed for a prompt, or `""`.
@@ -1538,22 +1535,205 @@ pub(crate) fn resolve_cell_advisor(
     Some(line)
 }
 
+const UPSTREAM_ITEM_LIMIT: usize = 300;
+const UPSTREAM_UNNAMED_LIMIT: usize = 6;
+const UPSTREAM_LEAD: &str = "A record at the commit of each source, no order: check a named red one time before you act, repair it only inside your files, else report it.";
+const HAND_WORDS: [&str; 3] = ["for", "to", "by"];
+const BETWEEN_WORDS: [&str; 4] = ["a", "an", "the", "cell"];
+const OWNER_VERBS: [&str; 8] = ["runs", "owns", "renders", "repairs", "fixes", "handles", "owes", "does"];
+const HARD_WORDS: [&str; 26] = [
+    "red", "fail", "fails", "failed", "failing", "failure", "failures", "broken", "block", "blocks",
+    "blocked", "blocking", "blocker", "blockers", "gate", "gates", "gated", "unsafe", "safety",
+    "security", "secret", "secrets", "error", "errors", "danger", "dangerous",
+];
+
+enum Receiver {
+    ThisCell,
+    Nobody,
+    Leader,
+    OtherCell,
+}
+
+fn stored_cell_ids(root: &Path) -> HashSet<String> {
+    let mut dirs = vec![cells_dir(root)];
+    if let Ok(entries) = std::fs::read_dir(cells_dir(root).join(ARCHIVE_DIR_NAME)) {
+        dirs.extend(entries.flatten().map(|entry| entry.path()));
+    }
+    dirs.iter()
+        .filter_map(|dir| std::fs::read_dir(dir).ok())
+        .flat_map(|entries| entries.flatten())
+        .filter_map(|entry| {
+            entry.file_name().to_str()?.strip_suffix(".json").map(str::to_string)
+        })
+        .collect()
+}
+
+fn named_words<'a>(text: &'a str, joiners: &'a str) -> impl Iterator<Item = &'a str> {
+    text.split(move |c: char| !(c.is_ascii_alphanumeric() || joiners.contains(c)))
+        .map(|word| word.trim_end_matches(['.', '-']))
+        .filter(|word| !word.is_empty())
+}
+
+fn receiver_of(text: &str, cell: &Value, source: &str, known: &HashSet<String>) -> Receiver {
+    let this = tpl(vget(cell, "id"));
+    let files: Vec<&str> = match vget(cell, "files") {
+        Some(Value::Array(items)) => items
+            .iter()
+            .filter_map(Value::as_str)
+            .filter(|file| !file.contains(['*', '?', '[', '{']))
+            .collect(),
+        _ => Vec::new(),
+    };
+    if named_words(text, "._-").any(|word| word == this)
+        || named_words(text, "._-/").any(|word| files.contains(&word))
+    {
+        return Receiver::ThisCell;
+    }
+    handed_to(text, source, known)
+}
+
+fn one_of(word: &str, list: &[&str]) -> bool {
+    list.iter().any(|entry| word.eq_ignore_ascii_case(entry))
+}
+
+fn handed_to(text: &str, source: &str, known: &HashSet<String>) -> Receiver {
+    let words: Vec<&str> = named_words(text, "._-").collect();
+    for (at, word) in words.iter().enumerate() {
+        let leader = word.eq_ignore_ascii_case("leader");
+        if !leader && !(*word != source && word.contains('-') && known.contains(*word)) {
+            continue;
+        }
+        let mut before = at;
+        let mut after_cell = false;
+        while before > 0 && one_of(words[before - 1], &BETWEEN_WORDS) {
+            after_cell |= words[before - 1].eq_ignore_ascii_case("cell");
+            before -= 1;
+        }
+        let after_hand_word = before > 0 && one_of(words[before - 1], &HAND_WORDS);
+        let before_verb = words.get(at + 1).is_some_and(|next| one_of(next, &OWNER_VERBS))
+            && !words.get(at + 2).is_some_and(|next| next.eq_ignore_ascii_case("not"));
+        if after_cell || after_hand_word || before_verb {
+            return if leader { Receiver::Leader } else { Receiver::OtherCell };
+        }
+    }
+    Receiver::Nobody
+}
+
+fn hard_fact(text: &str) -> bool {
+    named_words(text, "_-")
+        .filter(|word| !word.eq_ignore_ascii_case("red-first"))
+        .flat_map(|word| word.split('-'))
+        .any(|part| one_of(part, &HARD_WORDS))
+}
+
+fn report_texts(report: &Value, key: &str) -> Vec<String> {
+    let items = match vget(report, key) {
+        None | Some(Value::Null) => Vec::new(),
+        Some(Value::Array(items)) => items.clone(),
+        Some(other) => vec![other.clone()],
+    };
+    items
+        .iter()
+        .map(|item| match item {
+            Value::String(_) => one_line(Some(item), usize::MAX),
+            other => other.to_string(),
+        })
+        .filter(|text| !text.is_empty())
+        .collect()
+}
+
+fn left_open_lines(
+    report: &Value,
+    cell: &Value,
+    source: &str,
+    known: &HashSet<String>,
+    deviations: &[String],
+) -> (Vec<String>, bool) {
+    let mut seen = HashSet::new();
+    let (mut stopped, mut mine) = (Vec::new(), Vec::new());
+    let (mut hard, mut unnamed) = (Vec::new(), Vec::new());
+    let mut elsewhere = 0;
+    let mut in_deviations = false;
+    for (key, kind) in [("stopped", "stopped"), ("skipped", "skipped"), ("unknowns", "unknown")] {
+        for text in report_texts(report, key) {
+            if !seen.insert(text.clone()) {
+                continue;
+            }
+            if deviations.iter().any(|deviation| deviation.contains(&text)) {
+                in_deviations = true;
+                continue;
+            }
+            let is_hard = hard_fact(&text);
+            let receiver = receiver_of(&text, cell, source, known);
+            let label = match receiver {
+                Receiver::ThisCell => ", for this cell",
+                Receiver::Leader if is_hard || key == "stopped" => ", for the leader",
+                Receiver::OtherCell if is_hard || key == "stopped" => ", for another cell",
+                _ => "",
+            };
+            let limit = if is_hard { usize::MAX } else { UPSTREAM_ITEM_LIMIT };
+            let line = format!("  - {kind}{label}: {}", one_line(Some(&Value::String(text)), limit));
+            if key == "stopped" {
+                stopped.push(line);
+            } else if matches!(receiver, Receiver::ThisCell) {
+                mine.push(line);
+            } else if is_hard {
+                hard.push(line);
+            } else if matches!(receiver, Receiver::Nobody) {
+                unnamed.push(line);
+            } else {
+                elsewhere += 1;
+            }
+        }
+    }
+    let full_report = format!("bee cells show --id {source}");
+    let more = unnamed.len().saturating_sub(UPSTREAM_UNNAMED_LIMIT);
+    unnamed.truncate(UPSTREAM_UNNAMED_LIMIT);
+    let mut lines = stopped;
+    lines.append(&mut mine);
+    lines.append(&mut hard);
+    lines.append(&mut unnamed);
+    let shown = !lines.is_empty() || in_deviations;
+    if more > 0 {
+        lines.push(format!("  - +{more} more with no receiver named: {full_report}"));
+    }
+    if elsewhere > 0 {
+        lines.push(format!(
+            "  - {elsewhere} item(s) for the leader or another cell not shown: {full_report}"
+        ));
+    }
+    (lines, shown)
+}
+
 pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
     let deps = match vget(cell, "deps") {
         Some(Value::Array(items)) => items.clone(),
         _ => Vec::new(),
     };
     let mut lines = Vec::new();
+    let mut any_left_open = false;
+    let stored = std::cell::LazyCell::new(|| stored_cell_ids(root));
     for dep in deps {
         let Value::String(id) = dep else { continue };
-        let Some(loaded) = read_cell(root, &id).ok().flatten() else {
-            lines.push(format!("- {id} — missing"));
+        let loaded = read_cell(root, &id).ok().flatten().filter(is_plain_object);
+        let Some(loaded) = loaded else {
+            lines.push(if stored.contains(&id) {
+                format!("- {id} — unreadable: its cell file cannot be read, so nothing is known")
+            } else {
+                format!("- {id} — absent: no cell file has this id")
+            });
             continue;
         };
         let status = tpl(vget(&loaded, "status"));
+        if status != "capped" {
+            lines.push(format!("- {id} — not capped (status {status}): nothing is handed over yet"));
+            continue;
+        }
         let report = vget(&loaded, "trace").and_then(|t| vget(t, "report")).filter(|r| is_plain_object(r));
-        let (true, Some(report)) = (status == "capped", report) else {
-            lines.push(format!("- {id} — {status}"));
+        let Some(report) = report else {
+            lines.push(format!(
+                "- {id} — capped with no stored report: nothing is known, which is not a pass"
+            ));
             continue;
         };
         let files: Vec<String> = match vget(report, "files") {
@@ -1564,23 +1744,78 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
         if files.len() > 20 {
             listed.push_str(&format!(" (+{} more)", files.len() - 20));
         }
+        let unanswered = ["skipped", "unknowns"]
+            .iter()
+            .all(|key| matches!(vget(report, key), None | Some(Value::Null)));
+        let no_answer = if unanswered { "; open items: no answer" } else { "" };
+        let from_branch = vget(&loaded, "trace")
+            .and_then(|t| vget(t, "files_source"))
+            .and_then(|record| vget(record, "source"))
+            .and_then(Value::as_str)
+            .is_some_and(|origin| origin.starts_with("branch diff"));
+        let not_sure = if from_branch { " (branch diff, not sure)" } else { "" };
         lines.push(format!(
-            "- {id} — {}: outcome {}; commit {}; files {listed}",
+            "- {id} — {}: outcome {}; commit {}; files {listed}{not_sure}{no_answer}",
             one_line(vget(&loaded, "title"), usize::MAX),
             one_line(vget(report, "outcome"), usize::MAX),
             one_line(vget(report, "commit"), usize::MAX),
         ));
-        if let Some(Value::Array(deviations)) = vget(report, "deviations") {
-            for deviation in deviations {
-                lines.push(format!("  - {}", one_line(Some(deviation), 300)));
+        let mut deviations = Vec::new();
+        if let Some(Value::Array(items)) = vget(report, "deviations") {
+            for item in items {
+                let text = one_line(Some(item), UPSTREAM_ITEM_LIMIT);
+                if !text.trim_end_matches('.').eq_ignore_ascii_case("followed the plan") {
+                    lines.push(format!("  - deviation: {text}"));
+                    deviations.push(text);
+                }
             }
         }
+        let (left_open, shown) = left_open_lines(report, cell, &id, &stored, &deviations);
+        any_left_open |= shown;
+        lines.extend(left_open);
+    }
+    if any_left_open {
+        lines.insert(0, UPSTREAM_LEAD.to_string());
     }
     lines
 }
 
+fn execute_contract(root: &Path, worktree_root: &str, control_root: &str, runtime: &str) -> String {
+    const SKILL: &str = "bee-swarming";
+    const FILE: &str = "references/execute.md";
+    let (own, other) = if matches!(runtime, "codex" | "pi" | "agy") {
+        (".agents/skills", ".claude/skills")
+    } else {
+        (".claude/skills", ".agents/skills")
+    };
+    let skill_roots = ["skills", own, other];
+    let find = |tree: &Path| crate::verbs::status_full::skill_file_ref(tree, SKILL, FILE, &skill_roots);
+    let tree = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
+    if let Some(rel) = find(tree) {
+        return rel;
+    }
+    if !worktree_root.is_empty() {
+        let control = if control_root.is_empty() { root } else { Path::new(control_root) };
+        if let Some(rel) = find(control) {
+            return control.join(rel).display().to_string();
+        }
+    }
+    format!("skill {SKILL}: {FILE} — load {SKILL} with skill_get and open this file under its local.path; when that does not open it, go on from this prompt")
+}
+
+fn review_guide_path(root: &Path, worktree_root: &str) -> Option<&'static str> {
+    const SOURCE: &str = "expertise/review.md";
+    const INSTALLED: &str = ".bee/expertise/review.md";
+    let tree = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
+    if tree.join("packages/bee/AGENTS.block.md").is_file() && tree.join(SOURCE).is_file() {
+        return Some(SOURCE);
+    }
+    (tree.join(INSTALLED).is_file() || root.join(INSTALLED).is_file()).then_some(INSTALLED)
+}
+
 pub(crate) fn prompt_body_for(
     root: &Path,
+    runtime: &str,
     kind: &str,
     cell: Option<&Value>,
     worker: Option<&str>,
@@ -1629,6 +1864,10 @@ pub(crate) fn prompt_body_for(
             }
             _ => review_head_at(root),
         };
+        let worktree_root = worktree_location.map_or("", |(worktree_root, _)| worktree_root);
+        let review_guide = review_guide_path(root, worktree_root).unwrap_or(
+            ".bee/expertise/review.md (not found here; use the lens and the brief)",
+        );
         let learned = match advisor_learned_context(root, kind, lane_feature, brief)? {
             Some((_, lines)) => lines.join("\n"),
             None => String::new(),
@@ -1642,6 +1881,7 @@ pub(crate) fn prompt_body_for(
                 ("original_request", &original_request),
                 ("seat", seat.unwrap_or("")),
                 ("review_head", &review_head),
+                ("review_guide", review_guide),
                 ("learned_context", &learned),
             ],
         ));
@@ -1657,6 +1897,7 @@ pub(crate) fn prompt_body_for(
     // (possibly bundle-less, possibly stale) checkout.
     let bundle_root: &Path = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
     let learned = cell_learned_context(root, bundle_root, cell)?.1.join("\n");
+    let execute_contract = execute_contract(root, worktree_root, control_root, runtime);
     let principles = skills.map_or("", |block| block.text.as_str());
     let answered = crate::verbs::cells::park_answers(cell)
         .into_iter()
@@ -1710,6 +1951,7 @@ pub(crate) fn prompt_body_for(
             ("knowledge_rules", &knowledge_rules),
             ("role_build", role_build),
             ("role_test", role_test),
+            ("execute_contract", &execute_contract),
         ],
     ))
 }
@@ -2096,16 +2338,6 @@ pub(crate) fn prepare_dispatch_wire_out(
     let mut cell: Option<Value> = None;
     let mut ownership_override: Option<Value> = None;
     let mut resolved_worker: Option<String> = None;
-
-    let default_reviewer_expertise = if kind == "reviewer"
-        && (expertise.is_none() || expertise.is_some_and(|e| e.trim().is_empty()))
-        && (brief.is_none() || brief.is_some_and(|b| b.trim().is_empty()))
-    {
-        reviewer_default_expertise_block(root)
-    } else {
-        None
-    };
-    let expertise = expertise.filter(|e| !e.trim().is_empty()).or(default_reviewer_expertise.as_deref());
 
     if kind == "cell" {
         let Some(cell_id) = cell_id else {
@@ -2579,6 +2811,17 @@ pub(crate) fn prepare_dispatch_wire_out(
                 .map(|(_id, worktree_root)| (worktree_root, root.to_string_lossy().into_owned()))
         });
 
+    let default_reviewer_expertise = if kind == "reviewer"
+        && (expertise.is_none() || expertise.is_some_and(|e| e.trim().is_empty()))
+        && (brief.is_none() || brief.is_some_and(|b| b.trim().is_empty()))
+    {
+        let worktree_root = worktree_location.as_ref().map_or("", |(w, _)| w.as_str());
+        reviewer_default_expertise_block(root, worktree_root)
+    } else {
+        None
+    };
+    let expertise = expertise.filter(|e| !e.trim().is_empty()).or(default_reviewer_expertise.as_deref());
+
     // D2 (06e49368): the default slot resolves ONCE, through an explicit arm.
     // A kind with no arm refuses here — it never falls through onto the
     // advisor slot. Unreachable today (both gates enum-check `kind` against
@@ -2970,6 +3213,7 @@ pub(crate) fn prepare_dispatch_wire_out(
     };
     let prompt_body = match prompt_body_for(
         root,
+        runtime,
         kind,
         cell.as_ref(),
         resolved_worker.as_deref(),

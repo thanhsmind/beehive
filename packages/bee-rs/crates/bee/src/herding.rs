@@ -1870,6 +1870,11 @@ fn digest_fields(res: &mailbox::MailboxResult) -> Vec<(&'static str, String)> {
         ("proof", res.proof.clone()),
         ("files_changed", res.files_changed.join(", ")),
     ];
+    for (key, value) in [("reaction", &res.handback.reaction), ("stopped", &res.handback.stopped)] {
+        if let Some(value) = value {
+            fields.push((key, value.clone()));
+        }
+    }
     let handback = [
         ("found", &res.handback.found),
         ("unknowns", &res.handback.unknowns),

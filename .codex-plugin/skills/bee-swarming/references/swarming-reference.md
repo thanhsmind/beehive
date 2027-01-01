@@ -472,13 +472,15 @@ Default: no session history, no other cells, no orchestrator reasoning. A worker
 
 ## Result Formats (expected back from workers)
 
-The Result form — the fenced JSON block beside the status token, with its
-`tests` proof line and `mistakes` shape — has one home: the rendered worker
-prompt, `packages/bee/prompts/worker-cell.md`. Its keys are the ones
+The Result form, with its `tests` proof line and `mistakes` shape, has one
+home: the rendered worker prompt, `packages/bee/prompts/worker-cell.md`. Its keys are the ones
 `bee cells finish --report` validates onto the trace: a three-part
 `mistakes` entry (`<what went wrong> — <what would have been better> —
 <fix-at>`), `knowledge_used`, `knowledge_wrong`, `baseline`, and the five
 optional keys below. This section keeps how the orchestrator reads the form.
+A worker that capped gave the form once, in `--report`: read the stored report
+with `bee cells show --id <id>`. A worker that did not cap prints the JSON
+block beside its status token.
 
 - A `mistakes` of `[]` says the cell hit none; leaving the key out records
   no answer, and `bee close` refuses the feature naming that cell.
@@ -492,10 +494,11 @@ optional keys below. This section keeps how the orchestrator reads the form.
 - `deviations` — one departure line each, or one line reading
   `followed the plan` (the departure line, below).
 
-Five keys are optional. Send them when they carry an answer:
+`commit` and `files` are optional, and `cells finish` fills them. Five more keys
+are optional; send them when they carry an answer:
 
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>"], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>"], "mistakes": [], "reaction": "partial", "skipped": ["<check not run> — <reason>"], "unknowns": ["<assumption not proven>"], "found": ["<discovery outside the cell>"], "stopped": "<part not done> — <evidence the premise is false>"}
+{"outcome": "<one line>", "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>"], "mistakes": [], "reaction": "partial", "skipped": ["<check not run> — <reason>"], "unknowns": ["<assumption not proven>"], "found": ["<discovery outside the cell>"], "stopped": "<part not done> — <evidence the premise is false>"}
 ```
 
 - `reaction` — your stance toward the brief, one of `confirm`,
@@ -522,11 +525,7 @@ Native subagents also return these token-markdown reports as their final message
 ```text
 [DONE] <cell-id>: <title>
 Nickname: <name>
-Files modified: <paths>
 Reservations: reserved <paths>; released yes|no
-Tests: <command> — <result> — <scope reason>
-Departure: <what was done differently> — <why> — <kind>, or "followed the plan"
-Commit: <hash>
 Next action: <suggestion for the orchestrator>
 ```
 
@@ -562,7 +561,7 @@ On each result: update the cell if the worker could not (`block` with reason), c
 
 A `[BLOCKED]` whose worker recorded a dissent owes its `.bee/bin/bee cells dissent-verdict --id <cell> --verdict accept|reject|escalate --reason "<why>"` before the related work resumes — the verdict is the orchestrator's, an obligation per 4b7aa303; `bee close` and `bee worktree merge` both refuse while one is unanswered.
 
-**The departure line.** The `Departure:` line of a `[DONE]` result and the `deviations` entries of the same worker's `--report` carry one departure in three parts. Its rule — the parts, the closed set of four kinds, `followed the plan`, and when a cap is refused — has one home: `bee-swarming/references/worker-details.md` ("The departure line").
+**The departure line.** A `deviations` entry of the worker's `--report` carries one departure in three parts. Its rule — the parts, the closed set of four kinds, `followed the plan`, and when a cap is refused — has one home: `bee-swarming/references/worker-details.md` ("The departure line").
 
 ## Handoff JSON
 

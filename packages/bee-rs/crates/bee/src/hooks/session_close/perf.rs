@@ -219,6 +219,20 @@ pub(crate) struct ModelAcc {
     pub(crate) new_t: f64,
     pub(crate) cached: f64,
     pub(crate) total: f64,
+    pub(crate) turns: u64,
+    pub(crate) tool_calls: u64,
+    pub(crate) has_tool_source: bool,
+    pub(crate) lacks_input: bool,
+    pub(crate) lacks_cache_read: bool,
+    pub(crate) lacks_cache_write: bool,
+}
+
+fn tool_call_id(block: &Value, kinds: &[&str], id_key: &str) -> Option<String> {
+    let kind = block.get("type").and_then(Value::as_str)?;
+    if !kinds.contains(&kind) {
+        return None;
+    }
+    block.get(id_key).and_then(Value::as_str).map(str::to_string)
 }
 
 impl ModelAcc {
@@ -297,7 +311,14 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
         output: f64,
         cache_write: f64,
         cache_read: f64,
+        has: [bool; 3],
     }
+    let has_numbers = |usage: &Value, keys: [&str; 3]| keys.map(|k| usage.get(k).is_some_and(Value::is_number));
+    const CODEX_KEYS: [&str; 3] = ["input_tokens", "cached_input_tokens", "cache_write_input_tokens"];
+    let mut tool_ids: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut tools: Vec<(String, u64)> = Vec::new();
+    let mut claude_content_models: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut saw_response_item = false;
     let mut by_req: Vec<(String, Rec)> = Vec::new();
     let mut no_req: Vec<Rec> = Vec::new();
     let mut obj_counter = 0usize;
@@ -328,7 +349,16 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
                     continue;
                 }
                 let usage = msg.get("usage").filter(|u| js_truthy(u)).cloned().unwrap_or(Value::Object(Map::new()));
+                if let Some(Value::Array(blocks)) = msg.get("content") {
+                    claude_content_models.insert(model.clone());
+                    for id in blocks.iter().filter_map(|b| tool_call_id(b, &["tool_use"], "id")) {
+                        if tool_ids.insert(id) {
+                            tools.push((model.clone(), 1));
+                        }
+                    }
+                }
                 let rec = Rec {
+                    has: has_numbers(&usage, ["input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]),
                     model,
                     input: num_field(&usage, "input_tokens"),
                     output: num_field(&usage, "output_tokens"),
@@ -426,6 +456,7 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
                             .unwrap_or_else(|| "codex".to_string());
 
                         let rec = Rec {
+                            has: has_numbers(&Value::Object(last_opt.unwrap_or(tot_obj).clone()), CODEX_KEYS),
                             model,
                             input: uncached_input,
                             output,
@@ -451,6 +482,7 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
                             .unwrap_or_else(|| "codex".to_string());
 
                         let rec = Rec {
+                            has: has_numbers(&last_val, CODEX_KEYS),
                             model,
                             input: uncached_input,
                             output,
@@ -461,6 +493,14 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
                         no_req.push(rec);
                     }
                 }
+            }
+            "response_item" => {
+                saw_response_item = true;
+                let kinds = ["function_call", "custom_tool_call", "local_shell_call"];
+                if let Some(id) = ev.get("payload").and_then(|p| tool_call_id(p, &kinds, "call_id"))
+                    && tool_ids.insert(id) {
+                        tools.push((active_model.clone().unwrap_or_else(|| "codex".to_string()), 1));
+                    }
             }
             _ => {}
         }
@@ -473,10 +513,20 @@ pub(crate) fn aggregate_usage(events: &[Value]) -> UsageAgg {
         m.output += r.output;
         m.cache_write += r.cache_write;
         m.cache_read += r.cache_read;
+        m.turns += 1;
+        m.has_tool_source |= saw_response_item || claude_content_models.contains(&r.model);
+        m.lacks_input |= !r.has[0];
+        m.lacks_cache_read |= !r.has[1];
+        m.lacks_cache_write |= !r.has[2];
         totals.input += r.input;
         totals.output += r.output;
         totals.cache_write += r.cache_write;
         totals.cache_read += r.cache_read;
+    }
+    for (model, count) in tools {
+        if let Some((_, acc)) = models.0.iter_mut().find(|(k, _)| *k == model) {
+            acc.tool_calls += count;
+        }
     }
     models.finalize();
     totals.finalize();

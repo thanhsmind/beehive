@@ -287,6 +287,52 @@ pub(crate) fn check_read(rel: &str) -> ReadVerdict {
 // ─── tokenizer (provenance: hooks/tokenize-command.mjs == guards.mjs
 // tokenize — byte-identical algorithm, hand-synced there, single port here) ──
 
+pub(crate) fn quote_end(chars: &[char], open: usize) -> Option<usize> {
+    let quote = chars[open];
+    if escapes_apply(chars, open) {
+        let mut i = open + 1;
+        while i < chars.len() {
+            if escapes_in_double_quotes(chars, i) {
+                i += 2;
+            } else if chars[i] == quote {
+                return Some(i);
+            } else {
+                i += 1;
+            }
+        }
+    }
+    chars[open + 1..].iter().position(|&c| c == quote).map(|p| p + open + 1)
+}
+
+fn escapes_apply(chars: &[char], open: usize) -> bool {
+    let line = chars[..open].iter().rposition(|&c| c == '\n').map_or(0, |p| p + 1);
+    let shell_may_not_open_here = (line..=open).any(|i| match chars[i] {
+        '#' => i == line || " \t;&|()<>".contains(chars[i - 1]),
+        '\'' => i > line && chars[i - 1] == '$',
+        _ => false,
+    });
+    chars[open] == '"' && !shell_may_not_open_here
+}
+
+fn escapes_in_double_quotes(chars: &[char], i: usize) -> bool {
+    chars[i] == '\\' && matches!(chars.get(i + 1), Some('"' | '\\' | '$' | '`'))
+}
+
+pub(crate) fn quoted_text(chars: &[char], open: usize) -> (String, usize) {
+    let end = quote_end(chars, open).unwrap_or(chars.len());
+    let inside = &chars[..end];
+    let mut text = String::new();
+    let mut i = open + 1;
+    while i < end {
+        if escapes_apply(chars, open) && escapes_in_double_quotes(inside, i) {
+            i += 1;
+        }
+        text.push(chars[i]);
+        i += 1;
+    }
+    (text, (end + 1).min(chars.len()))
+}
+
 pub(crate) fn tokenize(command: &str) -> Vec<String> {
     let chars: Vec<char> = command.chars().collect();
     let mut tokens: Vec<String> = Vec::new();
@@ -318,13 +364,10 @@ pub(crate) fn tokenize(command: &str) -> Vec<String> {
             continue;
         }
         if ch == '"' || ch == '\'' {
-            let close = chars[i + 1..].iter().position(|&c| c == ch).map(|p| p + i + 1);
-            let end = close.unwrap_or(chars.len());
-            for &c in &chars[i + 1..end] {
-                current.push(c);
-            }
+            let (text, next) = quoted_text(&chars, i);
+            current.push_str(&text);
             has_current = true;
-            i = end + 1;
+            i = next;
             continue;
         }
         if (ch == '&' && chars.get(i + 1) == Some(&'&')) || (ch == '|' && chars.get(i + 1) == Some(&'|')) {
@@ -510,8 +553,7 @@ pub(crate) fn fence_heredocs(command: &str) -> String {
     while i < n {
         let ch = chars[i];
         if ch == '"' || ch == '\'' {
-            let close = chars[i + 1..].iter().position(|&c| c == ch).map(|p| p + i + 1);
-            let end = close.map(|e| e + 1).unwrap_or(n);
+            let end = quote_end(&chars, i).map_or(n, |e| e + 1);
             out.extend(&chars[i..end]);
             i = end;
             continue;
@@ -549,9 +591,7 @@ pub(crate) fn fence_heredocs(command: &str) -> String {
             let mut term = String::new();
             let mut has_term = false;
             if j < n && (chars[j] == '\'' || chars[j] == '"') {
-                let q = chars[j];
-                let close = chars[j + 1..].iter().position(|&c| c == q).map(|p| p + j + 1);
-                let end = close.unwrap_or(n);
+                let end = quote_end(&chars, j).unwrap_or(n);
                 term = chars[j + 1..end.min(n)].iter().collect();
                 j = if end < n { end + 1 } else { n };
                 has_term = true;
@@ -630,8 +670,7 @@ pub(crate) fn heredoc_writes(command: &str) -> Vec<HeredocWrite> {
     while i < n {
         let ch = chars[i];
         if ch == '"' || ch == '\'' {
-            let close = chars[i + 1..].iter().position(|&c| c == ch).map(|p| p + i + 1);
-            i = close.map(|e| e + 1).unwrap_or(n);
+            i = quote_end(&chars, i).map_or(n, |e| e + 1);
             continue;
         }
         if ch == '\\' && i + 1 < n {
@@ -686,9 +725,7 @@ pub(crate) fn heredoc_writes(command: &str) -> Vec<HeredocWrite> {
             let mut term = String::new();
             let mut has_term = false;
             if j < n && (chars[j] == '\'' || chars[j] == '"') {
-                let q = chars[j];
-                let close = chars[j + 1..].iter().position(|&c| c == q).map(|p| p + j + 1);
-                let end = close.unwrap_or(n);
+                let end = quote_end(&chars, j).unwrap_or(n);
                 term = chars[j + 1..end.min(n)].iter().collect();
                 j = if end < n { end + 1 } else { n };
                 has_term = true;

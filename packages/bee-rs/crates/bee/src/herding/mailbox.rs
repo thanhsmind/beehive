@@ -476,7 +476,7 @@ Optional fields (OPTIONAL — omit a key entirely when you have nothing for it, 
 }}\n\n\
 For a blocked choice fill \"options\" and \"leaning\" (one option, word for word); leave both out when there is no choice.\n\
 Fill \"dissent\" only when you disagree with the TASK ITSELF; \"severity\" is \"blocker\" when work should stop until answered.\n\n\
-Handback fields (OPTIONAL — omit any key you have nothing for):\n\n\
+Handback fields (OPTIONAL — omit any key you have nothing for, but write [] in \"skipped\" and \"unknowns\" when there is none):\n\n\
 {{\n\
   \"reaction\": \"confirm\" | \"partial\" | \"challenge\" | \"blocked\",\n\
   \"skipped\": [\"<check not run> — <why>\", \"...\"],\n\
@@ -611,6 +611,7 @@ pub(crate) struct MailboxHandback {
     pub unknowns: Vec<String>,
     pub found: Vec<String>,
     pub stopped: Option<String>,
+    pub answered: Vec<&'static str>,
 }
 
 const REACTIONS: [&str; 4] = ["confirm", "partial", "challenge", "blocked"];
@@ -709,18 +710,23 @@ fn parse_handback(obj: &serde_json::Map<String, Value>) -> MailboxHandback {
     let text = |k: &str| {
         obj.get(k).and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()).map(str::to_string)
     };
-    let list = |k: &str| {
-        obj.get(k)
-            .and_then(Value::as_array)
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_string)
-                    .collect()
+    let mut answered = Vec::new();
+    let mut list = |k: &'static str| {
+        let items: Vec<&Value> = match obj.get(k) {
+            None | Some(Value::Null) => return Vec::new(),
+            Some(Value::String(s)) if s.trim().is_empty() => return Vec::new(),
+            Some(Value::Array(items)) => items.iter().collect(),
+            Some(other) => vec![other],
+        };
+        answered.push(k);
+        items
+            .into_iter()
+            .map(|item| match item {
+                Value::String(s) => s.trim().to_string(),
+                other => other.to_string(),
             })
-            .unwrap_or_default()
+            .filter(|s| !s.is_empty())
+            .collect()
     };
     MailboxHandback {
         reaction: text("reaction")
@@ -730,6 +736,7 @@ fn parse_handback(obj: &serde_json::Map<String, Value>) -> MailboxHandback {
         unknowns: list("unknowns"),
         found: list("found"),
         stopped: text("stopped"),
+        answered,
     }
 }
 

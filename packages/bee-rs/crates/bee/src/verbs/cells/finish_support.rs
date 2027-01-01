@@ -519,52 +519,51 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
             REPORT_KEYS.join(", ")
         )));
     };
+    let mut problems: Vec<String> = Vec::new();
     for key in map.keys() {
         if !REPORT_KEYS.contains(&key.as_str()) && !REPORT_OPTIONAL_KEYS.contains(&key.as_str()) {
-            return Err(Fail::Thrown(format!(
+            problems.push(format!(
                 "cells finish: --report has unknown key \"{key}\" — only {} (plus the optional {}) are allowed.",
                 REPORT_KEYS.join(", "),
                 REPORT_OPTIONAL_KEYS.join(", ")
-            )));
+            ));
         }
     }
-    for key in REPORT_KEYS {
+    for key in ["outcome", "tests", "deviations"] {
         if !map.contains_key(key) {
-            return Err(Fail::Thrown(format!(
+            problems.push(format!(
                 "cells finish: --report is missing required key \"{key}\"."
-            )));
+            ));
         }
     }
     match map.get("outcome") {
+        None => {}
         Some(Value::String(s)) if !js_trim(s).is_empty() => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"outcome\" must be a non-empty string.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"outcome\" must be a non-empty string.".to_string())
         }
     }
     match map.get("commit") {
+        None => {}
         Some(Value::String(s)) if !js_trim(s).is_empty() => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"commit\" must be a non-empty string.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"commit\" must be a non-empty string.".to_string())
         }
     }
     match map.get("files") {
-        Some(Value::Array(_)) => {}
+        None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"files\" must be an array.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"files\" must be an array.".to_string())
         }
     }
     match map.get("deviations") {
-        Some(Value::Array(_)) => {}
+        None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"deviations\" must be an array.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"deviations\" must be an array.".to_string())
         }
     }
     // reflection-becomes-lesson: `mistakes` is optional, but a `mistakes` that
@@ -576,33 +575,29 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
     match map.get("mistakes") {
         None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"mistakes\" must be an array — one entry per mistake, each \"<what went wrong> — <what would have been better> — <fix-at>\" (fix-at is one of architecture | check | doctrine | none) or {wrong, better, fix_at}; an empty array states that this cell hit none.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"mistakes\" must be an array — one entry per mistake, each \"<what went wrong> — <what would have been better> — <fix-at>\" (fix-at is one of architecture | check | doctrine | none) or {wrong, better, fix_at}; an empty array states that this cell hit none.".to_string())
         }
     }
     match map.get("knowledge_used") {
         None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"knowledge_used\" must be an array — one entry per concept that changed a decision, each \"<docs/knowledge path> — <the decision it changed>\"; an empty array states that no concept changed a decision.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"knowledge_used\" must be an array — one entry per concept that changed a decision, each \"<docs/knowledge path> — <the decision it changed>\"; an empty array states that no concept changed a decision.".to_string())
         }
     }
     match map.get("principles_used") {
         None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"principles_used\" must be an array — one entry per class principle that changed a decision, each \"<slug> — <the decision it changed>\"; an empty array states that no principle changed a decision.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"principles_used\" must be an array — one entry per class principle that changed a decision, each \"<slug> — <the decision it changed>\"; an empty array states that no principle changed a decision.".to_string())
         }
     }
     match map.get("knowledge_wrong") {
         None | Some(Value::Array(_)) => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"knowledge_wrong\" must be an array — one entry per loaded concept that misled this cell and was not fixed in its commit, each \"<docs/knowledge path> — <what was wrong>\"; omit the key when there is none.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"knowledge_wrong\" must be an array — one entry per loaded concept that misled this cell and was not fixed in its commit, each \"<docs/knowledge path> — <what was wrong>\"; omit the key when there is none.".to_string())
         }
     }
     // proof-honesty D4 (decision f4261145): `baseline` is optional, but
@@ -613,28 +608,30 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
         None => {}
         Some(Value::String(s)) if !js_trim(s).is_empty() => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"baseline\" must be a non-empty string — name what the same proof command produced on the base commit, or omit the key entirely.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"baseline\" must be a non-empty string — name what the same proof command produced on the base commit, or omit the key entirely.".to_string())
         }
     }
     if let Some(value) = map.get("reaction") {
         let lowered = match value {
-            Value::String(s) => js_trim(s).to_lowercase(),
+            Value::String(s) => Some(js_trim(s).to_lowercase()),
             _ => {
-                return Err(Fail::Thrown(format!(
+                problems.push(format!(
                     "cells finish: --report key \"reaction\" must be a string — the worker's stance toward the brief, one of {}.",
                     REACTION_VALUES.join(", ")
-                )))
+                ));
+                None
             }
         };
-        if !REACTION_VALUES.contains(&lowered.as_str()) {
-            return Err(Fail::Thrown(format!(
-                "cells finish: --report key \"reaction\" must be one of {} — the worker's stance toward the brief.",
-                REACTION_VALUES.join(", ")
-            )));
+        if let Some(lowered) = lowered {
+            if !REACTION_VALUES.contains(&lowered.as_str()) {
+                problems.push(format!(
+                    "cells finish: --report key \"reaction\" must be one of {} — the worker's stance toward the brief.",
+                    REACTION_VALUES.join(", ")
+                ));
+            }
+            map.insert("reaction".into(), Value::String(lowered));
         }
-        map.insert("reaction".into(), Value::String(lowered));
     }
     for key in ["skipped", "unknowns", "found"] {
         match map.get(key) {
@@ -644,9 +641,9 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
                     .iter()
                     .all(|item| matches!(item, Value::String(s) if !js_trim(s).is_empty())) => {}
             _ => {
-                return Err(Fail::Thrown(format!(
+                problems.push(format!(
                     "cells finish: --report key \"{key}\" must be an array of non-empty strings — [] states none, an absent key states no answer."
-                )))
+                ))
             }
         }
     }
@@ -654,18 +651,16 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
         None => {}
         Some(Value::String(s)) if !js_trim(s).is_empty() => {}
         _ => {
-            return Err(Fail::Thrown(
-                "cells finish: --report key \"stopped\" must be a non-empty string — name the part of the cell not done and the evidence for it.".to_string(),
-            ))
+            problems.push(
+                "cells finish: --report key \"stopped\" must be a non-empty string — name the part of the cell not done and the evidence for it.".to_string())
         }
     }
     if matches!(map.get("reaction"), Some(Value::String(r)) if r == "partial")
         && !map.contains_key("stopped")
     {
-        return Err(Fail::Thrown(
+        problems.push(
             "cells finish: --report key \"reaction\" is \"partial\" without \"stopped\" — add \"stopped\": \"<the part not done> — <evidence>\"."
-                .to_string(),
-        ));
+                .to_string());
     }
     // D8 (docs/history/test-doctrine/CONTEXT.md): a cap's own proof lives
     // WITH the cell, not in a fixed enum — `tests` is a proof string
@@ -679,16 +674,16 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
     // literally `red` still refuses — D6's spirit: a red is fix-first,
     // never a done.
     match map.get("tests") {
+        None => {}
         Some(Value::String(s)) if s == "boundary" || s == "undeclared" => {
-            return Err(Fail::Thrown(format!(
+            problems.push(format!(
                 "cells finish: --report key \"tests\" no longer accepts \"{s}\" — the boundary/undeclared enum is retired. Record a proof string instead: \"<command> — <result> — <scope reason>\" (e.g. \"cargo test -p bee — green:unit — touched close.rs\"). In a no-test-sentinel repo, name the command segment \"none\" and put the parity/docs proof used in the reason segment (e.g. \"none — green:static — regen parity check only\")."
-            )))
+            ))
         }
         Some(Value::String(s)) => match parse_tests_proof_for(s, verify) {
             Some((_, result, _)) if result == "red" => {
-                return Err(Fail::Thrown(
-                    "cells finish: --report key \"tests\" result segment is \"red\" — a red is fix-first, never a cap. Fix the failure, re-run the proof, and cap with a passing result.".to_string(),
-                ))
+                problems.push(
+                    "cells finish: --report key \"tests\" result segment is \"red\" — a red is fix-first, never a cap. Fix the failure, re-run the proof, and cap with a passing result.".to_string())
             }
             // D1 (docs/history/proof-strength-and-expiry/CONTEXT.md): the
             // result segment is closed over `PROOF_RESULT_VALUES`, checked
@@ -697,36 +692,45 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
             // The refusal names the whole legal set, `ROUTE_CLASS_VALUES`
             // style, because this message is what a cold worker fixes from.
             Some((_, result, _)) if !PROOF_RESULT_VALUES.contains(&result.as_str()) => {
-                return Err(Fail::Thrown(format!(
+                problems.push(format!(
                     "cells finish: --report key \"tests\" result segment is \"{result}\" — a cap records HOW the change was shown to work, so the result must be one of {} (a bare \"green\" no longer says which).",
                     PROOF_RESULT_VALUES.join(", ")
-                )))
+                ))
             }
             Some((_, result, reason))
                 if result == "green:live"
                     && live_proof_path(&reason).is_none()
                     && !proof_reason_names_evidence(&reason) =>
             {
-                return Err(Fail::Thrown(format!(
+                problems.push(format!(
                     "cells finish: --report key \"tests\" result \"green:live\" names no evidence locator in its scope reason. {LIVE_PROOF_FIX}"
-                )))
+                ))
             }
             Some(_) => {}
             None => {
-                return Err(Fail::Thrown(
+                problems.push(
                     "cells finish: --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\" — three non-empty segments separated by \" — \" (e.g. \"cargo test -p bee — green:unit — touched close.rs\")."
-                        .to_string(),
-                ))
+                        .to_string())
             }
         },
         _ => {
-            return Err(Fail::Thrown(
+            problems.push(
                 "cells finish: --report key \"tests\" must be a proof string \"<command> — <result> — <scope reason>\"."
-                    .to_string(),
-            ))
+                    .to_string())
         }
     }
-    Ok(Value::Object(map))
+    match problems.as_slice() {
+        [] => Ok(Value::Object(map)),
+        [one] => Err(Fail::Thrown(one.clone())),
+        many => Err(Fail::Thrown(format!(
+            "cells finish: --report has {} errors:\n- {}",
+            many.len(),
+            many.iter()
+                .map(|p| p.strip_prefix("cells finish: ").unwrap_or(p))
+                .collect::<Vec<_>>()
+                .join("\n- ")
+        ))),
+    }
 }
 
 // ─── D6 (docs/history/hook-teeth/CONTEXT.md) — the cell commit trailer ────
@@ -1358,6 +1362,17 @@ pub(crate) struct GitFacts {
     pub(crate) changed_files: Vec<String>,
 }
 
+pub(crate) fn names_a_commit(commit: &str) -> bool {
+    !matches!(commit.trim(), "" | "none" | "pending" | "unknown")
+}
+
+pub(crate) fn cell_git_facts(history_root: &Path, id: &str) -> Option<GitFacts> {
+    Some(GitFacts {
+        head: commit_with_trailer(history_root, id)?,
+        changed_files: cell_commit_files(history_root, id)?,
+    })
+}
+
 pub(crate) fn report_from_job(
     _job: &Value,
     result: &crate::herding::mailbox::MailboxResult,
@@ -1439,7 +1454,7 @@ pub(crate) fn report_from_job(
         ("unknowns", &handback.unknowns),
         ("found", &handback.found),
     ] {
-        if !items.is_empty() {
+        if !items.is_empty() || handback.answered.contains(&key) {
             map.insert(
                 key.to_string(),
                 Value::Array(items.iter().cloned().map(Value::String).collect()),

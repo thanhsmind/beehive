@@ -78,8 +78,9 @@ holds `id`, `exit`, `outcome`, `job_id`, `report_path`, `head_sha`,
 envelope lacks is `null`. The full stdout of each run goes to
 `.bee/workers/<cell id>-wave-run.json` and is never printed. Items with tool
 `Agent` are not run: they come back unchanged under `native` for the leader
-to launch, because bee cannot start a host subagent. The verb exits 0 only
-when every `ran` row's outcome is `done`. bee never retries and never caps a
+to launch, because bee cannot start a host subagent. The verb exits 1 for
+the wave states `empty` and `incomplete`, and 0 for the others (see
+`docs/knowledge/areas/bee-herding/waves-and-occupancy.md`). bee never retries and never caps a
 cell here; the leader still caps each one. A new boolean flag also needs its
 `FLAG_ALONE_BOOLEANS` entry in `verbs/reservations/flags.rs`, or a bare
 `--run` swallows the next token. The catalog ratchet that counted the flag
@@ -409,12 +410,12 @@ decision 80b64c20).
   (`areas/okf-profile/critical-bar.md`, B6).
 - R22 — Upstream cells relay (pstack-rust-checks D2). A cell prompt for a cell
   with `deps` carries an Upstream cells block after Prior rounds: a capped
-  dependency shows its title, outcome, commit, files and deviations from its
-  `trace.report`; any other dependency shows only its status. A cell with no
+  dependency shows its title, outcome, commit, files, deviations and what it left
+  open (`skipped`, `unknowns`, `stopped`) from its `trace.report`; any other dependency shows only its status. A cell with no
   deps renders as before. The block sits outside the holdout, so both arms
   see it: it is the previous worker's own report, not a knowledge claim the
-  holdout measures. Limits (file count, deviation length) live in
-  `upstream_lines` in `drivers/prepare.rs`.
+  holdout measures. Limits and the rule for a hidden item live in
+  `upstream_lines` in `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`.
 
 
 

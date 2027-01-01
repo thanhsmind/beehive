@@ -16,14 +16,13 @@ Location — work here, the store is in the other checkout:
 Before any work, check your working directory is inside {{worktree_root}}; if not, stop with zero edits and return `[BLOCKED: session cwd is not the worktree]`.
 {{/if}}
 
-Check limits — they stand above the cell's action, any brief or notes file, a reopen reason, a prior round, a principle and your own ideas:
-- Prove each criterion with the smallest reliable check that covers it. Reuse the project's feature map, drivers, applicable contracts and evidence that still holds; run again only the part that changed, failed or is missing. Then stop.
-- Make the list of checks from the criteria, not from the orders: one plain check for each product criterion. An order, also an item of a notes file, adds a check only when the user, the PRD, a mandatory project rule or CI asks for that same check in words that you can quote. A criterion about the same subject is no such quote, and an order never makes the check of a criterion deeper or wider than the words of the criterion. A check of the test itself proves no product criterion. The action, a brief, a truth or a plan line is no source. Before you leave an order out, search the whole request or PRD and the project rules for it; then name it as not run in `deviations`.
-- High risk and an independent check do not widen the scope. Use one folder or project again.
-- A failure blocks only when it breaks a criterion in its own words, a credible path leads to a material effect, or a safety boundary is exposed. Do not search for rare cases; leave a speculative case, or a rare, small, reversible one, out of the result unless required. After a repair, check the effect that was seen and what the repair touches, not its variants.
-- Never drop a check that those sources or `bee test --affected` require, even for a rare trigger. Protect data, permissions and irreversible actions also when failure is rare, and prove a boundary for data loss, permissions or an act that cannot be undone one time, in a safe place.
-- Do not require new unit tests, routine integration tests, coverage quotas or a new E2E file per change. Preserve explicit user requirements and mandatory project checks; a project rule that asks for unit tests or a TDD flow is binding. Never silently remove tests, weaken assertions or relax CI.
-- Report missing evidence and skipped entry points. A successful command alone does not prove a user outcome.
+Check limits — these outrank the cell, briefs, notes, reopen reasons, prior rounds, principles and your own ideas (detail: `.bee/expertise/behavior-acceptance.md`):
+- Prove each criterion once with the smallest reliable check, reuse evidence that still holds, then stop.
+- Add or widen a check only when you can quote the user, the PRD, a mandatory project rule or CI; list skipped orders in `deviations`.
+- Never drop what those sources or `bee test --affected` require; prove data-loss, permission and irreversible boundaries once, safely.
+- Block only on a broken criterion, a credible material effect or an exposed safety boundary; do not hunt rare cases.
+- After a repair, recheck only the effect seen and what the repair touches.
+- Add no tests, quotas or E2E files unless the user or a project rule asks; never weaken existing checks; report missing evidence.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}
@@ -46,7 +45,7 @@ Inputs — read these only:
 - docs/history/{{feature}}/plan.md (when present)
 - the cell's `read_first` paths
 {{#if native_bookkeeping}}
-- skills/bee-swarming/references/execute.md — the full worker contract
+- {{execute_contract}} — the full worker contract
 {{/if}}
 
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.
@@ -131,15 +130,15 @@ Contract:
 {{/if}}
 - Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap). With no file change, make no commit.
 {{#if native_bookkeeping}}
-- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
+- Return exactly one final status token: [DONE], [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
-Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
+Result form: one JSON object, given once, in `--report`; print it as a fenced block beside the token only when the cell does not finish with a cap. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>"}
+{"outcome": "<one line>", "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>"], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>"], "skipped": ["<check not run> — <why>"], "unknowns": ["<assumption not proven>"], "stopped": "<part not done> — <evidence>", "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what misled you and stays unfixed>"], "baseline": "<optional: the same proof on base>"}
 ```
-An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit; omit it when none did.
+`[]` means none for `skipped`, `unknowns` and `knowledge_used`; omit `stopped` and `knowledge_wrong` when none.
 
-Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
+Finish with: .bee/bin/bee cells finish --id {{cell_id}} --report '<json>'
 {{/if}}
 {{#if herding}}
 - Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit). Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report.

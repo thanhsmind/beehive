@@ -29,6 +29,7 @@ pub(crate) fn run_rolling_with(
     let mut skipped: Vec<Value> = Vec::new();
     let mut rows: Vec<Value> = Vec::new();
     let mut silent = true;
+    let mut started: Vec<String> = Vec::new();
     std::thread::scope(|scope| {
         let (tx, rx) = mpsc::channel::<(String, Spawn)>();
         let mut live = 0usize;
@@ -44,6 +45,7 @@ pub(crate) fn run_rolling_with(
                     let stdin = payload_text(&item, "stdin").to_string();
                     let tx = tx.clone();
                     live += 1;
+                    started.push(id.clone());
                     scope.spawn(move || {
                         let spawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             runner(&command, &stdin, root)
@@ -62,7 +64,8 @@ pub(crate) fn run_rolling_with(
             rows.push(save_row(root, &id, &spawn));
         }
     });
-    finish_value(rows, native, &skipped, silent)
+    started.retain(|id| !rows.iter().any(|r| r.get("id").and_then(Value::as_str) == Some(id)));
+    finish_value(rows, native, &skipped, silent, &started)
 }
 
 fn save_row(root: &Path, id: &str, spawn: &Spawn) -> Value {
@@ -152,12 +155,47 @@ fn finish_value(
     native: Vec<Value>,
     skipped: &[Value],
     silent: bool,
+    lost: &[String],
 ) -> (Value, u8) {
     let empty_wave = silent && !rows.is_empty();
-    let all_done = rows
-        .iter()
-        .all(|r| r.get("outcome").and_then(Value::as_str) == Some("done"));
+    let mut no_answer: Vec<Value> = lost.iter().cloned().map(Value::String).collect();
+    let (mut done, mut capped, mut done_not_capped) = (0usize, 0usize, 0usize);
+    for r in &rows {
+        let outcome = r.get("outcome").and_then(Value::as_str);
+        let is_capped = r.get("capped").and_then(Value::as_bool) == Some(true);
+        if outcome.is_none() {
+            no_answer.push(r.get("id").cloned().unwrap_or(Value::Null));
+        }
+        done += usize::from(outcome == Some("done"));
+        capped += usize::from(is_capped);
+        done_not_capped += usize::from(outcome == Some("done") && !is_capped);
+    }
+    let not_done = rows.len() - done + lost.len();
+    let state = if rows.is_empty() && lost.is_empty() && native.is_empty() {
+        "empty"
+    } else if not_done > 0 {
+        "incomplete"
+    } else if done_not_capped > 0 {
+        "needs_settle"
+    } else if !native.is_empty() {
+        "waiting"
+    } else {
+        "done"
+    };
+    let counts = serde_json::json!({
+        "total": rows.len() + lost.len() + native.len() + skipped.len(),
+        "done": done,
+        "capped": capped,
+        "done_not_capped": done_not_capped,
+        "not_done": not_done,
+        "no_answer": no_answer.len(),
+        "native": native.len(),
+        "skipped": skipped.len(),
+    });
     let mut out = Map::new();
+    out.insert("state".into(), Value::String(state.into()));
+    out.insert("counts".into(), counts);
+    out.insert("no_answer".into(), Value::Array(no_answer));
     if empty_wave {
         out.insert("empty_wave".into(), Value::Bool(true));
         out.insert(
@@ -170,7 +208,7 @@ fn finish_value(
     out.insert("ran".into(), Value::Array(rows));
     out.insert("native".into(), Value::Array(native));
     out.insert("skipped".into(), Value::Array(skipped.to_vec()));
-    (Value::Object(out), if all_done { 0 } else { 1 })
+    (Value::Object(out), u8::from(matches!(state, "empty" | "incomplete")))
 }
 
 pub(crate) fn run_wave(root: &Path, items: &[(String, Value)], skipped: &[Value]) -> (Value, u8) {
@@ -218,7 +256,7 @@ pub(crate) fn run_wave_with(
         .zip(spawned.iter())
         .map(|((id, _), spawn)| save_row(root, id, spawn))
         .collect();
-    finish_value(rows, native, skipped, silent)
+    finish_value(rows, native, skipped, silent, &[])
 }
 
 pub(crate) fn is_herding(item: &Value) -> bool {
@@ -253,6 +291,11 @@ fn row(id: &str, spawn: &Spawn, envelope_path: &Path) -> Value {
     m.insert("head_sha".into(), plain(env, &["git", "head_sha"]));
     m.insert("changed_paths".into(), changed_paths_count(env));
     m.insert("retryable".into(), plain(env, &["retryable"]));
+    for key in ["skipped", "unknowns", "found", "stopped"] {
+        if let Some(value) = at(env, &[key]) {
+            m.insert(key.into(), value.clone());
+        }
+    }
     m.insert(
         "envelope_path".into(),
         Value::String(envelope_path.to_string_lossy().into_owned()),

@@ -12,7 +12,7 @@ bee:
   decisions: [prompt-files, "knowledge-useful-rules CONTEXT.md D2, D6 (learned-context line shows Read-when line; worker brief renders consolidate rule list)"]
   sources: [packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "rust-runtime: prompt file rendering and the worker learned-context block"
-  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/devtools/prompts.rs]
+  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -61,6 +61,10 @@ pinned byte-identical against existing dispatch output before and after, because
 a prompt refactor that quietly changes what a worker is told is indistinguishable
 from a behavior change until a worker acts on it.
 
+**`execute_contract` is a resolved path, not fixed text.** An installed project has no `skills/` folder, so dispatch looks in the tree where the worker works and in the skill folder of the runtime; when no tree has the file, the prompt says how to load the skill and to go on without it.
+
+**`review_guide` is resolved the same way, for the review guide.** The bee source checkout gets `expertise/review.md` only when its `packages/bee/AGENTS.block.md` marker is there, so a host project's own `expertise/review.md` is never taken. An installed project gets `.bee/expertise/review.md`, and the default reviewer reading list uses the same answer.
+
 **The worker prompt carries a machine-assembled learned-context block.** It
 lists PATHS and one-line titles, never file contents — the reading budget belongs
 to the worker, and handing it prose it did not ask for spends that budget for it.
@@ -82,6 +86,12 @@ ENRICHMENT, not a gate. A worker that cannot be told what the project learned
 must still be dispatchable; turning a missing manifest into a refusal would make
 the memory layer a single point of failure for execution, which is a far worse
 trade than a worker occasionally re-deriving something.
+
+**The upstream section hands over what a dependency left open.** Its lines are a record of what the source cell saw at its commit, so an item is only counted when its text hands it to the leader or to a different cell (the receiver after for, to, by or cell, or before a verb of ownership), and a mere mention keeps it shown. A word list of hard facts (red, blocked, unsafe and the like) only reveals: such an item is never counted away or cut, in `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`. A stored `[]` means "none" and an absent key means "no answer", which is never read as passed.
+
+**The native finish asks for one report.** `worker-cell.md` asks for no commit
+and no file list, because `cells finish` takes them from the commits with the
+cell trailer.
 
 ## Actors & Access
 

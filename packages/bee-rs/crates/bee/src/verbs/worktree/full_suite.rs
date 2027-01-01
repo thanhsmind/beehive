@@ -52,7 +52,7 @@ pub(crate) fn merge_asks_test_record(main_root: &Path, files: &[String]) -> bool
     })
 }
 
-fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Option<Demand> {
+fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Result<Option<Demand>, String> {
     let config = read_config_raw(main_root);
     let mapped = config.get("test_impact").is_some_and(|m| !m.is_null());
     let change = git_ok(main_root, &["rev-parse", "HEAD"])
@@ -60,20 +60,21 @@ fn demand(main_root: &Path, worktree_root: &Path, declared: &[String]) -> Option
         .and_then(|head| changed_files(worktree_root, js_trim(&head), true));
     let change = match change {
         Ok(change) => change,
-        Err(cause) => {
-            return mapped.then(|| Demand {
+        Err(cause) if mapped => {
+            return Ok(Some(Demand {
                 need: Need::Full(format!("the diff cannot be read: {cause}")),
                 base: None,
                 files: Vec::new(),
-            })
+            }))
         }
+        Err(cause) => return Err(cause),
     };
     let need = match selection(&config, declared, &change.files) {
-        Selection::Nothing => return None,
+        Selection::Nothing => return Ok(None),
         Selection::Affected { commands } => Need::Affected(commands),
         Selection::Full { reason } => Need::Full(reason),
     };
-    Some(Demand { need, base: Some(change.base), files: change.files })
+    Ok(Some(Demand { need, base: Some(change.base), files: change.files }))
 }
 
 fn fix_command(worktree_root: &Path, declared: &[String], demand: &Demand) -> String {
@@ -167,6 +168,71 @@ fn verdict(
     }
 }
 
+pub(crate) fn proof_facts(main_root: &Path, worktree_root: Option<&Path>) -> Value {
+    let worktree_root = worktree_root.filter(|r| r.exists());
+    let head = worktree_root
+        .and_then(|r| git_ok(r, &["rev-parse", "HEAD"]))
+        .map(|h| js_trim(&h).to_string())
+        .filter(|h| !h.is_empty());
+    let dirty = worktree_root
+        .and_then(|r| git_ok(r, &["status", "--porcelain", "--", ".", ":(exclude).bee"]))
+        .map(|listing| !js_trim(&listing).is_empty());
+    let record_path = worktree_root.map(|r| r.join(RECORD_RELATIVE));
+    let record: Result<Option<Value>, ()> = match record_path.as_deref().map(std::fs::read_to_string) {
+        Some(Ok(raw)) => serde_json::from_str(&raw).map(Some).map_err(|_| ()),
+        Some(Err(e)) if e.kind() != std::io::ErrorKind::NotFound => Err(()),
+        _ => Ok(None),
+    };
+    let proof = record.as_ref().ok().and_then(Option::as_ref);
+    let (state, reason) = proof_state(main_root, worktree_root, head.as_deref(), record.is_ok());
+    serde_json::json!({
+        "state": state,
+        "head": head,
+        "proof_head": proof.and_then(|r| r.get("head")).and_then(Value::as_str),
+        "scope": proof.map(|r| r.get("scope").and_then(Value::as_str).unwrap_or("full")),
+        "reason": reason,
+        "dirty": dirty,
+        "record_path": record_path.as_deref().map(p),
+    })
+}
+
+fn proof_state(
+    main_root: &Path,
+    worktree_root: Option<&Path>,
+    head: Option<&str>,
+    record_readable: bool,
+) -> (&'static str, String) {
+    let Some(worktree_root) = worktree_root else {
+        return ("unknown", "the worktree cannot be found".to_string());
+    };
+    let Some(declared) = crate::verbs::test_runner::declared_test_commands(main_root) else {
+        return ("not_required", "the project declares no test command".to_string());
+    };
+    let Some(head) = head else {
+        return ("unknown", "the HEAD of the worktree cannot be read".to_string());
+    };
+    let demand = match demand(main_root, worktree_root, &declared) {
+        Ok(Some(demand)) if demand.base.is_some() => demand,
+        Ok(Some(_)) => return ("unknown", "the diff of the worktree cannot be read".to_string()),
+        Ok(None) => return ("not_required", "the diff asks for no test record".to_string()),
+        Err(cause) => return ("unknown", format!("the diff of the worktree cannot be read: {cause}")),
+    };
+    if !record_readable {
+        return ("unknown", format!("{RECORD_RELATIVE} exists and cannot be read"));
+    }
+    match verdict(main_root, worktree_root, &declared, &demand.need, head) {
+        None => ("fresh", "the record is green and no code changed after it".to_string()),
+        Some((code, reason)) => {
+            let state = match code {
+                "WORKTREE_MERGE_FULL_SUITE_MISSING" => "missing",
+                "WORKTREE_MERGE_FULL_SUITE_RED" => "red",
+                _ => "old",
+            };
+            (state, format!("the worktree {reason}"))
+        }
+    }
+}
+
 pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<(), String> {
     let Some(declared) = crate::verbs::test_runner::declared_test_commands(main_root) else {
         return Ok(());
@@ -177,7 +243,7 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
     let Some(worktree_head) = git_ok(&worktree_root, &["rev-parse", "HEAD"]).map(|h| js_trim(&h).to_string()) else {
         return Ok(());
     };
-    let Some(demand) = demand(main_root, &worktree_root, &declared) else {
+    let Ok(Some(demand)) = demand(main_root, &worktree_root, &declared) else {
         return Ok(());
     };
     let Some((code, reason)) = verdict(main_root, &worktree_root, &declared, &demand.need, &worktree_head) else {

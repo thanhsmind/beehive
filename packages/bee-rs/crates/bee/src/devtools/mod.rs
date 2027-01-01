@@ -42,6 +42,7 @@
 // byte-for-byte. Failure shapes that can be detected BEFORE any output (a
 // symlink in the skill source, a missing input tree) return None instead.
 
+mod codex_agents;
 mod comment_baseline;
 pub(crate) mod hook_manifests;
 mod install_support;
@@ -108,26 +109,21 @@ pub fn try_native(args: &[OsString]) -> Option<ExitCode> {
     }
 }
 
-// ─── `bee dev regen` — the three-step regen chain, one deterministic verb ──
-//
-// Replaces the prose the REGEN_OBLIGATION refusal used to dictate directly
-// (verbs/cells/obligation.rs's `RegenGuardDef.regen`): "run render-skill-trees,
-// then onboard --apply, then release-manifest --write, in that order" is now
-// one command instead of three a cold reader has to sequence by hand.
+// ─── `bee dev regen` — the regen chain, one deterministic verb ──
 //
 // Every step is called through the SAME in-process entry point its own `bee
 // dev <name>` argv would reach — never a spawned self-invocation — so there is
 // exactly one implementation per step and the chain can never drift from what
-// running the three commands by hand would do.
+// running the commands by hand would do.
 //
 // `run_chain` is deliberately the ONLY place that knows the fixed order and
 // the stop-on-first-red rule; it takes the steps as data (name + in-process
 // call) and returns what to print rather than printing itself, so the
 // sequencing — order held, a red stops the chain naming the step, nothing
 // after it silently skipped — is provable with fake steps, without touching
-// the real checkout the three real steps mutate.
+// the real checkout the real steps mutate.
 mod regen {
-    use super::{release_manifest, skill_trees};
+    use super::{codex_agents, release_manifest, skill_trees};
     use std::ffi::OsString;
     use std::process::ExitCode;
 
@@ -139,11 +135,10 @@ mod regen {
         pub(super) invoke: Box<dyn Fn() -> Option<ExitCode>>,
     }
 
-    /// The fixed chain, in the REGEN_OBLIGATION order: render-skill-trees,
-    /// then onboard --apply, then release-manifest --write.
-    fn chain() -> [Step; 3] {
+    fn chain() -> [Step; 4] {
         [
             Step { name: "render-skill-trees", invoke: Box::new(|| skill_trees::run(&[])) },
+            Step { name: "render-codex-agents", invoke: Box::new(codex_agents::run) },
             Step { name: "onboard --repo-root . --apply", invoke: Box::new(onboard_apply) },
             Step {
                 name: "release-manifest --write",

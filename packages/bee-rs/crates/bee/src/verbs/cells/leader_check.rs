@@ -410,7 +410,7 @@ pub(crate) fn cell_commit_files(cwd: &Path, id: &str) -> Option<Vec<String>> {
         if !lines.any(|line| js_trim(line) == trailer) {
             continue;
         }
-        let show = crate::verbs::worktree::run_git(cwd, &["show", "--name-only", "--format=", hash]);
+        let show = crate::verbs::worktree::run_git(cwd, &["show", "--name-only", "--no-renames", "--format=", hash]);
         if show.status != Some(0) {
             return None;
         }
