@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Hook Runtime — the token economy of injected context
-description: "How bee saves host tokens when it does not own the host request: it controls only what it injects and what it prints. The session-start budget under the Claude Code inline limit, the fixed drop order and the Omitted line, the folded discovery maps, the grouped dispatch door, the capped orient promote blocker, the savings that were already in place, and the boundary that budgets bind generated payloads only."
+description: "How bee saves host tokens when it does not own the host request: it controls only what it injects and what it prints. The session-start budget under the Claude Code inline limit, the fixed drop order and the Omitted line, the folded discovery maps, the session block scoped to the task, the short dispatch door, the capped orient promote blocker, the savings that were already in place, and the boundary that budgets bind generated payloads only."
 timestamp: 2026-10-21
 bee:
   id: hook-runtime-token-economy-of-injected-context
@@ -11,7 +11,7 @@ bee:
   decisions: ["token-thrift D1 (PREAMBLE_BUDGET_BYTES is 9500, below HOST_INLINE_LIMIT_CHARS 10,000)", token-thrift D2 (fixed drop order and one Omitted line that names each fetch path), token-thrift D3 (zero-frontier discovery maps fold into one count line), "token-thrift D4 (dispatch door prints one line per rendered target, roles in full)", "token-thrift D5 (orient promote blocker names at most 3 features, then +N more)", "691fcac4-14a8-40b1-8600-d720ebc47e6f (token-thrift D7: the preamble promote proposal line names at most 3 clear commands, then +N more)", token-thrift D6 (this concept), "8f63adb4-de70-424e-b082-1f4c5ec4b693 (budget-fence-removal D1: budgets bind generated payloads only, never authored instruction text)", lean-context D1 (prompt-context warns at handoff_context_tokens; token-spend-cuts D1 turned the line into a handoff directive with a 300000 default), token-spend-cuts D1 (handoff_context_tokens defaults to 300000; at or past it the prompt-context line tells the leader to hand off at the next clean stop; a green worktree merge ends its next action with the fresh-leader-session handoff), "token-spend-cuts D4 (lane_budget halves to tiny 4000, small 6000, standard 10000, high-risk 15000, default 10000; no docs/knowledge/index.md fallback in the learned-context block)", "token-spend-cuts D3 (every worker agent template in packages/bee/agents carries the read rule: rg -n first, then a Read range with offset and limit)", semantic-token-diet D7 (preamble trailer names bee orient for routing and bee status --json only for missing detail; Proof-per-change-type line removed), "semantic-token-diet D8 (herding brief renders # Proof command only for cell jobs)", "semantic-token-diet D9 (single-command help prints first sentence, flags, then remaining text under details:; heaviest descriptions drop decision ids and history narration)", reread-thrift D1 (a merge stores the merging session; feature start refuses a second feature in it with handoff_due unless --same-session carries a reason), "reread-thrift D2 (herding result --job prints a digest of at most 1500 characters; a report opens only on a red, a question or a blocked status)", "reread-thrift D3 (thin worker launches carry SLASH_COMMAND_TOOL_CHAR_BUDGET=1, --disable-slash-commands and --disallowedTools Agent; first call 20739 to 8887)", reread-thrift D4 (the worker cell prompt carries a search rule; a cell action names each function as path plus symbol), "reread-thrift D5 (packages/bee/LEADER.md cut from 21685 to 14915 bytes, detail moved to playbooks/leader-detail.md)", reread-thrift D6 (the fixed cell brief text cut from 15227 to 11413 bytes), handoff-mark-200k D1 (handoff_context_tokens defaults to 200000), "leader-context-thrift D1 (handoff_context_tokens defaults to 120000, down from 200000; the key, the directive line and the 0 switch stay)", "leader-context-thrift D2 (bee state handoff write carries six record fields: verified, tree, key files, gotchas, standing orders, ruled out)", leader-context-thrift D3 (a leader runs one cold-read probe of the handoff record before it releases the session), leader-context-thrift D4 (a leader session refuses an unranged Read of a file longer than leader_read_max_lines), leader-context-thrift D5 (bee dispatch prepare --prompt-out leaves the worker prompt in a file), leader-context-thrift D6 (bee report context measures leader context per call), "tool-call-thrift D1 (batching rule), D5 (one-call cell start), D6 (multi-file cat guard)", "parallel-session-unblock D2, D2a, D3 (context mark becomes a [handoff_due] door at claim, wave, and feature start; bee state handoff send dispatches the fresh leader)"]
   sources: [docs/history/parallel-session-unblock/CONTEXT.md, docs/history/leader-context-thrift/CONTEXT.md, docs/history/tool-call-thrift/CONTEXT.md, docs/history/token-thrift/CONTEXT.md, docs/history/token-thrift/reports/hat-wave-synthesis.md, "cell tt-1 (commit 3ca8a49fe, 2026-10-21)", "cell tt-2 (commit 646c14cff, 2026-10-21)", "cell tt-3 (commit 81f81b039, 2026-10-21)", "measured 2026-10-21: the session preamble on this repo was 11,041 to 11,161 bytes before tt-1", docs/history/lean-context/CONTEXT.md, cell lnc-1, docs/history/token-spend-cuts/CONTEXT.md, "token-spend-cuts cells tsc-1, tsc-2, tsc-4 (commits 5a9dae308, c4e633e93, 7674b3f4f, 2026-11-21)", docs/history/semantic-token-diet/CONTEXT.md, "semantic-token-diet cells stdi-1..stdi-6 (commits b519417c6, 66ca1f554, 73d8810d5, be207c310, c611721a7, 2026-11-16)"]
   authoritative_for: "hook-runtime: the size limits on injected session context and why they exist"
-  anchors: [packages/bee-rs/crates/bee/src/hooks/prompt_context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/fix_at.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs, packages/bee-rs/crates/bee/src/verbs/feature_group.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee/prompts/worker-cell.md, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs, packages/bee-rs/crates/bee/src/verbs/workflow_store/handoff.rs, packages/bee/playbooks/handoff.md, packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs]
+  anchors: [packages/bee-rs/crates/bee/src/hooks/prompt_context.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs, packages/bee-rs/crates/bee/src/hooks/session_init.rs, packages/bee-rs/crates/bee/src/hooks/model_guard.rs, packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs, packages/bee-rs/crates/bee/src/verbs/fix_at.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/verbs/help.rs, packages/bee-rs/crates/bee/src/generated/registry_payload.json, packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs, packages/bee-rs/crates/bee/src/verbs/feature_group.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee/prompts/worker-cell.md, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/verbs/report_context.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs, packages/bee-rs/crates/bee/src/verbs/workflow_store/handoff.rs, packages/bee/playbooks/handoff.md, packages/bee-rs/crates/bee/src/verbs/state_group/sessions.rs, packages/bee-rs/crates/bee/src/verbs/next_step.rs, packages/bee-rs/crates/bee/src/hooks/compaction.rs, packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs]
   verified_at: 2026-12-18
   verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
@@ -62,8 +62,8 @@ whole section, in this order:
 6. Policy ladder (`### Policy ladder`, registered in `DROPPABLE`, policy-ladder D8)
 
 A dropped section takes its heading and its blank separator line with it. The
-header, the gates, HANDOFF, the capture-queue counts, the dispatch door, the knowledge
-context and the discovery maps never drop. When the six drops are not
+header, the state line, HANDOFF, the dispatch door, the knowledge context, the pointer
+line and, with layer `backlog` on, the capture queue and the discovery maps never drop. When the six drops are not
 sufficient, the builder stops and returns the text that remains. It never
 cuts a section in the middle.
 
@@ -81,6 +81,10 @@ its own fetch path, because one command does not carry all of them:
 
 `bee status --json` carries the recent decisions, but not the pattern digest
 or the project map. A quiet repo that fits renders no Omitted line.
+
+**The session block is scoped to the task of the session (scoped-leader-context D1).**
+Read when: a debt, handoff, pattern or decision block is missing at session start, or you want to add a project-wide block.
+The block is in every leader session, and most of it served no task of that session. `verbs::next_step::session_scope` is the one answer to "what is the task": a bound lane, a granted worktree record, or the only record of a repo with no lanes. A session with no id never adopts the lane of the one live session, because that hands one leader the task of another. A broken lane binding is not "no task": the block and the prompt line name the lane, so the fault is not hidden. Project-wide blocks sit behind preamble layer `backlog`, off by default, and their scans do not run while it is off, because a scan costs time at each start. One pointer line names the command for each hidden part. A new project-wide block goes under `backlog`, never in the default layers.
 
 **The Fix-at debt block summarizes open fix-at groups when any exist (mistake-loop-closed D6).**
 Inserted after the capture queue, `### Fix-at debt` shows the total open count,
@@ -111,13 +115,7 @@ into one count line: `### Open discovery map(s): <n> with no frontier ticket —
 bee discovery list`. The count is the signal. A map with nothing to resume
 is not an action, and one line per map was a list that grew with the store.
 
-**The dispatch door prints one line per rendered target.** The door lists
-each distinct target once, as `- <target>: <role>, <role>, …`, in the order
-of first appearance. Each role appears on exactly one line, in full, with no
-`…` cut. In the removed test fixture, 18 roles printed as 4 lines. Before, the door printed one
-line per role and cut each line at 60 characters, so long herding agent
-names ended in `…`. The compaction re-inject reads the same function, so both
-surfaces print the same lines.
+**The dispatch door prints the command and the role names (scoped-leader-context D3, which supersedes token-thrift D4).** A session with no task gets the command line only. The model per role and the sentence about the open role set are gone: the guard enforces both and its refusals list every configured role. The compaction re-inject reads the same function, so both surfaces print the same lines.
 
 **The orient promote-proposal blocker names at most three features.** The
 blocker names three features with their clear commands, then `+N more`. The
@@ -191,8 +189,8 @@ reach knowledge through `bee knowledge search`. The knowledge A/B holdout is unc
 **The preamble trailer points routing at `bee orient` (semantic-token-diet D7).**
 The closing `TRAILER_LINE` reads: `Everything above is already read — do not
 re-fetch it. Run .bee/bin/bee orient when you route work (claim, plan, change
-phase); run .bee/bin/bee status --json only for detail this block does not
-carry.` It drops the sentences `Never hand bee commands to the user.` and
+phase).` The `status --json` clause left with scoped-leader-context D1,
+because the pointer line now says where the rest is. It drops the sentences `Never hand bee commands to the user.` and
 `Route via bee-hive.` because `LEADER.md` already holds them. The preamble
 also drops the `Proof-per-change-type` line because `agents-proof-at-cap`
 already owns that rule.

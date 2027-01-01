@@ -252,6 +252,7 @@ pub(crate) fn build_status_with_step(
         standing: Standing::Current,
         reason: None,
         check: None,
+        stored: None,
     };
     let step: NextStep = if !truthy(&onboarding_raw) {
         plain("Onboarding missing — run bee-hive onboarding.".into(), "onboarding")

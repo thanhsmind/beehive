@@ -36,7 +36,7 @@
 
 use crate::fsutil::{append_jsonl, read_json, warn_corrupt_json, ReadJson};
 use crate::hooks::session_preamble::{
-    bypass_banner_lines, first_open_gate, handoff_block_lines, onboarding_line, read_handoff,
+    bypass_banner_lines, first_open_gate, handoff_section, onboarding_line, read_handoff,
     standard_command_line, waiting_on_note, HandoffOutcome,
 };
 use crate::verbs::reservations::{js_disp, js_trim};
@@ -1389,8 +1389,10 @@ pub fn build_compact_capsule_with_runtime(
     }
 
     // ── item 4: the HANDOFF block, refusal reason included (D26/D27).
-    if let Some(handoff) = read_handoff(root) {
-        let lines = handoff_block_lines(&handoff, handoff_outcome);
+    let task = crate::verbs::next_step::task_scope(root, session);
+    let handoff = read_handoff(root);
+    if let Some(handoff) = handoff.as_ref() {
+        let lines = handoff_section(handoff, handoff_outcome, task.as_ref());
         if !lines.is_empty() {
             sections.push(lines);
         }
@@ -1479,8 +1481,11 @@ pub fn build_compact_capsule_with_runtime(
     if let Some(gate) = first_open_gate(&record) {
         status.push(format!("- Gate pending: {gate}"));
     }
-    if let Some(next_action) = norm(record.get("next_action")) {
-        status.push(format!("- Next action: {next_action}"));
+    if let Some(task) = task.as_ref() {
+        let step = crate::verbs::next_step::resolve(root, task, handoff.as_ref());
+        if !step.text.trim().is_empty() {
+            status.push(format!("- Next action: {}", step.text.trim()));
+        }
     }
     sections.push(status);
 
@@ -1512,7 +1517,7 @@ pub fn build_compact_capsule_with_runtime(
     // literal here is precisely how a compacted session gets told a role list
     // or a command spelling the preamble has already stopped saying.
     sections
-        .push(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime));
+        .push(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime, task.is_some()));
 
     // ── item 11: the survival count and, when it applies, the D9 advisory.
     // Silent on a repo with no records at all (D15).

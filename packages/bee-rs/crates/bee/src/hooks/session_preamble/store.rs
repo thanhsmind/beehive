@@ -181,20 +181,19 @@ pub(crate) fn read_scribing_ledger(root: &Path) -> Vec<Value> {
 /// `drivers/close.rs::scribing_debt` already is the one place that does,
 /// and every relevant mutation calls that scan too, so a record exists by
 /// the time this read-only preamble path runs.
-pub(crate) fn scribing_debt(root: &Path) -> (usize, Vec<Value>) {
+pub(crate) fn scribing_debt(root: &Path, feature: &Value) -> (usize, Vec<Value>) {
     let state = read_state(root);
-    let feature = state.get("feature").cloned().unwrap_or(Value::Null);
-    if !truthy(&feature) {
+    if !truthy(feature) {
         return (0, Vec::new());
     }
     let ledger = read_scribing_ledger(root);
-    let threshold = best_scribing_stamp_ms(root, &feature, &ledger, &state).unwrap_or(0.0);
-    let feature_str = jsjson::js_to_string(&feature);
+    let threshold = best_scribing_stamp_ms(root, feature, &ledger, &state).unwrap_or(0.0);
+    let feature_str = jsjson::js_to_string(feature);
     let completed_cells = crate::verbs::state_group::scribe_queue_cells(root, &feature_str).completed;
     let mut ids = Vec::new();
     // dda-2: archive-aware, so a feature that just closed (and got archived)
     // still shows its unpaid debt instead of going structurally silent.
-    for cell in list_cells_including_archive(root, Some(&feature), Some("capped")) {
+    for cell in list_cells_including_archive(root, Some(feature), Some("capped")) {
         let trace = match cell.get("trace") {
             Some(v) if truthy(v) => v.clone(),
             _ => json!({}),
@@ -338,11 +337,8 @@ fn map_is_escalated(cell: &JMap) -> bool {
 /// `share` would be 0.0, and this warning would report all-clear forever —
 /// which is worse than reporting nothing, because nobody looks at a section
 /// that never appears.
-pub(crate) fn ceiling_scarcity_warning(root: &Path) -> Option<(f64, i64, i64)> {
-    let state = read_state(root);
-    let feature = state.get("feature").cloned().unwrap_or(Value::Null);
-    let filter = if truthy(&feature) { Some(feature) } else { None };
-    let cells = list_cells(root, filter.as_ref(), None);
+pub(crate) fn ceiling_scarcity_warning(root: &Path, feature: &Value) -> Option<(f64, i64, i64)> {
+    let cells = list_cells(root, Some(feature).filter(|f| truthy(f)), None);
     let (mut escalated, mut counted) = (0i64, 0i64);
     for cell in &cells {
         counted += 1;

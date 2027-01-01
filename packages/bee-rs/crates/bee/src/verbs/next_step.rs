@@ -33,6 +33,7 @@ pub(crate) struct NextStep {
     pub(crate) standing: Standing,
     pub(crate) reason: Option<String>,
     pub(crate) check: Option<String>,
+    pub(crate) stored: Option<String>,
 }
 
 enum MergeWait {
@@ -49,29 +50,50 @@ fn text_of(value: Option<&Value>) -> String {
     value.filter(|v| store::truthy(v)).map(crate::jsjson::js_to_string).unwrap_or_default()
 }
 
-pub(crate) fn task_scope(root: &Path, session_id: Option<&str>) -> Option<JMap> {
-    let pipeline = store::resolve_pipeline(root, session_id);
-    if !pipeline.ok {
-        return None;
-    }
-    let record = if pipeline.source == "lane" {
-        pipeline.record
-    } else {
-        unbound_record(root, session_id)?
-    };
-    let phase = record.get("phase").and_then(Value::as_str).unwrap_or("idle");
-    (named(record.get("feature")).is_some() && !NO_TASK_PHASES.contains(&phase)).then_some(record)
+pub(crate) enum Scope {
+    Task(JMap),
+    NoTask,
+    BrokenBinding(String),
 }
 
-fn unbound_record(root: &Path, session_id: Option<&str>) -> Option<JMap> {
-    let control = store::control_root_for(root);
-    let bound = crate::verbs::state_group::session_binding(session_id, &control)
-        .ok()
-        .and_then(|(_, bound)| bound)
-        .and_then(|feature| store::read_lane(&control, Some(&json!(feature))));
-    if bound.is_some() {
-        return bound;
+pub(crate) fn broken_binding_line(lane: &str) -> String {
+    format!("broken lane binding: session is bound to lane \"{lane}\", which is invalid, missing, or corrupt")
+}
+
+pub(crate) fn session_scope(root: &Path, session_id: Option<&str>) -> Scope {
+    let pipeline = store::resolve_pipeline(root, session_id);
+    if !pipeline.ok {
+        return Scope::BrokenBinding(bound_lane_name(root, session_id));
     }
+    let record = if pipeline.source == "lane" { Some(pipeline.record) } else { unbound_record(root) };
+    match record.filter(has_task) {
+        Some(record) => Scope::Task(record),
+        None => Scope::NoTask,
+    }
+}
+
+pub(crate) fn task_scope(root: &Path, session_id: Option<&str>) -> Option<JMap> {
+    match session_scope(root, session_id) {
+        Scope::Task(record) => Some(record),
+        Scope::NoTask | Scope::BrokenBinding(_) => None,
+    }
+}
+
+fn has_task(record: &JMap) -> bool {
+    let phase = record.get("phase").and_then(Value::as_str).unwrap_or("idle");
+    named(record.get("feature")).is_some() && !NO_TASK_PHASES.contains(&phase)
+}
+
+fn bound_lane_name(root: &Path, session_id: Option<&str>) -> String {
+    let control = store::control_root_for(root);
+    session_id
+        .and_then(|sid| store::read_session(&control, sid))
+        .and_then(|session| named(session.get("lane")).map(str::to_string))
+        .unwrap_or_default()
+}
+
+fn unbound_record(root: &Path) -> Option<JMap> {
+    let control = store::control_root_for(root);
     if let RootsWt::Go(roots) = resolve_store_root_worktree(root)
         && let Some(linked) = roots.linked.filter(|linked| linked.granted())
     {
@@ -100,6 +122,7 @@ pub(crate) fn resolve(root: &Path, record: &JMap, handoff: Option<&Value>) -> Ne
         standing: Standing::Current,
         reason: None,
         check: None,
+        stored: None,
     };
 
     if let (Some(feature), Some(fact)) = (feature, merge_ready) {
@@ -113,6 +136,7 @@ pub(crate) fn resolve(root: &Path, record: &JMap, handoff: Option<&Value>) -> Ne
                     standing: Standing::Settled,
                     reason: None,
                     check: None,
+                    stored: kept(&stored),
                 };
             }
             MergeWait::Stands => {}
@@ -142,7 +166,14 @@ pub(crate) fn resolve(root: &Path, record: &JMap, handoff: Option<&Value>) -> Ne
             step.check = Some("bee state handoff show".to_string());
         }
     }
+    if step.standing != Standing::Current {
+        step.stored = kept(&stored);
+    }
     step
+}
+
+fn kept(stored: &str) -> Option<String> {
+    (!stored.is_empty()).then(|| stored.to_string())
 }
 
 fn branch_exists(control: &Path, branch: Option<&str>) -> bool {
@@ -268,6 +299,7 @@ mod tests {
         let step = resolve(&root, &record(), Some(&handoff));
         assert_eq!(step.standing, Standing::Settled);
         assert!(step.text.contains("v1.0.0") && !step.text.contains(STORED), "{}", step.text);
+        assert_eq!(step.stored.as_deref(), Some(STORED));
     }
 
     #[test]
@@ -281,6 +313,7 @@ mod tests {
         cell(&root, "a-2", "capped", Some(&ahead));
         let step = resolve(&root, &record(), None);
         assert_eq!((step.standing, step.text.as_str()), (Standing::Current, STORED));
+        assert_eq!(step.stored, None);
     }
 
     #[test]
@@ -323,6 +356,19 @@ mod tests {
         let other = json!({"feature": "b", "next_action": "released"});
         let step = resolve(dir.path(), &plain, Some(&other));
         assert_eq!((step.standing, step.text.as_str()), (Standing::Current, STORED));
+    }
+
+    #[test]
+    fn only_a_session_reads_its_own_lane_and_a_broken_binding_is_named() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        put(root, "onboarding.json", json!({}));
+        put(root, "lanes/b.json", json!({"feature": "b", "phase": "planning"}));
+        put(root, "sessions/live.json", json!({"id": "live", "lane": "b", "last_seen": chrono::Utc::now().to_rfc3339()}));
+        assert!(task_scope(root, None).is_none());
+        assert!(task_scope(root, Some("other")).is_none());
+        put(root, "sessions/torn.json", json!({"id": "torn", "lane": "gone"}));
+        assert!(matches!(session_scope(root, Some("torn")), Scope::BrokenBinding(lane) if lane == "gone"));
     }
 
     #[test]

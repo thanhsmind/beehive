@@ -81,7 +81,8 @@ pub fn first_open_gate(record: &JMap) -> Option<&'static str> {
 /// re-deriving "live" a second way.
 pub(crate) fn waiting_on_note(record: &JMap) -> Option<String> {
     let w = record.get("waiting_on")?;
-    if !crate::verbs::workflow_store::waiting_on_is_live(Some(w)) {
+    let turn_end = crate::verbs::workflow_store::WAITING_ON_KIND_TURN_END;
+    if !crate::verbs::workflow_store::waiting_on_is_live(Some(w)) || str_eq(w.get("kind"), turn_end) {
         return None;
     }
     Some(format!(
@@ -242,6 +243,25 @@ pub fn handoff_block_lines(handoff: &Value, outcome: Option<&HandoffOutcome>) ->
             lines.push(format!("- Adoption not applied: {reason}"));
         }
     lines
+}
+
+pub(crate) fn handoff_section(
+    handoff: &Value,
+    outcome: Option<&HandoffOutcome>,
+    task: Option<&JMap>,
+) -> Vec<String> {
+    if !truthy(handoff) {
+        return Vec::new();
+    }
+    let planned = str_eq(vget(handoff, "kind"), "planned-next");
+    if planned || task.is_some_and(|record| crate::verbs::next_step::handoff_in_scope(record, Some(handoff)).is_some()) {
+        return handoff_block_lines(handoff, outcome);
+    }
+    let written: String = tpl_or(vget(handoff, "written_at"), "unknown date").chars().take(10).collect();
+    vec![format!(
+        "- Handoff record: pause, feature {}, written {written} — `.bee/bin/bee state handoff show`; never auto-resume.",
+        tpl_or(vget(handoff, "feature"), "unknown"),
+    )]
 }
 
 impl crate::verbs::knowledge::ConceptLike for Concept {

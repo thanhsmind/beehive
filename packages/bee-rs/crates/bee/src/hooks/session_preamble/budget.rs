@@ -22,15 +22,6 @@ use crate::verbs::knowledge::{
     parse_frontmatter as verbs_parse_frontmatter, resolve_anchor as verbs_resolve_anchor,
     score_critical_relevance, Anchor as VerbsAnchor, Concept as VerbsConcept, Fm as VerbsFm,
 };
-// D2 (kf-1): the SAME lane-first resolution `state gate`/`state set`/
-// `state route` already read through (explicit id, then the
-// BEE_SESSION_ID/CLAUDE_CODE_SESSION_ID env chain, then single-live-session
-// adoption) — reused here rather than re-derived, because the SessionStart
-// hook's own `session_id` frequently does not (yet) name a session record
-// carrying a `lane` field even when the calling process IS lane-bound by
-// this identical chain.
-use crate::verbs::state_group::session_binding;
-
 /// inject.mjs criticalPatternsDigest — routes on the ONE bundle predicate
 /// (G12), same line cap in both branches.
 // ── preamble budget ────────────────────────────────────────────────────────
@@ -168,11 +159,17 @@ pub(crate) enum PreambleLayer {
     Project,
     Task,
     Reference,
+    Backlog,
 }
 
 impl PreambleLayer {
-    pub(crate) const ALL: [PreambleLayer; 4] =
-        [PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task, PreambleLayer::Reference];
+    pub(crate) const ALL: [PreambleLayer; 5] = [
+        PreambleLayer::Core,
+        PreambleLayer::Project,
+        PreambleLayer::Task,
+        PreambleLayer::Reference,
+        PreambleLayer::Backlog,
+    ];
     pub(crate) const DEFAULT: [PreambleLayer; 3] =
         [PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task];
 
@@ -182,6 +179,7 @@ impl PreambleLayer {
             PreambleLayer::Project => "project",
             PreambleLayer::Task => "task",
             PreambleLayer::Reference => "reference",
+            PreambleLayer::Backlog => "backlog",
         }
     }
 
@@ -203,7 +201,19 @@ pub(crate) fn preamble_layers(config: &Map<String, Value>) -> Vec<PreambleLayer>
     layers
 }
 
-pub(crate) const REFERENCE_POINTER_LINE: &str = "- Command surface not listed (preamble layer `reference` is off): `bee <verb> --help --brief` shows a verb's flags, `bee route` classifies a task.";
+const BACKLOG_POINTERS: &str = "project debt `upkeep due`, reclaimable worktrees `worktree prune --dry-run`, discovery maps `discovery list`, PBI counts `backlog counts`, recent decisions `decisions active`, critical patterns and project map docs/knowledge/index.md";
+
+const COMMAND_SURFACE_POINTER: &str = "command surface `--help --names`";
+
+const KNOWLEDGE_SEARCH_LINE: &str = "- Knowledge: `.bee/bin/bee knowledge search --text \"<symptom>\"` before you re-derive something.";
+
+fn pointer_line(backlog: bool, reference: bool) -> Option<String> {
+    let parts: Vec<&str> = [(!backlog).then_some(BACKLOG_POINTERS), (!reference).then_some(COMMAND_SURFACE_POINTER)]
+        .into_iter()
+        .flatten()
+        .collect();
+    (!parts.is_empty()).then(|| format!("- Not shown here (run with `.bee/bin/bee`): {}.", parts.join(", ")))
+}
 
 const TEST_COMMAND_NOTE: &str = "DEV runs quick checks only; the affected tests run once per feature, as `bee test --affected --base <ref>` before `bee worktree merge`; a cell verify adds a filter";
 
@@ -469,37 +479,6 @@ pub(crate) fn bundle_critical_patterns_digest(
     }
 }
 
-/// D2 (kf-1): the feature `knowledge_context_lines` reads and the feature
-/// the critical-pattern digest ranks against must be the session's ACTIVE
-/// feature — the bound lane when the session has one, the default record
-/// otherwise — never the default record unconditionally. `pipeline_record`
-/// above already answers this correctly whenever the hook's own
-/// `session_id` names a session record that itself carries a `lane` field;
-/// this only ADDS the fallback for the frequent case where it does not
-/// (yet) at hook-fire time, by falling through to the same lane-first
-/// resolution `state gate`/`state set`/`state route` already read through
-/// (`session_binding`) rather than re-deriving a second notion of "active".
-/// Measured: a live preamble ranked its digest against a feature closed
-/// hours earlier, while three features ran on lane records that same day.
-fn active_record(
-    root: &Path,
-    session_id: Option<&str>,
-    pipeline: &Pipeline,
-    default_record: &JMap,
-) -> (JMap, bool) {
-    if pipeline.ok && pipeline.source == "lane" {
-        return (pipeline.record.clone(), true);
-    }
-    let control_root = control_root_for(root);
-    let (_sid, bound) = session_binding(session_id, &control_root).unwrap_or((None, None));
-    let Some(feature) = bound else { return (default_record.clone(), false) };
-    let feature_val = json!(feature);
-    match read_lane(&control_root, Some(&feature_val)) {
-        Some(record) => (record, true),
-        None => (default_record.clone(), false),
-    }
-}
-
 /// D4 (wayfinding-flow, docs/history/wayfinding-flow/CONTEXT.md): open
 /// discovery maps under `docs/discovery/` — one line per effort that has a
 /// frontier ticket, one count line folding every effort that has none
@@ -560,9 +539,9 @@ pub fn build_session_preamble_with_runtime(
     )
 }
 
-const TRAILER_LINE: &str = "Everything above is already read — do not re-fetch it. Run `.bee/bin/bee orient` when you route work (claim, plan, change phase); run `.bee/bin/bee status --json` only for detail this block does not carry.";
+const TRAILER_LINE: &str = "Everything above is already read — do not re-fetch it. Run `.bee/bin/bee orient` when you route work (claim, plan, change phase).";
 
-const LEADER_DOCTRINE_LINE: &str = "Leader doctrine: read .bee/LEADER.md in full now, then LEADER.md if it exists; open a .bee/playbooks/ file only when its read-when line matches.";
+const LEADER_DOCTRINE_LINE: &str = "Leader doctrine: read `.bee/LEADER.md`, then `LEADER.md` if it exists, before work that writes, dispatches, routes or answers a gate; a plain question (a SHA, a version, a state) needs neither file, only one lookup that the answer cites.";
 
 const DROPPABLE: [(&str, &str); 6] = [
     ("Recent decisions", ".bee/bin/bee status --json"),
@@ -659,15 +638,16 @@ pub(crate) fn build_session_preamble_layered(
     let onboarding = read_onboarding(root);
     let handoff = read_handoff(root);
     let pipeline = resolve_pipeline(root, session_id);
-    let pipeline_record = if pipeline.ok { pipeline.record.clone() } else { state.clone() };
-    // D2 (kf-1): the ACTIVE feature — never the default record
-    // unconditionally — that the knowledge bridge and the digest below both
-    // read.
-    let (active, session_bound) = active_record(root, session_id, &pipeline, &pipeline_record);
+    let session_bound = pipeline.ok && pipeline.source == "lane";
     let route_owned = crate::principles::route_is_session_owned(
         session_bound,
         list_lanes(&control_root_for(root)).len(),
     );
+    let scope = crate::verbs::next_step::session_scope(root, session_id);
+    let task = match &scope {
+        crate::verbs::next_step::Scope::Task(record) => Some(record),
+        _ => None,
+    };
     // okf-integration-close-f4 D1/D2/D3: the ONE predicate, resolved once and
     // handed to every section that branches on it (G12). Fail-safe direction
     // is the legacy branch — orientation never fails a session.
@@ -680,13 +660,30 @@ pub(crate) fn build_session_preamble_layered(
     if root.join(".bee").join("LEADER.md").is_file() {
         lines.push(LEADER_DOCTRINE_LINE.to_string());
     }
-    lines.push(format!(
-        "- Phase: {} | Mode: {} | Feature: {}",
-        tpl(pipeline_record.get("phase")),
-        tpl_or(pipeline_record.get("mode"), "none"),
-        tpl_or(pipeline_record.get("feature"), "none"),
-    ));
-    lines.push(format!("- Gates: {}", gates_line(&pipeline_record)));
+    match &scope {
+        crate::verbs::next_step::Scope::Task(record) => {
+            lines.push(format!(
+                "- Phase: {} | Mode: {} | Feature: {}",
+                tpl(record.get("phase")),
+                tpl_or(record.get("mode"), "none"),
+                tpl_or(record.get("feature"), "none"),
+            ));
+            lines.push(format!("- Gates: {}", gates_line(record)));
+        }
+        crate::verbs::next_step::Scope::NoTask => {
+            let feature = tpl_or(state.get("feature"), "none");
+            lines.push(format!(
+                "- State: no task is bound to this session (the default record is somebody else's: feature {feature}, phase {}).",
+                tpl(state.get("phase")),
+            ));
+            if let Some(note) = waiting_on_note(&state) {
+                lines.push(format!("- Waiting on human (feature {feature}) — {note}"));
+            }
+        }
+        crate::verbs::next_step::Scope::BrokenBinding(lane) => {
+            lines.push(format!("- State: {}", crate::verbs::next_step::broken_binding_line(lane)));
+        }
+    }
     if pipeline.ok && pipeline.source == "lane" {
         let bound = pipeline.feature.clone().map(Value::String);
         let others: Vec<JMap> = list_lanes(root)
@@ -730,7 +727,9 @@ pub(crate) fn build_session_preamble_layered(
         lines.push(
             "- Route: not bound to this session — classify the task, then run `bee orient --class <c>` for its playbook and principles".to_string(),
         );
-    } else if let Some(route) = active.get("route").filter(|r| truthy(r)).filter(|_| on(PreambleLayer::Task)) {
+    } else if let Some(route) =
+        task.and_then(|record| record.get("route")).filter(|r| truthy(r)).filter(|_| on(PreambleLayer::Task))
+    {
         let flags = vget(route, "flags");
         let (flag_count, flag_list) = match flags {
             Some(Value::Array(items)) => (items.len().to_string(), js_join(items, ",")),
@@ -787,7 +786,7 @@ pub(crate) fn build_session_preamble_layered(
         // The leading blank is the CALLER's separator, never the block's own
         // first byte (see the blank-line ownership note above).
         lines.push(String::new());
-        lines.extend(handoff_block_lines(handoff, handoff_outcome));
+        lines.extend(handoff_section(handoff, handoff_outcome, task));
     }
 
     let commands = normalize_commands(config.get("commands"));
@@ -829,7 +828,7 @@ pub(crate) fn build_session_preamble_layered(
     // something the preamble no longer says.
     lines.push(String::new());
     lines.push("### Dispatch door".to_string());
-    lines.extend(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime));
+    lines.extend(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime, task.is_some()));
     let raw_config = read_json_object(&root.join(".bee").join("config.json")).unwrap_or_default();
     if !raw_config.contains_key("team") {
         let mut raw_copy = raw_config;
@@ -845,14 +844,12 @@ pub(crate) fn build_session_preamble_layered(
     // after Standard commands and before Doc links, never appended at the
     // end: the closing trailer's exact bytes are pinned by
     // session_preamble/tests.rs (`ends_with`).
-    let surface_start = lines.len();
-    lines.push(String::new());
     if on(PreambleLayer::Reference) {
+        let surface_start = lines.len();
+        lines.push(String::new());
         lines.extend(command_surface_section());
-    } else {
-        lines.push(REFERENCE_POINTER_LINE.to_string());
+        blocks.push(("Command surface", surface_start, lines.len()));
     }
-    blocks.push(("Command surface", surface_start, lines.len()));
 
     // doc-viewer-links (decision 4205835b): rendered only when the key
     // resolves — an unset doc_viewer leaves the preamble byte-identical to
@@ -868,26 +865,30 @@ pub(crate) fn build_session_preamble_layered(
     }
 
     // okf-8 (D38): the startup bridge sits ahead of the project map. D2:
-    // reads the session's active feature, not pipeline_record unconditionally.
-    let knowledge = if on(PreambleLayer::Task) { knowledge_context_lines(root, &active) } else { Vec::new() };
+    // reads the session's task, never the default record unconditionally.
+    let backlog = on(PreambleLayer::Backlog);
+    let task_knowledge = task.filter(|_| on(PreambleLayer::Task));
+    let knowledge = task_knowledge.map(|record| knowledge_context_lines(root, record)).unwrap_or_default();
     if !knowledge.is_empty() {
         lines.push(String::new());
         lines.extend(knowledge);
+    } else if !backlog {
+        lines.push(String::new());
+        lines.push(KNOWLEDGE_SEARCH_LINE.to_string());
     }
 
-    let project_map_start = lines.len();
-    lines.push(String::new());
-    if on(PreambleLayer::Project) {
+    if backlog {
+        let project_map_start = lines.len();
+        lines.push(String::new());
         lines.extend(project_map_lines(root, bundle));
         blocks.push(("Project map", project_map_start, lines.len()));
-    } else {
-        lines.pop();
     }
 
     // D11: capture-mode spine. okf-integration-close-f4 D3: the nudge names
     // the RESOLVED target rather than hardcoding docs/specs/.
-    let task = on(PreambleLayer::Task);
-    let (debt_count, debt_cells) = if task { scribing_debt(root) } else { (0, Vec::new()) };
+    let task_feature = task_knowledge.and_then(|record| record.get("feature"));
+    let (debt_count, debt_cells) =
+        task_feature.map(|feature| scribing_debt(root, feature)).unwrap_or_default();
     if debt_count > 0 {
         lines.push(String::new());
         lines.push(format!(
@@ -905,7 +906,7 @@ pub(crate) fn build_session_preamble_layered(
 
     // scribing-integrity si-1: the orphan sweep, one loud line.
     let (orphan_count, orphan_features) =
-        if task { global_scribing_debt(root) } else { (0, Vec::new()) };
+        if backlog { global_scribing_debt(root) } else { (0, Vec::new()) };
     if orphan_count > 0 {
         lines.push(String::new());
         lines.push(format!(
@@ -939,7 +940,7 @@ pub(crate) fn build_session_preamble_layered(
     }
 
     // Decision 0017: capture stubs queued mid-flow, awaiting their flush pass.
-    let queue_count = if task { capture_queue_count(root) } else { 0 };
+    let queue_count = if backlog { capture_queue_count(root) } else { 0 };
     if queue_count > 0 {
         lines.push(String::new());
         lines.push(format!("### Capture queue: {queue_count} stub(s) pending flush"));
@@ -948,9 +949,10 @@ pub(crate) fn build_session_preamble_layered(
         );
     }
 
-    if let Some(debt) = crate::verbs::fix_at::debt(root, chrono::Utc::now())
+    if let Some(debt) = backlog
+        .then(|| crate::verbs::fix_at::debt(root, chrono::Utc::now()))
+        .flatten()
         .filter(|d| d.open() > 0)
-        .filter(|_| task)
     {
         let fix_at_start = lines.len();
         lines.push(String::new());
@@ -959,8 +961,10 @@ pub(crate) fn build_session_preamble_layered(
         blocks.push(("Fix-at debt", fix_at_start, lines.len()));
     }
 
-    let ladder = crate::verbs::policy::ladder(root, chrono::Utc::now()).summary();
-    if ladder.tighten + ladder.add + ladder.loosen > 0 && task {
+    if let Some(ladder) = backlog
+        .then(|| crate::verbs::policy::ladder(root, chrono::Utc::now()).summary())
+        .filter(|ladder| ladder.tighten + ladder.add + ladder.loosen > 0)
+    {
         let ladder_start = lines.len();
         lines.push(String::new());
         lines.push(format!(
@@ -972,7 +976,7 @@ pub(crate) fn build_session_preamble_layered(
     }
 
     // D3 (kf-2): a promote proposal `bee close` wrote and nobody applied.
-    let promote_lines = if task { promote_proposal_lines(root) } else { Vec::new() };
+    let promote_lines = if backlog { promote_proposal_lines(root) } else { Vec::new() };
     if !promote_lines.is_empty() {
         lines.push(String::new());
         lines.extend(promote_lines);
@@ -980,7 +984,7 @@ pub(crate) fn build_session_preamble_layered(
 
     // D4 (D4a): a worktree `bee worktree merge` never reached and nobody
     // pruned — same blank-line separator as the promote-proposal block above.
-    let reclaimable_lines = if task { reclaimable_worktree_lines(root) } else { Vec::new() };
+    let reclaimable_lines = if backlog { reclaimable_worktree_lines(root) } else { Vec::new() };
     if !reclaimable_lines.is_empty() {
         lines.push(String::new());
         lines.extend(reclaimable_lines);
@@ -992,7 +996,7 @@ pub(crate) fn build_session_preamble_layered(
     // `scan_discovery` (verbs/discovery.rs) independently — the same scan
     // `build_status` (verbs/status_full/build.rs) reads for the JSON status
     // field and text renderer.
-    let open_maps_lines = if task { open_maps_lines(root) } else { Vec::new() };
+    let open_maps_lines = if backlog { open_maps_lines(root) } else { Vec::new() };
     if !open_maps_lines.is_empty() {
         lines.push(String::new());
         lines.extend(open_maps_lines);
@@ -1002,7 +1006,9 @@ pub(crate) fn build_session_preamble_layered(
     // flag and the feature's cells, never a retired tier value; the remedy
     // line names dropping the escalation, because there is no longer a
     // "generation/extraction" to re-tier a cell to.
-    if let Some((pct, escalated, cells)) = ceiling_scarcity_warning(root).filter(|_| task) {
+    if let Some((pct, escalated, cells)) =
+        task_feature.and_then(|feature| ceiling_scarcity_warning(root, feature))
+    {
         lines.push(String::new());
         lines.push(format!(
             "### Ceiling-model scarcity: {}% of this feature's cells escalated",
@@ -1014,11 +1020,11 @@ pub(crate) fn build_session_preamble_layered(
         ));
     }
 
-    // D3/D2: the digest ranks against the session's ACTIVE feature (the
+    // D3/D2: the digest ranks against the feature of the session's task (the
     // same one the knowledge bridge above reads) — never the default
     // record's feature unconditionally.
-    let bound_feature = active.get("feature").and_then(Value::as_str).filter(|f| !f.is_empty());
-    let digest = if on(PreambleLayer::Project) {
+    let bound_feature = task.and_then(|record| record.get("feature")).and_then(Value::as_str);
+    let digest = if backlog {
         critical_patterns_digest(root, PATTERN_DIGEST_LINES, bundle, bound_feature)
     } else {
         None
@@ -1031,7 +1037,7 @@ pub(crate) fn build_session_preamble_layered(
         blocks.push(("Critical patterns (digest)", digest_start, lines.len()));
     }
 
-    let decisions: Vec<Value> = if on(PreambleLayer::Project) {
+    let decisions: Vec<Value> = if backlog {
         crate::audit::hide_audit_tagged(active_decisions(root, None), None).into_iter().take(3).collect()
     } else {
         Vec::new()
@@ -1063,6 +1069,65 @@ pub(crate) fn build_session_preamble_layered(
     lines.push(String::new());
     // CUTOVER wording divergence: inject.mjs:583 spelled the command
     // `node .bee/bin/bee.mjs status --json`. Everything else is unchanged.
+    lines.extend(pointer_line(backlog, on(PreambleLayer::Reference)));
     lines.push(TRAILER_LINE.to_string());
     fit_blocks(&lines, &blocks, split_at, budget_bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn put(root: &Path, rel: &str, value: Value) {
+        let file = root.join(".bee").join(rel);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, value.to_string()).unwrap();
+    }
+
+    fn block(root: &Path, layers: &[PreambleLayer]) -> String {
+        build_session_preamble_layered(root, None, None, "claude", usize::MAX, Some(layers))
+    }
+
+    fn fixture(phase: &str) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        put(root, "onboarding.json", json!({}));
+        put(
+            root,
+            "state.json",
+            json!({"feature": "a", "phase": phase, "waiting_on": {"kind": "turn-end", "subject": "idle turn"}}),
+        );
+        put(root, "HANDOFF.json", json!({"feature": "a", "next_action": "resume the slice", "written_at": "2027-01-01T10:00:00Z"}));
+        for (id, feature) in [("a-1", "a"), ("z-1", "z")] {
+            let trace = json!({"behavior_change": true, "capped_at": "2027-01-01T00:00:00Z"});
+            put(root, &format!("cells/{id}.json"), json!({"id": id, "feature": feature, "status": "capped", "trace": trace}));
+        }
+        dir
+    }
+
+    #[test]
+    fn a_session_with_no_task_gets_the_pointer_and_none_of_the_old_debt() {
+        let dir = fixture("idle");
+        let text = block(dir.path(), &PreambleLayer::DEFAULT);
+        for wanted in ["no task is bound to this session", "Handoff record: pause, feature a, written 2027-01-01", "Not shown here"] {
+            assert!(text.contains(wanted), "{wanted}: {text}");
+        }
+        for unwanted in ["debt:", "resume the slice", "- Roles:", "idle turn", "### Project map"] {
+            assert!(!text.contains(unwanted), "{unwanted}: {text}");
+        }
+        let full = block(dir.path(), &PreambleLayer::ALL);
+        assert!(full.contains("### Orphaned scribing debt: 2") && full.contains("### Project map"), "{full}");
+    }
+
+    #[test]
+    fn a_task_gets_the_handoff_and_the_debt_of_its_own_feature() {
+        let dir = fixture("swarming");
+        let text = block(dir.path(), &PreambleLayer::DEFAULT);
+        for wanted in ["Feature: a", "resume the slice", "### Scribing debt: 1 ", "- a-1 ", "- Roles:"] {
+            assert!(text.contains(wanted), "{wanted}: {text}");
+        }
+        for unwanted in ["z-1", "Orphaned", "idle turn"] {
+            assert!(!text.contains(unwanted), "{unwanted}: {text}");
+        }
+    }
 }

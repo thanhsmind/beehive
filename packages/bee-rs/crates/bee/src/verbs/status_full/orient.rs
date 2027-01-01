@@ -462,16 +462,11 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     let pipeline = crate::hooks::session_preamble::resolve_pipeline(&ctx.root, session_id.as_deref());
     let mut lane_binding_blocker: Option<String> = None;
     let (status, step, handoff_blocks) = if !pipeline.ok {
-        let control_root = crate::hooks::session_preamble::control_root_for(&ctx.root);
-        let bound_lane = session_id.as_deref().and_then(|sid| {
-            crate::hooks::session_preamble::read_session(&control_root, sid)
-        }).and_then(|s| s.get("lane").cloned()).and_then(|v| match v {
-            Value::String(s) => Some(s),
-            _ => None,
-        }).unwrap_or_default();
-        lane_binding_blocker = Some(format!(
-            "broken lane binding: session is bound to lane \"{bound_lane}\", which is invalid, missing, or corrupt"
-        ));
+        if let crate::verbs::next_step::Scope::BrokenBinding(lane) =
+            crate::verbs::next_step::session_scope(&ctx.root, session_id.as_deref())
+        {
+            lane_binding_blocker = Some(crate::verbs::next_step::broken_binding_line(&lane));
+        }
         build_status_with_step(ctx, false, JMap::new())?
     } else if pipeline.source == "lane" {
         build_status_with_step(ctx, false, pipeline.record)?
@@ -716,6 +711,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
             next.insert("standing".into(), json!(Standing::Current.name()));
             next.insert("source".into(), json!("discovery"));
             next.insert("check".into(), Value::Null);
+            next.insert("stored".into(), Value::Null);
         } else {
             next.insert(
                 "action".into(),
@@ -735,6 +731,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
             next.insert("standing".into(), json!(step.standing.name()));
             next.insert("source".into(), json!(step.source));
             next.insert("check".into(), json!(step.check));
+            next.insert("stored".into(), json!(step.stored));
         }
 
         let control_root = crate::hooks::session_preamble::control_root_for(&ctx.root);

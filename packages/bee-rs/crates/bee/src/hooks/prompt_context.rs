@@ -1023,15 +1023,18 @@ fn prompt_reminder(
     session_id: Option<&str>,
     triggers_due: usize,
 ) -> Pf<(String, String)> {
-    let mut lines = match crate::verbs::next_step::task_scope(root, session_id) {
-        Some(task) => {
+    let mut lines = match crate::verbs::next_step::session_scope(root, session_id) {
+        crate::verbs::next_step::Scope::Task(task) => {
             let handoff = crate::hooks::session_preamble::read_handoff(root);
             let step = crate::verbs::next_step::resolve(root, &task, handoff.as_ref());
             let waits = step.standing == crate::verbs::next_step::Standing::Settled
                 && crate::verbs::next_step::handoff_in_scope(&task, handoff.as_ref()).is_some();
             task_lines(&task_record(&task), &step.text, waits, Some(root), Some(control_root))
         }
-        None => vec![no_task_line(&read_state(root)?.feature)],
+        crate::verbs::next_step::Scope::NoTask => vec![no_task_line(&read_state(root)?.feature)],
+        crate::verbs::next_step::Scope::BrokenBinding(lane) => {
+            vec![format!("bee: {}", crate::verbs::next_step::broken_binding_line(&lane))]
+        }
     };
     if triggers_due > 0 {
         lines.push(format!("triggers due: {triggers_due} — bee triggers list --due"));
