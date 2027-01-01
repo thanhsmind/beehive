@@ -29,7 +29,7 @@ Playbook: `skills/bee-planning/playbooks/release.md`, situation `skills/bee-plan
 | 1 | A deployment stage needs an approved v2 role plan, as the 2.99.0 lane had | read | docs/history/release-2-99-0/plan.md:69 | `## Role assignments` |
 | 2 | The script spends the permit through one guarded call | read | scripts/release.sh:190 | `"$BEE_BIN" dispatch authorize --id "$BEE_DISPATCH_ID" --release-version "$AUTH_VERSION" \` |
 | 3 | The version moves from the released 2.143.0 | ran | `rg -n '"version"' .claude-plugin/plugin.json` | `"version": "2.143.0",` |
-| 4 | The work this release ships is on main | ran | `git log --oneline --merges v2.143.0..HEAD` | `Merge worktree harness-chores-wt (branch wt/harness-chores) via bee worktree merge` |
+| 4 | The work this release ships is on main | ran | `git log --oneline --merges v2.143.0..HEAD` | `7a6eef54f Merge worktree harness-chores-wt (branch wt/harness-chores) via bee worktree merge` |
 
 ## Cells (current slice)
 
