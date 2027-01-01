@@ -6,7 +6,7 @@ The testers did not write the code. All data is made data. No row here is a real
 
 ## Result
 
-All points, a to n, pass on `be44371db`. Faults 1 to 4 are repaired. slp-7 checked the repair of fault 4 and did not write the code. The affected checks did not run on this commit, so they are not proven.
+All points, a to n, pass on `be44371db`. Faults 1 to 4 are repaired. slp-7 checked the repair of fault 4 and did not write the code. The affected checks are green on it. The leader ran them.
 
 ## How to run it
 
@@ -84,17 +84,15 @@ Cause: after the key word, `assigned_secret` in `filter.rs` skipped one quote ma
 
 ## Affected checks
 
-`bee test --affected --base main` did **not** run on `346a9dae9` or `be44371db`. On `346a9dae9` the worker guard of bee refused it inside a cell, because it selects the full suite. slp-7 did not try it, because the leader runs it. The leader must run it before the merge.
+The worker guard of bee refuses `bee test --affected` inside a cell, so the leader ran `bee test --affected --base main --committed` one time. The code was that of `be44371db`; slp-7 changed only this page while it ran. Result: exit 0. It selected the full suite, because `router.rs` changed.
 
-| Check | `9f7c84a25` (slp-2) | `346a9dae9` (slp-5) | Main |
-|---|---|---|---|
-| clippy with `-D warnings` | green | not run | not run |
-| cargo test, all tests | 139 green, 1 red (fault 3) | not run | not run |
-| `knowledge_ratchet`, run alone | red | green | green, on a copy of main |
+| Check | `9f7c84a25` (slp-2) | `be44371db` (leader) |
+|---|---|---|
+| clippy with `-D warnings` | green | green, 14 s |
+| cargo test, all tests | 139 green, 1 red (fault 3) | green, 71 s |
 
 ## Not proven
 
-- The affected checks on the repaired code, with the repair of fault 4.
-- A real model turn, its reply and its cost.
-- Real project transcripts. The leader does the real trial.
+- That the harness makes the next task better. The [real trial](evidence/trial-result.md) has one feature, and the [pair of new sessions](evidence/new-session-pair.md) did not give the expected result.
 - A popup case. No permitted data holds one.
+- A password form that no row names. The filter is a list of rules.
