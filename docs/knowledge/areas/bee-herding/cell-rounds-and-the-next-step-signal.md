@@ -41,7 +41,7 @@ It never counts:
 - a run of another cell, even when both belong to one loop.
 - a job folder that is gone from `.bee/mailbox/` of the root it reads.
 
-Rows are ordered by the modification time of each result file; a round with no result uses its ledger dispatch time, and a job with neither uses its `created_at`. The same file times decide which dispatch a result belongs to. A copy of the records that does not keep them can move a result to another round, change the order and therefore change the signal.
+Rows are ordered by the modification time of each result file; a round with no result, and a hard failure whose result file came late, uses its ledger dispatch time, and a job with neither uses its `created_at`. The same file times decide which dispatch a result belongs to. A copy of the records that does not keep them can move a result to another round, change the order and therefore change the signal.
 
 ## The five signals
 
