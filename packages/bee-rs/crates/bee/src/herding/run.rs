@@ -6567,6 +6567,11 @@ pub(super) fn run(flags: &[&str]) -> ExitCode {
         PostflightCapAction::Proceed => exit_code_for(&result.outcome),
     };
     emit_result(&opts, &result, transport_name, transcript.as_ref());
+    if let Some(cell_id) = opts.cell_id.as_deref().filter(|_| !opts.dry_run) {
+        for line in super::rounds::run_lines(&opts.main_root, cell_id) {
+            eprintln!("{line}");
+        }
+    }
     exit
 }
 

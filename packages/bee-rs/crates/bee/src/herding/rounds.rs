@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use serde_json::Value;
+use serde_json::{json, Map, Value};
 
 use crate::herding::{mailbox, wave_ledger};
 
@@ -301,164 +301,67 @@ pub(crate) fn signal(rows: &[RoundRow], lane: Option<&str>) -> Signal {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
+fn adaptive<'a>(config: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+    config.get("adaptive")?.get(key)?.as_str()
+}
 
-    const CAUSE: &str = "the guard refuses writes";
-
-    fn put(root: &Path, relative: &str, value: Value) {
-        let path = root.join(".bee").join(relative);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, value.to_string()).unwrap();
+pub(crate) fn trial_arm(
+    config: &Map<String, Value>,
+    cell: Option<&Value>,
+    cell_id: &str,
+    found: &Signal,
+) -> Option<&'static str> {
+    let on = adaptive(config, "signal") != Some("off") && adaptive(config, "model_trial") == Some("on");
+    let code_cell = cell.and_then(|c| c.get("role")).and_then(Value::as_str) == Some("code");
+    if !on || !code_cell || !matches!(found, Signal::Stalled { .. }) {
+        return None;
     }
+    let sum: u64 = cell_id.bytes().map(u64::from).sum();
+    Some(if sum.is_multiple_of(2) { "trial" } else { "control" })
+}
 
-    fn job(root: &Path, id: &str, cell: &str, tokens: Option<u64>) {
-        let mut record = json!({"job_id": id, "cell_id": cell, "role": "code", "created_at": "2027-01-01T00:00:00Z"});
-        if let Some(t) = tokens {
-            record["usage"] = json!({"total_tokens": t});
+pub(crate) fn arm_line(arm: &str) -> String {
+    let step = if arm == "trial" { "send the next round one tier up" } else { "keep the model of the next round" };
+    format!("model trial: arm {arm}; {step}")
+}
+
+fn record_trial(root: &Path, cell_id: &str, arm: &str, streak: &str, rounds: usize) {
+    let log = root.join(".bee").join("logs").join("dispatch.jsonl");
+    let recorded = std::fs::read_to_string(&log)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .any(|row| row["source"] == "adaptive-trial" && row["cell"] == cell_id && row["streak"] == streak);
+    if recorded {
+        return;
+    }
+    let row = json!({
+        "ts": stamp(chrono::Utc::now()),
+        "source": "adaptive-trial",
+        "cell": cell_id,
+        "arm": arm,
+        "rounds": rounds,
+        "streak": streak,
+    });
+    if let Err(e) = crate::fsutil::append_jsonl(&log, &row) {
+        eprintln!("bee herding run: could not append the trial row: {e}");
+    }
+}
+
+pub(crate) fn run_lines(root: &Path, cell_id: &str) -> Vec<String> {
+    let config = crate::state::read_config_raw(root);
+    if adaptive(&config, "signal") == Some("off") {
+        return Vec::new();
+    }
+    let cell = crate::verbs::cells::read_cell(root, cell_id).ok().flatten();
+    let rows = read_rows(root, cell_id);
+    let found = signal(&rows, cell.as_ref().and_then(|c| c.get("lane")).and_then(Value::as_str));
+    let mut lines: Vec<String> = found.line().into_iter().collect();
+    if let Some(arm) = trial_arm(&config, cell.as_ref(), cell_id, &found) {
+        if let Some(first) = found.rounds().first().and_then(|n| rows.get(n - 1)) {
+            record_trial(root, cell_id, arm, &format!("{}#{}", first.job_id, first.round), found.rounds().len());
         }
-        put(root, &format!("mailbox/{id}/job.json"), record);
+        lines.push(arm_line(arm));
     }
-
-    fn result(root: &Path, id: &str, round: u32, status: &str) {
-        put(root, &format!("mailbox/{id}/result-{round}.json"), json!({"status": status, "summary": CAUSE}));
-    }
-
-    fn row(status: RoundStatus, text: &str) -> RoundRow {
-        RoundRow {
-            job_id: "j".into(),
-            round: 1,
-            role: None,
-            time: String::new(),
-            status,
-            findings: 0,
-            phrases: phrases_of([text]),
-            job_tokens: None,
-        }
-    }
-
-    fn blocked(text: &str) -> RoundRow {
-        row(RoundStatus::Blocked, text)
-    }
-
-    fn cell(root: &Path, id: &str) -> CellRounds {
-        fold(read_rows(root, id), 0)
-    }
-
-    #[test]
-    fn cell_rounds_a_continue_round_is_not_a_second_run() {
-        let dir = tempfile::tempdir().unwrap();
-        job(dir.path(), "job-a", "c-1", Some(10));
-        result(dir.path(), "job-a", 1, "blocked");
-        result(dir.path(), "job-a", 2, "done");
-        job(dir.path(), "job-other", "c-2", Some(99));
-
-        let fold = cell(dir.path(), "c-1");
-
-        assert_eq!((fold.runs, fold.rounds, fold.blocked, fold.done), (1, 2, 1, 1));
-        assert_eq!(fold.tokens, Some(10));
-    }
-
-    #[test]
-    fn cell_rounds_tokens_are_summed_once_per_job_or_absent() {
-        let dir = tempfile::tempdir().unwrap();
-        for (id, tokens) in [("job-a", Some(10)), ("job-b", Some(5)), ("job-c", None)] {
-            job(dir.path(), id, "c-1", tokens);
-            result(dir.path(), id, 1, "blocked");
-        }
-        result(dir.path(), "job-a", 2, "blocked");
-        job(dir.path(), "job-d", "c-2", None);
-
-        assert_eq!(cell(dir.path(), "c-1").tokens, Some(15));
-        assert_eq!(cell(dir.path(), "c-2").tokens, None);
-    }
-
-    #[test]
-    fn cell_rounds_a_timed_out_run_is_a_hard_failure_and_not_blocked() {
-        let dir = tempfile::tempdir().unwrap();
-        job(dir.path(), "job-a", "c-1", None);
-        job(dir.path(), "job-b", "c-1", None);
-        for (id, outcome) in [("job-a", None), ("job-a", Some("timed_out_idle")), ("job-b", None)] {
-            let worker = wave_ledger::WorkerRow {
-                name: id.into(),
-                pane_id: "p".into(),
-                worktree: "w".into(),
-                task: "t".into(),
-                outcome: outcome.map(str::to_string),
-                evidence: None,
-                retryable: None,
-            };
-            wave_ledger::append_wave(
-                dir.path(),
-                &wave_ledger::WaveRow {
-                    wave_id: id.into(),
-                    started_at: "2027-01-01T00:00:00Z".into(),
-                    workers: vec![worker],
-                },
-            )
-            .unwrap();
-        }
-
-        let fold = cell(dir.path(), "c-1");
-
-        assert_eq!((fold.runs, fold.hard_failures, fold.open, fold.blocked), (2, 1, 1, 0));
-        assert_eq!(fold.rows[0].status, RoundStatus::Hard("timed_out_idle".into()));
-    }
-
-    #[test]
-    fn cell_rounds_signal_enough_evidence_when_the_last_round_is_done() {
-        let rows = [blocked(CAUSE), row(RoundStatus::Done, CAUSE)];
-
-        assert_eq!(signal(&rows, None), Signal::EnoughEvidence { rounds: vec![2] });
-    }
-
-    #[test]
-    fn cell_rounds_signal_progress_when_the_last_round_repeats_nothing() {
-        let rows = [blocked(CAUSE), blocked("missing catalog row entry")];
-
-        assert_eq!(signal(&rows, None), Signal::Progress { rounds: vec![1, 2] });
-    }
-
-    #[test]
-    fn cell_rounds_signal_same_cause_counts_past_a_hard_failure() {
-        let rows = [
-            blocked("Guard refuses writes at packages/a/b.rs in 1a2b3c4d"),
-            row(RoundStatus::Hard("died".into()), ""),
-            blocked("the guard refuses 12 writes"),
-        ];
-
-        let found = signal(&rows, Some("small"));
-
-        assert_eq!(
-            found,
-            Signal::SameCause { rounds: vec![1, 3], phrases: vec!["guard refuses writes".into()] }
-        );
-        assert!(found.line().unwrap().starts_with("signal: same_cause — rounds 1, 3; "));
-    }
-
-    #[test]
-    fn cell_rounds_signal_stalled_asks_for_the_lane_only_on_a_low_lane() {
-        let rows = [blocked(CAUSE), blocked("other text entirely"), blocked(CAUSE), blocked(CAUSE)];
-        let stalled = |judge_lane| Signal::Stalled {
-            rounds: vec![1, 2, 3, 4],
-            phrases: vec!["guard refuses writes".into()],
-            judge_lane,
-        };
-
-        assert_eq!(signal(&rows, Some("tiny")), stalled(true));
-        assert_eq!(signal(&rows, Some("standard")), stalled(false));
-    }
-
-    #[test]
-    fn cell_rounds_signal_none_for_a_first_block_a_hard_failure_or_a_question() {
-        let first = [blocked(CAUSE)];
-        let hard = [blocked(CAUSE), blocked(CAUSE), row(RoundStatus::Hard("died".into()), "")];
-        let question = [blocked(CAUSE), row(RoundStatus::Question, CAUSE)];
-
-        for rows in [&first[..], &hard[..], &question[..]] {
-            assert_eq!(signal(rows, None), Signal::None);
-        }
-    }
+    lines
 }

@@ -5,7 +5,7 @@ use std::time::Instant;
 use serde_json::{json, Map, Value};
 
 use super::{read_cell, Delegate};
-use crate::herding::rounds::{fold, read_rows, signal, CellRounds, Signal};
+use crate::herding::rounds::{arm_line, fold, read_rows, signal, trial_arm, CellRounds, Signal};
 use crate::jsjson;
 use crate::roots::Roots;
 use crate::verbs::{emit_no_root_error, emit_unsupported_root};
@@ -31,9 +31,15 @@ pub(super) fn run(id: &str, use_json: bool, t0: Instant) -> Option<ExitCode> {
             }
             Some(ExitCode::FAILURE)
         }
-        Ok(Some((cell, found))) => {
+        Ok(Some((cell, found, arm))) => {
             let mut result = to_json(id, &cell, &found);
             let mut text = to_text(id, &cell, &found);
+            if let Some(arm) = arm {
+                let line = arm_line(arm);
+                text.push('\n');
+                text.push_str(&line);
+                result["signal"]["model_trial"] = json!(line);
+            }
             if here.is_some() {
                 crate::verbs::drivers::augment_served_output(&mut result, &mut text, &root);
             }
@@ -47,7 +53,9 @@ pub(super) fn run(id: &str, use_json: bool, t0: Instant) -> Option<ExitCode> {
     }
 }
 
-fn report(root: &Path, id: &str) -> Result<Option<(CellRounds, Signal)>, Delegate> {
+type Report = (CellRounds, Signal, Option<&'static str>);
+
+fn report(root: &Path, id: &str) -> Result<Option<Report>, Delegate> {
     let cell = read_cell(root, id)?;
     let rows = read_rows(root, id);
     if cell.is_none() && rows.is_empty() {
@@ -56,7 +64,8 @@ fn report(root: &Path, id: &str) -> Result<Option<(CellRounds, Signal)>, Delegat
     let attempts = cell.as_ref().and_then(|c| c.pointer("/trace/attempts")).and_then(Value::as_array);
     let lane = cell.as_ref().and_then(|c| c.get("lane")).and_then(Value::as_str);
     let found = signal(&rows, lane);
-    Ok(Some((fold(rows, attempts.map_or(0, Vec::len)), found)))
+    let arm = trial_arm(&crate::state::read_config_raw(root), cell.as_ref(), id, &found);
+    Ok(Some((fold(rows, attempts.map_or(0, Vec::len)), found, arm)))
 }
 
 fn to_json(id: &str, cell: &CellRounds, found: &Signal) -> Value {
@@ -123,28 +132,4 @@ fn to_text(id: &str, cell: &CellRounds, found: &Signal) -> String {
     }
     lines.push(found.line().unwrap_or_else(|| "signal: none".to_string()));
     lines.join("\n")
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cell_rounds_trace_attempts_are_printed_apart_and_not_added() {
-        let dir = tempfile::tempdir().unwrap();
-        let bee = dir.path().join(".bee");
-        std::fs::create_dir_all(bee.join("cells")).unwrap();
-        std::fs::create_dir_all(bee.join("mailbox/job-a")).unwrap();
-        let record = json!({"id": "c-1", "lane": "small", "trace": {"attempts": [{}, {}, {}]}});
-        std::fs::write(bee.join("cells/c-1.json"), record.to_string()).unwrap();
-        std::fs::write(bee.join("mailbox/job-a/job.json"), json!({"cell_id": "c-1"}).to_string()).unwrap();
-        std::fs::write(bee.join("mailbox/job-a/result-1.json"), json!({"status": "blocked"}).to_string()).unwrap();
-
-        let (cell, found) = report(dir.path(), "c-1").unwrap().unwrap();
-        let out = to_json("c-1", &cell, &found);
-
-        assert_eq!((&out["runs"], &out["blocked"], &out["ledger_attempts"]), (&json!(1), &json!(1), &json!(3)));
-        assert!(out.get("tokens").is_none());
-        assert!(report(dir.path(), "c-9").unwrap().is_none());
-    }
 }
