@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::Instant;
 
+pub(super) const UPKEEP_FEATURE: &str = "session-learning";
 const GUIDANCE: &str = include_str!("prompt.txt");
 const ANSWER: &str = "To answer: reply in the chat with your own words. The leader logs them with `bee decisions log` for this feature and quotes them exactly.";
 
@@ -310,11 +311,11 @@ fn last_json_block(text: &str) -> Option<&str> {
     rest.find("```").map(|end| rest[..end].trim())
 }
 
-fn model_turn(main: &Path, feature: &str, role: &str, prompt: &Path) -> Result<(String, Option<String>), String> {
+fn model_turn(main: &Path, role: &str, prompt: &Path) -> Result<(String, Option<String>), String> {
     let exe = std::env::current_exe().map_err(|e| format!("cannot find the bee program: {e}"))?;
     let mut prepare = Command::new(exe);
     prepare.current_dir(main).args([
-        "dispatch", "prepare", "--runtime", "claude", "--kind", "gather", "--role", role, "--feature", feature, "--json",
+        "dispatch", "prepare", "--runtime", "claude", "--kind", "gather", "--role", role, "--feature", UPKEEP_FEATURE, "--json",
     ]);
     let prepared = output_of(&mut prepare, b"")?;
     let failed = |what: &str, out: &std::process::Output| {
@@ -326,6 +327,10 @@ fn model_turn(main: &Path, feature: &str, role: &str, prompt: &Path) -> Result<(
         return Err(failed("dispatch prepare failed", &prepared));
     }
     let envelope: Value = serde_json::from_slice(&prepared.stdout).map_err(|e| format!("dispatch prepare gave no JSON: {e}"))?;
+    if envelope.get("ok").and_then(Value::as_bool) == Some(false) {
+        let said = |key: &str| envelope.get(key).and_then(Value::as_str).unwrap_or("none given");
+        return Err(format!("dispatch prepare refused: {}; {}", said("reason"), said("fix")));
+    }
     let payload = envelope.get("payload");
     let part = |key: &str| payload.and_then(|p| p.get(key)).and_then(Value::as_str);
     let (Some("Bash"), Some(command), Some(_)) = (envelope.get("tool").and_then(Value::as_str), part("command"), part("stdin")) else {
@@ -370,7 +375,7 @@ fn run_pilot(main: &Path, feature: &str, role: &str) -> Result<Done, String> {
         return Ok(out);
     };
     let started = Instant::now();
-    let (reply, job) = model_turn(main, feature, role, &prompt)?;
+    let (reply, job) = model_turn(main, role, &prompt)?;
     let wall_ms = Some(started.elapsed().as_millis() as u64);
     let mut saved = save(main, feature, &reply, Call { job, wall_ms })?;
     saved.json.insert("model_calls".into(), json!(1));

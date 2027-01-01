@@ -98,4 +98,4 @@ beside it for auto. A refused set writes nothing. Find the writer by searching
 
 `sessions` is an opt-in upkeep kind and its audit kind is `session-learning`. It is in `KINDS`, but no
 `bee session-learning` verb writes a row: the last run of this kind comes from the session-learning
-store (see `areas/workflow-state/session-learning.md`), so a row written by hand clears nothing.
+store (see `docs/knowledge/areas/workflow-state/session-learning.md`), so a row written by hand clears nothing.

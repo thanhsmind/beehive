@@ -2,15 +2,38 @@ use crate::verbs::feedback::{has_injection, has_secret};
 
 const SECRET_KEYS: [&str; 6] = ["password", "passwd", "secret", "token", "api_key", "apikey"];
 
-fn quoted_secret(text: &str) -> bool {
-    let flat = text.replace("\\\"", "\"").to_ascii_lowercase().replace("api-key", "api_key");
+fn ends_value(rest: &str) -> bool {
+    rest.trim_start_matches('.').chars().next().is_none_or(|c| c.is_whitespace() || ",;}])".contains(c))
+}
+
+fn placeholder(value: &str) -> Option<&str> {
+    let (name, rest) = value.strip_prefix('<')?.split_once('>')?;
+    (!name.is_empty() && !name.contains(['<', '\n'])).then_some(rest)
+}
+
+fn holds_value(after: &str) -> bool {
+    let value = after.trim_start();
+    if let Some(quote) = value.chars().next().filter(|c| matches!(c, '"' | '\'')) {
+        let inner = value[1..].split(quote).next().unwrap_or_default();
+        return !(inner.is_empty() || matches!(inner, "null" | "true" | "false") || placeholder(inner) == Some(""));
+    }
+    let next_line = after[..after.len() - value.len()].contains('\n');
+    let line = value.lines().next().unwrap_or_default().trim_end();
+    if next_line && (line.contains(char::is_whitespace) || line.contains([':', '='])) {
+        return false;
+    }
+    let literal = ["null", "true", "false"].iter().any(|word| value.strip_prefix(word).is_some_and(ends_value));
+    let word = value.split_whitespace().next().unwrap_or_default();
+    !(literal || placeholder(value).is_some_and(ends_value) || word.chars().all(|c| ",;}])".contains(c)))
+}
+
+fn assigned_secret(text: &str) -> bool {
+    let flat = text.replace("\\\"", "\"").to_ascii_lowercase().replace("api-key", "api_key").replace("api key", "api_key");
     SECRET_KEYS.iter().any(|key| {
         flat.match_indices(key).any(|(at, _)| {
             let rest = flat[at + key.len()..].trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-            let Some(rest) = rest.strip_prefix(['"', '\'']) else { return false };
-            let Some(rest) = rest.trim_start().strip_prefix([':', '=']) else { return false };
-            let mut value = rest.trim_start().chars();
-            matches!(value.next(), Some('"' | '\'')) && value.next().is_some_and(|c| c != '"' && c != '\'')
+            let rest = rest.strip_prefix(['"', '\'']).unwrap_or(rest).trim_start();
+            rest.strip_prefix([':', '=']).is_some_and(holds_value)
         })
     })
 }
@@ -66,8 +89,8 @@ fn has_phone(text: &str) -> bool {
 pub(super) fn hit(text: &str, owner: bool) -> Option<&'static str> {
     if has_secret(text) {
         Some("secret")
-    } else if quoted_secret(text) {
-        Some("quoted_secret")
+    } else if assigned_secret(text) {
+        Some("assigned_secret")
     } else if has_email(text) {
         Some("email")
     } else if has_phone(text) {

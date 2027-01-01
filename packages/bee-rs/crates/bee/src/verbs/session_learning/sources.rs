@@ -89,7 +89,7 @@ fn jobs(main: &Path, store: &Store) -> Vec<Job> {
             Some(Job {
                 feature: text_of(&job, "feature").map(str::to_string),
                 leader: text_of(&job, "leader_session").map(str::to_string),
-                upkeep: marked || ran,
+                upkeep: marked || ran || text_of(&job, "feature") == Some(super::UPKEEP_FEATURE),
                 transcript,
                 id,
             })
@@ -605,6 +605,7 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
     let mut sessions = Vec::new();
     let mut fresh: Vec<(usize, Turn)> = Vec::new();
     let mut texts: Vec<String> = Vec::new();
+    let mut owner_texts: Vec<String> = Vec::new();
     let mut scanned = HashSet::new();
     for bound in &binding.sessions {
         let transcript = read_transcript(&bound.path);
@@ -621,6 +622,9 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
         scanned.insert(bound.sid.clone());
         for turn in turns(feature, bound, &transcript, &mut packet.dropped) {
             texts.push(turn.source.text.clone());
+            if turn.owner() {
+                owner_texts.push(turn.source.text.clone());
+            }
             if turn.offset >= start {
                 fresh.push((index, turn));
             }
@@ -643,7 +647,8 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
                     }
                     let read = text_of(e, "session").is_none_or(|sid| scanned.contains(sid));
                     let quote = text_of(e, "quote").unwrap_or_default();
-                    read && !texts.iter().any(|t| t.contains(quote))
+                    let held = if text_of(e, "role") == Some("owner_channel") { &owner_texts } else { &texts };
+                    read && !held.iter().any(|t| t.contains(quote))
                 })
             })
             .filter_map(|p| text_of(p, "id").map(str::to_string))

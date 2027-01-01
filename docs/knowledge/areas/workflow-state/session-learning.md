@@ -50,6 +50,8 @@ A packet that cannot take all the evidence must still shrink the rest, or each s
 
 A later packet holds the pending claims with role `prior`, so the model can report a conflict with an older claim. A `prior` source never starts a run and never proves a claim alone. The priors take at most a quarter of the budget, newest first, because no verb closes a pending claim and they would take the place of the agent turns.
 
+A quote of role `owner_channel` must still stand in a user turn. A decision row, a page or an agent turn that repeats it does not keep it, because a business rule always has such a row. A claim whose only evidence is the decision row has no `owner_channel` quote, so this check does not reach it.
+
 When the only news is that an old quote is gone, `run` saves the stale marks with `model_calls: 0`.
 
 ## When turns are missing
@@ -58,10 +60,11 @@ When the only news is that an old quote is gone, `run` saves the stale marks wit
 - A leader with jobs of more than one feature gives only the turns whose activity row names the feature (D5). The activity file keeps only its newest rows, so old turns of a long session are dropped as `no_activity_row`.
 - Only Claude transcripts are read.
 - The filter drops a whole text block on one hit (D6). The output names the rule and never the value.
+- The harness has its own password rule beside the shared one, because the shared one needs 6 characters. It fails closed: a key word with `:` or `=` and any value drops the block, also in code and in a longer name such as a token count. Only an empty value, `null`, `true`, `false` and `<placeholder>` pass. The shared rule is not changed, so it still drops a long unquoted placeholder.
 
 ## The upkeep job is not evidence
 
-The model turn of `run` is a job of the feature. It is left out when its task has a line that starts with the packet marker, or when its job id is in a saved run. The test is the line start, because a task brief that only names the marker in a sentence is real dev work.
+The model turn of `run` is prepared with `--feature session-learning`, not with the learned feature. A feature with an approved role plan makes `dispatch prepare` refuse a gather with no stage (`stage_required`, exit 0). A job of that feature is never evidence. A job is also left out when its task has a line that starts with the packet marker, or when its job id is in a saved run. The test is the line start, because a task brief that only names the marker in a sentence is real dev work.
 
 ## Pointers
 
