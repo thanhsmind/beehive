@@ -166,6 +166,36 @@
         "model_independence": "unverified",
         "recorded_at": "2027-01-01T05:14:57.764Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The prompt of a cell that depends on hatonce-1 shows the red skill_triggers, the source cell, its commit and that hatonce-2 handles it, and does not call it a present blocker",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "A note for the leader in rd-2 is not in the prompt of a dependent cell, and a count points to the report",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "An item for x-10 is not marked for x-1",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "An absent, an unreadable and a report-less dependency each have their own words",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+          },
+          {
+            "requirement": "A mailbox result with \"skipped\": [] gives a stored report with \"skipped\": []",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/mailbox.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T06:40:27.267Z",
+        "recorded_by": "e4137af9-6c22-4536-a0a7-01155009e750",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

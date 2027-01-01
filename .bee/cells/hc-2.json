@@ -200,6 +200,32 @@
         "model_independence": "unverified",
         "recorded_at": "2027-01-01T05:14:57.783Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each stored false refusal passes the read-only guard of the built program",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "Each input 1 to 8 of the risk list is refused by the built program",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+          },
+          {
+            "requirement": "The write guard refuses a write outside the worktree that follows an escaped quote",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs"
+          },
+          {
+            "requirement": "bee report usage --json has cache_read, cache_write and new_input apart and keeps input, cache, output and total unchanged",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/report_usage.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T06:40:27.289Z",
+        "recorded_by": "e4137af9-6c22-4536-a0a7-01155009e750",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

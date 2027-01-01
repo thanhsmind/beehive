@@ -189,6 +189,36 @@
         "model_independence": "unverified",
         "recorded_at": "2027-01-01T05:14:57.831Z"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "bee orient --json shows fresh for a green record at the head, old after a later code commit, missing with no record and unknown when it cannot be read",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+          },
+          {
+            "requirement": "The merge door gives the same answer as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
+          },
+          {
+            "requirement": "A wave with nothing to run has state empty and exit code 1",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs"
+          },
+          {
+            "requirement": "A wave with only native items has state waiting",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs"
+          },
+          {
+            "requirement": "A silent worker is named in no_answer",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T06:40:27.341Z",
+        "recorded_by": "e4137af9-6c22-4536-a0a7-01155009e750",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

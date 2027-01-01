@@ -249,6 +249,40 @@
         "slug": "bee-principle-make-illegal-states-unrepresentable",
         "changed": "CapCommit enum instead of an empty commit string"
       }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "An item that only mentions the leader or another cell id is shown, and a note that the leader runs stays out with a count",
+            "artifact": "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+          },
+          {
+            "requirement": "An item about a red, a blocker or safety is never hidden or cut",
+            "artifact": "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+          },
+          {
+            "requirement": "The upstream section of the same replay has fewer characters than at 4e2573e47 and keeps the source, the commit and the pointers",
+            "artifact": "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+          },
+          {
+            "requirement": "A from-job finish with no trailer commit stores pending or unknown and never a hash",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs"
+          },
+          {
+            "requirement": "A from-job finish with a trailer commit stores that commit, also when HEAD is another",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs"
+          },
+          {
+            "requirement": "The merge door checks the listed paths of a pending or unknown cell and says that no commit is recorded",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T06:40:27.317Z",
+        "recorded_by": "e4137af9-6c22-4536-a0a7-01155009e750",
+        "commit_diff": "checked"
+      }
     ]
   },
   "usage": {

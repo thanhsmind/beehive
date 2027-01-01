@@ -117,7 +117,25 @@
       "three rows of the replay table (766 lines with no receiver, 0 texts cut, the reason for the 2 and 6 shown lines) come only from the text section of the second report; the replay was not run again"
     ],
     "warnings": [],
-    "tests": "boundary"
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each pass criterion of CONTEXT.md has a command and its output, or is named as not proven",
+            "artifact": "docs/history/harness-chores/delivery.md"
+          },
+          {
+            "requirement": "The affected checks pass on the candidate, or each red one is named with its state at the base",
+            "artifact": "docs/history/harness-chores/delivery.md"
+          }
+        ],
+        "recorded_at": "2027-01-01T06:40:27.363Z",
+        "recorded_by": "e4137af9-6c22-4536-a0a7-01155009e750",
+        "commit_diff": "checked"
+      }
+    ]
   },
   "usage": {
     "new": 46989,
