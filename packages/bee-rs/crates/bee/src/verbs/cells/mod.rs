@@ -124,6 +124,7 @@ enum Verb {
     List,
     Ready,
     Show,
+    Rounds,
 }
 
 impl Verb {
@@ -133,6 +134,7 @@ impl Verb {
             Verb::List => "cells list",
             Verb::Ready => "cells ready",
             Verb::Show => "cells show",
+            Verb::Rounds => "cells rounds",
         }
     }
 }
@@ -153,16 +155,20 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         "list" => Verb::List,
         "ready" => Verb::Ready,
         "show" => Verb::Show,
+        "rounds" => Verb::Rounds,
         "reroute" => return run_reroute_cli(&args[2..], t0),
         other => return try_mutating(other, &args[2..], t0),
     };
     let flags = parse_flags(verb, &args[2..])?;
-    if verb == Verb::Show {
+    if matches!(verb, Verb::Show | Verb::Rounds) {
         // Missing/empty --id takes Node's validate() "required, missing"
         // emission path (stdout-shaped, drift-line-bearing) — delegate it.
         if flags.id.as_deref().map(str::is_empty).unwrap_or(true) {
             return None;
         }
+    }
+    if verb == Verb::Rounds {
+        return rounds::run(flags.id.as_deref().unwrap_or(""), flags.json, t0);
     }
     run(verb, flags, t0)
 }
@@ -208,7 +214,7 @@ fn parse_flags(verb: Verb, tokens: &[OsString]) -> Option<Flags> {
         }
         let allowed = matches!(
             (verb, name),
-            (Verb::List, "feature") | (Verb::List, "status") | (Verb::Ready, "feature") | (Verb::Show, "id")
+            (Verb::List, "feature") | (Verb::List, "status") | (Verb::Ready, "feature") | (Verb::Show | Verb::Rounds, "id")
         );
         if !allowed {
             return None; // unknown flag (incl. --help) — Node owns the refusal/help
@@ -257,6 +263,7 @@ fn run(verb: Verb, flags: Flags, t0: Instant) -> Option<ExitCode> {
         Verb::List => handle_list(&root, feature, status),
         Verb::Ready => handle_ready(&root, feature),
         Verb::Show => handle_show(&root, flags.id.as_deref().unwrap_or("")),
+        Verb::Rounds => return None,
     };
 
     match outcome {
@@ -453,6 +460,7 @@ fn summarize_cell(cell: &Value) -> String {
 }
 
 mod read;
+mod rounds;
 mod util;
 mod claims;
 mod trace;

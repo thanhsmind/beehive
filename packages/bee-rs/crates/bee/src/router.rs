@@ -39,6 +39,7 @@ pub const PORTED: &[&str] = &[
     "cells list",
     "cells ready",
     "cells show",
+    "cells rounds",
     "status",
     "orient",
     "reservations list",
