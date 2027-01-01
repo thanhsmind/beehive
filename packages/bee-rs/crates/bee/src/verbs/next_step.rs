@@ -386,4 +386,21 @@ mod tests {
         put(root, "lanes/b.json", json!({"feature": "b", "phase": "compounding-complete"}));
         assert_eq!(feature("s1"), None);
     }
+
+    #[test]
+    fn a_compacted_session_reads_the_request_of_its_own_lane_only() {
+        let (_dir, root, _sha) = repo();
+        put(&root, "state.json", json!({"feature": "a", "phase": "swarming"}));
+        for feature in ["a", "b"] {
+            put(&root, &format!("lanes/{feature}.json"), json!({"schema_version": "1.0", "feature": feature, "phase": "swarming"}));
+            put(&root, &format!("intent/{feature}.json"), json!({"request": feature, "acceptance": "done"}));
+        }
+        put(&root, "sessions/mine.json", json!({"id": "mine", "lane": "b"}));
+        put(&root, "sessions/fresh.json", json!({"id": "fresh"}));
+        let request = |sid: &str| {
+            crate::hooks::compaction::read_intent(&root, Some(sid)).and_then(|a| a["request"].as_str().map(str::to_string))
+        };
+        assert_eq!(request("mine").as_deref(), Some("b"));
+        assert_eq!(request("fresh"), None);
+    }
 }

@@ -70,9 +70,6 @@ const SURVIVAL_WARNING_THRESHOLD: i64 = 2;
 const ANCHOR_NUDGE_COMMAND: &str =
     ".bee/bin/bee intent set --request \"<the user's VERBATIM request>\" --acceptance \"<what done means>\"";
 
-/// The terminal phases (state.mjs's set, kept local exactly as the .mjs does).
-const TERMINAL_PHASES: [&str; 2] = ["idle", "compounding-complete"];
-
 /// D19 — the sweep checks the capsule NEVER renders. Muting `anchor` is what
 /// makes every byte of the capsule independent of whether `.bee/intent/` holds
 /// anything; the hook already prefixes the anchor when one exists, so "no
@@ -446,13 +443,8 @@ fn sanitize_intent_key(key: &str) -> String {
     }
 }
 
-fn active_feature(root: &Path) -> Option<String> {
-    let state = read_state_failopen(root);
-    let phase = state.get("phase");
-    if matches!(phase, Some(Value::String(s)) if TERMINAL_PHASES.contains(&s.as_str())) {
-        return None;
-    }
-    norm(state.get("feature"))
+fn active_feature(root: &Path, session: Option<&str>) -> Option<String> {
+    norm(crate::verbs::next_step::task_scope(root, session)?.get("feature"))
 }
 
 fn intent_key_candidates(root: &Path, session: Option<&str>) -> Vec<String> {
@@ -462,7 +454,7 @@ fn intent_key_candidates(root: &Path, session: Option<&str>) -> Vec<String> {
             out.push(k);
         }
     };
-    if let Some(feature) = active_feature(root) {
+    if let Some(feature) = active_feature(root, session) {
         push(sanitize_intent_key(&feature), &mut candidates);
     }
     if let Some(s) = norm_str(session) {

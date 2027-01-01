@@ -67,6 +67,12 @@ session that is bound to a lane also sees the names of the other active lanes.
 The compact capsule uses the same task answer for its handoff block and its next
 action. The thin peer boot and the supervisor preamble do not use it.
 
+The intent anchor after a compaction uses the same task answer. The hook reads
+the anchor of the feature of the session, then of the session id, then
+`default`. It used the feature of `state.json` before, so a session in a lane
+got the request of another feature as its own. `bee intent` picks its key in the
+same order and takes the session id from the environment when no flag names it.
+
 ### The preamble layer `backlog`
 
 The project-wide blocks are behind the layer `backlog`: project map, orphaned
