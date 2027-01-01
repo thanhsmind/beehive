@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Khi script dừng, em kiểm bản phát hành, chạy Upkeep nền bằng chính binary đó rồi báo kết quả.",
-    "asked_at": "2027-01-01T17:26:21.850Z",
-    "session": "4b513c09-18ee-4898-a5b9-10a647fa5c55"
+    "subject": "- Mục 6, bước lặp 20k token của dòng nhắc ngữ cảnh: `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs:376`",
+    "asked_at": "2027-01-01T22:16:07.149Z",
+    "session": "2b7e73d0-b538-414c-9202-6dfc8d6d6e79"
   },
   "route": {
     "class": "bugfix",

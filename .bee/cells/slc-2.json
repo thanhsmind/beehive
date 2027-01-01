@@ -1,0 +1,209 @@
+{
+  "id": "slc-2",
+  "feature": "scoped-leader-context",
+  "title": "Scope the session block and the compact capsule to the task of the session",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "slc-1"
+  ],
+  "decisions": [
+    "a372378f-a174-4cb0-bb22-68fae1be332b",
+    "05a9e0b4-6f0f-4513-9ed8-920012b2ad21",
+    "4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs",
+    "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+    "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+  ],
+  "read_first": [
+    "docs/history/scoped-leader-context/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+    "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+    "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/next_step.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contract:session-scope of CONTEXT.md exactly, with task_scope and resolve of verbs/next_step.rs. (1) budget.rs build_session_preamble_layered: the rows of the table. The project-wide blocks move behind a new PreambleLayer named backlog, absent from DEFAULT; do not run their scans when the layer is off (global_scribing_debt, fix_at::debt, policy::ladder, promote proposals, discovery, patterns, decisions, freshness), because the scan costs time at each start. With a task, print the next step of resolve in one line when it has text. Scribing debt and ceiling scarcity are for the feature of the session: scribing_debt and ceiling_scarcity_warning read the default record now, so give them the feature. Write the doctrine line, the pointer line and the trailer so that the block says each thing one time. The pointer line names real commands only; run each one. (2) gates_line: a turn-end wait is not printed (crate::verbs::workflow_store::WAITING_ON_KIND_TURN_END); gate and question waits stay. (3) The handoff block: full only for the same feature; planned-next stays as it is, adopted or refused, with its reason. (4) compaction.rs: the same handoff rule, the same turn-end rule, and the next action from resolve. (5) model_guard.rs dispatch_door_lines: the command with the words that it is the one door and to run exactly what it returns, then one line with all role names in order; drop the model per role and the sentence the guard already enforces. A session with no task prints the command line only. Do not change a guard verdict, the thin peer boot, the supervisor preamble or a worker prompt. Edit an existing test only where this contract changes its assertion, and name it. Show in your report the block of the real repo for no task: printf a payload with no session_id into the built program `hook session-init` with cwd at the main checkout (a payload without session_id writes no session record). (6) Two repairs from the leader review of slc-1, each with a unit test. verbs/next_step.rs unbound_record: a session with no id must not take the lane of the one live session, and a session with an id must read only its own record; session_binding(None) adopts, so do not use it there. NextStep gets a field stored: the stored text whenever the printed text is settled or unverified; verbs/status_full/orient.rs puts it in the packet as next.stored (null else), so that a query can still read what was withheld. (7) A broken lane binding (resolve_pipeline not ok) is not `no task`: the session block and the prompt line say that the binding is broken and name the lane, as bee orient does.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init",
+  "must_haves": {
+    "why": "The block is in every leader session, and most of it served no task of that session.",
+    "truths": [
+      "A session with no task prints none of the debt, backlog, pattern, decision, map and pause-handoff blocks, and one pointer line names how to get them",
+      "A session with a task prints the handoff, the wait and the scribing debt of that feature",
+      "The bypass banner, the standard commands, the dispatch command and planned-next adoption print as before",
+      "With layer backlog on, the project-wide blocks come back",
+      "The thin peer boot bytes do not change"
+    ],
+    "out_of_scope": [
+      "Skill and agent descriptions",
+      "Worker prompts"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "No change to a guard decision, a gate or a right",
+      "Never run the full suite",
+      "No merge, push or release"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slc-w2",
+    "outcome": "slc-2 done: session block and compact capsule scoped to the session's task, 71abfaf42",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+      "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+    ],
+    "deviations": [
+      "sync-ack: No skill describes the blocks of the session preamble; the knowledge page is cell slc-3"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T22:59:53.104Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init — green:unit — 2 new preamble tests; next_step run separately, 10 passed in total",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init",
+    "claimed_at": "2027-01-01T22:52:21.288Z",
+    "proof_run": {
+      "ran_at": "2027-01-01T22:59:08.795Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/scoped-leader-context",
+      "inputs_tree": "fe0526ecc49fd73e8f1ee8b764c0af22707e4544",
+      "tests_run": 2
+    },
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "No skill describes the blocks of the session preamble; the knowledge page is cell slc-3",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "changed": "kept the drop order and updated the dispatch door and trailer rules"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 475,
+    "report": {
+      "outcome": "slc-2 done: session block and compact capsule scoped to the session's task, 71abfaf42",
+      "commit": "71abfaf420f4a72c2e66f2d97bb2988f7e976601",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
+        "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init — green:unit — 2 new preamble tests; next_step run separately, 10 passed in total",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md — kept the drop order and updated the dispatch door and trailer rules"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and crates/bee/tests — not in this cell's verify",
+        "old/new byte comparison — D4, the tester's job",
+        "clippy test targets fail in untouched files; only the non-test bin is clean"
+      ],
+      "unknowns": [
+        "behavior in a granted linked worktree was not run",
+        "thin peer boot and supervisor bytes were not compared; their code is untouched"
+      ],
+      "found": [
+        "verbs/report_context.rs takes renders[3] as 'full', so the full mode now leaves out the backlog layer",
+        "verbs/status_full/orient.rs still adopts the one live session for route ownership of principles"
+      ],
+      "patch_id": "7519bb68c5b8f435bd1a56c0d26cba051eed2e5a"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and crates/bee/tests — not in this cell's verify",
+      "old/new byte comparison — D4, the tester's job",
+      "clippy test targets fail in untouched files; only the non-test bin is clean"
+    ],
+    "unknowns": [
+      "behavior in a granted linked worktree was not run",
+      "thin peer boot and supervisor bytes were not compared; their code is untouched"
+    ],
+    "found": [
+      "verbs/report_context.rs takes renders[3] as 'full', so the full mode now leaves out the backlog layer",
+      "verbs/status_full/orient.rs still adopts the one live session for route ownership of principles"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 475 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A session with no task prints none of the debt, backlog, pattern, decision, map and pause-handoff blocks, and one pointer line names how to get them",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+          },
+          {
+            "requirement": "A session with a task prints the handoff, the wait and the scribing debt of that feature",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs"
+          },
+          {
+            "requirement": "The bypass banner, the standard commands, the dispatch command and planned-next adoption print as before",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+          },
+          {
+            "requirement": "With layer backlog on, the project-wide blocks come back",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+          },
+          {
+            "requirement": "The thin peer boot bytes do not change",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T23:29:38.901Z",
+        "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 192010,
+    "cached": 3210532,
+    "total": 3402542,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 192010,
+        "cached": 3210532,
+        "total": 3402542
+      }
+    },
+    "jobs": [
+      "job-1798843945508-7671-1"
+    ]
+  }
+}

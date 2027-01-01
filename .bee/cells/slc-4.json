@@ -1,0 +1,190 @@
+{
+  "id": "slc-4",
+  "feature": "scoped-leader-context",
+  "title": "Compare the old and the new program on the same fixtures through the real hook",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "slc-1",
+    "slc-2",
+    "slc-3",
+    "slc-5"
+  ],
+  "decisions": [
+    "d8737e92-7835-4ca2-a675-2777dfced54f",
+    "a372378f-a174-4cb0-bb22-68fae1be332b",
+    "05a9e0b4-6f0f-4513-9ed8-920012b2ad21",
+    "4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b",
+    "b311620d-e6ea-4cf8-ba53-f746543ee61c",
+    "7ddf6463-3e0d-4700-8dab-d80329b8a6ce"
+  ],
+  "files": [
+    "docs/history/scoped-leader-context/reports/slc-4.md",
+    "docs/history/scoped-leader-context/reports/compare.py",
+    "packages/bee-rs/crates/bee/tests/scoped_session_context.rs"
+  ],
+  "read_first": [
+    "docs/history/scoped-leader-context/CONTEXT.md",
+    "docs/history/scoped-leader-context/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Write your cases from CONTEXT.md and the Test matrix of plan.md before you read the implementation. Old program: /srv/ai-workspaces/goglbe/beehive/.bee/bin/bee (release 2.146.0; check `version`). New program: build this checkout one time. Write compare.py (standard library only): it makes one small git repo per case in a temp folder, with a few cells, lanes, one tag and one or two rows for each debt block, and runs both programs on byte-equal copies of that fixture, with a real JSON payload on stdin of `hook session-init` and `hook prompt-context`. Clear CLAUDE_CODE_SESSION_ID, BEE_SESSION_ID, PASEO_* in the child environment and set WAGGLEDANCE_ROLE=leader (without it the hook prints a supervisor board and not the leader block). Cases: the six of the Test matrix. For each, give bytes and characters per block (split at the blank line and the heading), before and after, and the full text in the report for the two smallest cases. For the worker case set BEE_HERDING_WORKER=1 and compare the bytes with sha256. Also run both on the real main checkout with a payload that has NO session_id (this writes no session record) and give the bytes per block; check that git status of main is the same before and after. Measure wall time of each hook as the median of 5 runs, no load test. Keep measured numbers and estimates in separate tables. Then one contract test file that runs the built program on tiny fixtures for the truths that no existing test holds: settled, no evidence, real blocker stays, no task hides, task shows, worker bytes. No size limit, quota or timing assertion in a test. Name each sentence of the new concept page that is not true, and each place where the code and a contract table differ. Run the named existing tests, then `bee test --affected --base main` of the built program one time and paste the result. The old program lets a session with no id adopt the lane of the one live session; check that a new session with its own id and no lane never prints another session's task, with one other live bound session in the fixture. Also cover decision D5 (slc-5): a merged and deleted branch in .bee/handoffs, a gone branch that was never merged, and the two parts no run has shown yet: `bee report context` with the full layer set, and the principles of `bee orient` in a session with no lane while one other live session has one. Run `bee orient --json` and `bee upkeep due --json` of both programs on each fixture (never on the real main checkout, orient sweeps leases there) and compare the blockers, next and exit codes.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test scoped_session_context",
+  "must_haves": {
+    "why": "The writer of the code must not be the one who says it works.",
+    "truths": [
+      "The report holds bytes per block before and after for each case",
+      "The worker boot has the same sha256 before and after",
+      "Each truth of slc-1 and slc-2 has a run with its output",
+      "Measured numbers and estimates are in separate tables"
+    ],
+    "out_of_scope": [
+      "A repair of the code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "No change to a guard decision, a gate or a right",
+      "Never run the full suite",
+      "No merge, push or release"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slc-w4",
+    "outcome": "done: comparison, report and 9 contract tests; the six findings are repaired in 0a1ce673b",
+    "files_changed": [
+      "docs/history/scoped-leader-context/reports/slc-4.md",
+      "docs/history/scoped-leader-context/reports/compare.py",
+      "packages/bee-rs/crates/bee/tests/scoped_session_context.rs"
+    ],
+    "deviations": [
+      "the leader added two contract tests and reran the measurements after the repair of F1 to F6",
+      "sync-ack: the page matches only the cargo variable CARGO_BIN_EXE_bee; the cell adds one integration test file and changes no rule of test discovery"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T23:28:16.003Z",
+    "behavior_change": false,
+    "verification_evidence": "the contract tests of this cell, also inside the full suite at 0a1ce673b",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test scoped_session_context",
+    "claimed_at": "2027-01-01T23:09:20.167Z",
+    "proof_run": {
+      "ran_at": "2027-01-01T23:21:56.517Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/scoped-leader-context",
+      "inputs_tree": "f325d25e638a34aa1b3f8d0b601e58249487be36",
+      "tests_run": 7
+    },
+    "knowledge_delta": [],
+    "sync_ack": "the page matches only the cargo variable CARGO_BIN_EXE_bee; the cell adds one integration test file and changes no rule of test discovery",
+    "no_mistakes": true,
+    "changed_lines": 2,
+    "report": {
+      "outcome": "done: comparison, report and 9 contract tests; the six findings are repaired in 0a1ce673b",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test scoped_session_context — green:unit — the contract tests of this cell, also inside the full suite at 0a1ce673b",
+      "commit": "d7dbf4d5c",
+      "files": [
+        "docs/history/scoped-leader-context/reports/slc-4.md",
+        "docs/history/scoped-leader-context/reports/compare.py",
+        "packages/bee-rs/crates/bee/tests/scoped_session_context.rs"
+      ],
+      "deviations": [
+        "the leader added two contract tests and reran the measurements after the repair of F1 to F6"
+      ],
+      "reaction": "partial",
+      "stopped": "the repair of F1 to F6 was outside the files of this cell — done by the leader in 0a1ce673b",
+      "skipped": [
+        "bee test --affected with the new test file in the list — it selects the full suite, which the cell forbids; run one time with --committed before the commit: 18 of 20 commands green",
+        "a contract test for F2 — it would be red until the code is repaired; compare.py case anchorset holds the check",
+        "hook prompt-context on the real main checkout — it writes the prompt cache there and clears the waiting mark of the default record",
+        "knowledge page update — the page is not in the files of this cell; its wrong sentences are in the report"
+      ],
+      "unknowns": [
+        "Windows: the new test was run on Linux only",
+        "a wait that is only in a lane record is not shown to a session with no task: read in the code, not run",
+        "an anchor of the default feature hides a missing anchor of the own lane in the prompt hook: read in the code, not run"
+      ],
+      "found": [
+        "F1 blocks the merge: slc-2 (71abfaf42) makes critical_signatures red; 20260711-a-control-token-in-free-text-is-injectable.md must name model_guard.rs:923, and 20260713-promote-an-order-to-the-always-loaded-layer.md quotes a sentence that is gone",
+        "F2 blocks the merge: intent_anchor_present in hooks/prompt_context.rs reads the feature of state.json, but bee intent set now writes the key of the lane, so the hook asks for an anchor that is stored; the old program does not",
+        "F3: a session with no task also gets the anchor nudge with the feature of the default record; rule 6 says one line; old program too",
+        "F4: one prompt of a session with no task clears the live question of the default record in state.json; old program too",
+        "F5: a session in a granted linked worktree has a task, but its block says Route: not bound to this session; old program too",
+        "F6: test_impact_map is red until .bee/config.json test_impact gets a rule for scoped_session_context; that file is outside this cell",
+        "compare.py exits 1 until F2, F3 and F5 are repaired or their checks are changed by the owner"
+      ],
+      "patch_id": "a4a316c07591fa9730c878ad7bc515b2eebed343"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --affected with the new test file in the list — it selects the full suite, which the cell forbids; run one time with --committed before the commit: 18 of 20 commands green",
+      "a contract test for F2 — it would be red until the code is repaired; compare.py case anchorset holds the check",
+      "hook prompt-context on the real main checkout — it writes the prompt cache there and clears the waiting mark of the default record",
+      "knowledge page update — the page is not in the files of this cell; its wrong sentences are in the report"
+    ],
+    "unknowns": [
+      "Windows: the new test was run on Linux only",
+      "a wait that is only in a lane record is not shown to a session with no task: read in the code, not run",
+      "an anchor of the default feature hides a missing anchor of the own lane in the prompt hook: read in the code, not run"
+    ],
+    "found": [
+      "F1 blocks the merge: slc-2 (71abfaf42) makes critical_signatures red; 20260711-a-control-token-in-free-text-is-injectable.md must name model_guard.rs:923, and 20260713-promote-an-order-to-the-always-loaded-layer.md quotes a sentence that is gone",
+      "F2 blocks the merge: intent_anchor_present in hooks/prompt_context.rs reads the feature of state.json, but bee intent set now writes the key of the lane, so the hook asks for an anchor that is stored; the old program does not",
+      "F3: a session with no task also gets the anchor nudge with the feature of the default record; rule 6 says one line; old program too",
+      "F4: one prompt of a session with no task clears the live question of the default record in state.json; old program too",
+      "F5: a session in a granted linked worktree has a task, but its block says Route: not bound to this session; old program too",
+      "F6: test_impact_map is red until .bee/config.json test_impact gets a rule for scoped_session_context; that file is outside this cell",
+      "compare.py exits 1 until F2, F3 and F5 are repaired or their checks are changed by the owner"
+    ],
+    "stopped": "the repair of F1 to F6 was outside the files of this cell — done by the leader in 0a1ce673b",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report holds bytes per block before and after for each case",
+            "artifact": "docs/history/scoped-leader-context/reports/slc-4.md"
+          },
+          {
+            "requirement": "The worker boot has the same sha256 before and after",
+            "artifact": "docs/history/scoped-leader-context/reports/slc-4.md"
+          },
+          {
+            "requirement": "Each truth of slc-1 and slc-2 has a run with its output",
+            "artifact": "docs/history/scoped-leader-context/reports/slc-4.md"
+          },
+          {
+            "requirement": "Measured numbers and estimates are in separate tables",
+            "artifact": "docs/history/scoped-leader-context/reports/slc-4.md"
+          }
+        ],
+        "recorded_at": "2027-01-01T23:29:38.945Z",
+        "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 364858,
+    "cached": 6006446,
+    "total": 6371304,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 364858,
+        "cached": 6006446,
+        "total": 6371304
+      }
+    },
+    "jobs": [
+      "job-1798845068286-14137-1"
+    ]
+  }
+}

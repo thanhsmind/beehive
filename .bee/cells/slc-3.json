@@ -1,0 +1,172 @@
+{
+  "id": "slc-3",
+  "feature": "scoped-leader-context",
+  "title": "Record the scoped session block and the next-step resolver in the knowledge bundle",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "slc-2",
+    "slc-5"
+  ],
+  "decisions": [
+    "a372378f-a174-4cb0-bb22-68fae1be332b",
+    "05a9e0b4-6f0f-4513-9ed8-920012b2ad21",
+    "4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b"
+  ],
+  "files": [
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md",
+    "docs/knowledge/index.md",
+    "docs/knowledge/areas/index.md",
+    "docs/history/scoped-leader-context/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/scoped-leader-context/CONTEXT.md",
+    "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+    "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write one concept page for the hook-runtime area: when a session has a task, what each kind of session gets, the layer backlog, the next-step standings with their conditions and limits, and where old debt is tracked. Correct each sentence of token-economy-of-injected-context.md that this feature made false (blocks, drop order, dispatch door, orient blocker); do not restate the new page there. Add the page to the index as its neighbours are listed. Write delivery.md: each concept changed and why, one line each. Cite code by path and symbol of this checkout. Write in Simplified Technical English. Also record decision D5: the rule for a branch that is gone (it reads the subject of the bee merge commit, so a hand merge stays unmet), the folded handoff_check line, and when the block prints a Next line. token-economy-of-injected-context.md was already edited by slc-2; check it again against the code of HEAD.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "Behavior that is not in the bundle is lost at the next session.",
+    "truths": [
+      "The page names the layer, the standings and the limits",
+      "Each cited symbol exists in the code"
+    ],
+    "out_of_scope": [
+      "Other knowledge pages"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "No change to a guard decision, a gate or a right",
+      "Never run the full suite",
+      "No merge, push or release"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slc-w3",
+    "outcome": "Knowledge page, corrections and delivery.md committed; the generated index entry is not added, the leader must run bee knowledge index — 720249d90b06b64529ee3baa0db79caf04ec0eea",
+    "files_changed": [
+      "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+      "docs/history/scoped-leader-context/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T23:08:23.626Z",
+    "behavior_change": false,
+    "verification_evidence": "docs-only cell, run through bee test --cell slc-3",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2027-01-01T23:05:28.893Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "changed": "the new page is separate and the old one links to it"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "replaced the session-block paragraph with a link instead of keeping two copies"
+      }
+    ],
+    "changed_lines": 221,
+    "report": {
+      "outcome": "Knowledge page, corrections and delivery.md committed; the generated index entry is not added, the leader must run bee knowledge index — 720249d90b06b64529ee3baa0db79caf04ec0eea",
+      "commit": "720249d90b06b64529ee3baa0db79caf04ec0eea",
+      "files": [
+        "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md",
+        "docs/history/scoped-leader-context/delivery.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs-only cell, run through bee test --cell slc-3",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md — the new page is separate and the old one links to it"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — replaced the session-block paragraph with a link instead of keeping two copies"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "bee knowledge index — not an allowed command",
+        "check of other knowledge pages against the new behavior — out of scope"
+      ],
+      "unknowns": [
+        "behavior statements rest on reading the code and CONTEXT.md; no hook or command behavior was run"
+      ],
+      "found": [
+        "token-economy-of-injected-context.md is past the 300-line split limit, as before this cell",
+        "/tmp/slc3-edit.py and /tmp/slc3-base.txt remain: SAFE-RM refused the removal"
+      ],
+      "stopped": "Index entry not added: neighbours are listed in docs/knowledge/areas/hook-runtime/index.md, a generated file outside the cell's files, and bee knowledge index is not an allowed command. Run it in this worktree and commit.",
+      "patch_id": "db45a47de579b04f68aacb994887917331303b94"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee knowledge index — not an allowed command",
+      "check of other knowledge pages against the new behavior — out of scope"
+    ],
+    "unknowns": [
+      "behavior statements rest on reading the code and CONTEXT.md; no hook or command behavior was run"
+    ],
+    "found": [
+      "token-economy-of-injected-context.md is past the 300-line split limit, as before this cell",
+      "/tmp/slc3-edit.py and /tmp/slc3-base.txt remain: SAFE-RM refused the removal"
+    ],
+    "stopped": "Index entry not added: neighbours are listed in docs/knowledge/areas/hook-runtime/index.md, a generated file outside the cell's files, and bee knowledge index is not an allowed command. Run it in this worktree and commit.",
+    "warnings": [
+      "advisory: this cap's commit changes 221 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The page names the layer, the standings and the limits",
+            "artifact": "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md"
+          },
+          {
+            "requirement": "Each cited symbol exists in the code",
+            "artifact": "docs/knowledge/areas/hook-runtime/scoped-session-context-and-the-next-step.md"
+          }
+        ],
+        "recorded_at": "2027-01-01T23:29:38.923Z",
+        "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 149534,
+    "cached": 1483568,
+    "total": 1633102,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 149534,
+        "cached": 1483568,
+        "total": 1633102
+      }
+    },
+    "jobs": [
+      "job-1798844733228-10107-1"
+    ]
+  }
+}

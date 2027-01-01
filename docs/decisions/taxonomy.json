@@ -1255,6 +1255,7 @@
     "contract:rbv-verification-upkeep",
     "contract:rbv-own-commit",
     "contract:release-2-146-0",
-    "contract:rbv-windows-fixtures"
+    "contract:rbv-windows-fixtures",
+    "contract:scoped-session-context"
   ]
 }

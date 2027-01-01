@@ -1,0 +1,172 @@
+{
+  "feature": "scoped-leader-context",
+  "lane": "standard",
+  "role": "code",
+  "affects_skills": [],
+  "affects_specs": [],
+  "id": "slc-5",
+  "title": "Close the four gaps the leader review found in the session block",
+  "deps": [
+    "slc-2"
+  ],
+  "decisions": [
+    "7ddf6463-3e0d-4700-8dab-d80329b8a6ce"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_context.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+  ],
+  "read_first": [
+    "docs/history/scoped-leader-context/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+    "packages/bee-rs/crates/bee/src/verbs/next_step.rs"
+  ],
+  "action": "(1) verbs/handoff_ledger.rs branch_merged: a branch that no longer exists gives None, and an expectation branch-merged then shows as unmet for ever. When the branch is gone, search the first-parent merges of main for the subject that bee worktree merge writes, `(branch <b>) via bee worktree merge` (fixed string, whole branch name inside the parentheses); a hit gives Some(true), no hit stays None. Real case to check read-only: wt/own-project-handoff is gone and c2202df32 merged it. Write no ledger row. (2) hooks/session_init.rs handoff_check_lines: with a task (verbs::next_step::task_scope with the session id) print the full line only for rows of that feature; the other unmet rows, and every unmet row in a session with no task, fold into one line with their count and where the rows are (.bee/handoffs/). No unmet row, no line. (3) budget.rs: with a task, one line `- Next: <text>` from next_step::resolve only when its standing is settled or unverified, with the check command when there is one. The prompt line prints the current text on each prompt, so do not repeat it here. (4) verbs/report_context.rs preamble_report_with: the full text is the last render, not renders[3]; the layered text stays the default layers. (5) verbs/status_full/orient.rs: route ownership for principles must not adopt the one live session; use verbs::next_step::task_scope or session_scope. Unit tests only for (1) and (2), small temp git repo. At the end run the built program with a payload without session_id on the main checkout with WAGGLEDANCE_ROLE=leader and show that the two handoff_check lines are gone.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- handoff_ledger session_init session_preamble next_step",
+  "must_haves": {
+    "why": "A handed-out branch that was merged and deleted was called unmet in each new session.",
+    "truths": [
+      "A merged and deleted branch counts as merged when main holds its bee merge commit",
+      "A gone branch with no such commit still shows as unmet",
+      "A session with no task prints at most one handoff check line"
+    ],
+    "out_of_scope": [
+      "Ledger rows"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "No change to a guard decision, a gate or a right",
+      "Never run the full suite",
+      "No merge, push or release"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slc-w5",
+    "outcome": "slc-5 done: the four gaps are closed and the two handoff_check lines are gone on the main checkout; (4) and (5) have compile and clippy proof only; 874e581ab",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_context.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+    ],
+    "deviations": [
+      "sync-ack: No skill describes these blocks; the knowledge page is cell slc-3"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T23:05:27.832Z",
+    "behavior_change": true,
+    "verification_evidence": "bee test --cell slc-5 — green:unit — 12 tests on handoff_ledger, session_init, session_preamble, next_step; red-first for the gone branch; real hook on main shows 2 handoff_check lines before and 0 after",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- handoff_ledger session_init session_preamble next_step",
+    "claimed_at": "2027-01-01T23:00:58.498Z",
+    "proof_run": {
+      "ran_at": "2027-01-01T23:04:44.434Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/scoped-leader-context",
+      "inputs_tree": "b297e868664a7f07a0e240d684e30ffe7e0e6eed",
+      "tests_run": 12
+    },
+    "knowledge_delta": [],
+    "sync_ack": "No skill describes these blocks; the knowledge page is cell slc-3",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 147,
+    "report": {
+      "outcome": "slc-5 done: the four gaps are closed and the two handoff_check lines are gone on the main checkout; (4) and (5) have compile and clippy proof only; 874e581ab",
+      "commit": "874e581aba5ba248b2535f63b2667bce24f8a522",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_context.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- handoff_ledger session_init session_preamble next_step — green:unit — bee test --cell slc-5 — green:unit — 12 tests on handoff_ledger, session_init, session_preamble, next_step; red-first for the gone branch; real hook on main shows 2 handoff_check lines before and 0 after",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and crates/bee/tests — not in this cell's verify and not an allowed command",
+        "behavior run of report context and orient principles — bee commands the brief does not allow",
+        "knowledge page — left to slc-3",
+        "/tmp scratch cleanup — refused by SAFE-RM, not retried"
+      ],
+      "unknowns": [
+        "(4) and (5) are not shown by any run",
+        "the settled form of the Next line was not run through the hook"
+      ],
+      "found": [
+        "slc-3 should record the gone-branch merge rule and the folded handoff_check line",
+        "scratch left in /tmp: tmp.GvAgxm05X1 and slc5-* files may remain"
+      ],
+      "patch_id": "7b7da6f8f0b1c2a4e994bb0495f6c9d8bfc0ae3e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and crates/bee/tests — not in this cell's verify and not an allowed command",
+      "behavior run of report context and orient principles — bee commands the brief does not allow",
+      "knowledge page — left to slc-3",
+      "/tmp scratch cleanup — refused by SAFE-RM, not retried"
+    ],
+    "unknowns": [
+      "(4) and (5) are not shown by any run",
+      "the settled form of the Next line was not run through the hook"
+    ],
+    "found": [
+      "slc-3 should record the gone-branch merge rule and the folded handoff_check line",
+      "scratch left in /tmp: tmp.GvAgxm05X1 and slc5-* files may remain"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A merged and deleted branch counts as merged when main holds its bee merge commit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+          },
+          {
+            "requirement": "A gone branch with no such commit still shows as unmet",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs"
+          },
+          {
+            "requirement": "A session with no task prints at most one handoff check line",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/session_init.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T23:29:38.968Z",
+        "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 105810,
+    "cached": 1510792,
+    "total": 1616602,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 105810,
+        "cached": 1510792,
+        "total": 1616602
+      }
+    },
+    "jobs": [
+      "job-1798844462220-8963-1"
+    ]
+  }
+}

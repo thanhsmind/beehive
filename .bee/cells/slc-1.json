@@ -1,0 +1,187 @@
+{
+  "id": "slc-1",
+  "feature": "scoped-leader-context",
+  "title": "Answer the next step from one resolver and keep old debt out of the blockers",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "05a9e0b4-6f0f-4513-9ed8-920012b2ad21",
+    "4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+  ],
+  "read_first": [
+    "docs/history/scoped-leader-context/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+    "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_preamble/state.rs",
+    "packages/bee-rs/crates/bee/src/principles.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Implement contract:next-step and contract:debt-tracking of CONTEXT.md exactly. (1) New module verbs/next_step.rs with two pure-read functions: task_scope (contract:session-scope: which record is this session's task, or none; reuse hooks::session_preamble::resolve_pipeline, active_record logic, verbs::state_group::session_binding and principles::route_is_session_owned, never a second notion of binding) and resolve (text, source, standing current|settled|unverified, reason, check). Reuse list_cells_including_archive, find_unmerged_granted_worktree_for_feature and verbs::worktree::run_git. Validate each commit as 7 to 40 hex characters before it goes to git. Run git only when the record has merge_ready and the cells qualify, so an ordinary prompt starts no git process. (2) hooks/prompt_context.rs build_prompt_reminder: use both functions; no task gives the one line of rule 6; the hash must cover the printed text, so a changed standing prints again; the `run:` line of next_operation stays only for a session with a task. The StateRecord struct drops merge_ready, so read the raw record through the preamble readers. Keep the plan/execute split and the supervisor arm. (3) verbs/status_full/build.rs recommended_next and orient.rs next.action and the handoff blocker: take the answer from resolve. A handoff in scope still gives the WAIT text. For a session with no task the text also says that a new request starts its own task and that the handoff is for a takeover of that feature. A handoff of another feature is not a blocker and not next.command. Add `next.standing`, `next.source` and `next.check` to the orient packet; keep every present key. (4) orient.rs: work.upkeep as the contract says, one short text line. (5) upkeep_group.rs: the info rows. Put unit tests for resolve, scope and the info rows beside the code only for the rows of the two contract tables; small temp git repos, no large data.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- next_step upkeep prompt_context",
+  "must_haves": {
+    "why": "Five surfaces each gave their own next step, and one of them asked for a merge that was released.",
+    "truths": [
+      "A merge wait whose commits are all in HEAD is printed as settled and its stored text is not printed on the prompt line",
+      "A gate, a question, a parked cell or a handoff in scope still shows when the merge wait is settled",
+      "No git, a git failure or a cell with no commit never gives settled",
+      "A session with no task gets no next action of another feature on its prompt line",
+      "bee upkeep due shows the debt counts as info and its due answer and exit code do not change for them"
+    ],
+    "out_of_scope": [
+      "The session preamble and the compact capsule (slc-2)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "No change to a guard decision, a gate or a right",
+      "Never run the full suite",
+      "No merge, push or release"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slc-w1",
+    "outcome": "slc-1 done: one next-step resolver, scoped handoff, old debt moved to upkeep; commit 3f35232df228059f2ae714a54c7fd0fd97af08df",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+      "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+    ],
+    "deviations": [
+      "sync-ack: No skill describes the resolver; the knowledge page is cell slc-3"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T22:52:20.283Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- next_step upkeep prompt_context — green:unit — resolver, scope and upkeep info rows (14 passed); prompt line and orient observed on a temp fixture",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- next_step upkeep prompt_context",
+    "claimed_at": "2027-01-01T22:44:15.509Z",
+    "proof_run": {
+      "ran_at": "2027-01-01T22:49:58.181Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/scoped-leader-context",
+      "inputs_tree": "5f241ee51ba19a884fe5a8a9f086757d0f885ed2",
+      "tests_run": 14
+    },
+    "knowledge_delta": [],
+    "sync_ack": "No skill describes the resolver; the knowledge page is cell slc-3",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 678,
+    "report": {
+      "outcome": "slc-1 done: one next-step resolver, scoped handoff, old debt moved to upkeep; commit 3f35232df228059f2ae714a54c7fd0fd97af08df",
+      "commit": "3f35232df228059f2ae714a54c7fd0fd97af08df",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/build.rs",
+        "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- next_step upkeep prompt_context — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- next_step upkeep prompt_context — green:unit — resolver, scope and upkeep info rows (14 passed); prompt line and orient observed on a temp fixture",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and crates/bee/tests — not in this cell's allowed commands or verify",
+        "old-program comparison — slc-4 owns it",
+        "knowledge delta — slc-3 owns the page"
+      ],
+      "unknowns": [
+        "behavior in a granted worktree was not run",
+        "double warning on a corrupt state or lane file is inferred, not observed"
+      ],
+      "found": [
+        "clippy -D warnings fails on code outside this cell: session_learning/verification.rs and files under crates/bee/tests",
+        "a guard refused rm -rf of my temp fixture /tmp/slc1-iYjY; it and /tmp/slc1_edit.py remain"
+      ],
+      "patch_id": "733a8446cc6f0b5d73eb9c2004449280745cc86c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and crates/bee/tests — not in this cell's allowed commands or verify",
+      "old-program comparison — slc-4 owns it",
+      "knowledge delta — slc-3 owns the page"
+    ],
+    "unknowns": [
+      "behavior in a granted worktree was not run",
+      "double warning on a corrupt state or lane file is inferred, not observed"
+    ],
+    "found": [
+      "clippy -D warnings fails on code outside this cell: session_learning/verification.rs and files under crates/bee/tests",
+      "a guard refused rm -rf of my temp fixture /tmp/slc1-iYjY; it and /tmp/slc1_edit.py remain"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 678 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A merge wait whose commits are all in HEAD is printed as settled and its stored text is not printed on the prompt line",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/next_step.rs"
+          },
+          {
+            "requirement": "A gate, a question, a parked cell or a handoff in scope still shows when the merge wait is settled",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+          },
+          {
+            "requirement": "No git, a git failure or a cell with no commit never gives settled",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/next_step.rs"
+          },
+          {
+            "requirement": "A session with no task gets no next action of another feature on its prompt line",
+            "artifact": "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
+          },
+          {
+            "requirement": "bee upkeep due shows the debt counts as info and its due answer and exit code do not change for them",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs"
+          }
+        ],
+        "recorded_at": "2027-01-01T23:29:38.878Z",
+        "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 231631,
+    "cached": 2890218,
+    "total": 3121849,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 231631,
+        "cached": 2890218,
+        "total": 3121849
+      }
+    },
+    "jobs": [
+      "job-1798843459858-5317-1"
+    ]
+  }
+}
