@@ -57,9 +57,9 @@ Throughput checkpoint:
 - Blocking first steps: none; each anchor is read.
 - Independent workstreams: rbv-1 and rbv-4 run together, then rbv-2, then rbv-3 and rbv-5 run together.
 - Shared mutable state: none is added inside the program. Cell runs are one file for each cell, and the upkeep state is one atomic file with a revision. `handlers.rs` is shared by rbv-1 and rbv-4; the catalog payload is shared by rbv-4, rbv-2, rbv-5 and rbv-6, which run one after the other.
-- Smallest safe decomposition: six code cells, one tester, one writer.
+- Smallest safe decomposition: seven code cells (rbv-9 came after the first listing missed the worker folders), one tester, one writer.
 
-Waves: rbv-1 with rbv-4; rbv-2; rbv-3 with rbv-5; rbv-6; rbv-8; rbv-7.
+Waves: rbv-1 with rbv-4; rbv-2 with rbv-9; rbv-3 with rbv-5; rbv-6; rbv-8; rbv-7.
 
 ## Smallest check
 
@@ -274,8 +274,7 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
-   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
-   "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
   ],
   "read_first": [
    "docs/history/risk-based-verification/CONTEXT.md",
@@ -320,7 +319,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
   "role": "code",
   "deps": [],
   "decisions": [
-   "de263e5c-0a55-4b33-bf65-7ddeffb5b698"
+   "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+   "ccda818d-0048-46e6-a0c5-d46030080ca0"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
@@ -381,7 +381,9 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "decisions": [
    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
-   "b2261f97-ad91-4f4f-89bf-52aa868679ce"
+   "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+   "65457e11-3fef-4788-8726-dc684566c40a",
+   "609286ee-d1cf-463b-b17b-ee713c194b65"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
@@ -447,7 +449,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
    "8730817d-786a-4763-92d6-9f17af975168",
-   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346"
+   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+   "65457e11-3fef-4788-8726-dc684566c40a"
   ],
   "files": [
    "packages/bee/prompts/worker-cell.md",
@@ -525,11 +528,13 @@ After the cells the leader runs `bee test --affected --base main` with the built
   "role": "code",
   "deps": [
    "rbv-2",
-   "rbv-4"
+   "rbv-4",
+   "rbv-9"
   ],
   "decisions": [
    "351835fd-1231-40ce-bce1-219428597eb2",
-   "862cd727-0dde-4031-8285-bce9526186de"
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "db2e507d-59fa-47d1-add0-7013ce94fe81"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
@@ -597,7 +602,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "decisions": [
    "351835fd-1231-40ce-bce1-219428597eb2",
-   "862cd727-0dde-4031-8285-bce9526186de"
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "db2e507d-59fa-47d1-add0-7013ce94fe81"
   ],
   "files": [
    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
@@ -658,7 +664,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-4",
    "rbv-5",
    "rbv-6",
-   "rbv-8"
+   "rbv-8",
+   "rbv-9"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -669,7 +676,11 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
    "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
    "351835fd-1231-40ce-bce1-219428597eb2",
-   "862cd727-0dde-4031-8285-bce9526186de"
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "609286ee-d1cf-463b-b17b-ee713c194b65",
+   "65457e11-3fef-4788-8726-dc684566c40a",
+   "d6feb8bb-10ad-47fc-ab66-dcc13db42870",
+   "db2e507d-59fa-47d1-add0-7013ce94fe81"
   ],
   "files": [
    "docs/history/risk-based-verification/reports/rbv-7.md",
@@ -716,7 +727,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-3",
    "rbv-4",
    "rbv-5",
-   "rbv-6"
+   "rbv-6",
+   "rbv-9"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -763,6 +775,54 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "rbv-9",
+  "feature": "risk-based-verification",
+  "title": "List the build folders of workers beside the main one",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-4"
+  ],
+  "decisions": [
+   "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+   "d6feb8bb-10ad-47fc-ab66-dcc13db42870"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Bring verbs/worktree/caches.rs in line with the changed section rbv-build-caches of CONTEXT.md: the siblings of CARGO_TARGET_DIR, the field target on each row, the note, and a cleanup that can name more than one left folder. Keep classify as it is. One function gives the list of places for both the listing and the cleanup. Read the owner file before you measure a sibling folder, so that a folder of another project is never walked or named. When the JSON field of the cleanup becomes a list, name it left_build_folders and change both callers. Then run the built program on the real host folders, read-only, and report the totals for each state and the time it took. Delete nothing. Keep the two present tests true, and add one small test for a sibling inside and a sibling outside the repository, with build_caches in its name. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+  "must_haves": {
+   "why": "The first listing misses most of the folders that workers leave on this host.",
+   "truths": [
+    "A worker folder beside the main target folder is listed with its owner and state",
+    "A folder of another project is neither walked nor named",
+    "A cleanup names each folder that the closed checkout leaves"
+   ],
+   "out_of_scope": [
+    "Deletion of any folder",
+    "A new config key"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
  }
 ]
 ```
