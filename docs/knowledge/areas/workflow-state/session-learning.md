@@ -33,7 +33,24 @@ The dev session does no extra work. A separate model turn reads the evidence, an
 
 ## Why one file holds everything
 
-The marks, the records digest, the proposals and the runs change in one atomic replace (D3). A mark thus never moves before the result of its turns is saved. `save` refuses a packet of an older revision. A malformed file is never overwritten: repair it or remove it by hand. The folder is git-ignored, because the file quotes private transcripts.
+The marks, the hashes of the sent records, the proposals and the runs change in one atomic replace (D3). A mark thus never moves before the result of its turns is saved. `save` refuses a packet of an older revision. A malformed file is never overwritten: repair it or remove it by hand. The folder is git-ignored, because the file quotes private transcripts.
+
+A decision row also holds sentences that the owner did not say. So a quote proves authority only when the quote itself and the confirmed words overlap: one contains the other. Rejected: a pass for each quote of a row that has one confirmed span, because it made an agent sentence a business rule.
+
+## Why each packet moves forward
+
+A packet that cannot take all the evidence must still shrink the rest, or each scheduled run pays for the same model call again.
+
+- Only an owner turn holds a mark. An agent turn that does not fit is passed and is not sent again. Agent turns are taken newest first, because the last text of a session holds its result. Rejected: a mark that stops at any turn, because an agent turn that never fits then stops the session for good.
+- The store holds one hash for each record that was sent (`records_sent`). A packet holds only the records that are new or changed. Rejected: one digest of all records, because it was saved also for the records that did not fit.
+- Records can reserve up to half of the budget, and each side uses what the other leaves. A filtered or too large record counts as seen.
+- A record or an agent turn is sent once. A claim that needs two sources from different packets cannot be made.
+
+## Earlier claims and stale claims
+
+A later packet holds the pending claims with role `prior`, so the model can report a conflict with an older claim. A `prior` source never starts a run and never proves a claim alone. The priors take at most a quarter of the budget, newest first, because no verb closes a pending claim and they would take the place of the agent turns.
+
+When the only news is that an old quote is gone, `run` saves the stale marks with `model_calls: 0`.
 
 ## When turns are missing
 

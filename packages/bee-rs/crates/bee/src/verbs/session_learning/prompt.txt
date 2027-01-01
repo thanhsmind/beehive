@@ -23,6 +23,7 @@ You read evidence from finished work sessions of the feature `<feature>` and pro
 - `lesson` needs a source with role `cell` or `code`, and a turn (role `owner_channel` or `agent`).
 - `business_rule` and `lesson` need `future_decision`.
 - `conflict` needs two sources.
+- A source with role `prior` is a claim that an earlier run proposed and the owner did not answer. Do not repeat it. It counts only as the second source of a `conflict`, and a claim with `prior` evidence only is refused.
 - `supersede` needs confirmed owner words and `target` {`path`, `sha256`} of a page in the packet.
 - A claim that states a reason needs a quote that states the reason.
 - Use `unknown` with `missing` when the evidence is not enough.

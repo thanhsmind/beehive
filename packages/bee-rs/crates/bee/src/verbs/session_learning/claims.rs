@@ -49,7 +49,10 @@ fn confirms(source: &Source, quote: &str, confirmed: &[Confirmed]) -> bool {
     let quote = spaced(quote);
     confirmed.iter().any(|c| {
         let words = spaced(&c.words);
-        source.id == c.decision || (source.role == "owner_channel" && (quote.contains(&words) || words.contains(&quote)))
+        (source.id == c.decision || source.role == "owner_channel")
+            && quote.chars().count() >= MIN_QUOTE
+            && words.chars().count() >= MIN_QUOTE
+            && (quote.contains(&words) || words.contains(&quote))
     })
 }
 
@@ -108,6 +111,9 @@ fn accept(main: &Path, packet: &Packet, confirmed: &[Confirmed], item: &Value) -
             "id": source.id, "quote": quote, "role": source.role, "origin": source.origin,
             "at": source.at, "session": source.session, "job": source.job,
         }));
+    }
+    if used.iter().all(|(s, _)| s.role == "prior") {
+        return Err("the item has prior evidence only".to_string());
     }
     let role = |roles: &[&str]| used.iter().any(|(s, _)| roles.contains(&s.role.as_str()));
     let owner_said = used.iter().any(|(s, q)| confirms(s, q, confirmed));

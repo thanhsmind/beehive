@@ -44,7 +44,7 @@ pub(super) struct Packet {
     pub(super) id: String,
     pub(super) feature: String,
     pub(super) base_revision: u64,
-    pub(super) records_digest: String,
+    pub(super) records_sent: BTreeMap<String, String>,
     pub(super) marks: BTreeMap<String, Mark>,
     pub(super) sources: Vec<Source>,
     pub(super) stale: Vec<String>,
@@ -532,17 +532,42 @@ pub(super) fn records(main: &Path, feature: &str) -> Vec<Source> {
     out
 }
 
-fn digest(records: &[Source]) -> String {
-    let rows: Vec<Value> = records
+fn sent_hash(record: &Source) -> String {
+    hash(json!([record.delivered, record.text]).to_string().as_bytes())
+}
+
+fn size_of(source: &Source) -> usize {
+    serde_json::to_string(source).map_or(0, |s| s.len())
+}
+
+fn priors(store: &Store, stale: &[String]) -> Vec<Source> {
+    store
+        .proposals
         .iter()
-        .map(|s| json!([s.id, s.role, s.delivered, s.sha256, hash(s.text.as_bytes())]))
-        .collect();
-    hash(Value::Array(rows).to_string().as_bytes())
+        .filter(|p| text_of(p, "status") == Some("pending_owner"))
+        .filter_map(|p| {
+            let id = text_of(p, "id").filter(|id| !stale.iter().any(|s| s == id))?;
+            let mut text = text_of(p, "claim")?.to_string();
+            for quote in p.get("evidence").and_then(Value::as_array).into_iter().flatten().filter_map(|e| text_of(e, "quote")) {
+                text.push('\n');
+                text.push_str(quote);
+            }
+            Some(Source {
+                id: id.to_string(),
+                role: "prior".to_string(),
+                origin: "record".to_string(),
+                at: text_of(p, "created_at").unwrap_or_default().to_string(),
+                text,
+                ..Source::default()
+            })
+        })
+        .collect()
 }
 
 pub(super) struct Gathered {
     pub(super) packet: Packet,
     pub(super) new: bool,
+    pub(super) needs_model: bool,
 }
 
 struct Session {
@@ -550,6 +575,22 @@ struct Session {
     path: PathBuf,
     bytes: Vec<u8>,
     stop: usize,
+}
+
+fn take_owners(turns: Vec<(usize, Turn)>, limit: usize, used: &mut usize, placed: &mut Vec<Source>) -> Vec<(usize, Turn)> {
+    let mut held = HashSet::new();
+    let mut waiting = Vec::new();
+    for (index, turn) in turns {
+        let size = size_of(&turn.source);
+        if held.contains(&index) || *used + size > limit {
+            held.insert(index);
+            waiting.push((index, turn));
+        } else {
+            *used += size;
+            placed.push(turn.source);
+        }
+    }
+    waiting
 }
 
 pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize) -> Gathered {
@@ -589,7 +630,6 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
     }
 
     let records = records(main, feature);
-    packet.records_digest = digest(&records);
     if !packet.rewritten.is_empty() {
         texts.extend(records.iter().map(|s| s.text.clone()));
         packet.stale = store
@@ -598,6 +638,9 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
             .filter(|p| text_of(p, "status") == Some("pending_owner"))
             .filter(|p| {
                 p.get("evidence").and_then(Value::as_array).into_iter().flatten().any(|e| {
+                    if text_of(e, "role") == Some("prior") {
+                        return false;
+                    }
                     let read = text_of(e, "session").is_none_or(|sid| scanned.contains(sid));
                     let quote = text_of(e, "quote").unwrap_or_default();
                     read && !texts.iter().any(|t| t.contains(quote))
@@ -611,58 +654,93 @@ pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize
     for (index, turn) in fresh {
         match filter::hit(&turn.source.text, turn.owner()) {
             Some(rule) => count(&mut packet.filtered, rule),
+            None if size_of(&turn.source) > max_bytes => count(&mut packet.dropped, "too_large"),
             None => kept_turns.push((index, turn)),
         }
     }
     kept_turns.sort_by(|a, b| a.1.at_ms.total_cmp(&b.1.at_ms));
-    let changed = packet.records_digest != store.records_digest && !records.is_empty();
-    let new = !kept_turns.is_empty() || changed || !packet.stale.is_empty();
 
-    let mut kept_records = Vec::new();
+    let mut ids = HashSet::new();
+    let mut due = Vec::new();
     for record in records {
+        let sent = sent_hash(&record);
+        if !ids.insert(record.id.clone()) || store.records_sent.get(&record.id) == Some(&sent) {
+            continue;
+        }
         match filter::hit(&record.text, false) {
             Some(rule) => count(&mut packet.filtered, rule),
-            None => kept_records.push(record),
-        }
-    }
-    let (owner, agent): (Vec<_>, Vec<_>) = kept_turns.into_iter().partition(|(_, t)| t.owner());
-    let mut used = 0;
-    let mut closed: HashSet<usize> = HashSet::new();
-    let mut place = |packet: &mut Packet, source: Source, turn: Option<(usize, usize)>, sessions: &mut Vec<Session>| {
-        let size = serde_json::to_string(&source).map_or(0, |s| s.len());
-        if size > max_bytes {
-            return count(&mut packet.dropped, "too_large");
-        }
-        let held = turn.is_some_and(|(index, _)| closed.contains(&index));
-        if held || used + size > max_bytes {
-            if let Some((index, offset)) = turn {
-                closed.insert(index);
-                sessions[index].stop = sessions[index].stop.min(offset);
+            None if size_of(&record) > max_bytes => count(&mut packet.dropped, "too_large"),
+            None => {
+                due.push((record, sent));
+                continue;
             }
-            return count(&mut packet.left, &source.role);
+        }
+        packet.records_sent.insert(record.id, sent);
+    }
+    let new = !kept_turns.is_empty() || !due.is_empty() || !packet.stale.is_empty();
+
+    let (owner, agent): (Vec<_>, Vec<_>) = kept_turns.into_iter().partition(|(_, t)| t.owner());
+    let reserved = due.iter().map(|(record, _)| size_of(record)).sum::<usize>().min(max_bytes / 2);
+    let mut used = 0;
+    let mut owners = Vec::new();
+    let waiting = take_owners(owner, max_bytes - reserved, &mut used, &mut owners);
+    let mut placed_records = Vec::new();
+    for (record, sent) in due {
+        let size = size_of(&record);
+        if used + size > max_bytes {
+            count(&mut packet.left, &record.role);
+            continue;
         }
         used += size;
-        packet.sources.push(source);
-    };
-    for (index, turn) in owner {
-        place(&mut packet, turn.source, Some((index, turn.offset)), &mut sessions);
+        packet.records_sent.insert(record.id.clone(), sent);
+        placed_records.push(record);
     }
-    for record in kept_records {
-        place(&mut packet, record, None, &mut sessions);
+    for (index, turn) in take_owners(waiting, max_bytes, &mut used, &mut owners) {
+        sessions[index].stop = sessions[index].stop.min(turn.offset);
+        count(&mut packet.left, &turn.source.role);
     }
-    for (index, turn) in agent {
-        place(&mut packet, turn.source, Some((index, turn.offset)), &mut sessions);
+    owners.sort_by(|a, b| a.at.cmp(&b.at));
+
+    let mut room = (max_bytes - used).min(max_bytes / 4);
+    let mut earlier = Vec::new();
+    for prior in priors(store, &packet.stale).into_iter().rev() {
+        let size = size_of(&prior);
+        match filter::hit(&prior.text, false) {
+            Some(rule) => count(&mut packet.filtered, rule),
+            None if size > room => count(&mut packet.left, &prior.role),
+            None => {
+                room -= size;
+                used += size;
+                earlier.push(prior);
+            }
+        }
     }
+    earlier.reverse();
+
+    let mut agents = Vec::new();
+    for (index, turn) in agent.into_iter().rev() {
+        let size = size_of(&turn.source);
+        if turn.offset >= sessions[index].stop || used + size > max_bytes {
+            count(&mut packet.left, &turn.source.role);
+            continue;
+        }
+        used += size;
+        agents.push(turn.source);
+    }
+    agents.reverse();
+
+    let needs_model = !(owners.is_empty() && placed_records.is_empty() && agents.is_empty());
+    packet.sources = [owners, placed_records, earlier, agents].concat();
     for session in sessions {
         packet.marks.insert(session.sid, mark_at(&session.path, &session.bytes, session.stop));
     }
     packet.id = hash(
-        serde_json::to_string(&(&packet.feature, packet.base_revision, &packet.sources, &packet.records_digest))
+        serde_json::to_string(&(&packet.feature, packet.base_revision, &packet.sources, &packet.records_sent))
             .unwrap_or_default()
             .as_bytes(),
     )
     .chars()
     .take(12)
     .collect();
-    Gathered { packet, new }
+    Gathered { packet, new, needs_model }
 }

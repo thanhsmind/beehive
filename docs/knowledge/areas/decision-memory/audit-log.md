@@ -51,7 +51,7 @@ worktree merge, and the close doors run on main. The kind set is closed
 (`KINDS` in `audit.rs`): `deep-verify` (written by `bee deep-verify`), `gate`, `gate-bypass`, `close`, `merge`,
 `release`, `scribing`, `promote`, `handoff`, `handoff-waived`,
 `handoff-dispatched`, `policy`, `cap-proof-would-refuse`, the four upkeep kinds (`knowledge-upkeep`,
-`verify-upkeep`, `fix-at-upkeep`, `curator-run`), `eval-upkeep`, `eval-l1` and nine `*-deferral` kinds
+`verify-upkeep`, `fix-at-upkeep`, `curator-run`), `eval-upkeep`, `eval-l1`, `session-learning` and nine `*-deferral` kinds
 (judge, uat, capture, knowledge-freshness, impact, routing, doc, leader-check,
 dissent).
 
@@ -95,3 +95,7 @@ beside it for auto. A refused set writes nothing. Find the writer by searching
 `eval-upkeep` is the fifth upkeep row (the last run of the `eval` kind). `eval-l1` is a separate kind because an audit row holds a note, not typed fields: `bee upkeep due --kind eval` reads its newest row for the `l1` bound. Nothing in the P1 code writes `eval-l1`.
 
 `ci` is the sixth upkeep kind (`bee upkeep due --kind ci`) and its audit kind is `ci-upkeep`. `ci-upkeep` is not in `KINDS`, so `bee audit log --kind ci-upkeep` refuses it with the unknown-kind message (`packages/bee-rs/crates/bee/src/verbs/audit.rs`); the since-last-run signals of the `ci` kind therefore have no row that can clear them until the kind is added to `KINDS`, the registry enum and the description together.
+
+`sessions` is an opt-in upkeep kind and its audit kind is `session-learning`. It is in `KINDS`, but no
+`bee session-learning` verb writes a row: the last run of this kind comes from the session-learning
+store (see `areas/workflow-state/session-learning.md`), so a row written by hand clears nothing.

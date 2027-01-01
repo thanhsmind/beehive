@@ -120,6 +120,7 @@ fn done(text: String, json: Value) -> Done {
 
 struct Pack {
     prompt: Option<PathBuf>,
+    stale_only: bool,
     out: Done,
 }
 
@@ -156,12 +157,23 @@ fn pack(main: &Path, feature: &str) -> Result<Pack, String> {
     );
     if !gathered.new {
         text = format!("nothing_new: {feature}; model_calls: 0\n{text}");
-        return Ok(Pack { prompt: None, out: done(text, info) });
+        return Ok(Pack { prompt: None, stale_only: false, out: done(text, info) });
     }
     let value = serde_json::to_value(&packet).map_err(|e| e.to_string())?;
     let packet_file = store::path(main, feature, ".packet.json");
     let prompt_file = store::path(main, feature, ".prompt.md");
     write_json_atomic(&packet_file, &value).map_err(|e| format!("cannot write {}: {e}", packet_file.display()))?;
+    if !gathered.needs_model {
+        info["stale_only"] = json!(true);
+        info["stale"] = json!(packet.stale);
+        info["packet_id"] = json!(packet.id);
+        info["packet"] = json!(packet_file.display().to_string());
+        text = format!(
+            "no model needed for {feature}: {} stale proposal(s), no turn or record to read; model_calls: 0; run saves the marks\n{text}",
+            packet.stale.len()
+        );
+        return Ok(Pack { prompt: None, stale_only: true, out: done(text, info) });
+    }
     let shown = json!({
         "id": packet.id, "feature": feature, "sources": packet.sources, "left": packet.left,
     });
@@ -183,7 +195,7 @@ fn pack(main: &Path, feature: &str) -> Result<Pack, String> {
         packet_file.display(),
         prompt_file.display()
     );
-    Ok(Pack { prompt: Some(prompt_file), out: done(text, info) })
+    Ok(Pack { prompt: Some(prompt_file), stale_only: false, out: done(text, info) })
 }
 
 struct Call {
@@ -228,7 +240,7 @@ fn save(main: &Path, feature: &str, reply: &str, call: Call) -> Result<Done, Str
     });
     store::update(main, feature, packet.base_revision, |file| {
         file.marks.extend(packet.marks.clone());
-        file.records_digest = packet.records_digest.clone();
+        file.records_sent.extend(packet.records_sent.clone());
         for proposal in &mut file.proposals {
             if proposal.get("id").and_then(Value::as_str).is_some_and(|id| packet.stale.iter().any(|s| s == id)) {
                 proposal["status"] = json!("stale");
@@ -346,6 +358,12 @@ fn model_turn(main: &Path, feature: &str, role: &str, prompt: &Path) -> Result<(
 
 fn run_pilot(main: &Path, feature: &str, role: &str) -> Result<Done, String> {
     let packed = pack(main, feature)?;
+    if packed.stale_only {
+        let mut saved = save(main, feature, r#"{"items":[]}"#, Call { job: None, wall_ms: None })?;
+        saved.json.insert("model_calls".into(), json!(0));
+        saved.text = format!("model_calls: 0\n{}", saved.text);
+        return Ok(saved);
+    }
     let Some(prompt) = packed.prompt else {
         let mut out = packed.out;
         out.json.insert("cost".into(), cost::cost(main, feature, &store::load(main, feature)?));

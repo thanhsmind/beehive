@@ -23,7 +23,7 @@ pub(super) struct Store {
     pub(super) schema: String,
     pub(super) revision: u64,
     pub(super) marks: BTreeMap<String, Mark>,
-    pub(super) records_digest: String,
+    pub(super) records_sent: BTreeMap<String, String>,
     pub(super) proposals: Vec<Value>,
     pub(super) runs: Vec<Value>,
 }
@@ -34,7 +34,7 @@ impl Default for Store {
             schema: SCHEMA.to_string(),
             revision: 0,
             marks: BTreeMap::new(),
-            records_digest: String::new(),
+            records_sent: BTreeMap::new(),
             proposals: Vec::new(),
             runs: Vec::new(),
         }
