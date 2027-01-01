@@ -428,8 +428,8 @@ Name a test file (`--test <name>`).
 ## Pointers (implementation)
 
 - `cells finish` fills an absent outcome, file list and commit before the
-  trailer check (`verbs/cells/handlers_close.rs`), because an empty list skips
-  that check. The git source is the commits with the cell trailer, never HEAD or
+  trailer check (`packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs`),
+  because an empty list skips that check. The git source is the commits with the cell trailer, never HEAD or
   the branch diff of a shared branch; a worker list that differs is kept, and
   the difference is stored on `trace.files_source`.
 
