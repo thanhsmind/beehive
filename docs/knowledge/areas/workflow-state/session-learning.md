@@ -70,6 +70,10 @@ The model turn of `run` is prepared with `--feature session-learning`, not with 
 
 `bee upkeep verification run` uses this reader, its filter and its dispatch door with a store of its own, so the two kinds never move each other's marks (risk-based-verification D8, D9). It keeps causes, not proposals, and a cause that waits for a code repair stops all reading, because more reading would only pile up reports of a fault that is already known. An owner question does not stop it.
 
+- `bee upkeep due` finds unread evidence with the same reader that `run` uses, so it reads transcripts when the kind is on. Rejected: a file size check, because a transcript can grow with nothing that a packet takes, `run` writes nothing then, and the row stays due for ever.
+- A check order names only a job that `checked` accepts: it started after the repair landed, not only ended after it, because an earlier start can run the old content.
+- The landing time is the date of the first commit on the first-parent line of main that holds the repair. After a fast-forward that is the date of the repair commit itself, which can be earlier than the move of main (a guess about the size of that gap: small, because `bee worktree merge` is the usual door).
+
 - The revision counts saved evidence only. A `started` or `failed` run row does not raise it, so a run that fails cannot throw away the result of a run beside it.
 - A claim marked `escaped` may stand on one source only when each of its quotes is from an owner turn. The mark of the model alone is not enough.
 - A new claim on a known locus adds evidence and does not change the state of the cause, also when it was fixed or checked.

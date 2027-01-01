@@ -23,6 +23,7 @@ const EXIT_DUE: u8 = 10;
 const FIX_AT_RUN: &str = "bee backlog fix-at verify, then bee backlog fix-at promote";
 const CI_RUN: &str = "bee ci check --json";
 const SESSIONS_RUN: &str = "bee session-learning run --feature <F>";
+const VERIFICATION_RUN: &str = "bee upkeep verification run";
 const REPEAT_FINGERPRINT_MIN: usize = 3;
 const FIX_AT_FRESH_SECS: i64 = 7 * 24 * 60 * 60;
 
@@ -35,9 +36,10 @@ enum Kind {
     Ci,
     Deep,
     Sessions,
+    Verification,
 }
 
-const ALL_KINDS: [Kind; 5] = [Kind::Knowledge, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci];
+const ALL_KINDS: [Kind; 6] = [Kind::Knowledge, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci, Kind::Verification];
 
 impl Kind {
     fn name(self) -> &'static str {
@@ -49,13 +51,14 @@ impl Kind {
             Kind::Ci => "ci",
             Kind::Deep => "deep",
             Kind::Sessions => "sessions",
+            Kind::Verification => "verification",
         }
     }
 
     fn skill(self) -> Option<&'static str> {
         match self {
             Kind::Knowledge => Some("bee-knowledge-upkeep"),
-            Kind::FixAt | Kind::Ci | Kind::Sessions => None,
+            Kind::FixAt | Kind::Ci | Kind::Sessions | Kind::Verification => None,
             Kind::Curator => Some("bee-curating"),
             Kind::Eval => Some("bee-eval-upkeep"),
             Kind::Deep => Some("bee-deep-verify"),
@@ -67,6 +70,7 @@ impl Kind {
             Some(skill) => format!("/{skill}"),
             None if self == Kind::Ci => CI_RUN.to_string(),
             None if self == Kind::Sessions => SESSIONS_RUN.to_string(),
+            None if self == Kind::Verification => VERIFICATION_RUN.to_string(),
             None => FIX_AT_RUN.to_string(),
         }
     }
@@ -80,6 +84,7 @@ impl Kind {
             Kind::Ci => "ci-upkeep",
             Kind::Deep => "deep-verify",
             Kind::Sessions => "session-learning",
+            Kind::Verification => "verification-upkeep",
         }
     }
 }
@@ -640,6 +645,7 @@ impl Item {
 fn assess(root: &Path, kind: Kind) -> Item {
     let deep = (kind == Kind::Deep).then(|| deep_verify::upkeep(root));
     let sessions = (kind == Kind::Sessions).then(|| session_learning::upkeep(root));
+    let verification = (kind == Kind::Verification).then(|| session_learning::verification::upkeep(root));
     let last = match &deep {
         Some(deep) => deep.last.as_ref().map(|run| LastRun {
             at: run.at.clone(),
@@ -652,7 +658,14 @@ fn assess(root: &Path, kind: Kind) -> Item {
                 outcome: "saved".to_string(),
                 note: note.clone(),
             }),
-            None => last_run(root, kind),
+            None => match &verification {
+                Some(verification) => verification.last.as_ref().map(|(at, note)| LastRun {
+                    at: at.clone(),
+                    outcome: note.split_whitespace().next().unwrap_or_default().to_string(),
+                    note: note.clone(),
+                }),
+                None => last_run(root, kind),
+            },
         },
     };
     let ledger = (kind == Kind::FixAt).then(|| fix_at::Ledger::load(root)).flatten();
@@ -666,6 +679,7 @@ fn assess(root: &Path, kind: Kind) -> Item {
         Kind::Ci => ci_present(root),
         Kind::Deep => deep.as_ref().is_some_and(|d| d.enabled),
         Kind::Sessions => sessions.as_ref().is_some_and(|s| s.enabled),
+        Kind::Verification => verification.as_ref().is_some_and(|v| v.enabled),
     };
     let mut reasons = Vec::new();
     let mut info = Vec::new();
@@ -673,6 +687,8 @@ fn assess(root: &Path, kind: Kind) -> Item {
     let sessions_due = sessions.and_then(|s| s.due);
     if let Some(feature) = &sessions_due {
         reasons.push(("new_session_evidence", format!("feature {feature} has evidence that no run has read")));
+    } else if let Some(verification) = verification {
+        reasons.extend(verification.reason);
     } else if let (true, Some(deep)) = (present, deep.as_ref()) {
         apply_cadence("deep", deep.cadence_hours, &last, deep.debt.clone(), &mut reasons, &mut info);
     } else if present && kind == Kind::Ci {
@@ -754,10 +770,11 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Some("ci") => vec![Kind::Ci],
         Some("deep") => vec![Kind::Deep],
         Some("sessions") => vec![Kind::Sessions],
+        Some("verification") => vec![Kind::Verification],
         Some(other) => {
             return Some(refuse(
                 json,
-                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, fix-at, curator, eval, ci, deep or sessions."),
+                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, fix-at, curator, eval, ci, deep, sessions or verification."),
             ));
         }
     };
@@ -776,4 +793,22 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         println!("{}", lines.join("\n"));
     }
     Some(ExitCode::from(if any_due { EXIT_DUE } else { 0 }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verification_due_is_present_only_with_the_switch() {
+        let dir = tempfile::tempdir().unwrap();
+        let row = || {
+            let item = assess(dir.path(), Kind::Verification);
+            (item.present, item.due(), item.invoke())
+        };
+        assert_eq!(row(), (false, false, VERIFICATION_RUN.to_string()));
+        std::fs::create_dir_all(dir.path().join(".bee")).unwrap();
+        std::fs::write(dir.path().join(".bee/config.json"), r#"{"verification_upkeep": {"enabled": true}}"#).unwrap();
+        assert_eq!(row(), (true, false, VERIFICATION_RUN.to_string()));
+    }
 }

@@ -8,7 +8,7 @@ use crate::lock::acquire_store_lock;
 use crate::roots::{resolve_store_root_worktree, RootsWt};
 use crate::verbs::record_timing;
 use crate::verbs::fix_at;
-use crate::verbs::reservations::{keys_known, parse_flags};
+use crate::verbs::reservations::{keys_known, parse_flags, Flags};
 use crate::verbs::worktree::{self as caches, run_git};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -16,6 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
+
+type Time = chrono::DateTime<chrono::FixedOffset>;
 
 const SCHEMA: &str = "bee-verification-upkeep/1";
 const LOCK: &str = "verification-upkeep";
@@ -83,6 +85,7 @@ struct Evidence {
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 struct Check {
+    commit: String,
     job: String,
     held: bool,
     note: String,
@@ -103,7 +106,8 @@ struct Cause {
     fix_at: Option<String>,
     state: CauseState,
     fix_commit: Option<String>,
-    check: Option<Check>,
+    #[serde(default)]
+    checks: Vec<Check>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -307,7 +311,7 @@ fn accept(item: &Value, packet: &Packet, facts: &Facts) -> Option<Cause> {
         fix_at,
         state: CauseState::Confirmed,
         fix_commit: None,
-        check: None,
+        checks: Vec::new(),
     })
 }
 
@@ -316,20 +320,257 @@ fn check_claims(items: &[Value], packet: &Packet, facts: &Facts) -> Checked {
     Checked { refused: items.len() - accepted.len(), accepted }
 }
 
-fn merge(state: &mut State, accepted: Vec<Cause>) {
+fn time(text: &str) -> Option<Time> {
+    chrono::DateTime::parse_from_rfc3339(text).ok()
+}
+
+fn merge(state: &mut State, accepted: Vec<Cause>, landed: &BTreeMap<String, Time>) {
     for mut cause in accepted {
         let evidence = std::mem::take(&mut cause.evidence);
         let at = state.causes.iter().position(|known| known.locus == cause.locus).unwrap_or_else(|| {
             state.causes.push(cause);
             state.causes.len() - 1
         });
+        let known = &mut state.causes[at];
         for entry in evidence {
-            let known = &mut state.causes[at].evidence;
-            if !known.iter().any(|e| e.id == entry.id && e.quote == entry.quote) {
-                known.push(entry);
+            if known.evidence.iter().any(|e| e.id == entry.id && e.quote == entry.quote) {
+                continue;
             }
+            if landed.get(&known.id).is_some_and(|landed| time(&entry.at).is_some_and(|at| at > *landed)) {
+                known.state = CauseState::Confirmed;
+            }
+            known.evidence.push(entry);
         }
     }
+}
+
+fn cause_of<'a>(state: &'a mut State, id: &str) -> Result<&'a mut Cause, String> {
+    state
+        .causes
+        .iter_mut()
+        .find(|c| c.id == id)
+        .ok_or_else(|| format!("no cause {id}. FIX: take the id from bee upkeep verification status"))
+}
+
+fn fix(state: &mut State, id: &str, commit: &str) -> Result<(), String> {
+    let cause = cause_of(state, id)?;
+    if cause.state != CauseState::Confirmed {
+        return Err(format!("cause {id} is not confirmed. FIX: record a repair one time; checked --held no opens a fixed cause again"));
+    }
+    cause.state = CauseState::Fixed;
+    cause.fix_commit = Some(commit.to_string());
+    Ok(())
+}
+
+fn judge(state: &mut State, id: &str, check: Check) -> Result<(), String> {
+    let cause = cause_of(state, id)?;
+    if cause.state != CauseState::Fixed || cause.fix_commit.as_deref() != Some(check.commit.as_str()) {
+        return Err(format!("cause {id} is not fixed by {}. FIX: run bee upkeep verification fixed first", check.commit));
+    }
+    cause.state = if check.held { CauseState::Checked } else { CauseState::Confirmed };
+    cause.checks.push(check);
+    Ok(())
+}
+
+struct JobRecord {
+    id: String,
+    cell: Option<String>,
+    cwd: PathBuf,
+    started: Option<Time>,
+    ended: Option<Time>,
+}
+
+fn ran_after(job: &JobRecord, landed: Time) -> Result<(), &'static str> {
+    if job.started.is_none_or(|at| at <= landed) {
+        return Err("did not start after the repair landed in main");
+    }
+    if job.ended.is_none() {
+        return Err("has not ended");
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct Shape {
+    paths: BTreeSet<String>,
+    verify: Option<String>,
+    role: Option<String>,
+}
+
+fn shares(a: &Shape, b: &Shape) -> bool {
+    let same = |a: &Option<String>, b: &Option<String>| a.is_some() && a == b;
+    !a.paths.is_disjoint(&b.paths) || same(&a.verify, &b.verify) || same(&a.role, &b.role)
+}
+
+fn landed(main: &Path, commit: &str) -> Option<Time> {
+    let git = |args: &[&str]| {
+        let out = run_git(main, args);
+        out.stdout.filter(|_| out.status == Some(0))
+    };
+    git(&["merge-base", "--is-ancestor", commit, "main"])?;
+    let after = git(&["rev-list", "--ancestry-path", &format!("{commit}..main")])?;
+    let after: BTreeSet<&str> = after.lines().collect();
+    let chain = git(&["log", "--first-parent", "--format=%H %cI", "main"])?;
+    chain
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .take_while(|(sha, _)| *sha == commit || after.contains(sha))
+        .last()
+        .map_or_else(|| git(&["show", "-s", "--format=%cI", commit]).and_then(|at| time(at.trim())), |(_, at)| time(at))
+}
+
+fn landed_causes(main: &Path, causes: &[Cause]) -> BTreeMap<String, Time> {
+    causes
+        .iter()
+        .filter(|c| c.state != CauseState::Confirmed)
+        .filter_map(|c| Some((c.id.clone(), landed(main, c.fix_commit.as_deref()?)?)))
+        .collect()
+}
+
+fn job_record(main: &Path, id: &str) -> Option<JobRecord> {
+    if !matches!(Path::new(id).components().collect::<Vec<_>>()[..], [Component::Normal(_)]) {
+        return None;
+    }
+    let dir = main.join(".bee").join("mailbox").join(id);
+    let ReadJson::Parsed(job) = read_json(&dir.join("job.json")) else { return None };
+    let text = |key: &str| job.get(key).and_then(Value::as_str).filter(|s| !s.is_empty());
+    let round = job.get("round").and_then(Value::as_u64).unwrap_or(1);
+    let ended = std::fs::metadata(dir.join(format!("result-{round}.json")))
+        .and_then(|m| m.modified())
+        .ok()
+        .map(|at| chrono::DateTime::<chrono::Utc>::from(at).fixed_offset());
+    Some(JobRecord {
+        id: id.to_string(),
+        cell: text("cell_id").map(str::to_string),
+        cwd: PathBuf::from(text("cwd").unwrap_or_default()),
+        started: text("created_at").and_then(time),
+        ended,
+    })
+}
+
+fn common_dir(dir: &Path) -> Option<PathBuf> {
+    let out = run_git(dir, &["rev-parse", "--git-common-dir"]);
+    let shown = out.stdout.filter(|_| out.status == Some(0))?;
+    std::fs::canonicalize(dir.join(shown.trim())).ok()
+}
+
+fn in_repository(main: &Path, cwd: &Path) -> bool {
+    if cwd.is_dir() {
+        common_dir(cwd).is_some_and(|dir| Some(dir) == common_dir(main))
+    } else {
+        cwd.starts_with(main)
+    }
+}
+
+fn shape(main: &Path, id: &str) -> Option<Shape> {
+    let cells = main.join(".bee").join("cells");
+    let name = format!("{id}.json");
+    let archived = std::fs::read_dir(cells.join("archive")).into_iter().flatten().flatten().map(|e| e.path().join(&name));
+    let cell = std::iter::once(cells.join(&name)).chain(archived).find_map(|file| match read_json(&file) {
+        ReadJson::Parsed(cell) => Some(cell),
+        _ => None,
+    })?;
+    let text = |key: &str| cell.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
+    Some(Shape {
+        paths: cell.get("files").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect(),
+        verify: text("verify"),
+        role: text("role"),
+    })
+}
+
+fn evidence_shapes(main: &Path, cause: &Cause) -> Vec<Shape> {
+    let cells: BTreeSet<String> = cause
+        .evidence
+        .iter()
+        .filter_map(|e| match &e.job {
+            Some(job) => job_record(main, job)?.cell,
+            None => e.id.strip_prefix("C-").or_else(|| e.id.strip_prefix("R-")).map(str::to_string),
+        })
+        .collect();
+    cells.iter().filter_map(|id| shape(main, id)).collect()
+}
+
+fn check_orders(main: &Path, state: &State) -> Vec<(String, String)> {
+    let fixed: Vec<&Cause> = state.causes.iter().filter(|c| c.state == CauseState::Fixed).collect();
+    if fixed.is_empty() {
+        return Vec::new();
+    }
+    let mut jobs: Vec<JobRecord> = std::fs::read_dir(main.join(".bee").join("mailbox"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| job_record(main, &e.file_name().to_string_lossy()))
+        .collect();
+    jobs.sort_by(|a, b| (b.started, &b.id).cmp(&(a.started, &a.id)));
+    fixed
+        .into_iter()
+        .filter_map(|cause| {
+            let landed = landed(main, cause.fix_commit.as_deref()?)?;
+            let known = evidence_shapes(main, cause);
+            let job = jobs.iter().find(|job| {
+                ran_after(job, landed).is_ok()
+                    && job.cell.as_deref().and_then(|id| shape(main, id)).is_some_and(|new| known.iter().any(|old| shares(old, &new)))
+                    && in_repository(main, &job.cwd)
+            })?;
+            Some((cause.id.clone(), job.id.clone()))
+        })
+        .collect()
+}
+
+fn fixed(main: &Path, id: &str, commit: &str) -> Result<Done, String> {
+    let resolved = run_git(main, &["rev-parse", "--verify", "--quiet", "--end-of-options", &format!("{commit}^{{commit}}")]);
+    let sha = resolved
+        .stdout
+        .filter(|_| resolved.status == Some(0))
+        .ok_or_else(|| format!("commit {commit} does not exist. FIX: pass the sha of the repair commit"))?
+        .trim()
+        .to_string();
+    let mut state = load(main)?;
+    let path = cause_of(&mut state, id)?.locus.path.clone();
+    let shown = run_git(main, &["-c", "core.quotePath=false", "log", "-1", "-m", "--first-parent", "--no-renames", "--format=", "--name-only", &sha]);
+    if !shown.stdout.unwrap_or_default().lines().any(|line| line == path) {
+        return Err(format!("commit {commit} does not touch {path}. FIX: pass the commit that changes the source of cause {id}"));
+    }
+    let mut edited = Ok(());
+    change(main, |s| {
+        edited = fix(s, id, &sha);
+        edited.is_ok()
+    })?;
+    edited?;
+    Ok(done(format!("cause {id} is fixed by {sha}"), json!({"cause": id, "state": CauseState::Fixed, "commit": sha})))
+}
+
+fn checked(main: &Path, id: &str, job: &str, held: bool, note: &str) -> Result<Done, String> {
+    let mut state = load(main)?;
+    let commit = cause_of(&mut state, id)?
+        .fix_commit
+        .clone()
+        .ok_or_else(|| format!("cause {id} has no repair. FIX: run bee upkeep verification fixed first"))?;
+    let landed = landed(main, &commit)
+        .ok_or_else(|| format!("the repair {commit} is not in main. FIX: land it in main, then run a job and check again"))?;
+    let record = job_record(main, job).ok_or_else(|| format!("no job {job}. FIX: pass a job id of .bee/mailbox"))?;
+    if !in_repository(main, &record.cwd) {
+        return Err(format!("job {job} does not belong to this repository. FIX: pass a job that ran here"));
+    }
+    ran_after(&record, landed).map_err(|why| format!("job {job} {why}. FIX: pass an ended job that started after the repair"))?;
+    let check = Check {
+        commit,
+        job: job.to_string(),
+        held,
+        note: note.to_string(),
+        at: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+    };
+    let mut edited = Ok(());
+    change(main, |s| {
+        edited = judge(s, id, check);
+        edited.is_ok()
+    })?;
+    edited?;
+    let now = if held { CauseState::Checked } else { CauseState::Confirmed };
+    Ok(done(
+        format!("cause {id} is {}", json!(now).as_str().unwrap_or_default()),
+        json!({"cause": id, "state": now, "job": job, "held": held}),
+    ))
 }
 
 fn open_titles(main: &Path) -> BTreeSet<String> {
@@ -487,9 +728,74 @@ fn repair(cause: &Cause) -> Done {
     done(lines.join("\n"), json!({"model_calls": 0, "repair": cause}))
 }
 
+fn features(main: &Path, config: &Config) -> Result<Vec<String>, String> {
+    if config.features.is_empty() {
+        features_with_jobs(main, config.since.as_deref())
+    } else {
+        Ok(config.features.clone())
+    }
+}
+
+fn unread(main: &Path, state: &State, features: Vec<String>, max_bytes: usize) -> Option<(String, Packet)> {
+    features.into_iter().find_map(|feature| {
+        let packet = evidence(main, state, &feature, max_bytes);
+        (!packet.sources.is_empty()).then_some((feature, packet))
+    })
+}
+
+pub(crate) struct VerificationUpkeep {
+    pub(crate) enabled: bool,
+    pub(crate) last: Option<(String, String)>,
+    pub(crate) reason: Option<(&'static str, String)>,
+}
+
+fn due_reason(main: &Path, state: &State, config: &Config) -> Result<Option<(&'static str, String)>, String> {
+    if let Next::Repair(cause) = next(state, &Facts::default()) {
+        return Ok(Some(("confirmed_cause", format!("confirmed cause {} waits for its repair", cause.id))));
+    }
+    if let Some((cause, job)) = check_orders(main, state).into_iter().next() {
+        return Ok(Some(("comparable_job", format!("fixed cause {cause} has the comparable job {job} to compare"))));
+    }
+    Ok(unread(main, state, features(main, config)?, config.max_bytes)
+        .map(|(feature, _)| ("unread_evidence", format!("feature {feature} has evidence that no run has read"))))
+}
+
+pub(crate) fn upkeep(root: &Path) -> VerificationUpkeep {
+    let main = super::main_root(root).unwrap_or_else(|| root.to_path_buf());
+    let config = config(&main);
+    let mut out = VerificationUpkeep { enabled: config.enabled, last: None, reason: None };
+    if !config.enabled {
+        return out;
+    }
+    let read = load(&main).and_then(|state| {
+        out.last = state.runs.last().map(|run| (run.at.clone(), format!("feature {}, packet {}", run.feature, run.packet)));
+        due_reason(&main, &state, &config)
+    });
+    match read {
+        Ok(reason) => out.reason = reason,
+        Err(why) => eprintln!("bee upkeep due: warning: {why}"),
+    }
+    out
+}
+
 fn run(main: &Path, feature: Option<&str>, turn: &mut Turn) -> Result<(Done, bool), String> {
     let state = load(main)?;
-    if let Next::Repair(cause) = next(&state, &Facts::default()) {
+    let orders = check_orders(main, &state);
+    let (mut out, wrote) = step(main, &state, feature, turn)?;
+    if !orders.is_empty() {
+        for (cause, job) in &orders {
+            out.text.push_str(&format!(
+                "\ncheck order: compare job {job} with cause {cause}, then run bee upkeep verification checked --cause {cause} --job {job} --held yes|no --note <text>"
+            ));
+        }
+        let checks: Vec<Value> = orders.iter().map(|(cause, job)| json!({"cause": cause, "job": job})).collect();
+        out.json.insert("checks".to_string(), Value::Array(checks));
+    }
+    Ok((out, wrote))
+}
+
+fn step(main: &Path, state: &State, feature: Option<&str>, turn: &mut Turn) -> Result<(Done, bool), String> {
+    if let Next::Repair(cause) = next(state, &Facts::default()) {
         return Ok((repair(&cause), false));
     }
     let config = config(main);
@@ -498,19 +804,15 @@ fn run(main: &Path, feature: Option<&str>, turn: &mut Turn) -> Result<(Done, boo
         None if !config.enabled => {
             return Err("verification_upkeep is not enabled. FIX: pass --feature <slug> or set verification_upkeep.enabled to true".to_string())
         }
-        None if config.features.is_empty() => features_with_jobs(main, config.since.as_deref())?,
-        None => config.features.clone(),
+        None => features(main, &config)?,
     };
-    let found = features
-        .iter()
-        .map(|feature| (feature, evidence(main, &state, feature, config.max_bytes)))
-        .find(|(_, packet)| !packet.sources.is_empty());
-    let facts = Facts { fresh: found.as_ref().map(|(feature, _)| feature.to_string()), ..Facts::default() };
-    let (Next::Read(feature), Some((_, packet))) = (next(&state, &facts), found) else {
+    let found = unread(main, state, features, config.max_bytes);
+    let facts = Facts { fresh: found.as_ref().map(|(feature, _)| feature.clone()), ..Facts::default() };
+    let (Next::Read(feature), Some((_, packet))) = (next(state, &facts), found) else {
         let text = "nothing_new; model_calls: 0".to_string();
         return Ok((done(text, json!({"model_calls": 0, "nothing_new": true})), false));
     };
-    read(main, &state, &feature, packet, turn).map(|out| (out, true))
+    read(main, state, &feature, packet, turn).map(|out| (out, true))
 }
 
 fn read(main: &Path, state: &State, feature: &str, packet: Packet, turn: &mut Turn) -> Result<Done, String> {
@@ -574,7 +876,8 @@ fn read(main: &Path, state: &State, feature: &str, packet: Packet, turn: &mut Tu
         let marks = s.marks.entry(feature.to_string()).or_default();
         marks.sessions.extend(packet.marks.clone());
         marks.records_sent.extend(packet.records_sent.clone());
-        merge(s, checked.accepted);
+        let landed = landed_causes(main, &s.causes);
+        merge(s, checked.accepted, &landed);
         s.runs.push(row(RunStatus::Saved, job, accepted, refused, None));
         s.revision += 1;
         true
@@ -606,13 +909,32 @@ fn status(main: &Path) -> Result<Done, String> {
     Ok(done(lines.join("\n"), json!({"causes": state.causes})))
 }
 
+fn state_verb(main: &Path, verb: &str, flags: &Flags) -> Result<Done, String> {
+    let need = |name: &str| value(flags, name).ok_or_else(|| format!("--{name} is required. FIX: bee upkeep verification {verb} --help"));
+    let cause = need("cause")?;
+    if verb == "fixed" {
+        return fixed(main, cause, need("commit")?);
+    }
+    let held = match need("held")? {
+        "yes" => true,
+        "no" => false,
+        other => return Err(format!("--held takes yes or no, not {other}. FIX: pass --held yes or --held no")),
+    };
+    checked(main, cause, need("job")?, held, need("note")?)
+}
+
 pub(crate) fn try_native(toks: &[&str], t0: Instant) -> Option<ExitCode> {
-    let verb = *toks.first().filter(|v| ["run", "status"].contains(v))?;
+    let verb = *toks.first().filter(|v| ["run", "status", "fixed", "checked"].contains(v))?;
     if toks.contains(&"--help") {
         return None;
     }
     let (flags, as_json) = parse_flags(&toks[1..])?;
-    let known: &[&str] = if verb == "run" { &["feature", "role"] } else { &[] };
+    let known: &[&str] = match verb {
+        "run" => &["feature", "role"],
+        "fixed" => &["cause", "commit"],
+        "checked" => &["cause", "job", "held", "note"],
+        _ => &[],
+    };
     if !keys_known(&flags, known) {
         return None;
     }
@@ -625,6 +947,7 @@ pub(crate) fn try_native(toks: &[&str], t0: Instant) -> Option<ExitCode> {
     };
     let reply = match (verb, value(&flags, "feature")) {
         ("status", _) => status(&main).map(|out| (out, false)),
+        ("fixed" | "checked", _) => state_verb(&main, verb, &flags).map(|out| (out, true)),
         (_, Some(feature)) if !super::slug(feature) => Err("--feature takes a slug that matches ^[a-z0-9][a-z0-9-]*$".to_string()),
         (_, feature) => {
             let role = value(&flags, "role").unwrap_or("generation");
@@ -670,7 +993,7 @@ mod tests {
             fix_at: None,
             state,
             fix_commit: None,
-            check: None,
+            checks: Vec::new(),
         }
     }
 
@@ -746,8 +1069,8 @@ mod tests {
         }
         let accepted = check_claims(&items, &packet, &known_facts()).accepted;
         let mut state = State::default();
-        merge(&mut state, accepted.clone());
-        merge(&mut state, accepted);
+        merge(&mut state, accepted.clone(), &BTreeMap::new());
+        merge(&mut state, accepted, &BTreeMap::new());
         assert_eq!(state.causes.len(), 1);
         assert_eq!(state.causes[0].evidence.len(), 10);
     }
@@ -825,6 +1148,7 @@ mod tests {
         assert_eq!(quiet.json["model_calls"], 0);
         assert_eq!(std::fs::read(state_file(&root)).unwrap(), fixed);
         assert_ne!(stored, fixed);
+        assert_eq!(due_reason(&root, &load(&root).unwrap(), &config(&root)).unwrap(), None);
 
         let mut after = BTreeSet::new();
         files_under(&root, &mut after, &root);
@@ -844,5 +1168,106 @@ mod tests {
         let (out, _) = run(&root, Some("f"), &mut turn).unwrap();
         assert!(out.text.contains("faster"));
         assert!(load(&root).unwrap().marks.is_empty());
+    }
+
+    #[test]
+    fn verification_due_only_newer_evidence_opens_a_fixed_or_checked_cause_again() {
+        let landed = BTreeMap::from([("run_it".to_string(), time("2027-01-01T12:00:00Z").unwrap())]);
+        let after = |state: CauseState, at: &str| {
+            let known = cause("run_it", Needs::Code, state);
+            let mut claim = known.clone();
+            claim.evidence = vec![Evidence {
+                id: "C-9".to_string(),
+                quote: "green but exit 1".to_string(),
+                origin: "record".to_string(),
+                at: at.to_string(),
+                session: None,
+                job: None,
+            }];
+            let mut state = State { causes: vec![known], ..State::default() };
+            merge(&mut state, vec![claim], &landed);
+            state.causes[0].state
+        };
+        for state in [CauseState::Fixed, CauseState::Checked] {
+            assert_eq!(after(state, "2027-01-01T13:00:00Z"), CauseState::Confirmed);
+            assert_eq!(after(state, "2027-01-01T11:00:00Z"), state);
+        }
+    }
+
+    #[test]
+    fn verification_due_follows_a_cause_from_repair_to_check() {
+        let (_dir, root) = repository();
+        let config = config(&root);
+        let mut state = State { causes: vec![cause("run_it", Needs::Code, CauseState::Confirmed)], ..State::default() };
+        state.causes[0].evidence = vec![Evidence {
+            id: "C-f-1".to_string(),
+            quote: "green but exit 1".to_string(),
+            origin: "record".to_string(),
+            at: String::new(),
+            session: None,
+            job: None,
+        }];
+        std::fs::create_dir_all(state_file(&root).parent().unwrap()).unwrap();
+        std::fs::write(state_file(&root), serde_json::to_vec(&state).unwrap()).unwrap();
+        let reason = |state: &State| due_reason(&root, state, &config).unwrap().map(|(code, _)| code);
+        assert_eq!(reason(&state), Some("confirmed_cause"));
+
+        let commit = |path: &str, date: &str| {
+            std::fs::write(root.join(path), format!("fn run_it() {{}}\n// {date}\n")).unwrap();
+            git(&root, &["add", path]);
+            let out = std::process::Command::new("git")
+                .current_dir(&root)
+                .env("GIT_COMMITTER_DATE", date)
+                .args(["-c", "user.name=t", "-c", "user.email=t@localhost", "commit", "-q", "-m", "b"])
+                .status()
+                .unwrap();
+            assert!(out.success());
+            run_git(&root, &["rev-parse", "HEAD"]).stdout.unwrap().trim().to_string()
+        };
+        let other = commit("src/b.rs", "2020-01-01T00:00:00Z");
+        let repair = commit("src/a.rs", "2020-01-02T00:00:00Z");
+        assert!(fixed(&root, "run_it", &other).err().unwrap().contains("does not touch"));
+        fixed(&root, "run_it", &repair).unwrap();
+
+        let job = |id: &str, started: &str, ended: bool| {
+            let dir = root.join(".bee/mailbox").join(id);
+            std::fs::create_dir_all(&dir).unwrap();
+            let record = json!({"cwd": root, "cell_id": "f-2", "round": 1, "created_at": started});
+            std::fs::write(dir.join("job.json"), record.to_string()).unwrap();
+            if ended {
+                std::fs::write(dir.join("result-1.json"), "{}").unwrap();
+            }
+        };
+        for (id, cell) in [("f-1", "one"), ("f-2", "two")] {
+            let record = json!({"id": id, "feature": "f", "role": "code", "verify": cell});
+            std::fs::write(root.join(".bee/cells").join(format!("{id}.json")), record.to_string()).unwrap();
+        }
+        job("early", "2019-01-01T00:00:00Z", true);
+        job("open", "2021-01-01T00:00:00Z", false);
+        assert!(check_orders(&root, &load(&root).unwrap()).is_empty());
+        assert!(checked(&root, "run_it", "early", true, "n").err().unwrap().contains("did not start after"));
+        assert!(checked(&root, "run_it", "open", true, "n").err().unwrap().contains("has not ended"));
+
+        job("later", "2021-01-01T00:00:00Z", true);
+        let state = load(&root).unwrap();
+        assert_eq!(reason(&state), Some("comparable_job"));
+        assert_eq!(check_orders(&root, &state), [("run_it".to_string(), "later".to_string())]);
+        checked(&root, "run_it", "later", false, "it came back").unwrap();
+        let state = load(&root).unwrap();
+        assert_eq!(state.causes[0].state, CauseState::Confirmed);
+        assert_eq!(state.causes[0].checks[0].commit, repair);
+
+        git(&root, &["checkout", "-q", "-b", "side"]);
+        let side = commit("src/a.rs", "2020-02-01T00:00:00Z");
+        git(&root, &["checkout", "-q", "main"]);
+        assert_eq!(landed(&root, &side), None);
+        let out = std::process::Command::new("git")
+            .current_dir(&root)
+            .env("GIT_COMMITTER_DATE", "2020-03-01T00:00:00Z")
+            .args(["-c", "user.name=t", "-c", "user.email=t@localhost", "merge", "-q", "--no-ff", "-m", "m", "side"])
+            .status()
+            .unwrap();
+        assert!(out.success());
+        assert_eq!(landed(&root, &side), time("2020-03-01T00:00:00Z"));
     }
 }
