@@ -239,7 +239,7 @@ pub(crate) fn build_context_manifest_with(
     let Some(concepts) = collect_concepts(dir) else { return ManifestOut::NeedsNode };
     let today = today_iso();
     let concepts: Vec<Concept> =
-        concepts.into_iter().filter(|c| include_expired || !is_expired(&c.data, &today)).collect();
+        concepts.into_iter().filter(|c| !is_retired(&c.data) && (include_expired || !is_expired(&c.data, &today))).collect();
 
     // D5 then D1/D6: a bee.work-item concept whose bee.id matches always
     // wins; otherwise docs/history/<work_id>/CONTEXT.md and/or plan.md,

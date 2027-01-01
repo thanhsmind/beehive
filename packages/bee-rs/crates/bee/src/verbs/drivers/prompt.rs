@@ -103,6 +103,7 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "cell_id",
             "feature",
             "cell_json",
+            "owner_words",
             "learned_context",
             "principles",
             "expertise",

@@ -50,6 +50,7 @@ pub mod eval_group;
 pub mod eval_l0;
 pub mod eval_proposals;
 pub mod scores_group;
+pub mod session_learning;
 pub mod report_errors;
 pub mod report_outcomes;
 pub mod report_cap_proof;
@@ -163,6 +164,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         return Some(code);
     }
     if let Some(code) = deep_verify::try_native(args, t0) {
+        return Some(code);
+    }
+    if let Some(code) = session_learning::try_native(args, t0) {
         return Some(code);
     }
     if let Some(code) = lead_group::try_native(args, t0) {
