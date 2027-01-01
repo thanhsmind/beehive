@@ -1,0 +1,24 @@
+release  warn: could not remove temporary path /tmp/tmp.OtwqPoOfnU
+release  warn: could not remove temporary path /tmp/tmp.QeRLFTrbsI
+release  bump     2.146.0 -> 2.147.0 in .claude-plugin/plugin.json + .codex-plugin/plugin.json
+release  regen    cargo run --release --bin bee -- dev regen
+bee dev regen: all 4 steps green.
+release  warn: could not remove temporary path /tmp/tmp.wNi68TazmV/bee
+release  test     bee test --affected --committed --base v2.146.0
+next: green (record: .bee/logs/test-results.json) — back to what you were doing
+release  smoke    bash .bee/verify/verify-app/control-bee smoke
+smoke: green — 9 steps ok, evidence kept at /srv/ai-workspaces/goglbe/beehive/.bee/tmp/verify-home/evidence/smoke-20270102-064126-16574
+release  warn: could not remove temporary path /tmp/tmp.wNi68TazmV
+release  commit   Release 2.147.0 (6 paths)
+release  warn: working tree has uncommitted changes — they are NOT part of v2.147.0 (tag points at HEAD)
+release  push     main 934152ff
+release  ci       waiting for the required workflows on 934152ff before v2.147.0 (limit 5400s)
+release  ci       green on 934152ff
+release  tag      v2.147.0 -> 934152ff
+release  push     v2.147.0
+release  publish  waiting for the publish job of release-binaries run 53218525433
+release  assets   bee-aarch64-unknown-linux-gnu bee-x86_64-pc-windows-msvc.exe bee-x86_64-unknown-linux-gnu SHA256SUMS 
+release  macos    bee-aarch64-apple-darwin: not there yet
+release  macos    bee-x86_64-apple-darwin: not there yet
+release  OK       bee 2.147.0 is live — installers now serve v2.147.0 — CI: CI not finished, Windows not finished
+RELEASE_EXIT=0

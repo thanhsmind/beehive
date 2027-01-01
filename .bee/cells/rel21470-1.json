@@ -48,21 +48,45 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
     "worker": "rel-deploy",
-    "outcome": null,
-    "files_changed": [],
+    "outcome": "Release 2.147.0 is live: scripts/release.sh printed its final OK, the release commit is 934152ff3 and tag v2.147.0 is on origin at it",
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
     "deviations": [],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-01T23:52:14.897Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "docs/history/release-2-147-0/evidence/release-script.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
-    "verify_command": null,
-    "claimed_at": "2027-01-01T23:37:39.739Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.147.0 --wait-ci && bee dev release-manifest --check",
+    "claimed_at": "2027-01-01T23:37:39.739Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "commit_pending": "scripts/release.sh makes the release commit 934152ff3 and writes no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "Release 2.147.0 is live: scripts/release.sh printed its final OK, the release commit is 934152ff3 and tag v2.147.0 is on origin at it",
+      "commit": "934152ff30c3a1027a06d66a3e0ce49ee66d0734",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.147.0 --wait-ci && bee dev release-manifest --check — green:live — docs/history/release-2-147-0/evidence/release-script.txt",
+      "deviations": [],
+      "patch_id": "5096b102e21879c6744ea84beda34d1fb9503862"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }
