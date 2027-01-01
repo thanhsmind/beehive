@@ -1220,12 +1220,12 @@ mod tests {
     #[test]
     fn cell_check_command_is_allowed_in_the_brief_of_a_cell_job() {
         let text = brief(Some("c-1"), false);
-        assert!(
-            text.contains(
-                "Never run any `bee` command except `bee herding notify`, `bee principle show` and `'/r/.bee/bin/bee' test --cell c-1`."
-            ),
-            "{text}"
+        let bee = Path::new("/r/.bee").join("bin").join("bee");
+        let allowed = format!(
+            "Never run any `bee` command except `bee herding notify`, `bee principle show` and `'{}' test --cell c-1`.",
+            bee.display()
         );
+        assert!(text.contains(&allowed), "{text}");
         assert!(text.contains("writes one run record; that write is allowed beside the mailbox files."), "{text}");
     }
 

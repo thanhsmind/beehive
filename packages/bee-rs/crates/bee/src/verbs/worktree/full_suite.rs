@@ -27,7 +27,7 @@ fn unproven_content(main_root: &Path, worktree_root: &Path, record: &Value, work
     else {
         return Some("has a bee test record that does not name the checkout and the content that ran".to_string());
     };
-    if !worktree_root.canonicalize().is_ok_and(|root| root == Path::new(checkout)) {
+    if !dunce::canonicalize(worktree_root).is_ok_and(|root| root == Path::new(checkout)) {
         return Some(format!("has a bee test record of another checkout ({checkout})"));
     }
     if !changed.is_empty() {
@@ -310,7 +310,7 @@ mod tests {
             "green": true,
             "head": head,
             "commands": [{"command": "t"}],
-            "checkout": root.canonicalize().unwrap(),
+            "checkout": dunce::canonicalize(root).unwrap(),
             "inputs_tree": Content::of(root).unwrap().tree(),
             "inputs_changed": [],
         });

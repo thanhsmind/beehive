@@ -737,7 +737,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     );
     record.insert("head".into(), checkout_head(root).map_or(Value::Null, Value::from));
     record.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
-    record.insert("checkout".into(), root.canonicalize().map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
+    record.insert("checkout".into(), dunce::canonicalize(root).map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
     record.extend(Content::fields(content.as_ref()));
     record.insert("inputs_changed".into(), Value::from(inputs_changed.clone()));
     record.insert("target_dir".into(), std::env::var("CARGO_TARGET_DIR").ok().map_or(Value::Null, Value::from));
