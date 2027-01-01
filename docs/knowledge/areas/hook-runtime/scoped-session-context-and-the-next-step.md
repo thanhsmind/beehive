@@ -73,6 +73,8 @@ the anchor of the feature of the session, then of the session id, then
 `default`. It used the feature of `state.json` before, so a session in a lane
 got the request of another feature as its own. `bee intent` picks its key in the
 same order and takes the session id from the environment when no flag names it.
+An anchor from 2.146.0 stays under the old key: read it one time with
+`bee intent show --feature <feature>` and set it again.
 The prompt line asks for a missing anchor with that same order, and only in a
 session with a task.
 
@@ -102,7 +104,7 @@ the session block and the compact capsule all call it.
 
 | Standing | Condition | Text |
 |---|---|---|
-| `settled` | the record has `merge_ready`, the evidence is whole, and each commit is in HEAD | the merge wait is over, the commits are in the first `v*` tag that holds all of them, or in `main` when no tag does; the record is not closed |
+| `settled` | the record has `merge_ready`, the evidence is whole, and each commit is in HEAD | the merge wait is over, the commits are in the first `v*` tag that holds all of them, or in the checked-out branch, by its name, when no tag does; the record is not closed |
 | `unverified` | the record has `merge_ready`, the evidence is not whole, and the branch of `merge_ready` does not exist | `needs a check:` with the stored text and the reason |
 | `unverified` | the record and a handoff of the same feature (or with no feature) both hold a text, the texts differ, and the step is not `settled` | both texts, with the date of the handoff |
 | `current` | all other cases | the stored text |
@@ -116,8 +118,9 @@ Limits of the standings:
 - A commit that is not in HEAD keeps the step `current`.
 - Missing evidence while the branch still exists also keeps it `current`.
 - A git failure, or a repo with no git, never gives `settled`.
-- "In HEAD" means the HEAD of the control checkout. The text says `main` when no
-  tag holds the commits, and the resolver does not check the branch name.
+- "In HEAD" means the HEAD of the control checkout.
+- When the branch of `merge_ready` still exists, its tip must be in HEAD too. A
+  commit after the last capped cell keeps the step `current`.
 - The resolver runs no git command for a record with no `merge_ready`.
 - When the step is `settled` or `unverified`, `bee orient` keeps the stored text
   in `next.stored`, so a query can still read what the text left out.

@@ -126,7 +126,7 @@ pub(crate) fn resolve(root: &Path, record: &JMap, handoff: Option<&Value>) -> Ne
     };
 
     if let (Some(feature), Some(fact)) = (feature, merge_ready) {
-        match merge_wait(&control, feature) {
+        match merge_wait(&control, feature, named(fact.get("branch"))) {
             MergeWait::Over(place) => {
                 return NextStep {
                     text: format!(
@@ -211,7 +211,7 @@ fn capped_commits(control: &Path, feature: &str) -> Result<Vec<String>, String> 
     Ok(commits)
 }
 
-fn merge_wait(control: &Path, feature: &str) -> MergeWait {
+fn merge_wait(control: &Path, feature: &str, branch: Option<&str>) -> MergeWait {
     let commits = match capped_commits(control, feature) {
         Ok(commits) => commits,
         Err(reason) => return MergeWait::Unproven(reason),
@@ -221,6 +221,8 @@ fn merge_wait(control: &Path, feature: &str) -> MergeWait {
     }
     let mut args = vec!["rev-list", "--count"];
     args.extend(commits.iter().map(String::as_str));
+    let waiting = branch.filter(|name| branch_exists(control, Some(name))).map(|name| format!("refs/heads/{name}"));
+    args.extend(waiting.as_deref());
     args.extend(["^HEAD", "--"]);
     let out = run_git(control, &args);
     match (out.status, out.stdout.as_deref().map(str::trim)) {
@@ -246,7 +248,11 @@ fn release_holding(control: &Path, commits: &[String]) -> String {
             Some(held) => held.into_iter().filter(|t| tags.contains(t)).collect(),
         });
     }
-    holding.and_then(|tags| tags.into_iter().next()).unwrap_or_else(|| "main".to_string())
+    holding.and_then(|tags| tags.into_iter().next()).unwrap_or_else(|| {
+        lines(&["symbolic-ref", "--short", "HEAD"])
+            .and_then(|names| names.into_iter().next())
+            .map_or_else(|| "the checked-out commit".to_string(), |name| format!("branch {name}"))
+    })
 }
 
 #[cfg(test)]
@@ -402,5 +408,19 @@ mod tests {
         };
         assert_eq!(request("mine").as_deref(), Some("b"));
         assert_eq!(request("fresh"), None);
+    }
+
+    #[test]
+    fn a_settled_wait_names_the_real_branch_and_needs_the_whole_waiting_branch() {
+        let (_dir, root, _sha) = repo();
+        git(&root, &["checkout", "-q", "-b", "integration"]);
+        git(&root, &["commit", "-q", "--allow-empty", "-m", "two"]);
+        cell(&root, "a-1", "capped", Some(&git(&root, &["rev-parse", "HEAD"])));
+        let step = resolve(&root, &record(), None);
+        assert!(step.text.contains("in branch integration;"), "{}", step.text);
+        git(&root, &["checkout", "-q", "-b", "wt/a"]);
+        git(&root, &["commit", "-q", "--allow-empty", "-m", "three"]);
+        git(&root, &["checkout", "-q", "integration"]);
+        assert_eq!(resolve(&root, &record(), None).standing, Standing::Current);
     }
 }
