@@ -1,0 +1,143 @@
+{
+  "id": "rwf-1",
+  "feature": "rbv-windows-fixtures",
+  "title": "Build the fixture paths of three unit tests for the host",
+  "lane": "small",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "0c17cab4-5986-4c9f-97ed-b181d6f8d959",
+    "97d1bf11-b27d-4319-9295-612f7432a8eb"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+  ],
+  "read_first": [
+    "docs/history/rbv-windows-fixtures/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "The leader already made two commits with the trailer cell: rwf-1 on this branch: 54a4ed9e8 and 8874e520e. Read `git diff main...HEAD -- packages` and check them against the truths and CONTEXT.md. They change the named test functions, so that their paths fit Windows and Linux, and use dunce::canonicalize in the code of risk-based-verification, as decision 97d1bf11 says (three older canonicalize calls in test_runner.rs near line 413 are not part of this). Windows run 53171594425 and CI run 53171594439 are green on 8874e520e; confirm with `gh run view <id> --json conclusion,headSha`. Run the verify one time, as `/mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b0704c18/bee test --cell rwf-1` from this worktree: the installed .bee/bin/bee is older and has no --cell. If that is refused, run the verify itself and say so. If all is right, change nothing and make no new commit, and report commit 8874e520e with the six files. If something is wrong, do not repair it: report blocked and say what.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command verification_upkeep build_caches",
+  "must_haves": {
+    "truths": [
+      "The three tests pass on Windows and on Linux",
+      "The new code of risk-based-verification holds no std canonicalize"
+    ],
+    "prohibitions": [
+      "Do not skip a test on Windows"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rwf-1",
+    "outcome": "Both commits check out against the truths and CONTEXT.md; nothing changed, no new commit; 8874e520e",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+    ],
+    "deviations": [
+      "sync-ack: Only a unit test fixture changed in herding/mailbox.rs; no skill names it"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T17:24:20.559Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command verification_upkeep build_caches — green:unit — run via bee test --cell rwf-1; Windows run 53171594425 and CI run 53171594439 succeeded on 8874e520e",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command verification_upkeep build_caches",
+    "claimed_at": "2027-01-01T17:23:07.242Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "skipped": [],
+    "unknowns": [],
+    "found": null,
+    "stopped": null,
+    "proof_run": {
+      "ran_at": "2027-01-01T17:23:31.467Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/rbv-windows-fixtures",
+      "inputs_tree": "834c58416f05f8cffce35fe9c188693d328e37b7",
+      "tests_run": 10
+    },
+    "knowledge_delta": [],
+    "sync_ack": "Only a unit test fixture changed in herding/mailbox.rs; no skill names it",
+    "mistakes": [
+      {
+        "wrong": "Unit tests with Linux paths were capped and merged before any Windows run",
+        "better": "push the work branch and read the Windows run before the merge",
+        "fix_at": "check"
+      }
+    ],
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 1,
+    "report": {
+      "outcome": "Both commits check out against the truths and CONTEXT.md; nothing changed, no new commit; 8874e520e",
+      "commit": "8874e520e4813bee3a4e20caadbaa487202835b2",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command verification_upkeep build_caches — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_check_command verification_upkeep build_caches — green:unit — run via bee test --cell rwf-1; Windows run 53171594425 and CI run 53171594439 succeeded on 8874e520e",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [],
+      "unknowns": [],
+      "patch_id": "781e04a8b9ac22e1c0742ccdbc3422ccf355fbbf"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The three tests pass on Windows and on Linux",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs and the two others: Windows run 53171594425 and CI run 53171594439 are green on 8874e520e"
+          },
+          {
+            "requirement": "The new code of risk-based-verification holds no std canonicalize",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs, and grep finds none in the six files"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:24:20.756Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 26634,
+    "cached": 150172,
+    "total": 176806,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 26634,
+        "cached": 150172,
+        "total": 176806
+      }
+    },
+    "jobs": [
+      "job-1798824187633-124684-1"
+    ]
+  }
+}
