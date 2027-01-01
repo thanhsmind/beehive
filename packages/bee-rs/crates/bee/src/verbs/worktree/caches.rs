@@ -547,6 +547,7 @@ mod tests {
         let repository = root.join("repo");
         let checkout = repository.join(".claude/worktrees/x");
         std::fs::create_dir_all(&checkout).unwrap();
+        let checkout = dunce::canonicalize(checkout).unwrap();
         let name = profile_name(checkout.to_str().unwrap());
         let folder = |target: &str, name: &str, owner: Option<&Path>| {
             let folder = root.join("targets").join(target).join(name);
