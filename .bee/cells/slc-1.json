@@ -167,6 +167,45 @@
         "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "c1",
+            "name": "settled-needs-whole-evidence",
+            "status": "PASS",
+            "evidence": "verbs/next_step.rs:214; fixtures: open, claimed, blocked, parked, unmerged commit and granted worktree with extra commit are never settled; exception F2 (minor)"
+          },
+          {
+            "id": "c2",
+            "name": "settled-hides-no-wait",
+            "status": "PASS",
+            "evidence": "test a_settled_wait_hides_no_question_handoff_debt_or_gate ok; orient lists the parked cell as a blocker"
+          },
+          {
+            "id": "c3",
+            "name": "wait-of-another-is-bounded",
+            "status": "PASS",
+            "evidence": "hooks/prompt_context.rs:559; 26 hook cases; reap at workflow_store/record.rs:562 after 900 s with a stale asker"
+          },
+          {
+            "id": "c4",
+            "name": "upkeep-info-never-due",
+            "status": "PASS",
+            "evidence": "fixture: scribing_orphaned is an info row, any_due false, exit 0; test debt_of_a_disabled_curator_is_info_and_never_due ok"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2027-01-01T23:35:06.575Z"
+      }
     ]
   },
   "usage": {

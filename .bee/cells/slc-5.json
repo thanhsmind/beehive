@@ -152,6 +152,45 @@
         "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "c1",
+            "name": "gone-branch-needs-bee-merge",
+            "status": "PASS",
+            "evidence": "verbs/handoff_ledger.rs:130; test a_gone_branch_is_merged_only_when_main_holds_its_bee_merge ok"
+          },
+          {
+            "id": "c2",
+            "name": "handoff-check-follows-task",
+            "status": "PASS",
+            "evidence": "hooks/session_init.rs:212; other unmet rows fold to a count and are not dropped; test ok"
+          },
+          {
+            "id": "c3",
+            "name": "next-line-only-when-not-current",
+            "status": "PASS",
+            "evidence": "hooks/session_preamble/budget.rs:614; seen in the worktree fixture"
+          },
+          {
+            "id": "c4",
+            "name": "route-ownership",
+            "status": "PASS",
+            "evidence": "0a1ce673b uses task_scope in budget.rs and orient.rs alike"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2027-01-01T23:35:06.589Z"
+      }
     ]
   },
   "usage": {

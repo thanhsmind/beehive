@@ -2253,3 +2253,6 @@
 {"id":"401af160-44da-4984-af82-bc19cdc1d15e","ts":"2027-01-01T23:00:54.706Z","kind":"gate","feature":"scoped-leader-context","note":"gate execution set to true by auto","source":"bee gate"}
 {"id":"807a54db-5b04-4320-9e78-898efc2476e8","ts":"2027-01-01T23:00:54.709Z","kind":"gate-bypass","feature":"scoped-leader-context","note":"gate shape, execution set to true by auto: Repair of gaps inside the approved scope B1, B2; decision 7ddf6463","source":"bee gate"}
 {"id":"03909208-6583-431b-9ac7-0810d371a6ec","ts":"2027-01-01T23:29:16.642Z","kind":"gate","feature":"scoped-leader-context","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"00ee2724-76b6-4706-acdb-9517bb1a1de2","ts":"2027-01-01T23:31:20.731Z","kind":"gate","feature":"release-2-147-0","note":"gate context set to true by user","source":"bee gate"}
+{"id":"d7b2074e-e8c5-4d4e-8939-633d675077c7","ts":"2027-01-01T23:31:33.015Z","kind":"gate","feature":"release-2-147-0","note":"gate shape set to true by user","source":"bee gate"}
+{"id":"4b6ff40f-6710-436d-971a-ebe7c898a89c","ts":"2027-01-01T23:31:33.018Z","kind":"gate","feature":"release-2-147-0","note":"gate execution set to true by user","source":"bee gate"}

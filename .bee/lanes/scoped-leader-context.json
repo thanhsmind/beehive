@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "scoped-leader-context",
   "mode": "standard",
-  "phase": "planning",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,10 +11,15 @@
     "uat": true
   },
   "summary": "Feature \"scoped-leader-context\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at d85ab64; capture what settled, then bee close --feature scoped-leader-context, then write the handoff and continue in this session.",
+  "next_action": "close, then release 2.147.0",
   "created_at": "2027-01-01T22:42:22.409Z",
-  "run_state": "done",
-  "waiting_on": null,
+  "run_state": "awaiting-approval",
+  "waiting_on": {
+    "kind": "turn-end",
+    "subject": "Lane phát hành 2.147.0 đã sẵn sàng. Em chờ kết luận kiểm độc lập trước khi chạy script phát hành; chưa push gì lên origin. `waggledance hold",
+    "asked_at": "2027-01-01T23:31:35.206Z",
+    "session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569"
+  },
   "route": {
     "class": "feature",
     "lane": "standard",
@@ -849,5 +854,14 @@
   },
   "gate_revoked_at": {
     "execution": "2027-01-01T23:00:12.439Z"
+  },
+  "last_scribing_run": {
+    "feature": "scoped-leader-context",
+    "date": "2027-01-01",
+    "at": "2027-01-01T23:30:24.123Z",
+    "areas_synced": [
+      "hook-runtime"
+    ],
+    "next_action": "close, then release 2.147.0"
   }
 }

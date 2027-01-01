@@ -189,6 +189,51 @@
         "recorded_by": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "c1",
+            "name": "no-task-block-scoped",
+            "status": "PASS",
+            "evidence": "test a_session_with_no_task_gets_the_text_of_no_other_session ok, capsule included"
+          },
+          {
+            "id": "c2",
+            "name": "worker-boot-unchanged",
+            "status": "PASS",
+            "evidence": "1013 bytes old and new, byte-equal"
+          },
+          {
+            "id": "c3",
+            "name": "worktree-session-keeps-blocks",
+            "status": "PASS",
+            "evidence": "real session-init in a granted worktree, unbound and bound: phase, gates, next, handoff present"
+          },
+          {
+            "id": "c4",
+            "name": "guard-unchanged",
+            "status": "PASS",
+            "evidence": "71abfaf42 hooks/model_guard.rs: only dispatch_door_lines changed"
+          },
+          {
+            "id": "c5",
+            "name": "intent-anchor-of-2.146.0",
+            "status": "PASS",
+            "evidence": "found for no lanes, own lane and worktree; not found without --feature for an unbound session with lanes: F1 (minor); no contract line requires it and the file is kept"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "sonnet",
+        "judge_model": "opus",
+        "model_independence": "confirmed",
+        "recorded_at": "2027-01-01T23:35:06.582Z"
+      }
     ]
   },
   "usage": {
