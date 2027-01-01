@@ -520,7 +520,7 @@ fn dir_size_bytes(path: &Path) -> u64 {
 }
 
 /// Base-2, one decimal place past bytes — CONTEXT.md's own "4.5 GB" shape.
-fn format_bytes(bytes: u64) -> String {
+pub(crate) fn format_bytes(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut value = bytes as f64;
     let mut unit = 0usize;
@@ -583,6 +583,13 @@ fn dead_worktree_target(main_root: &Path, id: &str) -> Option<(PathBuf, String)>
         _ => return None,
     };
     Some((root, branch))
+}
+
+fn report_left(id: &str, left: Option<&Left>, entries: &mut [Value], lines: &mut Vec<String>) {
+    let (Some(left), Some(entry)) = (left, entries.last_mut()) else { return };
+    let left = left.json();
+    lines.push(format!("{id}: {}", left_line(&left)));
+    entry["left_build_folder"] = left;
 }
 
 /// The whole run's answer: `run_prune`'s flag-parsing/emission wrapper reads
@@ -740,6 +747,7 @@ pub(crate) fn run_prune_core(
                         continue;
                     }
                 };
+                let left = left_build_folder(main_root, &worktree_root);
                 let teardown = teardown_worktree(main_root, id, Some((&worktree_root, &branch)));
                 guard.release();
 
@@ -762,6 +770,7 @@ pub(crate) fn run_prune_core(
                             "id": id, "verdict": "dead", "removed": true,
                             "reclaimed_bytes": size, "reason": reason,
                         }));
+                        report_left(id, left.as_ref(), &mut entries, &mut lines);
                     }
                     Err(TeardownFailure::RemoveFailed(why)) => {
                         kept_ids.push(id.clone());
@@ -788,6 +797,7 @@ pub(crate) fn run_prune_core(
                             "id": id, "verdict": "dead", "removed": true, "branch_deleted": false,
                             "reclaimed_bytes": size, "reason": reason,
                         }));
+                        report_left(id, left.as_ref(), &mut entries, &mut lines);
                     }
                 }
             }

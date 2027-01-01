@@ -51,3 +51,4 @@ lead dispatch :: the own-project-supervisor playbook project-supervisor.md names
 lead mail :: the own-project-supervisor playbook project-supervisor.md and LEADER.md name it once cell ops-4 lands
 lead board :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
 lead task :: the own-project-supervisor playbook project-supervisor.md names it once cell ops-4 lands
+worktree caches :: read of build folder sizes that a person runs on demand; merge and prune name the left folder themselves, so no skill flow names the verb

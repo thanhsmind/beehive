@@ -12,7 +12,7 @@ bee:
   sources: ["deep-verify-stage cell dvs-10: probe with two small crates, 2026-12-24"]
   polarity: pitfall
   critical: true
-  anchors: [scripts/own-profile.sh, scripts/tests/own-profile-guards.sh, packages/bee-rs/crates/bee/build.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh]
+  anchors: [scripts/own-profile.sh, scripts/tests/own-profile-guards.sh, packages/bee-rs/crates/bee/build.rs, .bee/verify/verify-app/control-bee, scripts/codex-parity-canary.sh, packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs]
   evidence: wired
   evidence_ref: packages/bee-rs/crates/bee/build.rs refuses the plain build; scripts/tests/own-profile-guards.sh drives the refusal and the clean cases
   signature: bee refuses to build in a shared CARGO_TARGET_DIR
@@ -50,4 +50,14 @@ Rejected:
 
 The cost: each checkout keeps its own build folder of about 1 GB, and nothing
 deletes it.
-The file `checkout-path` in the folder names its owner.
+The file `checkout-path` in the folder names its owner. The script writes it
+before the build too, because a build that failed or stopped left a folder that
+no one could give to a checkout.
+
+`bee worktree caches` lists the folders, and a merge or prune that removes a
+checkout names the one it leaves. Neither deletes, by decision D7 of
+`docs/history/risk-based-verification/CONTEXT.md`. Both look only in the build
+folder of the calling process. Where each checkout gets its own
+`CARGO_TARGET_DIR`, the folder of a closed checkout is in another place and
+neither of them names it. A checkout beside the repository, which is where
+`bee worktree new` puts it, is listed as unknown and not as gone.

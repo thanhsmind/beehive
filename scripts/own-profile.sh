@@ -105,6 +105,16 @@ run_cargo() {
     ${args[@]+"${args[@]}"}
 }
 
+target="$(target_directory "$cargo" ${manifest[@]+"${manifest[@]}"} 2> /dev/null)" || target=
+
+write_owner() {
+  printf '%s\n' "$root" > "$target/$profile/checkout-path" || printf 'own-profile: could not write %s\n' "$target/$profile/checkout-path" >&2
+}
+
+if [ -n "$target" ] && mkdir -p "$target/$profile"; then
+  write_owner
+fi
+
 status=0
 if [ "$verb" = test ] && [ "$named_filter" -eq 1 ] && [ "$runs_tests" -eq 1 ]; then
   exec 3>&1
@@ -122,8 +132,8 @@ else
   run_cargo || status=$?
 fi
 
-if target="$(target_directory "$cargo" ${manifest[@]+"${manifest[@]}"} 2> /dev/null)" && [ -d "$target/$profile" ]; then
-  printf '%s\n' "$root" > "$target/$profile/checkout-path" || printf 'own-profile: could not write %s\n' "$target/$profile/checkout-path" >&2
+if [ -n "$target" ] && [ -d "$target/$profile" ]; then
+  write_owner
 fi
 
 exit "$status"
