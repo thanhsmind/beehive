@@ -10,7 +10,7 @@ bee:
   areas: [hook-runtime]
   decisions: [merge-guard-live-count D1-D5, leader-call-thrift D3, worker-outward-guard D1-D11, guard-config-and-class D3, paseo-pi-hardening D5 be1699f8, paseo-pi-hardening D9 e2af1dab, "contract:worker-guard 9659395e", wave-chain-thrift D3, remove-opencode D6]
   sources: [docs/history/merge-guard-live-count/CONTEXT.md, docs/history/worker-outward-guard/CONTEXT.md, docs/history/paseo-pi-hardening/CONTEXT.md, docs/history/paseo-pi-hardening/plan.md, docs/history/wave-chain-thrift/CONTEXT.md]
-  anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, .pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs]
+  anchors: [packages/bee-rs/crates/bee/src/herding/run.rs, .pi/extensions/bee-guard/events.ts, .pi/extensions/bee-guard/index.ts, packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs, packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee-rs/crates/bee/src/errors.rs, packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs, packages/bee-rs/crates/bee/src/hooks/activity.rs, packages/bee-rs/crates/bee/src/hooks/session_close/mod.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/hooks/mod.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs]
   verified_at: 2026-12-18
   verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
@@ -119,6 +119,15 @@ Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...;
 - `grep` sits in `READ_ONLY_ALLOWED` beside `rg`. A `for NAME in WORDS; do ...; done` loop is accepted only after the loop keywords are stripped and every body segment passes the same prefix list and redirect rules as a plain command, so a body that writes a file or a redirect outside the job mailbox is still refused.
 - Any other loop shape (`while`, `until`, a missing `do` or `done`) is refused as before. Rejected: allowing every shell keyword, because `while` and `if` conditions run arbitrary commands the prefix check never sees.
 
+## Guards read quotes as the shell does (harness-chores D4)
+
+Read when: a search with `\"`, a pipe or a `>` inside quotes is refused, a relative mailbox write after `cd` is refused, or you add a scanner that reads shell text.
+
+- Every guard scanner takes the end of a quoted span from `quote_end`, because a second quote rule hid a real `rm` after `"a\""` and refused harmless searches at the same time. A `cd` changes the folder for relative mailbox targets only in the form `cd <literal folder> && ...` with no other `cd` and no `&`, because in every other form the shell can stay in the worktree.
+- A `\"` counts as an escape only for a quote that the shell can open: after a word-start `#` or inside `$'` on the same line the old first-quote rule applies, or a quote in a comment would hide the next line.
+- The final `>` check ignores quoted text only when the quoting can be trusted: a comment, `$'`, `${` or an unclosed quote keeps the check on the whole text. Do not relax this while the scanners do not read comments.
+- Limit: a quoted lone separator such as `rg "|" file` is still read as a separator, because tokens do not keep their quoting.
+
 ## Business Rules
 
 - One arm inside the existing git bash check, after the git invocations are found and before the empty-invocation return, so one fence and one tokenize pass serve both checks (hat wave, alternatives seat).
@@ -141,6 +150,7 @@ Read when: a read-only advisor was refused `grep` or a `for k in ...; do rg ...;
 
 ## Pointers (implementation)
 
+- `packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs` — `quote_end`, the one quote rule, used by `tokenize`, `fence_heredocs`, `heredoc_writes` and by `strip_redirects` and `entered_folder` in `worker_guard.rs`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs` — `outward_arm` inside `check_git_bash_command`; `gh_read_only_form`, `gh_api_read_only_form`, `gh_api_method` beside `idle_gate_safe_form`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs` — `OutwardForm`, `outward_fix_line`.
 - `packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs` — the one-argument change at the shell call site.
