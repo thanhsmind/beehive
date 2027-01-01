@@ -391,43 +391,67 @@ impl CuratorConfig {
     }
 }
 
-fn curator_debt(root: &Path, cfg: &CuratorConfig) -> Vec<Entry> {
-    let mut debt = Vec::new();
-    for kind in DebtKind::ALL.into_iter().filter(|k| cfg.kinds.contains(k)) {
-        let need = cfg.threshold(kind);
-        match kind {
-            DebtKind::Capture => {
-                let n = crate::hooks::session_preamble::capture_queue_count(root);
-                if n >= need {
-                    debt.push(("capture_queue", format!("{n} capture stub(s) wait in the queue (threshold {need})")));
-                }
-            }
-            DebtKind::Promote => {
-                let n = crate::verbs::status_full::unapplied_promote_proposals(root).len();
-                if n >= need {
-                    debt.push(("promote_unsettled", format!("{n} unapplied promote proposal(s) (threshold {need})")));
-                }
-            }
-            DebtKind::Scribing => {
-                let (n, features) = crate::hooks::session_preamble::global_scribing_debt(root);
-                if n >= need {
-                    let heaviest = features
-                        .iter()
-                        .max_by_key(|(_, ids)| ids.len())
-                        .map(|(f, ids)| format!("{f} ({} cell(s))", ids.len()))
-                        .unwrap_or_default();
-                    debt.push((
-                        "scribing_orphaned",
-                        format!(
-                            "{n} capped cell(s) across {} feature(s) have no scribing run; heaviest: {heaviest} (threshold {need})",
-                            features.len()
-                        ),
-                    ));
-                }
-            }
+fn debt_of(root: &Path, kind: DebtKind) -> (usize, &'static str, String) {
+    match kind {
+        DebtKind::Capture => {
+            let n = crate::hooks::session_preamble::capture_queue_count(root);
+            (n, "capture_queue", format!("{n} capture stub(s) wait in the queue"))
+        }
+        DebtKind::Promote => {
+            let n = crate::verbs::status_full::unapplied_promote_proposals(root).len();
+            (n, "promote_unsettled", format!("{n} unapplied promote proposal(s)"))
+        }
+        DebtKind::Scribing => {
+            let (n, features) = crate::hooks::session_preamble::global_scribing_debt(root);
+            let heaviest = features
+                .iter()
+                .max_by_key(|(_, ids)| ids.len())
+                .map(|(f, ids)| format!("{f} ({} cell(s))", ids.len()))
+                .unwrap_or_default();
+            let detail = format!(
+                "{n} capped cell(s) across {} feature(s) have no scribing run; heaviest: {heaviest}",
+                features.len()
+            );
+            (n, "scribing_orphaned", detail)
         }
     }
-    debt
+}
+
+fn curator_debt(root: &Path, cfg: &CuratorConfig) -> Vec<Entry> {
+    DebtKind::ALL
+        .into_iter()
+        .filter(|k| cfg.kinds.contains(k))
+        .filter_map(|kind| {
+            let need = cfg.threshold(kind);
+            let (n, code, detail) = debt_of(root, kind);
+            (n >= need).then(|| (code, format!("{detail} (threshold {need})")))
+        })
+        .collect()
+}
+
+fn debt_info(root: &Path, kind: Kind) -> Vec<Entry> {
+    match kind {
+        Kind::FixAt => fix_at::debt(root, chrono::Utc::now())
+            .filter(|d| d.open() > 0)
+            .map(|d| vec![("fix_at_open", d.describe())])
+            .unwrap_or_default(),
+        Kind::Curator => {
+            let mut rows: Vec<Entry> = DebtKind::ALL
+                .into_iter()
+                .filter_map(|kind| {
+                    let (n, code, detail) = debt_of(root, kind);
+                    (n > 0).then_some((code, detail))
+                })
+                .collect();
+            let ladder = crate::verbs::policy::ladder(root, chrono::Utc::now()).summary();
+            if ladder.tighten + ladder.add + ladder.loosen > 0 {
+                let detail = format!("{} tighten, {} add, {} ready to loosen", ladder.tighten, ladder.add, ladder.loosen);
+                rows.push(("policy_ladder", detail));
+            }
+            rows
+        }
+        _ => Vec::new(),
+    }
 }
 
 fn apply_cadence(
@@ -580,6 +604,7 @@ struct Item {
     present: bool,
     reasons: Vec<Entry>,
     info: Vec<Entry>,
+    debt: Vec<Entry>,
     last: Option<LastRun>,
     l1: Option<Value>,
     verify_request: Option<Value>,
@@ -606,7 +631,7 @@ impl Item {
             "present": self.present,
             "due": self.due(),
             "reasons": entries_json(&self.reasons),
-            "info": entries_json(&self.info),
+            "info": entries_json(&[self.info.as_slice(), self.debt.as_slice()].concat()),
             "cadence_hours": self.cadence_hours,
             "last_run": self.last.as_ref().map(LastRun::json),
             "last_ran": self.last.as_ref().map(|r| r.at.clone()),
@@ -621,6 +646,12 @@ impl Item {
     }
 
     fn lines(&self) -> Vec<String> {
+        let mut lines = self.state_lines();
+        lines.extend(self.debt.iter().map(|(code, detail)| format!("  info: {code} — {detail}")));
+        lines
+    }
+
+    fn state_lines(&self) -> Vec<String> {
         if !self.present {
             return vec![format!("{}: not present", self.kind.name())];
         }
@@ -710,7 +741,11 @@ fn assess(root: &Path, kind: Kind) -> Item {
         .map(|c| c.cadence_hours)
         .or(eval.map(|c| c.cadence_hours))
         .or(deep.map(|d| d.cadence_hours));
-    Item { kind, cadence_hours, present, reasons, info, last, l1, verify_request, sessions_due }
+    let debt = debt_info(root, kind)
+        .into_iter()
+        .filter(|(code, _)| !reasons.iter().chain(&info).any(|(known, _)| known == code))
+        .collect();
+    Item { kind, cadence_hours, present, reasons, info, debt, last, l1, verify_request, sessions_due }
 }
 
 pub(crate) fn knowledge_due_codes(root: &Path) -> Option<Vec<&'static str>> {
@@ -810,5 +845,16 @@ mod tests {
         std::fs::create_dir_all(dir.path().join(".bee")).unwrap();
         std::fs::write(dir.path().join(".bee/config.json"), r#"{"verification_upkeep": {"enabled": true}}"#).unwrap();
         assert_eq!(row(), (true, false, VERIFICATION_RUN.to_string()));
+    }
+
+    #[test]
+    fn debt_of_a_disabled_curator_is_info_and_never_due() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join(".bee")).unwrap();
+        std::fs::write(dir.path().join(".bee/capture-queue.jsonl"), "{\"kind\":\"stub\",\"id\":\"c1\"}\n").unwrap();
+        let item = assess(dir.path(), Kind::Curator);
+        assert_eq!((item.present, item.due()), (false, false));
+        assert_eq!(item.json()["info"][0]["code"], "capture_queue");
+        assert!(item.lines().iter().any(|l| l.contains("1 capture stub(s)")));
     }
 }

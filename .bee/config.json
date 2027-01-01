@@ -90,6 +90,7 @@
           "packages/bee-rs/crates/bee/src/**",
           "packages/bee-rs/crates/fleet/src/**",
           "packages/bee-rs/crates/bee/tests/integration_queue_contract.rs",
+          "packages/bee-rs/crates/bee/tests/scoped_session_context.rs",
           "packages/bee/**",
           "skills/**",
           "scripts/**",
@@ -106,7 +107,8 @@
           "docs/knowledge/areas/doctrine-layer/router-triage-and-the-agents-md-duplication-boundary.md"
         ],
         "commands": [
-          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract"
+          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test integration_queue_contract",
+          "PATH=\"${CARGO_HOME:-$HOME/.cargo}/bin:$PATH\" bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test scoped_session_context"
         ]
       },
       {

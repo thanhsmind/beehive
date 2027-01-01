@@ -489,7 +489,7 @@ fn preamble_report_with(root: &Path, probes: &[Probe]) -> PreambleReport {
         previous = text.len();
         renders.push(text);
     }
-    let full_text = renders[3].clone();
+    let full_text = renders.last().cloned().unwrap_or_default();
     let layered_text = renders[2].clone();
     let knowledge = corpus(root, &["docs/knowledge"], &[]);
     let routed = corpus(root, &[".bee/playbooks"], &[".bee/LEADER.md", "LEADER.md"]);

@@ -487,37 +487,21 @@ pub(crate) fn role_slot_display(
         .collect()
 }
 
-/// The dispatch door block — both lines, in ONE place.
-///
-/// token-thrift D4: prints one line per distinct rendered target — `- <render_role>: <role>, <role>`
-/// — in first-appearance order, in full and never cut with `…`, no descriptions.
-pub(crate) fn dispatch_door_lines(config: Option<&Map<String, Value>>, runtime: &str) -> Vec<String> {
-    let roles = role_slot_display(config, runtime);
-    let mut lines = vec![
-        format!(
-            "- Every subagent/worker dispatch starts with `.bee/bin/bee dispatch prepare --runtime {runtime} --kind cell|gather|reviewer|advisor [--role <name>] --json` — run the exact tool+payload it returns; never hand-pick subagent_type, model, or a [bee-tier] marker."
-        ),
-    ];
-    if roles.is_empty() {
-        lines.push("- none configured".to_string());
-    } else {
-        let mut grouped: Vec<(String, Vec<String>)> = Vec::new();
-        for (role, rendered) in roles {
-            match grouped.iter_mut().find(|(target, _)| *target == rendered) {
-                Some((_, names)) => names.push(role),
-                None => grouped.push((rendered, vec![role])),
-            }
-        }
-        for (rendered, names) in grouped {
-            lines.push(format!("- {rendered}: {}", names.join(", ")));
-        }
+pub(crate) fn dispatch_door_lines(
+    config: Option<&Map<String, Value>>,
+    runtime: &str,
+    with_roles: bool,
+) -> Vec<String> {
+    let mut lines = vec![format!(
+        "- Dispatch has one door: `.bee/bin/bee dispatch prepare --runtime {runtime} --kind cell|gather|reviewer|advisor [--role <name>] --json` — run exactly what it returns."
+    )];
+    if with_roles {
+        let names: Vec<String> = role_slot_display(config, runtime).into_iter().map(|(name, _)| name).collect();
+        let listed = if names.is_empty() { "none configured".to_string() } else { names.join(", ") };
+        lines.push(format!("- Roles: {listed}"));
     }
-    lines.push(format!(
-        "- open set: any name team.{runtime} configures is legal; one nothing configures refuses by name."
-    ));
     lines
 }
-
 
 /// Every model a bare `model:` param may name — derived from what the
 /// resolver can publish for this runtime, never from a list kept beside it.

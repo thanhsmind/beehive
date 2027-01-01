@@ -36,7 +36,7 @@
 
 use crate::fsutil::{append_jsonl, read_json, warn_corrupt_json, ReadJson};
 use crate::hooks::session_preamble::{
-    bypass_banner_lines, first_open_gate, handoff_block_lines, onboarding_line, read_handoff,
+    bypass_banner_lines, first_open_gate, handoff_section, onboarding_line, read_handoff,
     standard_command_line, waiting_on_note, HandoffOutcome,
 };
 use crate::verbs::reservations::{js_disp, js_trim};
@@ -69,9 +69,6 @@ const SURVIVAL_WARNING_THRESHOLD: i64 = 2;
 /// Node entry point it used to spell no longer exists.
 const ANCHOR_NUDGE_COMMAND: &str =
     ".bee/bin/bee intent set --request \"<the user's VERBATIM request>\" --acceptance \"<what done means>\"";
-
-/// The terminal phases (state.mjs's set, kept local exactly as the .mjs does).
-const TERMINAL_PHASES: [&str; 2] = ["idle", "compounding-complete"];
 
 /// D19 — the sweep checks the capsule NEVER renders. Muting `anchor` is what
 /// makes every byte of the capsule independent of whether `.bee/intent/` holds
@@ -446,13 +443,8 @@ fn sanitize_intent_key(key: &str) -> String {
     }
 }
 
-fn active_feature(root: &Path) -> Option<String> {
-    let state = read_state_failopen(root);
-    let phase = state.get("phase");
-    if matches!(phase, Some(Value::String(s)) if TERMINAL_PHASES.contains(&s.as_str())) {
-        return None;
-    }
-    norm(state.get("feature"))
+fn active_feature(root: &Path, session: Option<&str>) -> Option<String> {
+    norm(crate::verbs::next_step::task_scope(root, session)?.get("feature"))
 }
 
 fn intent_key_candidates(root: &Path, session: Option<&str>) -> Vec<String> {
@@ -462,7 +454,7 @@ fn intent_key_candidates(root: &Path, session: Option<&str>) -> Vec<String> {
             out.push(k);
         }
     };
-    if let Some(feature) = active_feature(root) {
+    if let Some(feature) = active_feature(root, session) {
         push(sanitize_intent_key(&feature), &mut candidates);
     }
     if let Some(s) = norm_str(session) {
@@ -1389,8 +1381,10 @@ pub fn build_compact_capsule_with_runtime(
     }
 
     // ── item 4: the HANDOFF block, refusal reason included (D26/D27).
-    if let Some(handoff) = read_handoff(root) {
-        let lines = handoff_block_lines(&handoff, handoff_outcome);
+    let task = crate::verbs::next_step::task_scope(root, session);
+    let handoff = read_handoff(root);
+    if let Some(handoff) = handoff.as_ref() {
+        let lines = handoff_section(handoff, handoff_outcome, task.as_ref());
         if !lines.is_empty() {
             sections.push(lines);
         }
@@ -1407,8 +1401,13 @@ pub fn build_compact_capsule_with_runtime(
     let record = pipeline.record(root);
     let lane = pipeline.lane();
 
+    let no_task = matches!(
+        crate::verbs::next_step::session_scope(root, session),
+        crate::verbs::next_step::Scope::NoTask
+    );
+    let whose = if no_task { " (no task is bound to this session; this record is somebody else's)" } else { "" };
     let mut status = vec![format!(
-        "- Phase: {} | Mode: {} | Feature: {} | Lane: {}",
+        "- Phase: {} | Mode: {} | Feature: {} | Lane: {}{whose}",
         nullish_disp(record.get("phase"), "unknown"),
         nullish_disp(record.get("mode"), "none"),
         nullish_disp(record.get("feature"), "none"),
@@ -1476,11 +1475,14 @@ pub fn build_compact_capsule_with_runtime(
         }
         None => status.push("- Cell: none claimed by this session".to_string()),
     }
-    if let Some(gate) = first_open_gate(&record) {
+    if !no_task && let Some(gate) = first_open_gate(&record) {
         status.push(format!("- Gate pending: {gate}"));
     }
-    if let Some(next_action) = norm(record.get("next_action")) {
-        status.push(format!("- Next action: {next_action}"));
+    if let Some(task) = task.as_ref() {
+        let step = crate::verbs::next_step::resolve(root, task, handoff.as_ref());
+        if !step.text.trim().is_empty() {
+            status.push(format!("- Next action: {}", step.text.trim()));
+        }
     }
     sections.push(status);
 
@@ -1512,7 +1514,7 @@ pub fn build_compact_capsule_with_runtime(
     // literal here is precisely how a compacted session gets told a role list
     // or a command spelling the preamble has already stopped saying.
     sections
-        .push(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime));
+        .push(crate::hooks::model_guard::dispatch_door_lines(Some(&config), runtime, task.is_some()));
 
     // ── item 11: the survival count and, when it applies, the D9 advisory.
     // Silent on a repo with no records at all (D15).

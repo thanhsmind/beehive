@@ -102,6 +102,22 @@ fn active_feature(root: &Path) -> Result<Option<String>, ()> {
     })
 }
 
+fn caller_session(session: Option<&str>) -> Option<String> {
+    session
+        .map(js_trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(crate::session_identity::env_session_id)
+}
+
+fn session_feature(root: &Path, session: Option<&str>) -> Option<String> {
+    let record = crate::verbs::next_step::task_scope(root, session)?;
+    match record.get("feature") {
+        Some(Value::String(s)) if !js_trim(s).is_empty() => Some(js_trim(s).to_string()),
+        _ => None,
+    }
+}
+
 /// intentKeyCandidates (D2). The CLI never passes `key`, so that branch is
 /// omitted. Err(()) => delegate.
 fn intent_key_candidates(
@@ -110,9 +126,10 @@ fn intent_key_candidates(
     session: Option<&str>,
 ) -> Result<Vec<String>, ()> {
     let explicit = feature.map(js_trim).filter(|f| !f.is_empty());
+    let session = caller_session(session);
     let resolved = match explicit {
         Some(f) => Some(f.to_string()),
-        None => active_feature(root)?,
+        None => session_feature(root, session.as_deref()),
     };
     let mut candidates: Vec<String> = Vec::new();
     let mut push = |k: String| {
@@ -123,10 +140,9 @@ fn intent_key_candidates(
     if let Some(r) = resolved {
         push(sanitize_intent_key(&r));
     }
-    if let Some(s) = session
-        && !js_trim(s).is_empty() {
-            push(sanitize_intent_key(s));
-        }
+    if let Some(s) = session {
+        push(sanitize_intent_key(&s));
+    }
     push(DEFAULT_INTENT_KEY.to_string());
     Ok(candidates)
 }
@@ -531,7 +547,7 @@ fn run_set(flags: Flags, json: bool, pre_json: bool, t0: Instant) -> Option<Exit
     let feature_value = {
         let explicit = optional_string(feature_flag);
         if explicit.is_null() {
-            match active_feature(&ctx.root).ok()? {
+            match session_feature(&ctx.root, caller_session(session_flag).as_deref()) {
                 Some(f) => Value::String(f),
                 None => Value::Null,
             }

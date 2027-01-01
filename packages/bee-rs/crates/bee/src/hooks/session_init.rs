@@ -146,7 +146,7 @@ pub fn run(argv: &[String], stdin: &str) -> Outcome {
         off_reason
             .map(str::to_string)
             .into_iter()
-            .chain(handoff_check_lines(&root))
+            .chain(handoff_check_lines(&root, session_id.as_deref()))
             .collect()
     };
     let output = match &supervisor_board {
@@ -202,19 +202,36 @@ fn fact_notes(supervised: bool, waggledance_on_path: bool) -> String {
         .join("\n")
 }
 
-fn handoff_check_lines(root: &Path) -> Vec<String> {
+fn handoff_check_lines(root: &Path, session_id: Option<&str>) -> Vec<String> {
     if crate::hooks::herding_worker_marker_set() {
         return Vec::new();
     }
+    unmet_handoff_lines(root, session_id)
+}
+
+fn unmet_handoff_lines(root: &Path, session_id: Option<&str>) -> Vec<String> {
     let main_root = control_root_for(root);
-    if crate::verbs::handoff_ledger::read_open_rows(&main_root).is_empty() {
+    let unmet: Vec<_> = crate::verbs::handoff_ledger::check_all(&main_root)
+        .into_iter()
+        .filter(|r| matches!(r.outcome, crate::verbs::handoff_ledger::CheckOutcome::Unmet { .. }))
+        .collect();
+    if unmet.is_empty() {
         return Vec::new();
     }
-    crate::verbs::handoff_ledger::check_all(&main_root)
-        .iter()
-        .filter(|r| matches!(r.outcome, crate::verbs::handoff_ledger::CheckOutcome::Unmet { .. }))
-        .map(crate::verbs::handoff_ledger::format_report_line)
-        .collect()
+    let task = crate::verbs::next_step::task_scope(root, session_id);
+    let feature = task.as_ref().and_then(|record| record.get("feature")).and_then(Value::as_str);
+    let (own, others): (Vec<_>, Vec<_>) =
+        unmet.iter().partition(|r| feature == Some(r.feature.as_str()));
+    let mut lines: Vec<String> =
+        own.into_iter().map(crate::verbs::handoff_ledger::format_report_line).collect();
+    if !others.is_empty() {
+        let other = if lines.is_empty() { "" } else { "other " };
+        lines.push(format!(
+            "[handoff_check] {} {other}unmet handoff(s); rows in .bee/handoffs/",
+            others.len()
+        ));
+    }
+    lines
 }
 
 fn belt_contract_line(root: &Path, payload: &Map<String, Value>) -> Option<String> {
@@ -738,4 +755,48 @@ fn heartbeat_session(
     })();
     guard.release();
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_rows_of_the_task_print_in_full_and_the_rest_fold() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let git = |args: &[&str]| {
+            let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"];
+            all.extend_from_slice(args);
+            assert_eq!(crate::verbs::worktree::run_git(root, &all).status, Some(0), "git {args:?}");
+        };
+        git(&["init", "-q", "-b", "main"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "one"]);
+        std::fs::create_dir_all(root.join(".bee")).unwrap();
+        std::fs::write(root.join(".bee/onboarding.json"), "{}").unwrap();
+        assert!(unmet_handoff_lines(root, Some("s1")).is_empty());
+        for (id, feature) in [("r1", "a"), ("r2", "b"), ("r3", "b")] {
+            let row = crate::verbs::handoff_ledger::HandoffLedgerRow {
+                request_id: id.into(),
+                run_id: id.into(),
+                project_id: "p".into(),
+                session_id: "s".into(),
+                feature: feature.into(),
+                sent_at: id.into(),
+                task_file: String::new(),
+                task_text: String::new(),
+                expects: vec![crate::verbs::handoff_ledger::Expectation::BranchMerged { branch: "wt/x".into() }],
+                follow_ups: Vec::new(),
+                status: crate::verbs::handoff_ledger::LedgerStatus::Open,
+            };
+            crate::verbs::handoff_ledger::write_row(root, &row).unwrap();
+        }
+        let none = unmet_handoff_lines(root, Some("s1"));
+        assert_eq!(none, vec!["[handoff_check] 3 unmet handoff(s); rows in .bee/handoffs/".to_string()]);
+        std::fs::write(root.join(".bee/state.json"), r#"{"feature":"a","phase":"swarming"}"#).unwrap();
+        let task = unmet_handoff_lines(root, Some("s1"));
+        assert_eq!(task.len(), 2, "{task:?}");
+        assert!(task[0].contains("r1 run r1: unmet: wt/x"), "{task:?}");
+        assert_eq!(task[1], "[handoff_check] 2 other unmet handoff(s); rows in .bee/handoffs/");
+    }
 }
