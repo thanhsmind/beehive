@@ -98,6 +98,8 @@ fn to_json(id: &str, cell: &CellRounds, found: &Signal) -> Value {
     if let Some(tokens) = cell.tokens {
         out.insert("tokens".into(), json!(tokens));
     }
+    out.insert("jobs".into(), json!(cell.runs));
+    out.insert("token_jobs".into(), json!(cell.token_jobs));
     out.insert("ledger_attempts".into(), json!(cell.ledger_attempts));
     out.insert("rows".into(), Value::Array(rows));
     out.insert(
@@ -115,8 +117,8 @@ fn to_json(id: &str, cell: &CellRounds, found: &Signal) -> Value {
 fn to_text(id: &str, cell: &CellRounds, found: &Signal) -> String {
     let tokens = cell.tokens.map_or_else(|| "absent".to_string(), |t| t.to_string());
     let mut lines = vec![format!(
-        "{id}: runs {}, rounds {}, done {}, blocked {}, hard_failures {}, open {}, tokens {tokens}, ledger_attempts {}",
-        cell.runs, cell.rounds, cell.done, cell.blocked, cell.hard_failures, cell.open, cell.ledger_attempts
+        "{id}: runs {}, rounds {}, done {}, blocked {}, hard_failures {}, open {}, tokens {tokens} ({} of {} jobs), ledger_attempts {}",
+        cell.runs, cell.rounds, cell.done, cell.blocked, cell.hard_failures, cell.open, cell.token_jobs, cell.runs, cell.ledger_attempts
     )];
     for (i, r) in cell.rows.iter().enumerate() {
         lines.push(format!(

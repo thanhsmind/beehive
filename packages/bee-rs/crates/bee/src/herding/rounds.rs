@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::path::Path;
 
 use serde_json::{json, Map, Value};
@@ -73,6 +73,7 @@ pub(crate) struct CellRounds {
     pub(crate) hard_failures: usize,
     pub(crate) open: usize,
     pub(crate) tokens: Option<u64>,
+    pub(crate) token_jobs: usize,
     pub(crate) ledger_attempts: usize,
 }
 
@@ -170,8 +171,66 @@ fn stamp(time: chrono::DateTime<chrono::Utc>) -> String {
     time.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
 }
 
+fn parse_stamp(text: &str) -> String {
+    chrono::DateTime::parse_from_rfc3339(text).map(|t| stamp(t.into())).unwrap_or_default()
+}
+
 fn result_round(file_name: &str) -> Option<u32> {
     file_name.strip_prefix("result-")?.strip_suffix(".json")?.parse().ok()
+}
+
+struct LedgerRound {
+    started: String,
+    label: Option<String>,
+}
+
+fn ledger_rounds(waves: &[wave_ledger::WaveRow], job_id: &str) -> Vec<LedgerRound> {
+    let mut rounds: Vec<LedgerRound> = Vec::new();
+    for wave in waves.iter().filter(|w| w.wave_id == job_id) {
+        let label = wave.workers.first().and_then(|w| w.outcome.clone());
+        let started = parse_stamp(&wave.started_at);
+        match rounds.last_mut() {
+            Some(open) if label.is_some() && open.label.is_none() => open.label = label,
+            _ => rounds.push(LedgerRound { started, label }),
+        }
+    }
+    rounds
+}
+
+struct ResultFile {
+    round: u32,
+    time: String,
+    status: RoundStatus,
+    findings: usize,
+    phrases: Vec<String>,
+}
+
+fn result_files(dir: &Path) -> VecDeque<ResultFile> {
+    let mut results = Vec::new();
+    for file in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let Some(round) = file.file_name().to_str().and_then(result_round) else {
+            continue;
+        };
+        let Some(result) = read_value(&file.path()) else {
+            continue;
+        };
+        let Some(status) = result.get("status").and_then(Value::as_str).and_then(RoundStatus::from_result) else {
+            continue;
+        };
+        let Ok(written) = file.metadata().and_then(|m| m.modified()) else {
+            continue;
+        };
+        let found: Vec<&str> = result
+            .get("found")
+            .and_then(Value::as_array)
+            .map(|f| f.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let summary = result.get("summary").and_then(Value::as_str).unwrap_or("");
+        let phrases = phrases_of(std::iter::once(summary).chain(found.iter().copied()));
+        results.push(ResultFile { round, time: stamp(written.into()), status, findings: found.len(), phrases });
+    }
+    results.sort_by_key(|r| r.round);
+    results.into()
 }
 
 pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {
@@ -201,43 +260,25 @@ pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {
             job_tokens,
         };
         let before = rows.len();
-        let files = std::fs::read_dir(mailbox::mailbox_dir(&bee_dir, &job_id)).into_iter().flatten().flatten();
-        for file in files {
-            let Some(round) = file.file_name().to_str().and_then(result_round) else {
-                continue;
-            };
-            let Some(result) = read_value(&file.path()) else {
-                continue;
-            };
-            let Some(status) = result.get("status").and_then(Value::as_str).and_then(RoundStatus::from_result) else {
-                continue;
-            };
-            let Ok(written) = file.metadata().and_then(|m| m.modified()) else {
-                continue;
-            };
-            let found: Vec<&str> = result
-                .get("found")
-                .and_then(Value::as_array)
-                .map(|f| f.iter().filter_map(Value::as_str).collect())
-                .unwrap_or_default();
-            let summary = result.get("summary").and_then(Value::as_str).unwrap_or("");
-            let phrases = phrases_of(std::iter::once(summary).chain(found.iter().copied()));
-            rows.push(row(round, stamp(written.into()), status, found.len(), phrases));
+        let mut results = result_files(&mailbox::mailbox_dir(&bee_dir, &job_id));
+        let mut round = 0;
+        let mut dispatched = ledger_rounds(&waves, &job_id).into_iter().peekable();
+        while let Some(ledger) = dispatched.next() {
+            let next_start = dispatched.peek().map(|next| next.started.clone());
+            let result = results.pop_front_if(|r| next_start.is_none_or(|next| r.time < next));
+            round = result.as_ref().map_or(round + 1, |r| r.round);
+            let recorded = RoundStatus::from_ledger(ledger.label.as_deref());
+            rows.push(match result {
+                Some(r) if !matches!(recorded, RoundStatus::Hard(_)) => {
+                    row(round, r.time, r.status, r.findings, r.phrases)
+                }
+                _ => row(round, ledger.started, recorded, 0, Vec::new()),
+            });
         }
+        rows.extend(results.into_iter().map(|r| row(r.round, r.time, r.status, r.findings, r.phrases)));
         if rows.len() == before {
-            let label = waves
-                .iter()
-                .rev()
-                .find(|w| w.wave_id == job_id)
-                .and_then(|w| w.workers.first())
-                .and_then(|w| w.outcome.as_deref());
-            let created = job
-                .get("created_at")
-                .and_then(Value::as_str)
-                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
-                .map(|t| stamp(t.into()))
-                .unwrap_or_default();
-            rows.push(row(1, created, RoundStatus::from_ledger(label), 0, Vec::new()));
+            let created = job.get("created_at").and_then(Value::as_str).map(parse_stamp).unwrap_or_default();
+            rows.push(row(1, created, RoundStatus::Open, 0, Vec::new()));
         }
     }
     rows.sort_by(|a, b| (&a.time, &a.job_id, a.round).cmp(&(&b.time, &b.job_id, b.round)));
@@ -256,6 +297,7 @@ pub(crate) fn fold(rows: Vec<RoundRow>, ledger_attempts: usize) -> CellRounds {
         blocked: count(|s| *s == RoundStatus::Blocked),
         hard_failures: count(|s| matches!(s, RoundStatus::Hard(_))),
         open: count(|s| *s == RoundStatus::Open),
+        token_jobs: per_job.iter().flatten().count(),
         tokens: per_job.into_iter().flatten().reduce(|a, b| a + b),
         ledger_attempts,
         rows,
@@ -265,7 +307,9 @@ pub(crate) fn fold(rows: Vec<RoundRow>, ledger_attempts: usize) -> CellRounds {
 pub(crate) fn signal(rows: &[RoundRow], lane: Option<&str>) -> Signal {
     let mut finished = rows.iter().enumerate().rev().filter(|(_, r)| r.status != RoundStatus::Open).peekable();
     match finished.peek() {
-        Some((i, last)) if last.status == RoundStatus::Done => return Signal::EnoughEvidence { rounds: vec![i + 1] },
+        Some((i, last)) if last.status == RoundStatus::Done && last.role.as_deref() == Some("test") => {
+            return Signal::EnoughEvidence { rounds: vec![i + 1] }
+        }
         Some((_, last)) if last.status == RoundStatus::Blocked => {}
         _ => return Signal::None,
     }
