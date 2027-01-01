@@ -1,16 +1,16 @@
 # Session learning pilot: delivery proof
 
-Date: 2027-01-01. Cell: slp-2. Code under test: commit `9f7c84a25`. Compared with main `1fc511c01`.
+Date: 2027-01-01. Cells: slp-2, then slp-5 after the repair of slp-4. Code under test: commit `346a9dae9`. Compared with main `1fc511c01`.
 
-The tester did not write the code. All data is made data. No row here is a real case, and no row shows that the harness makes learning better. No model ran: a fake shell command took its place.
+The testers did not write the code. All data is made data. No row here is a real case, and no row shows that the harness makes learning better. No model ran: a fake shell command took its place.
 
 ## Result
 
-Points a, c, d, e, g, h, i, j, k, l and m pass. Points b and f pass in part. Each has one fault below. The affected checks have one red test, and it is green on main.
+Points a, c, d, e, f, g, h, i, j, k, l, m and n pass. Point b passes in part: fault 4 below is open. Faults 1, 2 and 3 are repaired. The affected checks did not run on this commit, so they are not proven.
 
 ## How to run it
 
-`python3 .bee/tmp/slp-proof/proof.py <part>` runs the real program on throwaway projects that bee onboards. With no part it runs all parts in about 4 seconds. The script is not in git, because the cell permits no test file. Independent parts use separate projects of the same form, so that they can run at the same time.
+`python3 .bee/tmp/slp-proof/proof.py <part>` runs the real program on throwaway projects that bee onboards. With no part it runs all parts in about 3 seconds. The script is not in git, because the cell permits no test file. Independent parts use separate projects of the same form, so that they can run at the same time.
 
 In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 
@@ -18,12 +18,13 @@ In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 |---|---|---|
 | a | `SL pack F` | PASS. The packet holds exactly the 9 expected sources. A worker with two job records is there once. Two turns of another feature and one turn before the first activity row are dropped and counted. |
 | b | `SL pack`, `recall` and `run`, `upkeep due --kind sessions`, `knowledge context`, `dispatch prepare --kind cell` | PASS for the named forms: `password: value`, a quoted key with a quoted value, a token and an email. They are not in the packet, the prompt, the model input, 9 outputs or a file in `.bee/logs`. |
-| b | `SL pack F` with other password forms | **FAIL**. See fault 1. |
+| b | `SL pack F` with other password forms | PASS for the three forms of fault 1 and for 14 of 16 new forms, for example `passwd=ab1`, `DB_PASSWORD=ab12`, `api key: 7`, a URL parameter and a value on the next line. **FAIL** for 2 forms. See fault 4. |
+| b | `SL pack F` with two plain sentences that only name a password, a token and a secret | PASS. Both are in the packet and in the prompt. |
 | c | `SL save F --from reply.json` | PASS. All five wrong claims are refused, each with its own reason. Two correct claims in the same reply are accepted. |
 | d | `SL pack F`, then `SL save F` | PASS. The 14h condition and the 16h exception keep their turn, time and words. The 9h cell has `delivered: yes`, the 14h cell has `no`, and 16h has no delivered source. Two claims that 14h and 16h are in the program are refused. |
 | e | `SL pack F` and `SL run F` after a save | PASS. Both give `nothing_new: true` and `model_calls: 0`. The fake command was not called. The store has the same bytes. |
 | f | `SL pack F` and `SL save F` after each change of the transcript | PASS. A reopened session gives only the new turn. The mark stops before a half line, and the next pack reads that line when it is complete. A rewritten transcript is named. A lesson becomes `stale` when its quote is nowhere. |
-| f | The same, for a business rule | **FAIL**. See fault 2. |
+| f | The same, for a business rule that a decision row still quotes | PASS. The proposal is `stale`, and `recall` confirms no words. |
 | g | `SL run F` with a fake command: exit 3, no JSON, broken JSON | PASS. `run` ends with exit 1. No store is made, and an existing store keeps its bytes (shown for exit 3). The next pack offers the turn again. |
 | h | `knowledge search`, `context`, `list`, `show --id old` and a cell prompt | PASS. The superseded page is not in search, context or the cell prompt. It is in `list` and `show`. |
 | i | `SL recall F` | PASS. Only the two sentences of user turns are printed, one typed and one relayed. Seven other rows with `source: user` count as unproven. They quote an agent, a meta turn, a side turn, a tool output, a worker brief and nobody, and one row has no quote. |
@@ -35,49 +36,45 @@ In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 | m2 | `SL pack F`, limit 3000 bytes, 7 long records | PASS. The packets hold 3, 3 and 1 records. Then pack gives `nothing_new`. |
 | m3 | `SL save F` with an agent sentence of a decision row | PASS. Refused: `business_rule needs confirmed owner words`. |
 | m4 | `SL pack F` after new evidence | PASS. The pending claim is in the packet with the role `prior`. |
+| n | `SL run F`, where `f1` has an approved `bee-plan/v2` with a role plan | PASS. The fake command is called one time, it reads the prompt of `f1`, and one claim is saved. Control: `dispatch prepare` for `f1` itself still refuses with `stage_required`. The script wrote the approval into the made project. |
 
 ## Faults
 
-The tester repaired nothing.
+The testers repaired nothing. slp-2 found faults 1 to 3 on `9f7c84a25`, and slp-4 repaired them in `346a9dae9`.
 
-### 1. Some passwords reach the packet and the prompt
+| Fault | Before | Now |
+|---|---|---|
+| 1. `{"password": 8123456789}`, `"password": made-value` and `password: kite5` in a user turn | in the packet | repaired: all three are dropped |
+| 2. A business rule after its owner turn is rewritten, with a decision row that quotes the old words | `pending_owner` | repaired: `stale` |
+| 3. `knowledge_check_findings_never_exceed_the_baseline` | red: 332 `dangling_code_path` findings, limit 331 | repaired: the test file `knowledge_ratchet` is green, 2 passed |
+| 4. A password with Markdown marks around the key | not tested | **open** |
+
+### 4. A password with Markdown marks around the key reaches the prompt
 
 Steps: put one of these texts in a user turn of a finished leader session, then run `bee session-learning pack --feature f1`.
 
 | Text | Expected | Actual |
 |---|---|---|
-| `{"password": 8123456789}` | dropped | in the packet |
-| `"password": made-value` (no quotes around the value) | dropped | in the packet |
-| `password: kite5` (5 characters) | dropped | in the packet |
+| `**password**: ab12` | dropped | in the packet and in the prompt |
+| `` `password`: ab12 `` | dropped | in the packet and in the prompt |
 
-Cause: `quoted_secret` in `filter.rs` needs a quote mark before the value. The shared rule for `password: value` needs 6 characters or more. Effect: `run` sends the password to the model.
+`**password:** ab12` is dropped.
 
-### 2. A business rule stays pending after its owner turn is rewritten
-
-Steps: save a business rule that quotes an owner turn. A decision row quotes the same words. Rewrite that turn in the transcript, then run `pack` and `save`.
-
-Expected (point f): the proposal is `stale`. Actual: it stays `pending_owner`, although `recall` no longer confirms the words.
-
-Cause: `gather` in `sources.rs` also looks for the quote in the decision rows. The decision row still holds the words. The plan says "in no bound source any more", so the code follows the plan, but a business rule always has such a row. Thus the rule becomes stale only when the decision row is no longer active.
-
-### 3. The affected checks are red
-
-See the next section. The cause is one line from cell slp-3.
+Cause: after the key word, `assigned_secret` in `filter.rs` skips one quote mark and spaces, but not `*` or a backtick. Effect: `run` sends the password to the model. Agents write Markdown, so this form can occur in a real transcript.
 
 ## Affected checks
 
-`bee test --affected --base main` ran one time on `9f7c84a25`. It selected the full suite, because `router.rs` is a shared path.
+`bee test --affected --base main` did **not** run on `346a9dae9`. The worker guard of bee refused it inside a cell, because it selects the full suite. The leader must run it before the merge.
 
-| Check | Branch | Main |
-|---|---|---|
-| clippy with `-D warnings` | green | not run |
-| cargo test, 139 tests | green | not run |
-| `knowledge_check_findings_never_exceed_the_baseline` | **red**: 332 `dangling_code_path` findings, limit 331 | green: 331, the same test on a copy of main |
-
-Cause: `docs/knowledge/areas/decision-memory/audit-log.md` names `areas/workflow-state/session-learning.md`. The check reads this as a path from the root of the repository, where it does not exist. Do not raise the limit.
+| Check | `9f7c84a25` (slp-2) | `346a9dae9` (slp-5) | Main |
+|---|---|---|---|
+| clippy with `-D warnings` | green | not run | not run |
+| cargo test, all tests | 139 green, 1 red (fault 3) | not run | not run |
+| `knowledge_ratchet`, run alone | red | green | green, on a copy of main |
 
 ## Not proven
 
+- The affected checks on the repaired code.
 - A real model turn, its reply and its cost.
 - Real project transcripts. The leader does the real trial.
 - A popup case. No permitted data holds one.
