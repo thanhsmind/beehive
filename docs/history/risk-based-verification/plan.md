@@ -1,0 +1,768 @@
+---
+artifact_contract: bee-plan/v2
+mode: high-risk
+---
+
+# Plan: risk-based-verification
+
+## Summary
+
+A test record and a cell run name the content that ran, and the merge door and the cap read them. The worker prompt allows a useful unit test, gives the small scope rule and names the matching feature page. bee lists build folders by owner. One opt-in kind of upkeep folds verification faults into causes, and only later evidence closes a cause.
+
+Mode: `high-risk` — 4 risk flags: audit-security, public-contracts, covered-contract-change, multi-domain
+Playbook: skills/bee-planning/playbooks/feature/feature.md
+Why this is the least workflow that protects the work: the change decides what counts as proof, so one independent tester attacks it, and no second review wave runs (decision H1).
+
+## Requirements (from CONTEXT.md)
+
+- D1 (`55ca2f16-a04b-47bc-a00f-88b2f133c594`): see CONTEXT.md.
+- D2 (`ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8`): see CONTEXT.md.
+- D3 (`3d698a12-df24-4a7d-9b23-d6be2f006e68`): see CONTEXT.md.
+- D4 (`b2261f97-ad91-4f4f-89bf-52aa868679ce`): see CONTEXT.md.
+- D5 (`8730817d-786a-4763-92d6-9f17af975168`): see CONTEXT.md.
+- D6 (`c9d8ecd5-9222-49f6-a4be-7d0d64d6a346`): see CONTEXT.md.
+- D7 (`de263e5c-0a55-4b33-bf65-7ddeffb5b698`): see CONTEXT.md.
+- D8 (`351835fd-1231-40ce-bce1-219428597eb2`): see CONTEXT.md.
+- D9 (`862cd727-0dde-4031-8285-bce9526186de`): see CONTEXT.md.
+
+## Load-bearing claims
+
+Each label is `read`: the file was open at that line.
+
+| # | Claim | Label | Anchor | Verbatim evidence |
+|---|-------|-------|--------|-------------------|
+| 1 | The zero-test check covers the affected scope only | read | packages/bee-rs/crates/bee/src/verbs/test_runner.rs:618 | `&& matches!(scope, RecordScope::Affected { .. })` |
+| 2 | The merge door compares commits | read | packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs:157 | `match changed_between(main_root, head, worktree_head) {` |
+| 3 | A cap checks the shape of the proof only | read | packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:474 | `pub(crate) fn parse_tests_proof_for(s: &str, verify: &str) -> Option<(String, String, String)> {` |
+| 4 | The worker prompt forbids a new test | read | packages/bee/prompts/worker-cell.md:25 | `- Add no tests, quotas or E2E files unless the user or a project rule asks; never weaken existing checks; report missing evidence.` |
+| 5 | The owner file of a build folder is written after the build | read | scripts/own-profile.sh:126 | `> "$target/$profile/checkout-path"` |
+| 6 | The due list is one fixed array | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:40 | `const ALL_KINDS: [Kind; 5] = [Kind::Knowledge, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci];` |
+| 7 | The v3.8 reader takes its store as an argument | read | packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs:596 | `pub(super) fn gather(main: &Path, feature: &str, store: &Store, max_bytes: usize) -> Gathered {` |
+| 8 | The round fold reads the records that exist | read | packages/bee-rs/crates/bee/src/herding/rounds.rs:236 | `pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {` |
+
+## Discovery
+
+The audit run-9ef3dc1ba0bcd943 read the code against the RFC. Its facts are in CONTEXT.md. No outside library is added.
+
+## Approach
+
+architect skipped: the data shapes are fixed by the four contracts of CONTEXT.md and named again in each cell, and the repo has each pattern (the test record, the session learning store, the prune outcome). tutorial skipped: the callers are `bee test`, `bee cells finish` and `bee upkeep due`, and each contract gives its page.
+
+Choices made:
+- The content identity is a git tree from a temporary index. Git already knows which files changed, so a run hashes only those. A hash of our own was dropped.
+- The cell run has its own file for each cell. A shared record was dropped, because parallel workers replace it.
+- Upkeep lives in the session learning module. A new queue or a second reader was dropped.
+
+Throughput checkpoint:
+- Blocking first steps: none; each anchor is read.
+- Independent workstreams: rbv-1 and rbv-4 run together, then rbv-2, then rbv-3 and rbv-5 run together.
+- Shared mutable state: none is added inside the program. Cell runs are one file for each cell, and the upkeep state is one atomic file with a revision. `handlers.rs` is shared by rbv-1 and rbv-4; the catalog payload is shared by rbv-4, rbv-2, rbv-5 and rbv-6, which run one after the other.
+- Smallest safe decomposition: six code cells, one tester, one writer.
+
+Waves: rbv-1 with rbv-4; rbv-2; rbv-3 with rbv-5; rbv-6; rbv-8; rbv-7.
+
+## Smallest check
+
+Start with the smallest scope that keeps the condition that causes the fault. Widen only by the missing factor, when the check did not prove the required behavior.
+
+| Surface | Start with | Widen when |
+|---|---|---|
+| Installer | a made folder with the files of the case | the fault needs a real upgrade or a real host |
+| Worktree | a small repository that also tracks `.bee/cells/` | the fault needs two live checkouts or a merge |
+| CLI | the real command on made data, with exit code and output | the fault needs state that other commands write |
+| Resume and dispatch | two real callers at the same time | the fault needs a real transport or a restart |
+| Parser | a unit test in memory with the real bad input | the fault is in how the text reaches the parser |
+| UI | one action in the running app | the fault needs a second view, a size or a slow network |
+
+## Role assignments
+
+```json
+{
+ "schema_version": "1.0",
+ "runtime": "claude",
+ "roster_sha256": "d4e696dbde7989d6388dacce3fd7057cb3a6935b46024b79698596a46f6f41d3",
+ "stages": [
+  {
+   "stage": "implementation",
+   "classification": "required",
+   "role": "code",
+   "reason": "rbv-1 to rbv-6 change the program and its guidance."
+  },
+  {
+   "stage": "independent-test",
+   "classification": "required",
+   "role": "test",
+   "reason": "rbv-7 checks the feature with no shared context."
+  },
+  {
+   "stage": "documentation",
+   "classification": "required",
+   "role": "writer",
+   "reason": "rbv-8 records the behavior."
+  },
+  {
+   "stage": "no-read",
+   "classification": "not-applicable",
+   "role": "read",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-docs",
+   "classification": "not-applicable",
+   "role": "docs",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-deploy",
+   "classification": "not-applicable",
+   "role": "deploy",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-plan",
+   "classification": "not-applicable",
+   "role": "plan",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-extraction",
+   "classification": "not-applicable",
+   "role": "extraction",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-generation",
+   "classification": "not-applicable",
+   "role": "generation",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-review",
+   "classification": "not-applicable",
+   "role": "review",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-advisor",
+   "classification": "not-applicable",
+   "role": "advisor",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-supervisor",
+   "classification": "not-applicable",
+   "role": "supervisor",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-1",
+   "classification": "not-applicable",
+   "role": "lane-1",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-2",
+   "classification": "not-applicable",
+   "role": "lane-2",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-lane-3",
+   "classification": "not-applicable",
+   "role": "lane-3",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-hat-facts-gaps",
+   "classification": "not-applicable",
+   "role": "hat-facts-gaps",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-hat-risks",
+   "classification": "not-applicable",
+   "role": "hat-risks",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-hat-value",
+   "classification": "not-applicable",
+   "role": "hat-value",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-hat-alternatives",
+   "classification": "not-applicable",
+   "role": "hat-alternatives",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-hat-user-impact",
+   "classification": "not-applicable",
+   "role": "hat-user-impact",
+   "reason": "No job of this feature needs this role."
+  },
+  {
+   "stage": "no-design",
+   "classification": "not-applicable",
+   "role": "design",
+   "reason": "No job of this feature needs this role."
+  }
+ ]
+}
+```
+
+## Risk map
+
+| Component | Risk | Reason | Lands in | Proof |
+|---|---|---|---|---|
+| The merge door refuses good work | HIGH | the one fact: tested content that is committed without a change has the same tree | rbv-1 | a run on uncommitted content, a commit, then an accepted verdict |
+| The merge door accepts old content | HIGH | the one fact: the tree holds staged, unstaged and untracked files | rbv-1, rbv-7 | the same HEAD with two diffs |
+| The cap blocks workers that share a worktree | HIGH | the one fact: only the files of the cell are compared | rbv-2, rbv-7 | two workers in one worktree |
+| Old cells cannot close | MEDIUM | the one fact: only a new cap reads the record | rbv-2 | a cell capped before the change closes |
+| Upkeep loses evidence | MEDIUM | the one fact: marks move in the same atomic save as the causes | rbv-5, rbv-7 | a stopped model turn, then a second run |
+| Upkeep grows a backlog | MEDIUM | the one fact: a waiting cause stops the reading | rbv-5 | no model call while a cause waits |
+| A build folder in use is called gone | MEDIUM | the one fact: the owner path must be absent and the hash must fit | rbv-4 | the state table on made folders |
+
+## Shape
+
+| Phase | What changes | Why now | Demo | Unlocks |
+|---|---|---|---|---|
+| 1 | The test record, the merge door, the build folders | wrong evidence comes first | two diffs on one HEAD | phase 2 |
+| 2 | The cell run, the cap, the guidance | the prompt names the new command | a cap with no run is refused | phase 3 |
+| 3 | Upkeep with its causes | it reads the records of phases 1 and 2 | `bee upkeep verification run` | phase 4 |
+| 4 | The check, the pages, one real background run | the proof and the record | the report | — |
+
+One slice.
+
+## Test matrix
+
+| Case | Expected | Cells |
+|---|---|---|
+| One HEAD, two uncommitted diffs | the first record does not prove the second | rbv-1 |
+| A run with zero tests, a pass that the worker wrote | not accepted | rbv-1, rbv-2 |
+| The program of another checkout | the record is not used | rbv-1, rbv-2 |
+| A new session asks for a cell prompt | the small scope rule, unit tests allowed, at most one page path | rbv-3 |
+| A source that grows, fails or is read again | nothing lost, nothing twice, other work goes on | rbv-5 |
+| No new source | no model call, no proposal | rbv-5, rbv-6 |
+| Many sessions with one cause | one cause and one change at the source | rbv-5, rbv-6 |
+| A build folder in use or unclear | kept and not counted as reclaimable | rbv-4 |
+
+After the cells the leader runs `bee test --affected --base main` with the built program, one real background upkeep run with its start and end rows, and one repair of a confirmed cause at its source.
+
+## Rollback
+
+`verification_upkeep.enabled` set to false stops upkeep. `--full-suite-waiver` passes the merge door with a reason. A revert of the merge commit removes the rest; the new record fields are ignored by older programs.
+
+## Cells — current slice (preview)
+
+```json
+[
+ {
+  "id": "rbv-1",
+  "feature": "risk-based-verification",
+  "title": "Name the content that ran in the test record and check it at the merge door",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+   "b2261f97-ad91-4f4f-89bf-52aa868679ce"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-test-record of CONTEXT.md exactly. Put the shared parts in the new verbs/test_inputs.rs: a pure is_input(path, impact) that is the only rule for an input path, a content_tree(root) that makes the git tree through a temporary index file, and a changed_inputs(root, tree_a, tree_b) that lists input paths which differ or are gone. full_suite.rs uses the same is_input in place of its own is_bookkeeping rule. Place the temporary index file inside the git dir of the checkout or .bee/tmp and remove that one file after use, also on failure. Do not hash files yourself and do not touch the real index. Ignored files stay out, except that a config or input path that git ignores and that the contract names is reported as unknown, which makes the record not proven. Apply the zero-test check to every scope, and keep it silent for output with no test count. Keep all existing fields and refusal codes; each new refusal uses an existing WORKTREE_MERGE_FULL_SUITE_ code and a FIX that names the command to run. When check() cannot read HEAD or the demand, it now refuses with the same waiver, and only a merge with no test command stays exempt. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_inputs",
+  "must_haves": {
+   "why": "A run on uncommitted content counts today for the commit under it, so a wrong green can pass the merge door.",
+   "truths": [
+    "The same HEAD with two different uncommitted diffs gives two content trees, and the record of the first does not prove the second",
+    "Tested uncommitted content that is then committed without a change stays proven",
+    "A tracked input that changes or is gone during the run makes the record not green",
+    "A full or declared run that ran zero tests is not green",
+    "A record of another checkout, an old record without the new fields, and an unreadable tree ask for a new run",
+    "A change of a prompt that the program compiles in makes the record old; a change of a file in docs/ does not"
+   ],
+   "out_of_scope": [
+    "bee test --cell",
+    "The cap of a cell"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-4",
+  "feature": "risk-based-verification",
+  "title": "List build folders by owner and name the one a closed checkout leaves",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "de263e5c-0a55-4b33-bf65-7ddeffb5b698"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "scripts/own-profile.sh",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+   "scripts/own-profile.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-build-caches of CONTEXT.md exactly. Data shape in the new verbs/worktree/caches.rs: an enum State {Active, Gone, Unknown(reason)}, a struct Folder (path, owner, state, files, bytes) and a pure classify(name, owner_text, facts) where facts are values read one time at the edge. Resolve the target folder from CARGO_TARGET_DIR, else from cargo metadata --no-deps; when neither is readable say so and exit 0 with an empty list. Wire bee worktree caches [--json] the way bee worktree prune is wired, with its catalog row, and regenerate with the program of this worktree. A lock counts as open only when it can be seen; when /proc cannot be read, the lock state is unknown and the folder stays listed by its other facts with the field lock_known false. In the cleanup of a merge and in the prune outcome add one line and one JSON field for the left folder, and compute it before the checkout goes away. In scripts/own-profile.sh write checkout-path before the build starts (make the profile folder when it is absent) and keep the write after the build. Never delete or move a folder, also not in a test: a test makes its own folders in a temp dir and leaves them to the temp dir guard. Coordination: rbv-1 edits verbs/worktree/handlers.rs at the merge door at the same time; keep your edit there small, or do without it. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+  "must_haves": {
+   "why": "Orphan folders grow because nothing names them when a checkout closes.",
+   "truths": [
+    "A folder whose owner path exists is active",
+    "A folder inside this repository whose owner path is gone and whose hash fits is gone",
+    "No owner file, a wrong hash, a link or an owner outside the repository is unknown and never counts as reclaimable",
+    "A cleanup names the folder and its bytes and the folder is still there after it",
+    "A build that fails leaves checkout-path"
+   ],
+   "out_of_scope": [
+    "Deletion of any folder",
+    "A new config key"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-2",
+  "feature": "risk-based-verification",
+  "title": "Record the run of a cell verify and make the cap read it",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-1",
+   "rbv-4"
+  ],
+  "decisions": [
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "b2261f97-ad91-4f4f-89bf-52aa868679ce"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+   "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+   "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-cell-run of CONTEXT.md exactly. Data shape first, in the new verbs/cells/cell_run.rs: a struct CellRun with the contract fields, a pure judge(run, verify, checkout, committed_files_equal) that returns accepted or one named reason, and one reader and one atomic writer. Reuse the spawn, excerpt and zero-test code of test_runner.rs; do not copy it. Every path that caps with green:unit or green:red-first goes through judge: cells finish, cells cap, and --from-job; find each of them by reading the callers of parse_report_flag and of the cap writer. Each refusal names the reason and FIX: bee test --cell <id>. Check green:live paths with the evidence_bases that exist; an http URL stays legal. In the worker guard permit bee test --cell for the cell of the job and keep the refusal of the full suite; a cell verify that is itself the full suite stays refused. An already capped cell is never judged again, and bee close reads old caps as before. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run",
+  "must_haves": {
+   "why": "A worker can write pass and the cap believes it.",
+   "truths": [
+    "A cap with green:unit and no run record is refused and names bee test --cell",
+    "A record with another command, another checkout, a red result, zero tests or changed cell files is refused with its reason",
+    "A true record lets the cap pass and the cap stores proof_run",
+    "green:live with a path that does not exist or is empty is refused",
+    "An edit of another worker outside the files of the cell does not void the record",
+    "A cell capped before this change still reads as capped and can close"
+   ],
+   "out_of_scope": [
+    "Judging old caps again",
+    "A storage of whole output logs"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-3",
+  "feature": "risk-based-verification",
+  "title": "Bring the small scope rule, unit tests and the feature page to the worker",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-2"
+  ],
+  "decisions": [
+   "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "8730817d-786a-4763-92d6-9f17af975168",
+   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346"
+  ],
+  "files": [
+   "packages/bee/prompts/worker-cell.md",
+   ".bee/bin/prompts/worker-cell.md",
+   "packages/bee/prompts/reviewer.md",
+   "expertise/behavior-acceptance.md",
+   ".bee/expertise/behavior-acceptance.md",
+   "expertise/tests.md",
+   ".bee/expertise/tests.md",
+   "skills/bee-planning/SKILL.md",
+   ".claude/skills/bee-planning/SKILL.md",
+   ".agents/skills/bee-planning/SKILL.md",
+   "skills/bee-planning/references/cells.md",
+   ".claude/skills/bee-planning/references/cells.md",
+   ".agents/skills/bee-planning/references/cells.md",
+   "skills/bee-swarming/references/worker-details.md",
+   ".claude/skills/bee-swarming/references/worker-details.md",
+   ".agents/skills/bee-swarming/references/worker-details.md",
+   "skills/bee-tdd/SKILL.md",
+   ".claude/skills/bee-tdd/SKILL.md",
+   ".agents/skills/bee-tdd/SKILL.md",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+   "docs/knowledge/areas/verify-pipeline/overview.md",
+   "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee/prompts/worker-cell.md",
+   "expertise/behavior-acceptance.md",
+   "expertise/tests.md",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+   ".bee/verify/verify-app/features/README.md"
+  ],
+  "affects_skills": [
+   "skills/bee-planning/SKILL.md",
+   "skills/bee-planning/references/cells.md",
+   "skills/bee-swarming/references/worker-details.md",
+   "skills/bee-tdd/SKILL.md"
+  ],
+  "affects_specs": [],
+  "action": "Four parts, by contract of D1, D3, D5 and D6 of CONTEXT.md. (1) Unit tests: change the active guidance that forbids a new test to one rule: a test that protects a behavior worth keeping is allowed, most of all a unit test of pure logic in memory; no change must add one; no quota, stress test, restored old test or new test layer unless the user or a project rule asks. Search packages/bee/prompts, expertise, skills and docs/knowledge/areas for each active sentence that says otherwise and change only those; history and decisions stay. (2) Small scope: put this rule in the home expertise/behavior-acceptance.md, section Three times to verify, with the table of six surfaces from plan.md section Smallest check, and one line in the worker prompt that gives the rule: start with the smallest scope that keeps the condition that causes the fault, and widen only by the factor that is missing when the check did not prove the required behavior. (3) Proof: the prompt tells each worker to run bee test --cell <id> before it reports green:unit or green:red-first. The tester text says to write the risks from the request and the diff before it reads the implementer report, allows each check again, and no longer orders bee test --affected inside a cell when the guard refuses it: the leader runs that one time before the merge. In the rendered tester prompt the block of upstream reports comes after the tester block, with one line that says to read it after the risk list; the implementer prompt keeps its order. (4) Feature page: a pure match in the new drivers/feature_page.rs that takes the titles and ids of .bee/verify/verify-app/features/README.md and the page names, plus the title, action, files and verify of the cell, and returns at most one page; a page matches when a command name of the page (two words after bee) is in the cell text or a page names a path of the cell; a tie or no match returns none. prepare adds one line: the page path, and that the code and a real run win over a page that differs, which the worker then reports in found. Only the path is added, never the content. Keep vendored copies byte-equal by running dev regen with the program you build from this worktree (this worktree has no .bee/bin/bee), check with git status that it changed only files of this worktree, and edit the source file, not the copy. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+   "why": "The prompt forbids the unit test that the owner allows and never names the recipe that exists.",
+   "truths": [
+    "No active guidance forbids a valuable unit test, and none asks for one per change",
+    "A rendered implementer prompt holds the small scope rule and bee test --cell",
+    "A rendered tester prompt puts the risk list before the upstream reports",
+    "A cell about worktrees gets the worktree page, a cell that matches no page gets no line, and no prompt holds the content of a page"
+   ],
+   "out_of_scope": [
+    "A new skill",
+    "The text of feature pages",
+    "Restored old tests"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there."
+ },
+ {
+  "id": "rbv-5",
+  "feature": "risk-based-verification",
+  "title": "Read new verification evidence one time and keep causes, not tickets",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-2",
+   "rbv-4"
+  ],
+  "decisions": [
+   "351835fd-1231-40ce-bce1-219428597eb2",
+   "862cd727-0dde-4031-8285-bce9526186de"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+   "packages/bee-rs/crates/bee/src/verbs/fix_at.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/herding/rounds.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the config, run, packet, claim, store and never parts of contract:rbv-verification-upkeep of CONTEXT.md exactly, as the new module verbs/session_learning/verification.rs, so it can call the v3.8 reader directly. Data shape first: an enum CauseState {Confirmed, Fixed, Checked}, a struct Cause (id, locus, kind, title, behavior_kept, refuter, evidence, needs, question, state, fix_commit, check), a struct State (schema, revision, marks by feature, causes, runs) and an enum Next {Repair(cause), Nothing, Read(feature)}. Pure functions: next(state, facts), check_claims(items, packet, facts) and merge(state, accepted). The model turn is the one that session learning already uses, through the same dispatch door and filter; take the prompt text in this module. Wire bee upkeep verification run and bee upkeep verification status; the cell after this one adds the due row and the two state verbs. Write state one time at the start (a started row, with no mark moved) and one time at the end, each a short lock; never hold the lock across the model turn. A newer revision at the end means another run was faster: keep its state, save nothing, and say so. Two runs on the same evidence give the same causes. A test uses a fake model turn through the seam the module already has for its tests, or a small trait that you add. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep",
+  "must_haves": {
+   "why": "Repeated verification faults are found again in each session and only pile up as reports.",
+   "truths": [
+    "No new evidence gives zero model calls and zero writes",
+    "A confirmed code cause stops the reading and prints its repair order with zero model calls",
+    "Appended, failed and repeated reads lose nothing and add no second cause",
+    "Five sessions with one locus give one cause",
+    "A claim with a wrong quote, an unknown path or one source only is refused and only counted",
+    "A failed or interrupted model turn moves no mark, and the next run reads the same evidence",
+    "No lock file exists while the model turn runs",
+    "No write to the backlog, the capture queue, the deferred queue or docs/knowledge"
+   ],
+   "out_of_scope": [
+    "The due row and the state verbs",
+    "A schedule",
+    "The dispatch of a repair"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-6",
+  "feature": "risk-based-verification",
+  "title": "Make verification upkeep a due kind and let only evidence close a cause",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-5"
+  ],
+  "decisions": [
+   "351835fd-1231-40ce-bce1-219428597eb2",
+   "862cd727-0dde-4031-8285-bce9526186de"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+   "packages/bee-rs/crates/bee/src/catalog.rs",
+   "packages/bee-rs/crates/bee/src/router.rs",
+   "docs/config-reference.md",
+   "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+   "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+   "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the due and states parts of contract:rbv-verification-upkeep of CONTEXT.md exactly. Add the kind verification to the plain list of bee upkeep due: not present when verification_upkeep.enabled is not true, due for one of the three reasons of the contract with that reason in the text, and the invoke bee upkeep verification run. Due reads state and file sizes only and calls no model. Add bee upkeep verification fixed --cause <id> --commit <sha>: the commit exists and touches the locus path, else a refusal with a FIX. Add bee upkeep verification checked --cause <id> --job <job> --held yes|no --note <text>: the fix commit is reachable from main, and the job started after that commit landed, has ended and belongs to this repository; --held no opens the cause again and keeps the history of the try. An owner cause gets its state by the same verbs. Nothing in cells finish, cells cap, close, worktree merge or a hook calls this module; prove it with a search in your report. Document the config keys in docs/config-reference.md with the default off and the way to switch off. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due",
+  "must_haves": {
+   "why": "The leader needs one switch and one due row that the existing schedule can use, and a report must never count as a repair.",
+   "truths": [
+    "With the switch absent or false the kind is not present and bee upkeep due behaves as before",
+    "With nothing new the kind is not due",
+    "A cause is checked only with a fix commit in main and an ended job that started after it",
+    "fixed with a commit that does not touch the locus is refused",
+    "--held no makes the cause confirmed again"
+   ],
+   "out_of_scope": [
+    "A change to waggledance or its config",
+    "Switching the kind on in this repository"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-7",
+  "feature": "risk-based-verification",
+  "title": "Check the four contracts on the built program",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rbv-1",
+   "rbv-2",
+   "rbv-3",
+   "rbv-4",
+   "rbv-5",
+   "rbv-6",
+   "rbv-8"
+  ],
+  "decisions": [
+   "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+   "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+   "8730817d-786a-4763-92d6-9f17af975168",
+   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+   "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+   "351835fd-1231-40ce-bce1-219428597eb2",
+   "862cd727-0dde-4031-8285-bce9526186de"
+  ],
+  "files": [
+   "docs/history/risk-based-verification/reports/rbv-7.md",
+   "docs/history/risk-based-verification/evidence/rbv-7-runs.md"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "docs/history/risk-based-verification/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Write your risk list and cases from CONTEXT.md, the Test matrix of plan.md and the diff against main before you read a report of an implementer; commit that list first or put its time in the report. Build the program of this checkout one time. Use one throwaway repository that control-bee launch makes, and keep its use small. Run each row of the Test matrix with the real program, and save the commands and short outputs in the evidence file. Include attacks: the same HEAD with two uncommitted diffs, a commit of tested content, a prompt file changed after the run, a run of another checkout, a cap with green:unit and no run, a hand-written run record, a feature with two workers in one worktree, an upkeep run that is stopped in the model turn. State plainly that a local file can be forged by a worker with shell access when that is true. Then the paper check of section 3 of the PRD: take five to ten past bugs of this repository from docs/knowledge/patterns, git log and capped cells, and for each write the condition that caused it, the smallest check that keeps it, and whether the six-row table would have picked a check that misses it. Read the pages that rbv-8 changed against the program and name each sentence that is not true. Repair no product code. Never run the full suite, no second clone, no load test. Commit the report.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep verification status --json",
+  "must_haves": {
+   "why": "The writer of the code must not be the one who says it works.",
+   "truths": [
+    "Each row of the Test matrix has a command, a result and a verdict",
+    "Each wrong or unproven row is named",
+    "The paper check holds five to ten real past bugs with their source"
+   ],
+   "out_of_scope": [
+    "A repair of the code"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "rbv-8",
+  "feature": "risk-based-verification",
+  "title": "Record the behavior in the knowledge pages",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+   "rbv-1",
+   "rbv-2",
+   "rbv-3",
+   "rbv-4",
+   "rbv-5",
+   "rbv-6"
+  ],
+  "decisions": [
+   "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+   "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+   "8730817d-786a-4763-92d6-9f17af975168",
+   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+   "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+   "351835fd-1231-40ce-bce1-219428597eb2",
+   "862cd727-0dde-4031-8285-bce9526186de"
+  ],
+  "files": [
+   "docs/knowledge/areas/verify-pipeline/overview.md",
+   "docs/knowledge/areas/verify-pipeline/what-a-test-record-proves.md",
+   "docs/knowledge/areas/okf-profile/overview.md",
+   "docs/knowledge/areas/worktree-parallelism/pruning-dead-worktrees.md",
+   "docs/knowledge/index.md"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "docs/history/risk-based-verification/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write for a reader who was not here. Bring the knowledge pages in line with the program: what a test record and a cell run prove and do not prove, the three states of a build folder, and verification upkeep with its switch, its states and its failure behavior. Use bee knowledge consolidate for the pages where it applies, and regenerate the index with the bee verb. Name the limits: what a local record cannot prove, and that the kind is off by default. Read the program for each sentence and claim nothing that it does not do. Simplified English, no code comments.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test repository_text_rules",
+  "must_haves": {
+   "why": "The next session needs the rule, not this conversation.",
+   "truths": [
+    "Each page matches the program of this branch",
+    "The pages name what a record does not prove"
+   ],
+   "out_of_scope": [
+    "A change of the program"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": false
+ }
+]
+```
