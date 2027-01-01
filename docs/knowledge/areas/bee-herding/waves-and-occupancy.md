@@ -296,8 +296,8 @@ Read when: `limits.concurrency live N limit N` refuses a wave while no worker ru
   counted live, whatever its paseo agent state or its ledger outcome (D9 of
   issue-sweep-nov17). A job without a result still counts.
 - Rejected: trusting the paseo agent list alone, which keeps an idle, non-archived
-  agent counted, and trusting ledger rows alone, whose outcome stays null until a
-  merge records it.
+  agent counted, and trusting ledger rows alone: a run writes its completion row
+  when it ends, but a run that is killed first leaves its outcome null.
 - Find the exclusion in `live_count_excluding_finished` in `herding/wave.rs`.
 
 ## A wave run records the tester's verdict itself (wave-chain-thrift D1)

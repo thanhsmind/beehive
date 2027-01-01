@@ -1,6 +1,7 @@
 backlog badges :: mechanical README badge refresh that a maintainer or script runs, not a step an agent chooses
 cells archive :: housekeeping that moves a fully terminal feature's cells out of the hot scan path
 cells rebind-session :: crash-recovery repair that re-owns claims for a successor session, driven by the recovery flow
+cells rounds :: read of one cell history that the leader runs on demand; the run result text carries the signal, so no skill flow names the verb
 config unset :: inverse of config set, a plain config-edit helper with no workflow step around it
 config validate :: diagnostic that checks the config layers, surfaced through doctor and onboarding rather than doctrine
 decisions archive :: log-compaction housekeeping for decisions.jsonl with no agent decision in it
