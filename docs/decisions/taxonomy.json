@@ -1253,6 +1253,7 @@
     "contract:rbv-cell-run",
     "contract:rbv-build-caches",
     "contract:rbv-verification-upkeep",
-    "contract:rbv-own-commit"
+    "contract:rbv-own-commit",
+    "contract:release-2-146-0"
   ]
 }
