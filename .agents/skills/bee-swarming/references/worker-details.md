@@ -45,7 +45,7 @@ Startup runs ZERO of these: the dispatch prompt inlines the cell JSON and the st
 
 ```text
 .bee/bin/bee reservations reserve --agent "<name>" --cell "<id>" --path "<path>" --ttl 3600
-.bee/bin/bee cells finish --id <id> --report '<json with the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
+.bee/bin/bee cells finish --id <id> --report '<json with outcome and the tests proof line>' [--outcome TEXT] [--files a,b] [--deviation "<what> — <why> — <kind>"] [--deviations-file F] [--friction TEXT]
 .bee/bin/bee decisions active --recent 3
 ```
 
@@ -187,7 +187,7 @@ git commit -m "<Imperative summary matching the cap outcome>" -m "cell: <cell-id
 
 ## Result Field Spec
 
-The Result form — the status token and the fenced JSON block beside it — has one home: `packages/bee/prompts/worker-cell.md`. The four token reports are in `bee-swarming/references/swarming-reference.md` ("Result Formats"). A report file follows "Evidence Report Budget" below.
+The Result form — the status token and the report JSON — has one home: `packages/bee/prompts/worker-cell.md`. The four token reports are in `bee-swarming/references/swarming-reference.md` ("Result Formats"). A report file follows "Evidence Report Budget" below.
 
 When dispatched with native worktree isolation, also report the observed working
 directory, symbolic ref (or detached state), and resulting commit. These values

@@ -82,7 +82,8 @@ From two cells up, state the one-line concurrency plan before dispatching.
 4. Tend: learn a running worker's progress only from
    `bee herding status --job <id>` — one line — and never read a worker's
    transcript, pane log, log.txt or activity stream for progress. Read each worker's Result form
-   (`references/swarming-reference.md`, "Result Formats"), never its
+   from the stored report (`bee cells show --id <id>`;
+   `references/swarming-reference.md`, "Result Formats"), never its
    prose. A `partial` result's `stopped` part becomes a new cell or a
    dissent verdict before close; your own final report states the four
    layers (same section). Silence is not failure — inspect `bee cells list` and

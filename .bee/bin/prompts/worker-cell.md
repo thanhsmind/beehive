@@ -130,15 +130,15 @@ Contract:
 {{/if}}
 - Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap). With no file change, make no commit.
 {{#if native_bookkeeping}}
-- Return exactly one final status token: [DONE] (outcome, files, commit), [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
+- Return exactly one final status token: [DONE], [BLOCKED] (what, why, diagnosis), [HANDOFF] (at the `handoff_context_tokens` mark, default 120000 tokens, after writing .bee/HANDOFF.json), [PARKED] (question, cell id — after `bee cells park`), or [NOOP] (cell missing or capped).
 
-Result form: beside the token, emit exactly one fenced JSON block, never in place of the token. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
+Result form: one JSON object, given once, in `--report`; print it as a fenced block beside the token only when the cell does not finish with a cap. `tests` is `<command> — <result> — <scope reason>`; result is `green:live` (real command driven, result inspected), `green:unit` (tests passed) or `green:static` (compiled or linted, nothing executed). When no check ran and passed, write no green word: return [BLOCKED] with `unverified` and what is missing in `tests`:
 ```json
-{"outcome": "<one line>", "commit": "<sha or none>", "files": ["<path>", "..."], "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>", "..."], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>", "..."], "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what was wrong>"], "baseline": "<optional: what the same proof produced on base>"}
+{"outcome": "<one line>", "tests": "<command> — <result> — <scope reason>", "deviations": ["<line>"], "mistakes": ["<what went wrong> — <what would have been better> — <fix-at>"], "skipped": ["<check not run> — <why>"], "unknowns": ["<assumption not proven>"], "stopped": "<part not done> — <evidence>", "found": ["<discovery outside the cell>"], "knowledge_used": ["<docs/knowledge path> — <the decision it changed>"], "knowledge_wrong": ["<docs/knowledge path> — <what misled you and stays unfixed>"], "baseline": "<optional: the same proof on base>"}
 ```
-An empty `knowledge_used` means no concept changed a decision. `knowledge_wrong` — a loaded concept that misled this cell and that you did not fix in this commit; omit it when none did.
+`[]` means none for `skipped`, `unknowns` and `knowledge_used`; omit `stopped` and `knowledge_wrong` when none.
 
-Finish with: .bee/bin/bee cells finish --id {{cell_id}} --outcome "<one line>" --files <a,b> --report '<json>'
+Finish with: .bee/bin/bee cells finish --id {{cell_id}} --report '<json>'
 {{/if}}
 {{#if herding}}
 - Run the narrowest proof: the result file's proof field is `<command> — <green:unit|green:live|green:static> — <scope reason>`, e.g. `cargo test -p bee — green:unit — touched close.rs`, its summary one line ending with the commit sha (`none` with no commit). Write a green word only for a check that ran and passed; else end with status `blocked`, the proof `<command> — unverified — <what is missing>`, and the list in the report.

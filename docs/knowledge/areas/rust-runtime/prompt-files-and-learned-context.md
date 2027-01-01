@@ -89,6 +89,10 @@ trade than a worker occasionally re-deriving something.
 
 **The upstream section hands over what a dependency left open.** Its lines are a record of what the source cell saw at its commit, so an item for the leader or for a different cell is only counted, and an item that names nobody is shown because a word list that judges how serious it is would lose a red test. A stored `[]` means "none" and an absent key means "no answer", which is never read as passed.
 
+**The native finish asks for one report.** `worker-cell.md` asks for no commit
+and no file list, because `cells finish` takes them from the commits with the
+cell trailer.
+
 ## Actors & Access
 
 | Actor | May |

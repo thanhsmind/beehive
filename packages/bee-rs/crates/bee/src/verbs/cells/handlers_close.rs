@@ -274,6 +274,42 @@ fn combined_cap_refusal(id: &str, problems: &[String]) -> String {
 /// to carry is gone with it. Every read/write here is keyed at `root`, the
 /// cell/claim store — always MAIN's.
 pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR<Value> {
+    cap_cell_with_origin(root, f, finish, None)
+}
+
+fn report_file_list(report: &Value) -> Vec<Value> {
+    report
+        .get("files")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(js_trim)
+        .filter(|p| !p.is_empty())
+        .map(|p| Value::String(p.to_string()))
+        .collect()
+}
+
+fn paths_only_in(left: &[Value], right: &[Value]) -> Vec<Value> {
+    let right: Vec<String> = right.iter().filter_map(Value::as_str).map(normalize_cell_path).collect();
+    left.iter()
+        .filter(|v| v.as_str().is_some_and(|p| !right.contains(&normalize_cell_path(p))))
+        .cloned()
+        .collect()
+}
+
+fn files_source_record(source: &str) -> Map<String, Value> {
+    let mut record = Map::new();
+    record.insert("source".into(), Value::String(source.to_string()));
+    record
+}
+
+fn cap_cell_with_origin(
+    root: &Path,
+    f: &CapFlags,
+    finish: bool,
+    origin: Option<&str>,
+) -> MR<Value> {
     let id = &f.id;
     // Pre-scan (see the pre-scan section header).
     prescan_claim(root, id)?;
@@ -332,7 +368,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         Some(Value::String(s)) => js_trim(s),
         _ => "",
     };
-    let report_value: Value = match &f.report {
+    let mut report_value: Value = match &f.report {
         Some(raw) => parse_report_flag(raw, cell_verify)?,
         None => {
             return Err(Fail::Thrown(format!(
@@ -467,6 +503,55 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
     // already-fetched state (`existing_map`, `f`), same posture as the
     // pre-checks above. D6 scopes this to `cells finish` alone — `cells cap`
     // (finish == false) never runs it, even for a non-empty files_changed.
+    let mut filled = f.clone();
+    let mut files_source = origin.map(files_source_record);
+    let mut no_file_list = false;
+    if finish {
+        let feature = existing_map.get("feature").and_then(Value::as_str).filter(|s| !s.is_empty());
+        let history_root = commit_trailer_history_root(root, feature);
+        let git = cell_git_facts(&history_root, id);
+        let tester = is_tester_cell(&existing);
+        if filled.outcome.is_none() {
+            filled.outcome = report_value.get("outcome").and_then(Value::as_str).map(str::to_string);
+        }
+        if filled.files_changed.is_empty() {
+            filled.files_changed = report_file_list(&report_value);
+        }
+        let git_files: Vec<Value> = git
+            .iter()
+            .flat_map(|g| g.changed_files.iter().cloned().map(Value::String))
+            .collect();
+        let tester_said_none = tester && report_value.get("files").is_some();
+        if filled.files_changed.is_empty() && !tester_said_none && !git_files.is_empty() {
+            filled.files_changed = git_files.clone();
+            files_source = Some(files_source_record("cell commits"));
+        } else if !filled.files_changed.is_empty() && !git_files.is_empty() {
+            let only_worker = paths_only_in(&filled.files_changed, &git_files);
+            let only_commits = paths_only_in(&git_files, &filled.files_changed);
+            if !only_worker.is_empty() || !only_commits.is_empty() {
+                let record = files_source.get_or_insert_with(|| files_source_record("worker"));
+                record.insert("only_worker".into(), Value::Array(only_worker));
+                record.insert("only_commits".into(), Value::Array(only_commits));
+            }
+        }
+        if let Value::Object(map) = &mut report_value {
+            map.entry("commit").or_insert_with(|| {
+                Value::String(git.map_or_else(|| "none".to_string(), |g| g.head))
+            });
+            map.entry("files")
+                .or_insert_with(|| Value::Array(filled.files_changed.clone()));
+        }
+        if filled.files_changed.is_empty() && !tester {
+            no_file_list = true;
+            problems.push(format!(
+                "capCell: cell \"{id}\" refused — no file list: neither --files nor the report names a file, and no commit in the last {COMMIT_TRAILER_WINDOW} commit(s) of {} with the trailer \"{}\" changes one. FIX: commit the work with that trailer and run the finish again, or pass --files a.js,b.js.",
+                history_root.display(),
+                cell_commit_trailer(id),
+            ));
+        }
+    }
+    let f = &filled;
+
     if finish && !f.files_changed.is_empty() {
         let feature = match existing_map.get("feature") {
             Some(Value::String(s)) if !s.is_empty() => Some(s.as_str()),
@@ -562,7 +647,7 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
             }
         }
         if lane == "small" || lane == "standard" || lane == "high-risk" {
-            if f.files_changed.is_empty() && !tester_without_file {
+            if f.files_changed.is_empty() && !tester_without_file && !no_file_list {
                 return Err(Fail::Thrown(format!(
                     "capCell: lane \"{lane}\" cell \"{id}\" requires non-empty files_changed (--files a.js,b.js) — record what the worker actually touched. A cell that changed nothing is a drop or a NOOP, not a cap."
                 )));
@@ -611,6 +696,10 @@ pub(crate) fn cap_cell_from_flags(root: &Path, f: &CapFlags, finish: bool) -> MR
         }
         cell_map.insert("status".into(), Value::String("capped".into()));
         trace.insert("files_changed".into(), Value::Array(f.files_changed.clone()));
+        match &files_source {
+            Some(record) => trace.insert("files_source".into(), Value::Object(record.clone())),
+            None => trace.remove("files_source"),
+        };
         let knowledge_delta: Vec<Value> = f
             .files_changed
             .iter()
@@ -1822,6 +1911,7 @@ pub(crate) fn finish_cap_and_release(
             cap_flags.deviations = parse_deviations_file(file)?;
         }
     let mut files_source: Option<&'static str> = None;
+    let mut origin: Option<&'static str> = None;
     if let Some(job_id) = &cap_flags.from_job {
         if cap_flags.report.is_some() {
             return Err(Fail::Thrown(
@@ -1946,7 +2036,19 @@ pub(crate) fn finish_cap_and_release(
             }
             Some(GitFacts { head: "none".to_string(), changed_files: Vec::new() })
         } else {
-            read_job_git_facts(job_cwd, root)
+            let feature = cell_val.get("feature").and_then(Value::as_str).filter(|s| !s.is_empty());
+            match cell_git_facts(&commit_trailer_history_root(root, feature), &cap_flags.id) {
+                Some(facts) => {
+                    if mailbox_result.files_changed.is_empty() {
+                        origin = Some("cell commits");
+                    }
+                    Some(facts)
+                }
+                None => {
+                    origin = Some("branch diff, not sure");
+                    read_job_git_facts(job_cwd, root)
+                }
+            }
         };
 
         let report_json = report_from_job(
@@ -1960,7 +2062,7 @@ pub(crate) fn finish_cap_and_release(
         .map_err(Fail::Thrown)?;
 
         files_source = Some(if mailbox_result.files_changed.is_empty() && !tester_without_file {
-            "git fallback"
+            if origin == Some("cell commits") { "cell commits" } else { "git fallback" }
         } else {
             "worker files_changed"
         });
@@ -2013,7 +2115,7 @@ pub(crate) fn finish_cap_and_release(
             .map_err(|e| Fail::Thrown(format!("cells finish: failed to write worker-adopt audit row: {e}")))?;
         }
     }
-    let cell = cap_cell_from_flags(root, &cap_flags, true)?;
+    let cell = cap_cell_with_origin(root, &cap_flags, true, origin)?;
 
     // cells.finish: release every reservation the claiming agent holds.
     let agent = match cell.get("trace").and_then(|t| t.get("worker")) {
@@ -2067,6 +2169,25 @@ pub(crate) fn finish_cap_and_release(
     if let Some(source) = files_source {
         lines.push(format!("Files source: {source}."));
     }
+    if let Some(record) = cell.get("trace").and_then(|t| t.get("files_source")) {
+        let listed = |key: &str| {
+            let paths: Vec<&str> = record
+                .get(key)
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .collect();
+            if paths.is_empty() { "none".to_string() } else { paths.join(", ") }
+        };
+        if record.get("only_worker").is_some() {
+            lines.push(format!(
+                "Files differ from the cell commits, your list is kept — not in the commits: {}; in the commits but not listed: {}.",
+                listed("only_worker"),
+                listed("only_commits")
+            ));
+        }
+    }
     lines.push(match (&release_failure, released.len()) {
         (Some((error, fix)), _) => {
             format!("Cap stands, but releasing reservations FAILED ({error}) — run: {fix}")
@@ -2074,7 +2195,7 @@ pub(crate) fn finish_cap_and_release(
         (None, 0) => "No active reservations to release.".to_string(),
         (None, n) => format!("Released {n} reservation(s): {}.", released.join(", ")),
     });
-    lines.push("next: reply [DONE] with the one-line outcome, files touched, and the commit hash.".to_string());
+    lines.push("next: reply [DONE].".to_string());
     Ok(Out::Emit(Value::Object(result), lines.join("\n"), 0))
 }
 
