@@ -464,5 +464,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 3,
+    "rationale": null,
+    "updated_at": "2027-01-01T13:33:06.675Z",
+    "feature": "release-2-145-0"
   }
 }

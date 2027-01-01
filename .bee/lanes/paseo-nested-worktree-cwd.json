@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Bước tiếp theo, của anh Thành: chọn có làm đề xuất 1 (chỉ hiển thị số vòng) trước hay không.",
-    "asked_at": "2027-01-01T11:46:00.927Z",
+    "subject": "Mốc 7: tôi tự kiểm xong — `v2.145.0` công khai, là Latest, đủ 4 file (hai Linux, Windows, SHA256SUMS), checksum file Linux x86_64 khớp và ch",
+    "asked_at": "2027-01-01T13:33:43.196Z",
     "session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31"
   },
   "route": {

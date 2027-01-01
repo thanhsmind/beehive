@@ -1,0 +1,96 @@
+{
+  "id": "rel21450-1c",
+  "feature": "release-2-145-0",
+  "title": "Check the published 2.145.0 release",
+  "lane": "small",
+  "role": "test",
+  "deps": [
+    "rel21450-1"
+  ],
+  "decisions": [
+    "320f4e7c-4e1d-41fc-8c30-e5ca30ed6a22",
+    "fd5402a7-97ba-46b6-b5f0-df445d9a7b03",
+    "e90e3b19-3f68-4e45-9980-de491d5c079b"
+  ],
+  "files": [
+    "docs/history/release-2-145-0/reports/rel21450-1c.md"
+  ],
+  "read_first": [
+    "docs/history/release-2-145-0/CONTEXT.md",
+    "docs/history/release-2-145-0/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.145.0; (2) tag v2.145.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.145.0); (3) the GitHub release v2.145.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.145.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21450-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. CI and Windows of the push to main on the release commit must be green; wait for them when they still run. A macOS run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-145-0/reports/rel21450-1c.md and commit it with the trailer cell: rel21450-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "verify": "gh release view v2.145.0 --json assets --jq '.assets | length'",
+  "must_haves": {
+    "truths": [
+      "the report shows each of the six checks with its command and output"
+    ],
+    "prohibitions": [
+      "No edit outside the report file"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rel2145-check",
+    "outcome": "v2.145.0 is public, Latest and verified; CI and Windows green; both macOS builds not finished, no macOS files yet; commit 98b2813a9",
+    "files_changed": [
+      "docs/history/release-2-145-0/reports/rel21450-1c.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T13:34:53.515Z",
+    "behavior_change": false,
+    "verification_evidence": "printed 4: the two Linux files, the Windows file and SHA256SUMS; docs/history/release-2-145-0/evidence/release-view.json",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": "gh release view v2.145.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2027-01-01T13:33:19.021Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "changed_lines": 161,
+    "report": {
+      "outcome": "v2.145.0 is public, Latest and verified; CI and Windows green; both macOS builds not finished, no macOS files yet; commit 98b2813a9",
+      "tests": "gh release view v2.145.0 --json assets --jq '.assets | length' — green:live — printed 4: the two Linux files, the Windows file and SHA256SUMS; docs/history/release-2-145-0/evidence/release-view.json",
+      "files": [
+        "docs/history/release-2-145-0/reports/rel21450-1c.md"
+      ],
+      "found": [
+        "Four verify-red issues are open, all from before this release: 200, 199, 198, 172",
+        "The two macOS jobs in run 53144994364 were not finished when read"
+      ],
+      "deviations": [],
+      "stopped": "no",
+      "commit": "98b2813a9fcb0eb9666d9a8af8bc9fcc1d01a714",
+      "patch_id": "4b1bdf8c1e8ed1b19a96c3f1fdb0cad8acd5b689"
+    },
+    "found": [
+      "Four verify-red issues are open, all from before this release: 200, 199, 198, 172",
+      "The two macOS jobs in run 53144994364 were not finished when read"
+    ],
+    "stopped": "no",
+    "warnings": [
+      "advisory: this cap's commit changes 161 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 32332,
+    "cached": 101511,
+    "total": 133843,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 32332,
+        "cached": 101511,
+        "total": 133843
+      }
+    },
+    "jobs": [
+      "job-1798810403472-84641-1"
+    ]
+  }
+}
