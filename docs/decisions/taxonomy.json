@@ -1233,6 +1233,7 @@
     "contract:listed-refused-names",
     "contract:release-2-143-0",
     "contract:runtime-drift",
-    "contract:harness-chores"
+    "contract:harness-chores",
+    "contract:release-2-144-0"
   ]
 }
