@@ -409,7 +409,7 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build contract:rbv-cell-run of CONTEXT.md exactly. Data shape first, in the new verbs/cells/cell_run.rs: a struct CellRun with the contract fields, a pure judge(run, verify, checkout, committed_files_equal) that returns accepted or one named reason, and one reader and one atomic writer. Reuse the spawn, excerpt and zero-test code of test_runner.rs; do not copy it. Every path that caps with green:unit or green:red-first goes through judge: cells finish, cells cap, and --from-job; find each of them by reading the callers of parse_report_flag and of the cap writer. Each refusal names the reason and FIX: bee test --cell <id>. Check green:live paths with the evidence_bases that exist; an http URL stays legal. In the worker guard permit bee test --cell for the cell of the job and keep the refusal of the full suite; a cell verify that is itself the full suite stays refused. An already capped cell is never judged again, and bee close reads old caps as before. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "action": "Build contract:rbv-cell-run of CONTEXT.md exactly. Data shape first, in the new verbs/cells/cell_run.rs: a struct CellRun with the contract fields, a pure judge(run, verify, checkout, committed_files_equal) that returns accepted or one named reason, and one reader and one atomic writer. Reuse the spawn, excerpt and zero-test code of test_runner.rs; do not copy it. Every path that caps with green:unit or green:red-first goes through judge: cells finish, cells cap, and --from-job; find each of them by reading the callers of parse_report_flag and of the cap writer. Each refusal names the reason and FIX: bee test --cell <id>. Check green:live paths with the evidence_bases that exist; an http URL stays legal. In the worker guard permit bee test --cell for the cell of the job and keep the refusal of the full suite; a cell verify that is itself the full suite stays refused. An already capped cell is never judged again, and bee close reads old caps as before. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. Add the field target_dir to both the test record and the cell run, as CONTEXT.md says.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run",
   "must_haves": {
    "why": "A worker can write pass and the cap believes it.",
@@ -665,7 +665,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-5",
    "rbv-6",
    "rbv-8",
-   "rbv-9"
+   "rbv-9",
+   "rbv-10"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -728,7 +729,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-4",
    "rbv-5",
    "rbv-6",
-   "rbv-9"
+   "rbv-9",
+   "rbv-10"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -812,6 +814,57 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "out_of_scope": [
     "Deletion of any folder",
     "A new config key"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-10",
+  "feature": "risk-based-verification",
+  "title": "Keep a project that ignores its bee config able to prove its content",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-2"
+  ],
+  "decisions": [
+   "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+   "609286ee-d1cf-463b-b17b-ee713c194b65",
+   "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the part Ignored files of contract:rbv-test-record of CONTEXT.md. Today content_tree in verbs/test_inputs.rs fails when git ignores .bee/config.json or any file under .bee/verify, so each record of such a project is unproven and its merge needs a waiver. Give the content one small type that holds the tree and the optional hash of an ignored config, and let the record, the merge door and the cell run use it, so no caller handles the hash alone. Use git hash-object for the hash. Replace the test that expects the refusal by one that shows the new rule: this contract change is the named decision for it. Names hold the word ignored_config. First show one red. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config",
+  "must_haves": {
+   "why": "A project that ignores its bee config would need a waiver for each merge.",
+   "truths": [
+    "With an ignored bee config a green run proves its content",
+    "A change of the ignored config after the run asks for a new run",
+    "An ignored scratch file under .bee/verify does not void a record"
+   ],
+   "out_of_scope": [
+    "A change of the gitignore block"
    ],
    "prohibitions": [
     "No code comments in any language",
