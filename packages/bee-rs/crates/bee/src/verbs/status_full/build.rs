@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::jsjson;
+use crate::verbs::next_step::{self, NextStep, Standing};
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root_worktree, LinkedRoots, RootsWt};
 use crate::state::{bypass_level, read_config_raw};
@@ -113,6 +114,16 @@ pub(crate) fn build_status(ctx: &mut Ctx, lanes_full: bool) -> R<JMap> {
 }
 
 pub(crate) fn build_status_with_state(ctx: &mut Ctx, lanes_full: bool, state: JMap) -> R<JMap> {
+    Ok(build_status_with_step(ctx, lanes_full, state)?.0)
+}
+
+const NO_TASK_HANDOFF: &str = " A new request starts its own task; this handoff is for a takeover of its feature.";
+
+pub(crate) fn build_status_with_step(
+    ctx: &mut Ctx,
+    lanes_full: bool,
+    state: JMap,
+) -> R<(JMap, NextStep, bool)> {
     let onboarding_raw = read_onboarding(ctx)?.unwrap_or(Value::Null);
     let handoff = read_handoff(ctx)?.unwrap_or(Value::Null);
     let cells = list_cells(ctx, None, None)?;
@@ -229,35 +240,55 @@ pub(crate) fn build_status_with_state(ctx: &mut Ctx, lanes_full: bool, state: JM
         .and_then(|c| vget(c, "unreviewed"))
         .and_then(|v| v.as_f64())
         .unwrap_or(0.0);
-    let recommended: Value = if !truthy(&onboarding_raw) {
-        json!("Onboarding missing — run bee-hive onboarding.")
-    } else if truthy(&handoff) {
-        json!("HANDOFF present — present it to the user and WAIT. Never auto-resume.")
+    let session_id = crate::session_identity::env_session_id();
+    let task = next_step::task_scope(&ctx.root, session_id.as_deref());
+    let record = task.as_ref().unwrap_or(&state);
+    let handed = truthy(&handoff).then_some(&handoff);
+    let resolved = next_step::resolve(&ctx.root, record, handed);
+    let handoff_waits = next_step::handoff_in_scope(record, handed).is_some();
+    let plain = |text: String, source: &'static str| NextStep {
+        text,
+        source,
+        standing: Standing::Current,
+        reason: None,
+        check: None,
+    };
+    let step: NextStep = if !truthy(&onboarding_raw) {
+        plain("Onboarding missing — run bee-hive onboarding.".into(), "onboarding")
+    } else if handoff_waits {
+        let tail = if task.is_none() { NO_TASK_HANDOFF } else { "" };
+        NextStep {
+            text: format!("HANDOFF present — present it to the user and WAIT. Never auto-resume.{tail}"),
+            source: "handoff",
+            ..resolved
+        }
     } else if str_eq(state.get("phase"), "swarming") && !execution_approved {
-        json!("NOT ready to swarm: gate \"execution\" is not approved.")
+        plain("NOT ready to swarm: gate \"execution\" is not approved.".into(), "gate")
     } else if execution_approved && !ready.is_empty() {
         let ids: Vec<Value> = ready.iter().map(|c| vget(c, "id").cloned().unwrap_or(Value::Null)).collect();
-        json!(format!(
-            "{} ready cell(s): {} — orchestrator assigns them.",
-            ready.len(),
-            js_join(&ids, ", ")
-        ))
-    } else if state
-        .get("phase")
-        .and_then(|v| v.as_str())
-        .map(|p| POST_EXECUTION_REVIEW_PHASES.contains(&p))
-        .unwrap_or(false)
+        plain(
+            format!("{} ready cell(s): {} — orchestrator assigns them.", ready.len(), js_join(&ids, ", ")),
+            "cells",
+        )
+    } else if resolved.standing == Standing::Current
+        && state
+            .get("phase")
+            .and_then(|v| v.as_str())
+            .map(|p| POST_EXECUTION_REVIEW_PHASES.contains(&p))
+            .unwrap_or(false)
         && unreviewed_count > 0.0
     {
-        json!(format!(
-            "{} review candidate(s) awaiting: full review is user-invoked only, never dispatched automatically.",
-            tpl(review.get("candidates").and_then(|c| vget(c, "unreviewed")))
-        ))
+        plain(
+            format!(
+                "{} review candidate(s) awaiting: full review is user-invoked only, never dispatched automatically.",
+                tpl(review.get("candidates").and_then(|c| vget(c, "unreviewed")))
+            ),
+            "review",
+        )
+    } else if resolved.text.is_empty() {
+        plain("Invoke bee-hive.".into(), "default")
     } else {
-        match state.get("next_action") {
-            Some(v) if truthy(v) => v.clone(),
-            _ => json!("Invoke bee-hive."),
-        }
+        resolved
     };
 
     let (drift_flag, drift_detail) = compute_runtime_drift(ctx, &onboarding_raw);
@@ -506,12 +537,12 @@ pub(crate) fn build_status_with_state(ctx: &mut Ctx, lanes_full: bool, state: JM
         status.insert("recent_decisions".into(), Value::Array(rows));
     }
     status.insert("staleness_warnings".into(), Value::Array(staleness));
-    status.insert("recommended_next".into(), recommended);
+    status.insert("recommended_next".into(), json!(step.text));
     if let Some(notice) = worktree_notice {
         status.insert("worktree_notice".into(), json!(notice));
     }
     if let Some(contention) = contention {
         status.insert("contention".into(), Value::Object(contention));
     }
-    Ok(status)
+    Ok((status, step, handoff_waits))
 }

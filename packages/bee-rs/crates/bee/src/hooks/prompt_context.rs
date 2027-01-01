@@ -319,7 +319,7 @@ fn plan(root: &Path, payload: &Map<String, Value>) -> Pf<Option<Plan>> {
         let hash = sha1_hex(&line);
         (line, hash)
     } else {
-        build_prompt_reminder(&record, triggers_due, Some(root), Some(&control_root))
+        prompt_reminder(root, &control_root, session_id.as_deref(), triggers_due)?
     };
     let inject_key = match &session_id {
         Some(sid) => format!("prompt:{sid}"),
@@ -763,7 +763,6 @@ struct StateRecord {
     phase: Value,
     feature: Value,
     mode: Value,
-    next_action: Value,
     /// approved_gates after `{ ...defaults, ...(overlay || {}) }` for the
     /// four gate names this hook queries. A truthy non-map overlay spreads
     /// only index/char keys in JS, so the named gates read as the defaults.
@@ -808,7 +807,6 @@ fn read_state(root: &Path) -> Pf<StateRecord> {
                 phase: Value::String("idle".into()),
                 feature: Value::Null,
                 mode: Value::Null,
-                next_action: Value::String("No active bee work — awaiting a user request.".into()),
                 gates: default_gates(),
             });
         }
@@ -818,10 +816,6 @@ fn read_state(root: &Path) -> Pf<StateRecord> {
         phase: coerce_legacy_phase(pick("phase", Value::String("idle".into()))),
         feature: pick("feature", Value::Null),
         mode: pick("mode", Value::Null),
-        next_action: pick(
-            "next_action",
-            Value::String("No active bee work — awaiting a user request.".into()),
-        ),
         gates: merged_gates(state.get("approved_gates").filter(|v| js_truthy(v))),
     })
 }
@@ -875,7 +869,6 @@ fn read_lane_record(control_root: &Path, feature: &str) -> Pf<Option<StateRecord
         phase: coerce_legacy_phase(pick("phase", Value::String("idle".into()))),
         feature: pick("feature", Value::String(feature.to_string())),
         mode: pick("mode", Value::Null),
-        next_action: pick("next_action", Value::String(String::new())),
         gates: merged_gates(lane.get("approved_gates").filter(|v| js_truthy(v))),
     }))
 }
@@ -1014,17 +1007,56 @@ fn first_open_gate(record: &StateRecord) -> Option<&'static str> {
         .find(|g| record.gates.get(*g) != Some(&Value::Bool(true)))
 }
 
-/// inject.mjs buildPromptReminder → (text, stableHash). A non-zero
-/// `triggers_due` (predicate triggers only) adds one line and one hashed
-/// field; at zero the text and hash are the JS shape, byte for byte.
-fn build_prompt_reminder(
-    record: &StateRecord,
+fn task_record(record: &Map<String, Value>) -> StateRecord {
+    let pick = |key: &str| record.get(key).cloned().unwrap_or(Value::Null);
+    StateRecord {
+        phase: pick("phase"),
+        feature: pick("feature"),
+        mode: pick("mode"),
+        gates: merged_gates(record.get("approved_gates").filter(|v| js_truthy(v))),
+    }
+}
+
+fn prompt_reminder(
+    root: &Path,
+    control_root: &Path,
+    session_id: Option<&str>,
     triggers_due: usize,
+) -> Pf<(String, String)> {
+    let mut lines = match crate::verbs::next_step::task_scope(root, session_id) {
+        Some(task) => {
+            let handoff = crate::hooks::session_preamble::read_handoff(root);
+            let step = crate::verbs::next_step::resolve(root, &task, handoff.as_ref());
+            let waits = step.standing == crate::verbs::next_step::Standing::Settled
+                && crate::verbs::next_step::handoff_in_scope(&task, handoff.as_ref()).is_some();
+            task_lines(&task_record(&task), &step.text, waits, Some(root), Some(control_root))
+        }
+        None => vec![no_task_line(&read_state(root)?.feature)],
+    };
+    if triggers_due > 0 {
+        lines.push(format!("triggers due: {triggers_due} — bee triggers list --due"));
+    }
+    let text = lines.join("\n");
+    let hash = sha1_hex(&text);
+    Ok((text, hash))
+}
+
+fn no_task_line(default_feature: &Value) -> String {
+    let named = match default_feature {
+        Value::String(s) if !s.trim().is_empty() => s.trim(),
+        _ => "none",
+    };
+    format!("bee: no task is bound to this session (default record: {named}) — `bee route` for new work.")
+}
+
+fn task_lines(
+    record: &StateRecord,
+    next_text: &str,
+    handoff_waits: bool,
     root: Option<&Path>,
     control_root: Option<&Path>,
-) -> (String, String) {
+) -> Vec<String> {
     let mode = nullish_or_null(Some(&record.mode));
-    let next_action = nullish_or_null(Some(&record.next_action));
     let gate = first_open_gate(record);
 
     let feature_str = match &record.feature {
@@ -1065,22 +1097,6 @@ fn build_prompt_reminder(
     };
     let next_op = crate::verbs::status_full::next_operation(&facts);
 
-    let mut fields = Map::new();
-    fields.insert("phase".into(), record.phase.clone());
-    fields.insert("mode".into(), mode.clone());
-    fields.insert("next_action".into(), next_action.clone());
-    fields.insert(
-        "first_open_gate".into(),
-        gate.map_or(Value::Null, |g| Value::String(g.to_string())),
-    );
-    if triggers_due > 0 {
-        fields.insert("triggers_due".into(), Value::from(triggers_due as u64));
-    }
-    if let Some(cmd) = &next_op.command {
-        fields.insert("command".into(), Value::String(cmd.clone()));
-    }
-    let hash = sha1_hex(&jsjson::stringify(&Value::Object(fields)));
-
     let mut lines = vec![format!(
         "bee: phase={}{}",
         jsjson::js_to_string(&record.phase),
@@ -1090,8 +1106,11 @@ fn build_prompt_reminder(
             String::new()
         }
     )];
-    if js_truthy(&next_action) {
-        lines.push(format!("next: {}", jsjson::js_to_string(&next_action)));
+    if !next_text.is_empty() {
+        lines.push(format!("next: {next_text}"));
+    }
+    if handoff_waits {
+        lines.push("handoff: present it and WAIT — bee state handoff show".to_string());
     }
     if let Some(cmd) = &next_op.command {
         let run_from = next_op
@@ -1104,11 +1123,7 @@ fn build_prompt_reminder(
     if let Some(g) = gate {
         lines.push(format!("gate pending: {g}"));
     }
-    if triggers_due > 0 {
-        lines.push(format!("triggers due: {triggers_due} — bee triggers list --due"));
-    }
-    lines.truncate(5);
-    (lines.join("\n"), hash)
+    lines
 }
 
 fn inject_cache_path(root: &Path) -> PathBuf {

@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::jsjson;
+use crate::verbs::next_step::Standing;
 use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root_worktree, LinkedRoots, RootsWt};
 use crate::state::{bypass_level, read_config_raw};
@@ -287,12 +288,12 @@ fn capture_queue_blocker_line(ctx: &Ctx, cq: &Value) -> Option<String> {
 /// trigger or an unresolved manual trigger is a blocker — the whole point
 /// of the registry is that a deferred condition cannot sink silently.
 /// `None` when nothing is due and nothing awaits confirmation.
-fn trigger_queue_blocker_line(control: &Path) -> Option<String> {
+fn trigger_queue_line(control: &Path) -> Option<(usize, String)> {
     let (due, awaiting) = crate::verbs::triggers::due_and_manual_counts(control);
     if due == 0 && awaiting == 0 {
         return None;
     }
-    Some(format!("{due} trigger(s) due, {awaiting} awaiting confirmation"))
+    Some((due, format!("{due} trigger(s) due, {awaiting} awaiting confirmation")))
 }
 
 // ─── sweep door (sweep-at-every-door D1/D6) ────────────────────────────────
@@ -460,7 +461,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     let session_id = crate::session_identity::env_session_id();
     let pipeline = crate::hooks::session_preamble::resolve_pipeline(&ctx.root, session_id.as_deref());
     let mut lane_binding_blocker: Option<String> = None;
-    let status = if !pipeline.ok {
+    let (status, step, handoff_blocks) = if !pipeline.ok {
         let control_root = crate::hooks::session_preamble::control_root_for(&ctx.root);
         let bound_lane = session_id.as_deref().and_then(|sid| {
             crate::hooks::session_preamble::read_session(&control_root, sid)
@@ -471,11 +472,12 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         lane_binding_blocker = Some(format!(
             "broken lane binding: session is bound to lane \"{bound_lane}\", which is invalid, missing, or corrupt"
         ));
-        build_status_with_state(ctx, false, JMap::new())?
+        build_status_with_step(ctx, false, JMap::new())?
     } else if pipeline.source == "lane" {
-        build_status_with_state(ctx, false, pipeline.record)?
+        build_status_with_step(ctx, false, pipeline.record)?
     } else {
-        build_status(ctx, false)?
+        let state = read_state_full(ctx)?;
+        build_status_with_step(ctx, false, state)?
     };
     let feature = match status.get("feature") {
         None | Some(Value::Null) => Value::Null,
@@ -512,13 +514,14 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     let wayfinding_idle = pipeline_idle_for_wayfinding(&status);
     let wayfinding_frontier = first_frontier_effort(&status);
     let mut blockers: Vec<Value> = Vec::new();
+    let mut upkeep: Vec<Value> = Vec::new();
     if let Some(line) = sweep_blocker {
         blockers.push(json!(line));
     }
     if let Some(line) = lane_binding_blocker {
         blockers.push(json!(line));
     }
-    if opt_truthy(status.get("handoff")) {
+    if handoff_blocks {
         blockers.push(json!("pending handoff — surface it to the user and wait"));
     }
     // D1 (awaiting-human): a live wait is a BLOCKER here — the whole point
@@ -553,15 +556,15 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     }
     if let Some(cq) = status.get("capture_queue")
         && let Some(line) = capture_queue_blocker_line(ctx, cq) {
-            blockers.push(json!(line));
+            upkeep.push(json!(line));
         }
     // D2 (knowledge-distill-trigger C2): same control-root resolution
     // sweep_on_orient already performed above — a deferred condition's
     // registry entry surfaces here the moment it is due or awaiting a
     // human's confirmation.
     if let Ok(control) = sweep_cells::control_root(&ctx.root)
-        && let Some(line) = trigger_queue_blocker_line(&control) {
-            blockers.push(json!(line));
+        && let Some((due, line)) = trigger_queue_line(&control) {
+            if due > 0 { &mut blockers } else { &mut upkeep }.push(json!(line));
         }
     // kf-2 (D3): report-only, same voice as scribing debt / capture queue
     // just above — never gates a phase or changes an exit code.
@@ -577,7 +580,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         if hidden > 0 {
             named.push_str(&format!("; +{hidden} more"));
         }
-        blockers.push(json!(format!(
+        upkeep.push(json!(format!(
             "promote proposal unapplied: {} feature(s) — {named} — after you apply or decide to skip the proposals: {}",
             proposals.len(),
             shown
@@ -588,7 +591,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         )));
     }
     if let Some(debt) = crate::verbs::fix_at::debt(&ctx.root, chrono::Utc::now()).filter(|d| d.open() > 0) {
-        blockers.push(json!(format!(
+        upkeep.push(json!(format!(
             "fix-at debt: {} — run `bee backlog fix-at next`, then `bee backlog fix-at promote`",
             debt.describe()
         )));
@@ -600,7 +603,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
     // never pays that cost.
     let reclaimable = reclaimable_worktree_ids(&ctx.root);
     if reclaimable.len() > RECLAIMABLE_WORKTREES_SHOWN_FLOOR {
-        blockers.push(json!(format!(
+        upkeep.push(json!(format!(
             "{} worktree(s) reclaimable — merged, clean, and idle past the age threshold: run `bee worktree prune --dry-run` to see what it would remove.",
             reclaimable.len()
         )));
@@ -671,6 +674,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         work.insert("cells".into(), Value::Object(counts));
         work.insert("ready".into(), Value::Array(ready_ids.clone()));
         work.insert("blockers".into(), Value::Array(blockers));
+        work.insert("upkeep".into(), Value::Array(upkeep));
         packet.insert("work".into(), Value::Object(work));
     }
     if let Some(worktree) = &worktree {
@@ -709,6 +713,9 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
                 )),
             );
             next.insert("skill".into(), json!("bee-wayfinding"));
+            next.insert("standing".into(), json!(Standing::Current.name()));
+            next.insert("source".into(), json!("discovery"));
+            next.insert("check".into(), Value::Null);
         } else {
             next.insert(
                 "action".into(),
@@ -725,6 +732,9 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
                 })
                 .unwrap_or("bee-hive");
             next.insert("skill".into(), json!(skill));
+            next.insert("standing".into(), json!(step.standing.name()));
+            next.insert("source".into(), json!(step.source));
+            next.insert("check".into(), json!(step.check));
         }
 
         let control_root = crate::hooks::session_preamble::control_root_for(&ctx.root);
@@ -745,7 +755,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
 
         let facts = NextOpFacts {
             wayfinding_resume: wayfinding_resume.is_some(),
-            handoff: opt_truthy(status.get("handoff")),
+            handoff: handoff_blocks,
             ready_count,
             execution_gate_approved,
             feature: feature_str,
@@ -907,6 +917,10 @@ pub(crate) fn render_orient_text(packet: &JMap) -> String {
     if let Some(Value::Array(blockers)) = vget(&work, "blockers")
         && !blockers.is_empty() {
             lines.push(format!("blockers: {}", js_join(blockers, "; ")));
+        }
+    if let Some(Value::Array(upkeep)) = vget(&work, "upkeep")
+        && !upkeep.is_empty() {
+            lines.push(format!("upkeep: {} old debt line(s), not blockers — bee upkeep due", upkeep.len()));
         }
     if let Some(line) = worktree_line {
         lines.push(line);
