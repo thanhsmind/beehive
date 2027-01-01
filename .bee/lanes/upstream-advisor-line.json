@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "feature": "upstream-advisor-line",
+  "mode": "small",
+  "phase": "planning",
+  "approved_gates": {
+    "context": false,
+    "shape": true,
+    "execution": true,
+    "review": false,
+    "uat": false
+  },
+  "summary": "Feature \"upstream-advisor-line\" started at phase \"planning\" (lane).",
+  "next_action": "Continue bee-planning for \"upstream-advisor-line\" (lane).",
+  "created_at": "2027-01-01T07:06:16.543Z",
+  "run_state": "awaiting-approval",
+  "waiting_on": null,
+  "route": {
+    "class": "feature",
+    "lane": "small",
+    "flags": [],
+    "product_files": 1,
+    "rationale": "One function of prepare.rs; the replay is the proof",
+    "updated_at": "2027-01-01T07:06:16.601Z",
+    "feature": "upstream-advisor-line"
+  },
+  "merge_ready": {
+    "since": "2027-01-01T07:12:45.124Z",
+    "branch": "wt/upstream-advisor-line",
+    "worktree_id": "upstream-advisor-line",
+    "uat": "pending",
+    "blocked_by": []
+  }
+}

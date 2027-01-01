@@ -1,0 +1,120 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-7",
+  "title": "Check the last filter repair",
+  "role": "test",
+  "deps": [
+    "slp-6"
+  ],
+  "decisions": [
+    "4c97d09a-6793-4031-baf2-968f21f72152"
+  ],
+  "files": [
+    "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "action": "You did not write the code. With the real program on made data, repeat fault 4 of delivery.md, try some marked password forms that the coder did not name, and two plain sentences with a marked word that must stay. Extend .bee/tmp/slp-proof/proof.py and run all its parts one time. Do not run `bee test --affected`: the leader runs it. Update the result, the rows of point b, fault 4 and the code commit in delivery.md. Repair nothing. One commit with the trailer `cell: slp-7`. No push, no merge.",
+  "must_haves": {
+    "why": "The repair touches the filter that guards private text.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "Fault 4 has a new result from a worker that did not write the code"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/session-learning-pilot/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D6"
+    ],
+    "prohibitions": [
+      "Made data is never called a real case",
+      "No check is made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w7",
+    "outcome": "Fault 4 is repaired: 3 named and 10 new marked forms dropped, 4 marked plain sentences kept, all proof parts pass; commit 8878052b6a47661f3e37c2c03873e5cb26f71a7d",
+    "files_changed": [
+      "docs/history/session-learning-pilot/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T11:17:42.796Z",
+    "behavior_change": false,
+    "verification_evidence": "touched delivery.md only; the real program passed all parts of proof.py, 108 PASS and 0 FAIL",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2027-01-01T11:16:19.759Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 36,
+    "report": {
+      "outcome": "Fault 4 is repaired: 3 named and 10 new marked forms dropped, 4 marked plain sentences kept, all proof parts pass; commit 8878052b6a47661f3e37c2c03873e5cb26f71a7d",
+      "commit": "8878052b6a47661f3e37c2c03873e5cb26f71a7d",
+      "files": [
+        "docs/history/session-learning-pilot/delivery.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — touched delivery.md only; the real program passed all parts of proof.py, 108 PASS and 0 FAIL",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — the cell says that the leader runs it",
+        "the 10 new forms on the program before the repair — the red of slp-5 for the named forms is enough"
+      ],
+      "unknowns": [
+        "behaviour on real transcripts"
+      ],
+      "patch_id": "cce475be5fd74a31fe372cbc9ff36cb1f41d4b11"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — the cell says that the leader runs it",
+      "the 10 new forms on the program before the repair — the red of slp-5 for the named forms is enough"
+    ],
+    "unknowns": [
+      "behaviour on real transcripts"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 56860,
+    "cached": 278392,
+    "total": 335252,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 56860,
+        "cached": 278392,
+        "total": 335252
+      }
+    },
+    "jobs": [
+      "job-1798802180575-19945-1"
+    ]
+  }
+}

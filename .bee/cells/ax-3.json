@@ -1,0 +1,152 @@
+{
+  "id": "ax-3",
+  "feature": "adaptive-execution",
+  "title": "Show the signal where the leader reads the result of a run",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "ax-1",
+    "ax-2"
+  ],
+  "decisions": [
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "3668e624-a3c9-49a8-aa48-5e2f32219930",
+    "8f4d9de2-29a2-48d4-8272-dfd1ac19f77c",
+    "dcbd3965-be7e-4c2b-ba5f-7aa85ff63195",
+    "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+    "1d5ae8d3-f7b7-4726-b734-aa8e3cf9e89f"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/state.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "First delete the two #[cfg(test)] modules that ax-2 committed in herding/rounds.rs and verbs/cells/rounds.rs, with nothing else of those files: owner decisions 376bfeb1 and 38094a3d say no unit test comes in, and the order to write them was the mistake of the leader. Signal::line() of herding/rounds.rs already gives the signal line; call it. Where a herding run for a cell prints its settle hint (run.rs near 6556 and 6563), add the signal of herding/rounds.rs for that cell, computed after the run wrote its result: one line that starts with `signal: <name>` and holds the rounds, up to three shared phrases and the next step of the contract table; for the value none print nothing. On a stalled tiny or small cell the line also says to judge the lane again upward with bee route --set. The line never changes an exit code, a refusal or the settle command. Read config adaptive.signal the way other config keys are read: the value off prints no signal and records no trial; absent means on. Then contract:model-trial: with adaptive.model_trial on, a stalled code cell adds the arm line and one adaptive-trial row in .bee/logs/dispatch.jsonl, one time per cell and streak; with the key absent nothing of it happens. Give bee cells rounds the same arm text when the trial is on, with no row written. Commit no test: owner decisions 376bfeb1 and 38094a3d say no unit test comes in. Prove each of these with the built program on a made folder in a temp dir and put the commands and their output in your report: the run text for a cell with three same-phrase blocked rounds holds the same_cause line; with adaptive.signal off the text is byte-equal to the text before this cell; the trial row is written one time for two runs of one streak and the arm follows the id rule; with the key absent no row exists. Then run the verify line one time: on the stored cell caf-2 it must print the stalled signal.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+  "must_haves": {
+    "why": "A count the leader must go and look for changes no decision.",
+    "truths": [
+      "The result text of a run holds the signal line for a cell with repeated blocked rounds",
+      "adaptive.signal off gives the old text byte for byte",
+      "The model trial writes nothing unless adaptive.model_trial is on",
+      "No exit code or refusal changes"
+    ],
+    "out_of_scope": [
+      "A change of any dispatch",
+      "A scan of the repository"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-3-impl",
+    "outcome": "Herding runs print the signal and trial arm; caf-2 prints enough_evidence, not stalled, because its last round is done; d82bbdcaa",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+    ],
+    "deviations": [
+      "sync-ack: ax-5 writes the concept page; no skill names the run text"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T12:20:25.049Z",
+    "behavior_change": true,
+    "verification_evidence": "exit 0; the run signal, the off switch and the trial row shown with the built program on made folders; docs/history/adaptive-execution/evidence/ax-3-made-folder-runs.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+    "claimed_at": "2027-01-01T12:13:55.175Z",
+    "knowledge_delta": [],
+    "sync_ack": "ax-5 writes the concept page; no skill names the run text",
+    "mistakes": [
+      {
+        "wrong": "The leader wrote that caf-2 must print stalled, but its last round is done",
+        "better": "replay the contract on the stored rows before writing an expected value",
+        "fix_at": "none"
+      }
+    ],
+    "changed_lines": 261,
+    "report": {
+      "outcome": "Herding runs print the signal and trial arm; caf-2 prints enough_evidence, not stalled, because its last round is done; d82bbdcaa",
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json — green:live — exit 0; the run signal, the off switch and the trial row shown with the built program on made folders; docs/history/adaptive-execution/evidence/ax-3-made-folder-runs.md",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+      ],
+      "found": [
+        "a run with --inbox-session detaches with stdout and stderr to null, so the leader gets neither the settle hint nor the signal there",
+        "the safe-rm guard refused removing scratch in /tmp: /tmp/ax3-edit.py and /tmp/ax3-proof.YTH7Qm remain"
+      ],
+      "skipped": [
+        "bee test --affected — no bee command for it is allowed to this executor",
+        "existing and new tests — none run or added; owner ruled no unit test",
+        "real Paseo run — left to the independent tester",
+        "knowledge concept — left to cell ax-5",
+        "progress lines at each step — only the final one written"
+      ],
+      "unknowns": [
+        "two runs of one cell ending together could write two trial rows",
+        "whether D6 also means adaptive.signal off should hide the signal in bee cells rounds; it still shows there"
+      ],
+      "reaction": "partial",
+      "stopped": "the verify line prints enough_evidence for caf-2, not stalled — the last stored round of caf-2 is done and the contract gives enough_evidence; the order of the leader was wrong, the code follows the contract",
+      "commit": "d82bbdcaa",
+      "deviations": [],
+      "mistakes": [],
+      "patch_id": "2c80846726ae2fddc68b58f6c64205f54ab40d3e"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --affected — no bee command for it is allowed to this executor",
+      "existing and new tests — none run or added; owner ruled no unit test",
+      "real Paseo run — left to the independent tester",
+      "knowledge concept — left to cell ax-5",
+      "progress lines at each step — only the final one written"
+    ],
+    "unknowns": [
+      "two runs of one cell ending together could write two trial rows",
+      "whether D6 also means adaptive.signal off should hide the signal in bee cells rounds; it still shows there"
+    ],
+    "found": [
+      "a run with --inbox-session detaches with stdout and stderr to null, so the leader gets neither the settle hint nor the signal there",
+      "the safe-rm guard refused removing scratch in /tmp: /tmp/ax3-edit.py and /tmp/ax3-proof.YTH7Qm remain"
+    ],
+    "stopped": "the verify line prints enough_evidence for caf-2, not stalled — the last stored round of caf-2 is done and the contract gives enough_evidence; the order of the leader was wrong, the code follows the contract",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 132170,
+    "cached": 2132166,
+    "total": 2264336,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 132170,
+        "cached": 2132166,
+        "total": 2264336
+      }
+    },
+    "jobs": [
+      "job-1798805638904-7009-1"
+    ]
+  }
+}

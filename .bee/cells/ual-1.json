@@ -1,0 +1,125 @@
+{
+  "id": "ual-1",
+  "feature": "upstream-advisor-line",
+  "title": "Keep an advisor consult that was not run from using a place for an open item",
+  "lane": "small",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": true,
+  "action": "Read only `upstream_lines`, `left_open_lines`, `hard_fact`, `receiver_of` and `named_words` in prepare.rs. Today a `skipped` item such as `advisor consult — session rule forbids starting agents` prints one line in the upstream section and uses one of the six places of UPSTREAM_UNNAMED_LIMIT, so a real item is cut. Change it: a `skipped` item whose text before the first ` — ` is exactly the words `advisor consult` or `advisor-consult` (case does not matter, no other word), with the separator present, that has no hard fact in its full text and has no receiver (Receiver::Nobody), prints no line and uses no place. In its stead the head line of that source ends with `; no advisor consult`, one time, after `files` and the two marks that can follow it. Each other item keeps its present line, order and label: an item with one more word before the separator (`advisor consult door — not driven`, `fable advisor consult — not run`), an item with a hard word (`advisor consult — failed`), an item for this cell, the leader or another cell, and each `stopped` and `unknowns` item. If this was the only open item of all sources, the lead line UPSTREAM_LEAD is not printed. Then add two sentences on this rule to the paragraph `The upstream section hands over what a dependency left open.` of the knowledge page. Simplified Technical English, no code comment, no new test, no new dependency. Commit only the two files by name.",
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -p bee -- -D warnings",
+  "must_haves": {
+    "why": "In the replay of 917 cells, each of the 11 facts that the limit of six cut shares its source with one advisor consult line.",
+    "out_of_scope": [
+      "the worker prompt",
+      "the word list of hard facts",
+      "the limit of six",
+      "the deviation lines",
+      "the lead text"
+    ],
+    "truths": [
+      "An advisor consult that was not run uses no place of the six and stays visible as a mark on the head line",
+      "Each other open item keeps its line and label"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "substantive": "the rule in the upstream section"
+      }
+    ],
+    "key_links": [
+      "upstream_lines writes the mark that left_open_lines finds"
+    ],
+    "prohibitions": [
+      "No red, blocked, stopped or safety item is hidden"
+    ]
+  },
+  "tester_rule": true,
+  "trace": {
+    "worker": "ual-w1",
+    "outcome": "An advisor consult that was not run now takes no place of the six and shows as a head-line mark; commit 863a5945a",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T07:12:43.813Z",
+    "behavior_change": true,
+    "verification_evidence": "the leader ran bee test --affected --base main in the worktree: 20 of 20 commands passed; no test covers upstream_lines, so the behavior proof is the replay of 917 stored prompts with the function of the commit",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4eddebdb-7101-4322-b071-d6216c8cdf8f",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -p bee -- -D warnings",
+    "claimed_at": "2027-01-01T07:06:45.534Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 23,
+    "report": {
+      "outcome": "An advisor consult that was not run now takes no place of the six and shows as a head-line mark; commit 863a5945a",
+      "commit": "863a5945a2670e63d49713eb9486d26088dc36ca",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -p bee -- -D warnings — green:unit — the leader ran bee test --affected --base main in the worktree: 20 of 20 commands passed; no test covers upstream_lines, so the behavior proof is the replay of 917 stored prompts with the function of the commit",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "advisor consult (fable) — not run, small settled change",
+        "bee test --affected — not run, the brief forbids bee commands"
+      ],
+      "unknowns": [],
+      "found": [
+        "safe-rm refused removal of my scratch file /tmp/ual_edit.2139.py; it and /tmp/tmp.CsCkVLGkIZ are left over",
+        "no test in the crate matches the name filter `upstream` (the filtered run matched zero tests)"
+      ],
+      "patch_id": "dcd6a4ed94fd291e6f9577b230a1e61574690562"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "advisor consult (fable) — not run, small settled change",
+      "bee test --affected — not run, the brief forbids bee commands"
+    ],
+    "unknowns": [],
+    "found": [
+      "safe-rm refused removal of my scratch file /tmp/ual_edit.2139.py; it and /tmp/tmp.CsCkVLGkIZ are left over",
+      "no test in the crate matches the name filter `upstream` (the filtered run matched zero tests)"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 50637,
+    "cached": 208817,
+    "total": 259454,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 50637,
+        "cached": 208817,
+        "total": 259454
+      }
+    },
+    "jobs": [
+      "job-1798787209798-2323-1"
+    ]
+  }
+}

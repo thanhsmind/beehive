@@ -1,0 +1,150 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-4",
+  "title": "Close the password gaps, the stale rule and the model call of the harness",
+  "role": "code",
+  "deps": [
+    "slp-3"
+  ],
+  "decisions": [
+    "D4",
+    "D6",
+    "D7"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/**",
+    "docs/knowledge/**"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/CONTEXT.md",
+    "docs/history/session-learning-pilot/delivery.md",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs"
+  ],
+  "action": "Repair four faults. delivery.md describes 1, 2 and 3 with their steps.\n(1) filter.rs: a password, passwd, secret, token or api key that is followed by : or = and any value of one or more characters drops the block, with or without quotes on the key or on the value, for a number, a word or a short value. Keep in the packet: an empty value, a plain sentence that only names the word, such as \"the token count is 5\", and a value that is null, true, false or a placeholder in angle brackets. Do not change the shared rule in verbs/feedback.rs or scanners.rs.\n(2) sources.rs: an evidence entry with role owner_channel is stale when its quote stands in no user turn of a bound leader session any more. A decision row, a page or an agent turn does not keep it alive. Entries of another role keep today's rule.\n(3) docs/knowledge/areas/decision-memory/audit-log.md: write the page name so that knowledge_ratchet does not count a dangling path; do not raise the limit.\n(4) mod.rs model_turn: the learned feature is not the feature of the upkeep job. Today dispatch prepare answers ok false, reason stage_required, with exit 0, when that feature has an approved plan, and the harness then prints a wrong cause. Pass --feature session-learning to dispatch prepare. When the answer has ok false, print its reason and its fix. Jobs with that feature never bind as dev evidence.\nUpdate session-learning.md where its text changes. No code comment, no test file, no full suite. Show 1, 2 and the prepare answer of 4 with the real program on a throwaway project, in under a minute; do not start a model. Run the test knowledge_ratchet. One commit with the trailer `cell: slp-4`. No push, no merge.",
+  "must_haves": {
+    "why": "A short or unquoted password reached the prompt, and the real run could not call the model.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "The three password forms of delivery.md are not in the packet",
+      "A business rule whose owner turn is gone becomes stale",
+      "run reaches the model command for a feature that has an approved plan",
+      "knowledge_ratchet is green"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D4, D6, D7"
+    ],
+    "prohibitions": [
+      "No filter rule becomes weaker",
+      "No limit of a check is raised"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w4",
+    "outcome": "Four harness faults repaired and shown with the real program on made data; knowledge_ratchet green; commit 346a9dae952de212419e1077b81732f21190ae0a",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T11:08:55.508Z",
+    "behavior_change": false,
+    "verification_evidence": "2 passed; faults 1, 2 and 4 also shown with the built program on throwaway projects",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet",
+    "claimed_at": "2027-01-01T11:04:49.235Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/decision-memory/audit-log.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "no_mistakes": true,
+    "changed_lines": 66,
+    "report": {
+      "outcome": "Four harness faults repaired and shown with the real program on made data; knowledge_ratchet green; commit 346a9dae952de212419e1077b81732f21190ae0a",
+      "commit": "346a9dae952de212419e1077b81732f21190ae0a",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "docs/knowledge/areas/decision-memory/audit-log.md",
+        "docs/knowledge/areas/workflow-state/session-learning.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet — green:unit — 2 passed; faults 1, 2 and 4 also shown with the built program on throwaway projects",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite and bee test --affected — the cell forbids the full suite and the brief allows no such bee command",
+        "real model turn — the cell forbids starting a model",
+        "advisor consult — not needed; no agents allowed"
+      ],
+      "unknowns": [
+        "behaviour on real transcripts",
+        "a herding-model job under feature session-learning"
+      ],
+      "found": [
+        "the unchanged shared rule still drops `passwd = false.`, an empty `password=` before a `USER=...` line and a long unquoted <placeholder>",
+        "a business rule that quotes only the decision row has no owner_channel evidence and stays pending when the owner turn goes",
+        "rm of scratch /tmp/slp4.m1NQz7 refused by SAFE-RM; folder left in place, made data only"
+      ],
+      "patch_id": "596b2f281867294ca01a3e5f1e5a07cc6d181e59"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite and bee test --affected — the cell forbids the full suite and the brief allows no such bee command",
+      "real model turn — the cell forbids starting a model",
+      "advisor consult — not needed; no agents allowed"
+    ],
+    "unknowns": [
+      "behaviour on real transcripts",
+      "a herding-model job under feature session-learning"
+    ],
+    "found": [
+      "the unchanged shared rule still drops `passwd = false.`, an empty `password=` before a `USER=...` line and a long unquoted <placeholder>",
+      "a business rule that quotes only the decision row has no owner_channel evidence and stays pending when the owner turn goes",
+      "rm of scratch /tmp/slp4.m1NQz7 refused by SAFE-RM; folder left in place, made data only"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 101645,
+    "cached": 1044666,
+    "total": 1146311,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 101645,
+        "cached": 1044666,
+        "total": 1146311
+      }
+    },
+    "jobs": [
+      "job-1798801490179-13511-1"
+    ]
+  }
+}

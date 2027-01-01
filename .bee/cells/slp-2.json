@@ -1,0 +1,146 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-2",
+  "title": "Prove the harness through the real program",
+  "role": "test",
+  "deps": [
+    "slp-1",
+    "slp-3"
+  ],
+  "decisions": [
+    "4c97d09a-6793-4031-baf2-968f21f72152"
+  ],
+  "files": [
+    "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/CONTEXT.md"
+  ],
+  "action": "You did not write the code. Build the program of this checkout and use ONE small throwaway project that you onboard under .bee/tmp/slp-proof of this worktree, with made transcripts, jobs, cells, decisions and a git history. Call it made data, never a real case. Put the steps in one script that runs in about a minute, and run independent parts at the same time. Show with the real program: (a) pack finds the sources of one feature, joins a worker once, and drops turns of another feature of the same leader; (b) a password in `password: value` and in quoted-key form, a token and an email are not in the packet, the prompt or any output; (c) save refuses a forged quote, another feature, a functional claim on a commit that is not delivered, a business rule with agent text only, and a claim with a reason that no quote states; (d) the 9h, 14h, 16h example: the condition and the exception stay with their sources and the two later requests are not called delivered; (e) the same data again gives nothing_new, model_calls 0 and a file with the same bytes; (f) a reopened session continues at the mark, a half-written last line is not lost, and a rewritten transcript is detected and makes its old proposal stale; (g) a failed model call leaves the store as it was; (h) a superseded page is not in search or context and still in show; (i) recall prints only words that stand in a user turn, and a row with source user and no such turn is counted as unproven; (j) with the pilot on, knowledge context and a cell prompt hold the words, also for a holdout cell; with it off both outputs are equal byte for byte to the program of main apart from D10; (k) upkeep due without --kind never lists sessions, and a sessions run leaves last_run of kind knowledge as it was; (l) docs/knowledge and the capture queue are unchanged after run and save; (m) the four truths of cell slp-3. A model is not needed: use save, and a fake command for (g). Then run `bee test --affected --base main` one time. Write delivery.md: one row for each point with the command and the result, the red ones too, in short Simplified Technical English. Repair nothing in the product; report a fault with its steps. Add no test file. One commit with the trailer `cell: slp-2`. No push, no merge.",
+  "must_haves": {
+    "why": "The harness decides what counts as the owner's words, so a person who did not write it proves it.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "Each point a to m has a command and its result, or is named as not proven",
+      "The affected checks pass on the branch, or each red one is named with its state on main"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/session-learning-pilot/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D2 to D12"
+    ],
+    "prohibitions": [
+      "Made data is never called a real case",
+      "No check is made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w2",
+    "outcome": "Points a to m run on made data: 11 pass, b and f pass in part; 3 faults named, one is a red affected check that is green on main; commit ac46c53692a09c7a920cbc1fb492f38fe56e4212",
+    "files_changed": [
+      "docs/history/session-learning-pilot/delivery.md"
+    ],
+    "deviations": [
+      "sync-ack: a proof document only"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T11:05:42.755Z",
+    "behavior_change": false,
+    "verification_evidence": "17 passed; the change is one document",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2027-01-01T10:55:39.867Z",
+    "knowledge_delta": [],
+    "sync_ack": "a proof document only",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 83,
+    "report": {
+      "reaction": "partial",
+      "skipped": [
+        "second bee test --affected after the commit — the cell orders one run, and the commit adds one document",
+        "advisor consult — not needed, and slp-1 records that the owner asked for no more Fable",
+        "clippy and full suite on main — only the red test was compared"
+      ],
+      "unknowns": [
+        "a real model turn, its reply and its cost",
+        "behaviour on real project transcripts",
+        "a popup case: no permitted data holds one"
+      ],
+      "found": [
+        "passwords reach the packet as a quoted key with a number or unquoted value, and as password: value under 6 characters (filter.rs, scanners.rs)",
+        "a business rule stays pending_owner after its owner turn is rewritten, because the decision row still quotes it (sources.rs gather)",
+        "bee test --affected is red: knowledge_ratchet 332 against 331, from the path areas/workflow-state/session-learning.md in decision-memory/audit-log.md; green on main",
+        "the safe-rm guard refused removal of the cargo output wt-4c747389 of the copy of main; it stays on disk"
+      ],
+      "knowledge_used": [],
+      "principles_used": [],
+      "stopped": "a green run of bee test --affected — knowledge_ratchet is red, 332 against 331, see docs/history/session-learning-pilot/delivery.md; slp-4 repairs it and slp-5 runs it again",
+      "commit": "ac46c53692a09c7a920cbc1fb492f38fe56e4212",
+      "outcome": "Points a to m run on made data: 11 pass, b and f pass in part; 3 faults named, one is a red affected check that is green on main; commit ac46c53692a09c7a920cbc1fb492f38fe56e4212",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — 17 passed; the change is one document",
+      "mistakes": [],
+      "files": [
+        "docs/history/session-learning-pilot/delivery.md"
+      ],
+      "deviations": [],
+      "patch_id": "e68c908bca150f4d895acf64fe3d6f0358993f0f"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "second bee test --affected after the commit — the cell orders one run, and the commit adds one document",
+      "advisor consult — not needed, and slp-1 records that the owner asked for no more Fable",
+      "clippy and full suite on main — only the red test was compared"
+    ],
+    "unknowns": [
+      "a real model turn, its reply and its cost",
+      "behaviour on real project transcripts",
+      "a popup case: no permitted data holds one"
+    ],
+    "found": [
+      "passwords reach the packet as a quoted key with a number or unquoted value, and as password: value under 6 characters (filter.rs, scanners.rs)",
+      "a business rule stays pending_owner after its owner turn is rewritten, because the decision row still quotes it (sources.rs gather)",
+      "bee test --affected is red: knowledge_ratchet 332 against 331, from the path areas/workflow-state/session-learning.md in decision-memory/audit-log.md; green on main",
+      "the safe-rm guard refused removal of the cargo output wt-4c747389 of the copy of main; it stays on disk"
+    ],
+    "stopped": "a green run of bee test --affected — knowledge_ratchet is red, 332 against 331, see docs/history/session-learning-pilot/delivery.md; slp-4 repairs it and slp-5 runs it again",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 197887,
+    "cached": 2071931,
+    "total": 2269818,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 197887,
+        "cached": 2071931,
+        "total": 2269818
+      }
+    },
+    "jobs": [
+      "job-1798800940051-12514-1"
+    ]
+  }
+}

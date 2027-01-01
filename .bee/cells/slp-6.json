@@ -1,0 +1,137 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-6",
+  "title": "Drop a password whose key has Markdown marks",
+  "role": "code",
+  "deps": [
+    "slp-5"
+  ],
+  "decisions": [
+    "D6"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+    "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/delivery.md",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs"
+  ],
+  "action": "Repair fault 4 of delivery.md in assigned_secret of filter.rs: Markdown marks (asterisk, backtick, underscore, tilde) and quote marks between the key word and the : or = do not stop the match. A plain sentence that only names the word stays in the packet. Change nothing else in the filter. No code comment, no test file, no full suite. Show with the real program on a throwaway project, in under a minute, that the two texts of fault 4 and ***token***= ab1 are dropped and that two plain sentences with a marked word, such as \"the `token` count is 5\", stay. Update fault 4 and its row in delivery.md, and say that the coder showed it. Run the test repository_text_rules. One commit with the trailer `cell: slp-6`. No push, no merge.",
+  "must_haves": {
+    "why": "Agents write Markdown, so this form can occur in a real transcript.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "A password whose key has Markdown marks is not in the packet"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D6"
+    ],
+    "prohibitions": [
+      "No filter rule becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w6",
+    "outcome": "Password keys with Markdown marks are now dropped; plain marked sentences stay; commit be44371db",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+      "docs/history/session-learning-pilot/delivery.md"
+    ],
+    "deviations": [
+      "sync-ack: delivery.md is in the commit; the area page speaks of the rule in general"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T11:16:15.094Z",
+    "behavior_change": false,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:live — 17 passed; real pack before/after on a throwaway project drops the three password texts and keeps the two plain sentences; touched filter.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2027-01-01T11:13:36.904Z",
+    "knowledge_delta": [],
+    "sync_ack": "delivery.md is in the commit; the area page speaks of the rule in general",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "the three texts were shown to reach the packet before the edit"
+      }
+    ],
+    "changed_lines": 30,
+    "report": {
+      "outcome": "Password keys with Markdown marks are now dropped; plain marked sentences stay; commit be44371db",
+      "commit": "be44371db5e8d11a9b1eae21472d63235a553422",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+        "docs/history/session-learning-pilot/delivery.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:live — 17 passed; real pack before/after on a throwaway project drops the three password texts and keeps the two plain sentences; touched filter.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-red-before-green — the three texts were shown to reach the packet before the edit"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "clippy, full suite and bee test --affected — the cell orders no full suite",
+        "advisor consult — the start rules forbid agents",
+        "removal of /tmp/slp6.rYzJ8B — the safe-rm guard refused it"
+      ],
+      "unknowns": [
+        "behaviour on real transcripts",
+        "no tester has checked the repair"
+      ],
+      "patch_id": "4c63662e9688a88d9e7d5a6d953f723fe3e39854"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "clippy, full suite and bee test --affected — the cell orders no full suite",
+      "advisor consult — the start rules forbid agents",
+      "removal of /tmp/slp6.rYzJ8B — the safe-rm guard refused it"
+    ],
+    "unknowns": [
+      "behaviour on real transcripts",
+      "no tester has checked the repair"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 44510,
+    "cached": 290729,
+    "total": 335239,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 44510,
+        "cached": 290729,
+        "total": 335239
+      }
+    },
+    "jobs": [
+      "job-1798802017856-18830-1"
+    ]
+  }
+}

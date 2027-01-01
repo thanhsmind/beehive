@@ -1234,6 +1234,12 @@
     "contract:release-2-143-0",
     "contract:runtime-drift",
     "contract:harness-chores",
-    "contract:release-2-144-0"
+    "contract:release-2-144-0",
+    "contract:session-learning-pilot",
+    "adaptive-execution",
+    "contract:cell-rounds",
+    "contract:next-step-signal",
+    "contract:model-trial",
+    "contract:next-step-signal-r2"
   ]
 }

@@ -1,0 +1,148 @@
+{
+  "id": "ax-2",
+  "feature": "adaptive-execution",
+  "title": "Fold the runs of a cell and name the next-step signal",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "3668e624-a3c9-49a8-aa48-5e2f32219930",
+    "0609fb93-205e-49d6-a9cd-e5550be6186b",
+    "abb53193-5f42-4185-9b4d-e82e885f2fe2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/herding/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave_ledger.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/trace.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:cell-rounds and contract:next-step-signal of CONTEXT.md exactly. Data shape first, in the new herding/rounds.rs: a RoundStatus enum (Done, Blocked, Question, Hard with its label, Open), a RoundRow (job id, round, role, time, status, count of findings, phrases), a CellRounds (rows and the counts runs, rounds, done, blocked, hard_failures, open, tokens as an Option, ledger_attempts) and a Signal enum (EnoughEvidence, Progress, SameCause, Stalled, None) that carries the rounds and the shared phrases. One reader turns the files of the control root into rows; it parses each file one time at the edge and skips a file it cannot read. Two pure functions do the rest: fold(rows) and signal(rows, lane). Reuse the scrub helpers of verbs/cells/trace.rs for the phrase text when they fit; a content word is a word of letters that is not in a short fixed stop list you write. Then add the read-only verb bee cells rounds --id <cell> [--json] the way cells show is wired, with its catalog row, and regenerate what the catalog tests ask for. It resolves the control root as the other cells verbs do. Write no file anywhere. Tests whose names hold cell_rounds, on small made folders in a temp dir: a job with two result files is one run and two rounds; tokens are summed once per job and are absent when no job has them; a run with no result and a timed_out_idle ledger row is a hard failure and not blocked; trace.attempts is printed apart and not added; and for the signal one test for each row of the contract table, with a hard failure inside a streak.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_rounds",
+  "must_haves": {
+    "why": "The leader cannot see what the earlier runs of a cell showed.",
+    "truths": [
+      "bee cells rounds prints runs, rounds, blocked, hard failures, tokens and ledger_attempts of a cell",
+      "A continue round is not a second run",
+      "The signal follows the contract table for each of its five values",
+      "The verb writes no file"
+    ],
+    "out_of_scope": [
+      "The text of the run result",
+      "The model trial"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-2-impl",
+    "outcome": "bee cells rounds and the signal are in; repository_text_rules is red until one plan.md line gets --id (see report); commit b39de9bbf60b11260d15f33dbedf9b309e7574f7",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+      "packages/bee-rs/crates/bee/src/herding.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+    ],
+    "deviations": [
+      "sync-ack: ax-5 writes the concept page of the new verb"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T12:13:41.698Z",
+    "behavior_change": true,
+    "verification_evidence": "9 passed, fold, signal and verb",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_rounds",
+    "claimed_at": "2027-01-01T12:03:32.622Z",
+    "knowledge_delta": [],
+    "sync_ack": "ax-5 writes the concept page of the new verb",
+    "no_mistakes": true,
+    "changed_lines": 631,
+    "report": {
+      "outcome": "bee cells rounds and the signal are in; repository_text_rules is red until one plan.md line gets --id (see report); commit b39de9bbf60b11260d15f33dbedf9b309e7574f7",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_rounds — green:unit — 9 passed, fold, signal and verb",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+        "packages/bee-rs/crates/bee/src/herding.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ],
+      "found": [
+        "repository_text_rules fails (16 passed, 1 failed): docs/history/adaptive-execution/plan.md has 'bee cells rounds --json for' without --id; not my file",
+        "clippy --tests fails on files under crates/bee/tests and crates/fleet/tests that this cell did not touch",
+        "hatonce-3 round 2 shares a phrase ('live texts still'), unlike the CONTEXT.md fact"
+      ],
+      "skipped": [
+        "bee test --affected — not in the brief; the leader runs it"
+      ],
+      "unknowns": [
+        "a continue round with no result on a job that has an earlier result gets no row"
+      ],
+      "reaction": "partial",
+      "stopped": "repository_text_rules is red until docs/history/adaptive-execution/plan.md names --id on one line — the worker may not edit the plan; the leader repairs it",
+      "commit": "b39de9bbf60b11260d15f33dbedf9b309e7574f7",
+      "deviations": [],
+      "mistakes": [],
+      "patch_id": "84b6ea5b93da73063eff791d4c417c1fa79858e3"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --affected — not in the brief; the leader runs it"
+    ],
+    "unknowns": [
+      "a continue round with no result on a job that has an earlier result gets no row"
+    ],
+    "found": [
+      "repository_text_rules fails (16 passed, 1 failed): docs/history/adaptive-execution/plan.md has 'bee cells rounds --json for' without --id; not my file",
+      "clippy --tests fails on files under crates/bee/tests and crates/fleet/tests that this cell did not touch",
+      "hatonce-3 round 2 shares a phrase ('live texts still'), unlike the CONTEXT.md fact"
+    ],
+    "stopped": "repository_text_rules is red until docs/history/adaptive-execution/plan.md names --id on one line — the worker may not edit the plan; the leader repairs it",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 132683,
+    "cached": 1419344,
+    "total": 1552027,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 132683,
+        "cached": 1419344,
+        "total": 1552027
+      }
+    },
+    "jobs": [
+      "job-1798805016292-4366-1"
+    ]
+  }
+}
