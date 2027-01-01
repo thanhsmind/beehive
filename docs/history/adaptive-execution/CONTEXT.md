@@ -60,6 +60,12 @@ The line names the rounds and up to three shared phrases. A hard failure never c
 
 With `adaptive.model_trial` set to `on`, a `stalled` signal on a cell of role `code` adds one line with the arm and appends one row to `.bee/logs/dispatch.jsonl` with `source` `adaptive-trial`, the cell, the arm and the round count, one time per cell and streak. The arm is `trial` when the sum of the bytes of the cell id is even, else `control`. No dispatch changes by itself.
 
+## Amendments after the independent check (2027-01-01)
+
+- contract:next-step-signal-r2, store id `ab9e54c6-75a6-49ce-8963-d0099add4043`, replaces two points above: `enough_evidence` holds only when the last finished round is `done` and its role is `test`; a round with no result file, also a continue round, is a row with its ledger label.
+- `bee cells rounds` names how many jobs carry tokens.
+- Corrected facts: 494 of the 495 jobs of the window ran on Paseo; 8 of the 15 done rounds of `snav-6` rejected a cell; the repeat of `cni-2` came from a phrase of a passed check.
+
 ## Out of scope
 
 - Any change to the attempt budget, to a guard, to a gate, to a lane floor or to the tester rule.
