@@ -110,6 +110,8 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "advisor",
             "prior_rounds",
             "upstream",
+            "upstream_after_risks",
+            "feature_page",
             "worktree_root",
             "control_root",
             "original_request",

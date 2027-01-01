@@ -228,8 +228,10 @@ is a fix-first cell PLUS a mandatory captured learning on why the chosen
 scope missed.
 
 **New test, reuse and stop.** New behavior is proved by the smallest reliable
-check that covers it, not by one test per function. Add a test only when the
-changed behavior has a significant risk that no check touches. A project rule
+check that covers it, not by one test per function. A test that protects a
+behavior worth keeping is allowed, most of all a unit test of pure logic in
+memory; no change must add one. Add no quota, stress test, restored old test or
+new test layer unless the user or a project rule asks. A project rule
 that asks for tests, unit tests or a TDD flow is binding
 (`.bee/expertise/behavior-acceptance.md`, "Which risks count"). A rare case
 with a small effect is noted as not verified when

@@ -26,6 +26,11 @@
 | A failure's cause is not obvious from the output | Instrument before guessing |
 | A bug shipped despite a green suite | Every escaped bug is a gap in the proof |
 
+**The rule for a new test.** A test that protects a behavior worth keeping is
+allowed, most of all a unit test of pure logic in memory. No change must add
+one. Add no quota, stress test, restored old test or new test layer unless the
+user or a project rule asks.
+
 Start from the proof that exists. A new test is not owed when a command,
 journey, contract or test that exists already proves the behavior. When to run
 which check: [behavior-acceptance.md](behavior-acceptance.md) ("Three times to
@@ -306,8 +311,9 @@ example test the moment the generator finds one.
 When fixing a reported bug → see the failure before you touch the fix. Run a
 check that fails for the reported reason — the same wrong value, the same
 error. A command, journey, contract or test that exists already is enough.
-Write a new test only when no existing path can show the failure, or when a
-project rule or the user asks for one. A check that has never failed proves
+A new test is not owed for it. Write one when no existing path can show the
+failure, when a project rule or the user asks for one, or when it protects a
+behavior worth keeping. A check that has never failed proves
 nothing about the bug: it may be asserting the wrong thing, exercising the
 wrong path, or passing vacuously. The observed red is the evidence that this
 check detects this bug; the subsequent green is the evidence the fix works.

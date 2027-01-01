@@ -66,6 +66,20 @@ An easy API does not replace the minimum access right for a dangerous action.
 
 This section is the one home of this rule.
 
+**Small scope first.** Start with the smallest scope that keeps the condition
+that causes the fault. Widen only by the factor that is missing, when the check
+did not prove the required behavior. This chooses how to check; it does not
+lower what must be proven.
+
+| Surface | Start with | Widen when |
+|---|---|---|
+| Installer | a made folder with the files of the case | the fault needs a real upgrade or a real host |
+| Worktree | a small repository that also tracks `.bee/cells/` | the fault needs two live checkouts or a merge |
+| CLI | the real command on made data, with exit code and output | the fault needs state that other commands write |
+| Resume and dispatch | two real callers at the same time | the fault needs a real transport or a restart |
+| Parser | a unit test in memory with the real bad input | the fault is in how the text reaches the parser |
+| UI | one action in the running app | the fault needs a second view, a size or a slow network |
+
 | Time | What |
 |---|---|
 | DEV, quick | The worker runs the cheapest check that shows the changed part: the real command on sample data, one request, one action in an app that already runs, a contract, the reproduced bug, or a static check for structure and text. |
