@@ -202,7 +202,7 @@ One store file for each feature holds marks, proposals and runs, so one replace 
 
 ## Shape
 
-slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
+slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. slp-4 repairs the faults that slp-2 and the real run found, and slp-5 checks them. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
 
 ## Cells — current slice (preview)
 
@@ -378,17 +378,7 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
    "slp-3"
   ],
   "decisions": [
-   "D2",
-   "D3",
-   "D4",
-   "D5",
-   "D6",
-   "D7",
-   "D8",
-   "D9",
-   "D10",
-   "D11",
-   "D12"
+   "4c97d09a-6793-4031-baf2-968f21f72152"
   ],
   "files": [
    "docs/history/session-learning-pilot/delivery.md"
@@ -425,6 +415,121 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
+ },
+ {
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "open",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-4",
+  "title": "Close the password gaps, the stale rule and the model call of the harness",
+  "role": "code",
+  "deps": [
+   "slp-3"
+  ],
+  "decisions": [
+   "D4",
+   "D6",
+   "D7"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/**",
+   "docs/knowledge/**"
+  ],
+  "read_first": [
+   "docs/history/session-learning-pilot/CONTEXT.md",
+   "docs/history/session-learning-pilot/delivery.md",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs"
+  ],
+  "action": "Repair four faults. delivery.md describes 1, 2 and 3 with their steps.\n(1) filter.rs: a password, passwd, secret, token or api key that is followed by : or = and any value of one or more characters drops the block, with or without quotes on the key or on the value, for a number, a word or a short value. Keep in the packet: an empty value, a plain sentence that only names the word, such as \"the token count is 5\", and a value that is null, true, false or a placeholder in angle brackets. Do not change the shared rule in verbs/feedback.rs or scanners.rs.\n(2) sources.rs: an evidence entry with role owner_channel is stale when its quote stands in no user turn of a bound leader session any more. A decision row, a page or an agent turn does not keep it alive. Entries of another role keep today's rule.\n(3) docs/knowledge/areas/decision-memory/audit-log.md: write the page name so that knowledge_ratchet does not count a dangling path; do not raise the limit.\n(4) mod.rs model_turn: the learned feature is not the feature of the upkeep job. Today dispatch prepare answers ok false, reason stage_required, with exit 0, when that feature has an approved plan, and the harness then prints a wrong cause. Pass --feature session-learning to dispatch prepare. When the answer has ok false, print its reason and its fix. Jobs with that feature never bind as dev evidence.\nUpdate session-learning.md where its text changes. No code comment, no test file, no full suite. Show 1, 2 and the prepare answer of 4 with the real program on a throwaway project, in under a minute; do not start a model. Run the test knowledge_ratchet. One commit with the trailer `cell: slp-4`. No push, no merge.",
+  "must_haves": {
+   "why": "A short or unquoted password reached the prompt, and the real run could not call the model.",
+   "out_of_scope": [
+    "Codex and other runtimes",
+    "a schedule, a merge, a push or a release",
+    "a change of knowledge_used, knowledge_wrong or reflect",
+    "a popup result that no real data supports"
+   ],
+   "truths": [
+    "The three password forms of delivery.md are not in the packet",
+    "A business rule whose owner turn is gone becomes stale",
+    "run reaches the model command for a feature that has an approved plan",
+    "knowledge_ratchet is green"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D4, D6, D7"
+   ],
+   "prohibitions": [
+    "No filter rule becomes weaker",
+    "No limit of a check is raised"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet"
+ },
+ {
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "open",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-5",
+  "title": "Check the repaired faults of the harness",
+  "role": "test",
+  "deps": [
+   "slp-4"
+  ],
+  "decisions": [
+   "4c97d09a-6793-4031-baf2-968f21f72152"
+  ],
+  "files": [
+   "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/session-learning-pilot/delivery.md",
+   "docs/history/session-learning-pilot/CONTEXT.md"
+  ],
+  "action": "You did not write the code. Repeat only what slp-4 can change, with the real program on made data: faults 1 and 2 of delivery.md with their steps, some forms of a password that the worker did not name, two plain sentences that must stay, and a run for a feature with an approved bee-plan/v2 that reaches a fake model command. The script .bee/tmp/slp-proof/proof.py of slp-2 is in this worktree; extend it there and run all its parts one time, at the same time where they are independent. Then run `bee test --affected --base main` one time. Update delivery.md: the rows, the faults and the affected checks, as they are now. Repair nothing. One commit with the trailer `cell: slp-5`. No push, no merge.",
+  "must_haves": {
+   "why": "The repair touches the filter that guards private text.",
+   "out_of_scope": [
+    "Codex and other runtimes",
+    "a schedule, a merge, a push or a release",
+    "a change of knowledge_used, knowledge_wrong or reflect",
+    "a popup result that no real data supports"
+   ],
+   "truths": [
+    "Each fault of delivery.md has a new result",
+    "The affected checks pass, or each red one is named with its state on main"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/history/session-learning-pilot/delivery.md",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D4, D6, D7"
+   ],
+   "prohibitions": [
+    "Made data is never called a real case",
+    "No check is made weaker"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
  }
 ]
 ```
@@ -434,3 +539,5 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
 | slp-1 | Build the session learning harness for Claude sessions | see the JSON | — | A claim with a quote that is not in its source, or with another feature, is refused | `bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` |
 | slp-3 | Keep every record and every mark moving, and tighten the owner check | see the JSON | slp-1 | With more agent text than budget, the next pack on the same data gives nothing_new | `bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings` |
 | slp-2 | Prove the harness through the real program | docs/history/session-learning-pilot/delivery.md | slp-1, slp-3 | Each point a to m has a command and its result, or is named as not proven | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
+| slp-4 | Close the password gaps, the stale rule and the model call of the harness | see the JSON | slp-3 | The three password forms of delivery.md are not in the packet | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet` |
+| slp-5 | Check the repaired faults of the harness | docs/history/session-learning-pilot/delivery.md | slp-4 | Each fault of delivery.md has a new result | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
