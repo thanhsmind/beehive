@@ -1,0 +1,158 @@
+{
+  "id": "rbv-13",
+  "feature": "risk-based-verification",
+  "title": "Keep the build folder in the test record and correct two stale pages",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-10",
+    "rbv-8"
+  ],
+  "decisions": [
+    "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+    "609286ee-d1cf-463b-b17b-ee713c194b65"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+    "docs/knowledge/areas/workflow-state/session-learning.md"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Three gaps that rbv-8 found. (1) contract:rbv-test-record asks for the field target_dir in the record of bee test, and only the cell run has it: add it in run_recorded of verbs/test_runner.rs, from the same source as cells/cell_run.rs, and correct the sentence in verify-pipeline/overview.md that says the test record does not keep it. (2) ci-check-release-and-merge-gate.md still says that an ignored config or verify file makes a record prove nothing; since rbv-10 an ignored config is held by its hash and an ignored file under .bee/verify counts for nothing. (3) workflow-state/session-learning.md still says that new evidence never opens a fixed or checked cause again; merge in session_learning/verification.rs does it for evidence dated after the repair landed. Put the check of the new field in a test that exists for the record, or in one small test, with record_target in its name. Another worker edits verbs/cells at the same time: never stage its files. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target",
+  "must_haves": {
+    "why": "A page or a contract that the program does not follow misleads the next session.",
+    "truths": [
+      "The test record holds target_dir, null when the variable is absent",
+      "The three pages match the program"
+    ],
+    "out_of_scope": [
+      "A judgment on target_dir"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-13",
+    "outcome": "Test record keeps target_dir and three knowledge pages match the program; commit 5d3a353bcfb0138ba9e2ed0844ab209b5a8706f1",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "deviations": [
+      "sync-ack: suite-result-cache.md names CARGO_TARGET_DIR only as the cargo setting; the new record field does not change it"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:31:40.936Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target — green:unit — touched test_runner.rs, 1 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target",
+    "claimed_at": "2027-01-01T16:28:49.409Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "sync_ack": "suite-result-cache.md names CARGO_TARGET_DIR only as the cargo setting; the new record field does not change it",
+    "no_mistakes": true,
+    "changed_lines": 20,
+    "report": {
+      "outcome": "Test record keeps target_dir and three knowledge pages match the program; commit 5d3a353bcfb0138ba9e2ed0844ab209b5a8706f1",
+      "commit": "5d3a353bcfb0138ba9e2ed0844ab209b5a8706f1",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "docs/knowledge/areas/workflow-state/session-learning.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target — green:unit — touched test_runner.rs, 1 passed",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "advisor consult — the peer rule forbids starting agents",
+        "red run on the old code — not asked by the cell",
+        "separate run with CARGO_TARGET_DIR unset — the test compares against whatever the environment holds"
+      ],
+      "unknowns": [
+        "whether the clippy errors outside my files predate this feature"
+      ],
+      "found": [
+        "clippy --bin bee --tests -D warnings fails at verbs/session_learning/verification.rs:1037 and :1107",
+        "clippy --all-targets -D warnings fails in several crates/bee/tests/*.rs files"
+      ],
+      "patch_id": "059263a7bc98064e8891787dfacb67127942966c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "advisor consult — the peer rule forbids starting agents",
+      "red run on the old code — not asked by the cell",
+      "separate run with CARGO_TARGET_DIR unset — the test compares against whatever the environment holds"
+    ],
+    "unknowns": [
+      "whether the clippy errors outside my files predate this feature"
+    ],
+    "found": [
+      "clippy --bin bee --tests -D warnings fails at verbs/session_learning/verification.rs:1037 and :1107",
+      "clippy --all-targets -D warnings fails in several crates/bee/tests/*.rs files"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The test record holds target_dir, null when the variable is absent",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs record_target_dir_is_the_variable_or_null"
+          },
+          {
+            "requirement": "The three pages match the program",
+            "artifact": "docs/knowledge/areas/verify-pipeline/overview.md read against the program; rbv-7 found two sentences, repaired by rbv-15"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.763Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 52125,
+    "cached": 463986,
+    "total": 516111,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 52125,
+        "cached": 463986,
+        "total": 516111
+      }
+    },
+    "jobs": [
+      "job-1798820930277-24954-1"
+    ]
+  }
+}

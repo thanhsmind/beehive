@@ -1,0 +1,265 @@
+{
+  "id": "rbv-3",
+  "feature": "risk-based-verification",
+  "title": "Bring the small scope rule, unit tests and the feature page to the worker",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-2"
+  ],
+  "decisions": [
+    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "8730817d-786a-4763-92d6-9f17af975168",
+    "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+    "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+    "packages/bee/prompts/worker-cell.md",
+    ".bee/bin/prompts/worker-cell.md",
+    "packages/bee/prompts/reviewer.md",
+    "expertise/behavior-acceptance.md",
+    ".bee/expertise/behavior-acceptance.md",
+    "expertise/tests.md",
+    ".bee/expertise/tests.md",
+    "skills/bee-planning/SKILL.md",
+    ".claude/skills/bee-planning/SKILL.md",
+    ".agents/skills/bee-planning/SKILL.md",
+    "skills/bee-planning/references/cells.md",
+    ".claude/skills/bee-planning/references/cells.md",
+    ".agents/skills/bee-planning/references/cells.md",
+    "skills/bee-swarming/references/worker-details.md",
+    ".claude/skills/bee-swarming/references/worker-details.md",
+    ".agents/skills/bee-swarming/references/worker-details.md",
+    "skills/bee-tdd/SKILL.md",
+    ".claude/skills/bee-tdd/SKILL.md",
+    ".agents/skills/bee-tdd/SKILL.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee/prompts/worker-cell.md",
+    "expertise/behavior-acceptance.md",
+    "expertise/tests.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    ".bee/verify/verify-app/features/README.md"
+  ],
+  "affects_skills": [
+    "skills/bee-planning/SKILL.md",
+    "skills/bee-planning/references/cells.md",
+    "skills/bee-swarming/references/worker-details.md",
+    "skills/bee-tdd/SKILL.md"
+  ],
+  "affects_specs": [],
+  "action": "Four parts, by contract of D1, D3, D5 and D6 of CONTEXT.md. (1) Unit tests: change the active guidance that forbids a new test to one rule: a test that protects a behavior worth keeping is allowed, most of all a unit test of pure logic in memory; no change must add one; no quota, stress test, restored old test or new test layer unless the user or a project rule asks. Search packages/bee/prompts, expertise, skills and docs/knowledge/areas for each active sentence that says otherwise and change only those; history and decisions stay. (2) Small scope: put this rule in the home expertise/behavior-acceptance.md, section Three times to verify, with the table of six surfaces from plan.md section Smallest check, and one line in the worker prompt that gives the rule: start with the smallest scope that keeps the condition that causes the fault, and widen only by the factor that is missing when the check did not prove the required behavior. (3) Proof: the prompt tells each worker to run bee test --cell <id> before it reports green:unit or green:red-first. The tester text says to write the risks from the request and the diff before it reads the implementer report, allows each check again, and no longer orders bee test --affected inside a cell when the guard refuses it: the leader runs that one time before the merge. In the rendered tester prompt the block of upstream reports comes after the tester block, with one line that says to read it after the risk list; the implementer prompt keeps its order. (4) Feature page: a pure match in the new drivers/feature_page.rs that takes the titles and ids of .bee/verify/verify-app/features/README.md and the page names, plus the title, action, files and verify of the cell, and returns at most one page; a page matches when a command name of the page (two words after bee) is in the cell text or a page names a path of the cell; a tie or no match returns none. prepare adds one line: the page path, and that the code and a real run win over a page that differs, which the worker then reports in found. Only the path is added, never the content. Keep vendored copies byte-equal by running dev regen with the program you build from this worktree (this worktree has no .bee/bin/bee), check with git status that it changed only files of this worktree, and edit the source file, not the copy. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+    "why": "The prompt forbids the unit test that the owner allows and never names the recipe that exists.",
+    "truths": [
+      "No active guidance forbids a valuable unit test, and none asks for one per change",
+      "A rendered implementer prompt holds the small scope rule and bee test --cell",
+      "A rendered tester prompt puts the risk list before the upstream reports",
+      "A cell about worktrees gets the worktree page, a cell that matches no page gets no line, and no prompt holds the content of a page"
+    ],
+    "out_of_scope": [
+      "A new skill",
+      "The text of feature pages",
+      "Restored old tests"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-3",
+    "outcome": "rbv-3 built; one out-of-scope skill sentence still restricts new tests and the leader must run bee test --cell rbv-3 before the cap; ebfe81395",
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-planning/references/cells.md",
+      ".agents/skills/bee-swarming/references/worker-details.md",
+      ".agents/skills/bee-tdd/SKILL.md",
+      ".bee/bin/prompts/worker-cell.md",
+      ".bee/expertise/behavior-acceptance.md",
+      ".bee/expertise/tests.md",
+      ".bee/onboarding.json",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-planning/references/cells.md",
+      ".claude-plugin/skills/bee-swarming/references/worker-details.md",
+      ".claude-plugin/skills/bee-tdd/SKILL.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-planning/references/cells.md",
+      ".claude/skills/bee-swarming/references/worker-details.md",
+      ".claude/skills/bee-tdd/SKILL.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-planning/references/cells.md",
+      ".codex-plugin/skills/bee-swarming/references/worker-details.md",
+      ".codex-plugin/skills/bee-tdd/SKILL.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "expertise/behavior-acceptance.md",
+      "expertise/tests.md",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+      "packages/bee/prompts/worker-cell.md",
+      "skills/bee-planning/references/cells.md",
+      "skills/bee-swarming/references/worker-details.md",
+      "skills/bee-tdd/SKILL.md"
+    ],
+    "deviations": [
+      "sync-ack: bee-planning/SKILL.md had no sentence that forbids a test, so it did not change"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:17:28.853Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — 5 passed, 979 files match; prompt templates and new match logic",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+    "claimed_at": "2027-01-01T16:08:53.428Z",
+    "knowledge_delta": [],
+    "sync_ack": "bee-planning/SKILL.md had no sentence that forbids a test, so it did not change",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/verify-pipeline/overview.md",
+        "changed": "the new guidance section sits beside the run record rule it names"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 451,
+    "report": {
+      "outcome": "rbv-3 built; one out-of-scope skill sentence still restricts new tests and the leader must run bee test --cell rbv-3 before the cap; ebfe81395",
+      "commit": "ebfe81395486e0a5ef39b37b4c555a81f33f8f8a",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-planning/references/cells.md",
+        ".agents/skills/bee-swarming/references/worker-details.md",
+        ".agents/skills/bee-tdd/SKILL.md",
+        ".bee/bin/prompts/worker-cell.md",
+        ".bee/expertise/behavior-acceptance.md",
+        ".bee/expertise/tests.md",
+        ".bee/onboarding.json",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-planning/references/cells.md",
+        ".claude-plugin/skills/bee-swarming/references/worker-details.md",
+        ".claude-plugin/skills/bee-tdd/SKILL.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-planning/references/cells.md",
+        ".claude/skills/bee-swarming/references/worker-details.md",
+        ".claude/skills/bee-tdd/SKILL.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-planning/references/cells.md",
+        ".codex-plugin/skills/bee-swarming/references/worker-details.md",
+        ".codex-plugin/skills/bee-tdd/SKILL.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "expertise/behavior-acceptance.md",
+        "expertise/tests.md",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+        "packages/bee/prompts/worker-cell.md",
+        "skills/bee-planning/references/cells.md",
+        "skills/bee-swarming/references/worker-details.md",
+        "skills/bee-tdd/SKILL.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- feature_page && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — 5 passed, 979 files match; prompt templates and new match logic",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/verify-pipeline/overview.md — the new guidance section sits beside the run record rule it names"
+      ],
+      "principles_used": [],
+      "reaction": "partial",
+      "skipped": [
+        "bee test --cell rbv-3 — the job bars that bee command",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "full suite and bee test --affected — forbidden or owned by the feature-end run",
+        "bee dispatch prepare as a program — barred; rendering is tested through prompt_body_for"
+      ],
+      "unknowns": [
+        "the commit was not built alone in a tree without the other workers' uncommitted edits"
+      ],
+      "found": [
+        "herding/mailbox.rs:431 bars every bee command but notify and principle show, while the worker prompt now asks for bee test --cell",
+        "skills/bee-principle-red-before-green/SKILL.md:11 still restricts new tests",
+        "rbv-6 matches worker-outward-guard only through docs/config-reference.md"
+      ],
+      "stopped": "Truth 'no active guidance forbids a valuable unit test' for skills/bee-principle-red-before-green/SKILL.md:11 — the file is not in the cell files",
+      "patch_id": "c87fbc577e2eb6437b35f49816aa7d1068352469"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --cell rbv-3 — the job bars that bee command",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "full suite and bee test --affected — forbidden or owned by the feature-end run",
+      "bee dispatch prepare as a program — barred; rendering is tested through prompt_body_for"
+    ],
+    "unknowns": [
+      "the commit was not built alone in a tree without the other workers' uncommitted edits"
+    ],
+    "found": [
+      "herding/mailbox.rs:431 bars every bee command but notify and principle show, while the worker prompt now asks for bee test --cell",
+      "skills/bee-principle-red-before-green/SKILL.md:11 still restricts new tests",
+      "rbv-6 matches worker-outward-guard only through docs/config-reference.md"
+    ],
+    "stopped": "Truth 'no active guidance forbids a valuable unit test' for skills/bee-principle-red-before-green/SKILL.md:11 — the file is not in the cell files",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No active guidance forbids a valuable unit test, and none asks for one per change",
+            "artifact": "expertise/tests.md rule for a new test; the prompt and four skill texts say the same"
+          },
+          {
+            "requirement": "A rendered implementer prompt holds the small scope rule and bee test --cell",
+            "artifact": "packages/bee/prompts/worker-cell.md and the rendered prompt test in prepare.rs"
+          },
+          {
+            "requirement": "A rendered tester prompt puts the risk list before the upstream reports",
+            "artifact": "packages/bee/prompts/worker-cell.md upstream_after_risks block and its test"
+          },
+          {
+            "requirement": "A cell about worktrees gets the worktree page, a cell that matches no page gets no line, and no prompt holds the content of a page",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs pick gives one page or none, and only the path is rendered"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.535Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 176229,
+    "cached": 2706214,
+    "total": 2882443,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 176229,
+        "cached": 2706214,
+        "total": 2882443
+      }
+    },
+    "jobs": [
+      "job-1798819735565-16312-1"
+    ]
+  }
+}

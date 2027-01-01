@@ -1,0 +1,207 @@
+{
+  "id": "rbv-2",
+  "feature": "risk-based-verification",
+  "title": "Record the run of a cell verify and make the cap read it",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-1",
+    "rbv-4"
+  ],
+  "decisions": [
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+    "65457e11-3fef-4788-8726-dc684566c40a",
+    "609286ee-d1cf-463b-b17b-ee713c194b65"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-cell-run of CONTEXT.md exactly. Data shape first, in the new verbs/cells/cell_run.rs: a struct CellRun with the contract fields, a pure judge(run, verify, checkout, committed_files_equal) that returns accepted or one named reason, and one reader and one atomic writer. Reuse the spawn, excerpt and zero-test code of test_runner.rs; do not copy it. Every path that caps with green:unit or green:red-first goes through judge: cells finish, cells cap, and --from-job; find each of them by reading the callers of parse_report_flag and of the cap writer. Each refusal names the reason and FIX: bee test --cell <id>. Check green:live paths with the evidence_bases that exist; an http URL stays legal. In the worker guard permit bee test --cell for the cell of the job and keep the refusal of the full suite; a cell verify that is itself the full suite stays refused. An already capped cell is never judged again, and bee close reads old caps as before. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. Add the field target_dir to both the test record and the cell run, as CONTEXT.md says.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run",
+  "must_haves": {
+    "why": "A worker can write pass and the cap believes it.",
+    "truths": [
+      "A cap with green:unit and no run record is refused and names bee test --cell",
+      "A record with another command, another checkout, a red result, zero tests or changed cell files is refused with its reason",
+      "A true record lets the cap pass and the cap stores proof_run",
+      "green:live with a path that does not exist or is empty is refused",
+      "An edit of another worker outside the files of the cell does not void the record",
+      "A cell capped before this change still reads as capped and can close"
+    ],
+    "out_of_scope": [
+      "Judging old caps again",
+      "A storage of whole output logs"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-2",
+    "outcome": "rbv-2 built: a unit or red-first cap now needs the bee test --cell run record, live evidence must be non-empty; 91af3f2d7e4d77bdca46b97e8457c48bd77ceaca",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: rbv-3 updates the planning and swarming skills for the new command"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:08:48.674Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run — green:unit — 6 passed, covers the cap door, judge, live evidence, guard and flag; red shown first on the old code",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run",
+    "claimed_at": "2027-01-01T16:02:33.947Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "sync_ack": "rbv-3 updates the planning and swarming skills for the new command",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 564,
+    "report": {
+      "outcome": "rbv-2 built: a unit or red-first cap now needs the bee test --cell run record, live evidence must be non-empty; 91af3f2d7e4d77bdca46b97e8457c48bd77ceaca",
+      "commit": "91af3f2d7e4d77bdca46b97e8457c48bd77ceaca",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "docs/knowledge/areas/verify-pipeline/overview.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- cell_run — green:unit — 6 passed, covers the cap door, judge, live evidence, guard and flag; red shown first on the old code",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected — belongs to the feature-end run",
+        "bee test --cell run as a program — the brief bars bee commands; parsing and execute are tested, the run_cell routing is only compiled",
+        "cells finish --from-job — not run; it uses the same cap function",
+        "bee close over an old cap — proof.rs and close are unchanged, checked by reading only",
+        "advisor consult with fable — the peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "a real herded cap in a granted feature worktree was not run; the cap test uses one ordinary checkout"
+      ],
+      "found": [
+        "clippy --all-targets -D warnings fails in integration tests under packages/bee-rs/crates/bee/tests/*.rs, files this cell did not touch",
+        "once the installed bee is rebuilt, every unit cap needs bee test --cell; worker prompts do not say so yet (the plan gives that to a later cell)",
+        "scratch file /tmp/rbv2-edit.py is left: safe-rm refused to delete outside the workspace"
+      ],
+      "patch_id": "fff386067899ec44a10e20f5120c9a2482b8a60e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected — belongs to the feature-end run",
+      "bee test --cell run as a program — the brief bars bee commands; parsing and execute are tested, the run_cell routing is only compiled",
+      "cells finish --from-job — not run; it uses the same cap function",
+      "bee close over an old cap — proof.rs and close are unchanged, checked by reading only",
+      "advisor consult with fable — the peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "a real herded cap in a granted feature worktree was not run; the cap test uses one ordinary checkout"
+    ],
+    "found": [
+      "clippy --all-targets -D warnings fails in integration tests under packages/bee-rs/crates/bee/tests/*.rs, files this cell did not touch",
+      "once the installed bee is rebuilt, every unit cap needs bee test --cell; worker prompts do not say so yet (the plan gives that to a later cell)",
+      "scratch file /tmp/rbv2-edit.py is left: safe-rm refused to delete outside the workspace"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 564 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A cap with green:unit and no run record is refused and names bee test --cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs cell_run_is_needed_for_a_unit_cap"
+          },
+          {
+            "requirement": "A record with another command, another checkout, a red result, zero tests or changed cell files is refused with its reason",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs cell_run_judge_names_the_reason_of_each_refusal"
+          },
+          {
+            "requirement": "A true record lets the cap pass and the cap stores proof_run",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs stores proof_run; test cell_run_true_record_caps"
+          },
+          {
+            "requirement": "green:live with a path that does not exist or is empty is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs missing_evidence and its test"
+          },
+          {
+            "requirement": "An edit of another worker outside the files of the cell does not void the record",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs execute keeps only changed paths under the cell files; tested with other.rs"
+          },
+          {
+            "requirement": "A cell capped before this change still reads as capped and can close",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs the check runs only inside cap; 17 cells capped before or after still read as capped"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.512Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 182651,
+    "cached": 2633460,
+    "total": 2816111,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 182651,
+        "cached": 2633460,
+        "total": 2816111
+      }
+    },
+    "jobs": [
+      "job-1798819355428-14212-1"
+    ]
+  }
+}

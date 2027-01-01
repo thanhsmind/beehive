@@ -1,0 +1,169 @@
+{
+  "id": "rbv-16",
+  "feature": "risk-based-verification",
+  "title": "Check the repair of F1 on the built program",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rbv-15"
+  ],
+  "decisions": [
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+    "docs/history/risk-based-verification/reports/rbv-16.md",
+    "docs/history/risk-based-verification/evidence/rbv-16-runs.md"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "docs/history/risk-based-verification/reports/rbv-7.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Check only the repair of F1 and what it touches. Build the program of this checkout one time and use one throwaway repository of control-bee launch. Repeat the steps of F1 in reports/rbv-7.md and show the refusal that names the file. Then the opposite: two commits of one cell, bee test --cell after the second, a short list, and the cap passes. Then a cell with one commit, and two cells in one worktree where the other commits later. Follow the corrected recipe .bee/verify/verify-app/features/cells-and-proof.md at the changed lines and say if it works as written. Read the corrected sentences against the program. Run nothing else again. Write the report and the commands with their outputs, and commit them. Never run the full suite.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --help",
+  "must_haves": {
+    "why": "The repair of a rejected point needs a tester that did not write it.",
+    "truths": [
+      "F1 is refused on the built program and the refusal names the file",
+      "A true record with two commits caps",
+      "The corrected recipe works as written, or the report names the line that does not"
+    ],
+    "out_of_scope": [
+      "A repair of the code",
+      "The rest of the Test matrix"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-16",
+    "outcome": "F1 repair verified: cap and finish refuse the short list and name src/f.txt, true records cap; the recipe lines work on a fresh cell each but not in page order on one cell; commit 292a95d4683fca44dd1f3da43e390c7b6a321b4a",
+    "files_changed": [
+      "docs/history/risk-based-verification/reports/rbv-16.md",
+      "docs/history/risk-based-verification/evidence/rbv-16-runs.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T16:51:35.685Z",
+    "behavior_change": false,
+    "verification_evidence": "docs/history/risk-based-verification/evidence/rbv-16-runs.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --help",
+    "claimed_at": "2027-01-01T16:48:10.253Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-prove-it-works",
+        "changed": "drove each corrected recipe line in the built program, which showed that the page order fails"
+      }
+    ],
+    "changed_lines": 293,
+    "report": {
+      "outcome": "F1 repair verified: cap and finish refuse the short list and name src/f.txt, true records cap; the recipe lines work on a fresh cell each but not in page order on one cell; commit 292a95d4683fca44dd1f3da43e390c7b6a321b4a",
+      "commit": "292a95d4683fca44dd1f3da43e390c7b6a321b4a",
+      "files": [
+        "docs/history/risk-based-verification/reports/rbv-16.md",
+        "docs/history/risk-based-verification/evidence/rbv-16-runs.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --help — green:live — docs/history/risk-based-verification/evidence/rbv-16-runs.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-prove-it-works — drove each corrected recipe line in the built program, which showed that the page order fails"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — the cell says to run nothing else again; it takes the full suite for this diff (rbv-7)",
+        "full suite — forbidden by the cell",
+        "bee gate in the throwaway repository — barred for workers, so no sandbox cell was claimed",
+        "recipe lines 101-110 — not changed by the repair; read only"
+      ],
+      "unknowns": [
+        "The 50-commit limit of cell_commits was read in the code, not reproduced",
+        "The corrected recipe was capped on tiny copies of the fixture cell; the small fixture cell was refused because no claim registered a worker",
+        "The okf-profile sentence was checked against the code and the run of rbv-7, not run again"
+      ],
+      "found": [
+        "cells-and-proof.md lines 92-100 and 111-114: the cell is already capped after line 91, so these steps are refused with 'is already capped'; each step that caps needs a cell of its own",
+        "cells-and-proof.md line 95: the message no longer names three locator shapes",
+        "cell_commits reads only the last 50 commits, so a commit of the cell further back is not compared; the pages and CONTEXT.md say every trailer commit",
+        "bee cells cap capped tiny cells that were open and never claimed, while cells claim refused such cells because the execution gate was not approved"
+      ],
+      "patch_id": "9cb89cd56825e0f3eddb80c00895662430fdf731"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — the cell says to run nothing else again; it takes the full suite for this diff (rbv-7)",
+      "full suite — forbidden by the cell",
+      "bee gate in the throwaway repository — barred for workers, so no sandbox cell was claimed",
+      "recipe lines 101-110 — not changed by the repair; read only"
+    ],
+    "unknowns": [
+      "The 50-commit limit of cell_commits was read in the code, not reproduced",
+      "The corrected recipe was capped on tiny copies of the fixture cell; the small fixture cell was refused because no claim registered a worker",
+      "The okf-profile sentence was checked against the code and the run of rbv-7, not run again"
+    ],
+    "found": [
+      "cells-and-proof.md lines 92-100 and 111-114: the cell is already capped after line 91, so these steps are refused with 'is already capped'; each step that caps needs a cell of its own",
+      "cells-and-proof.md line 95: the message no longer names three locator shapes",
+      "cell_commits reads only the last 50 commits, so a commit of the cell further back is not compared; the pages and CONTEXT.md say every trailer commit",
+      "bee cells cap capped tiny cells that were open and never claimed, while cells claim refused such cells because the execution gate was not approved"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 293 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "F1 is refused on the built program and the refusal names the file",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-16.md table The repair, row 1"
+          },
+          {
+            "requirement": "A true record with two commits caps",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-16.md table The repair, row 2"
+          },
+          {
+            "requirement": "The corrected recipe works as written, or the report names the line that does not",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-16.md section The recipe names the lines"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.838Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 153319,
+    "cached": 1905136,
+    "total": 2058455,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 153319,
+        "cached": 1905136,
+        "total": 2058455
+      }
+    },
+    "jobs": [
+      "job-1798822091037-52511-1"
+    ]
+  }
+}

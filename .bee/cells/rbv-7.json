@@ -1,0 +1,198 @@
+{
+  "id": "rbv-7",
+  "feature": "risk-based-verification",
+  "title": "Check the four contracts on the built program",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rbv-1",
+    "rbv-2",
+    "rbv-3",
+    "rbv-4",
+    "rbv-5",
+    "rbv-6",
+    "rbv-8",
+    "rbv-9",
+    "rbv-10",
+    "rbv-11",
+    "rbv-12",
+    "rbv-13",
+    "rbv-14"
+  ],
+  "decisions": [
+    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+    "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+    "8730817d-786a-4763-92d6-9f17af975168",
+    "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+    "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+    "351835fd-1231-40ce-bce1-219428597eb2",
+    "862cd727-0dde-4031-8285-bce9526186de",
+    "609286ee-d1cf-463b-b17b-ee713c194b65",
+    "65457e11-3fef-4788-8726-dc684566c40a",
+    "d6feb8bb-10ad-47fc-ab66-dcc13db42870",
+    "db2e507d-59fa-47d1-add0-7013ce94fe81",
+    "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
+  ],
+  "files": [
+    "docs/history/risk-based-verification/reports/rbv-7.md",
+    "docs/history/risk-based-verification/evidence/rbv-7-runs.md"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "docs/history/risk-based-verification/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Write your risk list and cases from CONTEXT.md, the Test matrix of plan.md and the diff against main before you read a report of an implementer; commit that list first or put its time in the report. Build the program of this checkout one time. Use one throwaway repository that control-bee launch makes, and keep its use small. Run each row of the Test matrix with the real program, and save the commands and short outputs in the evidence file. Include attacks: the same HEAD with two uncommitted diffs, a commit of tested content, a prompt file changed after the run, a run of another checkout, a cap with green:unit and no run, a hand-written run record, a feature with two workers in one worktree, an upkeep run that is stopped in the model turn. State plainly that a local file can be forged by a worker with shell access when that is true. Then the paper check of section 3 of the PRD: take five to ten past bugs of this repository from docs/knowledge/patterns, git log and capped cells, and for each write the condition that caused it, the smallest check that keeps it, and whether the six-row table would have picked a check that misses it. Read the pages that rbv-8 changed against the program and name each sentence that is not true. Repair no product code. Never run the full suite, no second clone, no load test. Commit the report. Also check the sync door repair of rbv-12 with two cells in one worktree, and that a worker brief made by the built program allows bee test --cell.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep verification status --json",
+  "must_haves": {
+    "why": "The writer of the code must not be the one who says it works.",
+    "truths": [
+      "Each row of the Test matrix has a command, a result and a verdict",
+      "Each wrong or unproven row is named",
+      "The paper check holds five to ten real past bugs with their source"
+    ],
+    "out_of_scope": [
+      "A repair of the code"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-7",
+    "outcome": "Check done: feature rejected on one point (F1): with two trailer commits a short file list caps an untested file; the other Test matrix rows hold, two of them by unit test or stub; 25a2e93304d398aac6084f07f6ef7d78cfb21586",
+    "files_changed": [
+      "docs/history/risk-based-verification/reports/rbv-7.md",
+      "docs/history/risk-based-verification/evidence/rbv-7-runs.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T16:43:31.793Z",
+    "behavior_change": false,
+    "verification_evidence": "docs/history/risk-based-verification/evidence/rbv-7-runs.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep verification status --json",
+    "claimed_at": "2027-01-01T16:34:34.594Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "changed": "it names the verbs a worker may not run, so the merge door was read through bee orient"
+      }
+    ],
+    "changed_lines": 490,
+    "report": {
+      "outcome": "Check done: feature rejected on one point (F1): with two trailer commits a short file list caps an untested file; the other Test matrix rows hold, two of them by unit test or stub; 25a2e93304d398aac6084f07f6ef7d78cfb21586",
+      "commit": "25a2e93304d398aac6084f07f6ef7d78cfb21586",
+      "files": [
+        "docs/history/risk-based-verification/reports/rbv-7.md",
+        "docs/history/risk-based-verification/evidence/rbv-7-runs.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep verification status --json — green:live — docs/history/risk-based-verification/evidence/rbv-7-runs.md",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md — it names the verbs a worker may not run, so the merge door was read through bee orient"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "bee test --affected --base main — a leader step; its dry run says it takes the full suite, because router.rs is a shared path",
+        "a real bee worktree merge with its cleanup line — refused to workers; the door was read through bee orient, the cleanup line by unit test only",
+        "a prompt or brief made through bee dispatch prepare or bee herding run — refused to workers; checked by unit tests and the guard of the built program",
+        "bee cells finish --from-job — not run",
+        "an upkeep run with a real model — the plan gives it to the leader; a stub was used",
+        "advisor consult with fable — the peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "whether the merge waiver and the refusal for an unreadable HEAD work in the real program",
+        "whether a real cleanup prints left_build_folders"
+      ],
+      "found": [
+        "F1, rbv-2 and rbv-10: committed_files_equal (cells/cell_run.rs:166) reads only the newest trailer commit; cell_commits of leader_check.rs returns all of them",
+        "A run record or test record written by hand is accepted; the knowledge page says so",
+        "docs/knowledge/areas/verify-pipeline/overview.md lines 85 and 106 are not true as written",
+        "A cause with evidence only from leader sessions never gets a check order, and okf-profile/overview.md does not say it",
+        ".bee/verify/verify-app/features/cells-and-proof.md lines 88 and 109 cap green:unit with no bee test --cell, which the program now refuses",
+        "Paper check: the six-row table misses 4 of 10 past bugs, each time because the condition is in the environment of the caller"
+      ],
+      "stopped": "bee worktree merge, bee dispatch prepare, bee herding run and bee gate not run, also not in the throwaway repository — the worker guard names them as leader steps and refused bee gate",
+      "patch_id": "8e712df13162bf7099a9fb18e346c333665d900e"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --affected --base main — a leader step; its dry run says it takes the full suite, because router.rs is a shared path",
+      "a real bee worktree merge with its cleanup line — refused to workers; the door was read through bee orient, the cleanup line by unit test only",
+      "a prompt or brief made through bee dispatch prepare or bee herding run — refused to workers; checked by unit tests and the guard of the built program",
+      "bee cells finish --from-job — not run",
+      "an upkeep run with a real model — the plan gives it to the leader; a stub was used",
+      "advisor consult with fable — the peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "whether the merge waiver and the refusal for an unreadable HEAD work in the real program",
+      "whether a real cleanup prints left_build_folders"
+    ],
+    "found": [
+      "F1, rbv-2 and rbv-10: committed_files_equal (cells/cell_run.rs:166) reads only the newest trailer commit; cell_commits of leader_check.rs returns all of them",
+      "A run record or test record written by hand is accepted; the knowledge page says so",
+      "docs/knowledge/areas/verify-pipeline/overview.md lines 85 and 106 are not true as written",
+      "A cause with evidence only from leader sessions never gets a check order, and okf-profile/overview.md does not say it",
+      ".bee/verify/verify-app/features/cells-and-proof.md lines 88 and 109 cap green:unit with no bee test --cell, which the program now refuses",
+      "Paper check: the six-row table misses 4 of 10 past bugs, each time because the condition is in the environment of the caller"
+    ],
+    "stopped": "bee worktree merge, bee dispatch prepare, bee herding run and bee gate not run, also not in the throwaway repository — the worker guard names them as leader steps and refused bee gate",
+    "warnings": [
+      "advisory: this cap's commit changes 490 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each row of the Test matrix has a command, a result and a verdict",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-7.md"
+          },
+          {
+            "requirement": "Each wrong or unproven row is named",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-7.md F1 and the section The pages"
+          },
+          {
+            "requirement": "The paper check holds five to ten real past bugs with their source",
+            "artifact": "docs/history/risk-based-verification/reports/rbv-7.md Paper check, ten bugs"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.627Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 332461,
+    "cached": 4175845,
+    "total": 4508306,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 332461,
+        "cached": 4175845,
+        "total": 4508306
+      }
+    },
+    "jobs": [
+      "job-1798821275384-26882-1"
+    ]
+  }
+}

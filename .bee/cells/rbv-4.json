@@ -1,0 +1,197 @@
+{
+  "id": "rbv-4",
+  "feature": "risk-based-verification",
+  "title": "List build folders by owner and name the one a closed checkout leaves",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+    "ccda818d-0048-46e6-a0c5-d46030080ca0"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "scripts/own-profile.sh",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+    "scripts/own-profile.sh"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-build-caches of CONTEXT.md exactly. Data shape in the new verbs/worktree/caches.rs: an enum State {Active, Gone, Unknown(reason)}, a struct Folder (path, owner, state, files, bytes) and a pure classify(name, owner_text, facts) where facts are values read one time at the edge. Resolve the target folder from CARGO_TARGET_DIR, else from cargo metadata --no-deps; when neither is readable say so and exit 0 with an empty list. Wire bee worktree caches [--json] the way bee worktree prune is wired, with its catalog row, and regenerate with the program of this worktree. A lock counts as open only when it can be seen; when /proc cannot be read, the lock state is unknown and the folder stays listed by its other facts with the field lock_known false. In the cleanup of a merge and in the prune outcome add one line and one JSON field for the left folder, and compute it before the checkout goes away. In scripts/own-profile.sh write checkout-path before the build starts (make the profile folder when it is absent) and keep the write after the build. Never delete or move a folder, also not in a test: a test makes its own folders in a temp dir and leaves them to the temp dir guard. Coordination: rbv-1 edits verbs/worktree/handlers.rs at the merge door at the same time; keep your edit there small, or do without it. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+  "must_haves": {
+    "why": "Orphan folders grow because nothing names them when a checkout closes.",
+    "truths": [
+      "A folder whose owner path exists is active",
+      "A folder inside this repository whose owner path is gone and whose hash fits is gone",
+      "No owner file, a wrong hash, a link or an owner outside the repository is unknown and never counts as reclaimable",
+      "A cleanup names the folder and its bytes and the folder is still there after it",
+      "A build that fails leaves checkout-path"
+    ],
+    "out_of_scope": [
+      "Deletion of any folder",
+      "A new config key"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-4",
+    "outcome": "bee worktree caches lists build folders by owner; merge cleanup and prune name the left folder; owner file written before the build; dfefeec2f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "scripts/own-profile.sh",
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+    ],
+    "deviations": [
+      "sync-ack: The catalog payload gains one row; the pages on prune and the command surface are brought in line by rbv-8"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:01:46.921Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — owner states and the left folder; merge, prune, listing and failed-build owner file shown on the real program",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+    "claimed_at": "2027-01-01T15:55:17.438Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+    ],
+    "sync_ack": "The catalog payload gains one row; the pages on prune and the command surface are brought in line by rbv-8",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "extended it with the owner file and the limits of the list"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 475,
+    "report": {
+      "outcome": "bee worktree caches lists build folders by owner; merge cleanup and prune name the left folder; owner file written before the build; dfefeec2f",
+      "commit": "dfefeec2f82d5da53b8ce549df2f8a96d5c56ccb",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "scripts/own-profile.sh",
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — owner states and the left folder; merge, prune, listing and failed-build owner file shown on the real program",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — extended it with the owner file and the limits of the list"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "Windows and macOS build — only Linux here"
+      ],
+      "unknowns": [
+        "open-lock detection was not shown against a running cargo build; it is covered by the classify table only",
+        "the /proc-unreadable path (lock_known false) was not run"
+      ],
+      "found": [
+        "This host sets a separate CARGO_TARGET_DIR for each checkout, so a closed worktree's folder is outside the caller's build folder and is not named; the contract forbids looking elsewhere",
+        "Checkouts made by bee worktree new lie beside the repository, so the list calls them unknown and never gone"
+      ],
+      "patch_id": "a6f3161f094f995531b908ffbac38b9074a7011e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "Windows and macOS build — only Linux here"
+    ],
+    "unknowns": [
+      "open-lock detection was not shown against a running cargo build; it is covered by the classify table only",
+      "the /proc-unreadable path (lock_known false) was not run"
+    ],
+    "found": [
+      "This host sets a separate CARGO_TARGET_DIR for each checkout, so a closed worktree's folder is outside the caller's build folder and is not named; the contract forbids looking elsewhere",
+      "Checkouts made by bee worktree new lie beside the repository, so the list calls them unknown and never gone"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A folder whose owner path exists is active",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs classify"
+          },
+          {
+            "requirement": "A folder inside this repository whose owner path is gone and whose hash fits is gone",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs classify and is_inside"
+          },
+          {
+            "requirement": "No owner file, a wrong hash, a link or an owner outside the repository is unknown and never counts as reclaimable",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs classify; only gone is in reclaimable_bytes"
+          },
+          {
+            "requirement": "A cleanup names the folder and its bytes and the folder is still there after it",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs left_in test; the file is there after it. A real merge cleanup is checked at this merge"
+          },
+          {
+            "requirement": "A build that fails leaves checkout-path",
+            "artifact": "scripts/own-profile.sh write_owner runs before cargo"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.558Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 148079,
+    "cached": 2248434,
+    "total": 2396513,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 148079,
+        "cached": 2248434,
+        "total": 2396513
+      }
+    },
+    "jobs": [
+      "job-1798818926931-11887-1"
+    ]
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "id": "rbv-12",
+  "feature": "risk-based-verification",
+  "title": "Judge a cap by the commits of its own cell",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-2"
+  ],
+  "decisions": [
+    "862cd727-0dde-4031-8285-bce9526186de",
+    "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair cause UC-527e129372 at its source. In cap_cell_with_origin of cells/handlers_close.rs the sync door fills touched_set from head_commit_numstat(&history_root), the HEAD commit of the shared worktree, so a cell is refused for the files of another cell that committed later. Take the files from the commits that carry the trailer of this cell instead; cell_commit_files of finish_support.rs reads them already, so reuse it and add no second reader. The listed files still count. A cell with no commit of its own is judged on its listed files. Do not loosen a check of sync_door.rs. Read the other caller of head_commit_numstat: it already asks for the trailer on HEAD; leave it. Show one red first: two cells in one repository, the second commits after the first, and the cap of the first is refused for a file of the second. The name of the test holds own_commit. Another worker edits docs/knowledge at the same time: never stage its files. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit",
+  "must_haves": {
+    "why": "Each wave of parallel cells pays for wrong refusals with a sync-ack that hides the true ones.",
+    "truths": [
+      "A later commit of another cell does not refuse a cap",
+      "A file of an own commit that the cap does not list is still judged",
+      "A cell with no commit is judged on its listed files"
+    ],
+    "out_of_scope": [
+      "A change of the rules in sync_door.rs"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-12",
+    "outcome": "The cap sync door now judges the files of the cell's own trailer commits plus the listed files; f37f20677f1c0e3a33f531f25fc0d54497ce88f0",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "deviations": [
+      "sync-ack: No skill names how the door picks its files; the concept page is updated in the commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:32:08.654Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit — green:unit — touched handlers_close.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit",
+    "claimed_at": "2027-01-01T16:28:34.570Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "sync_ack": "No skill names how the door picks its files; the concept page is updated in the commit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "changed": "kept the tester-without-file skip of commit files and updated B50"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 92,
+    "report": {
+      "outcome": "The cap sync door now judges the files of the cell's own trailer commits plus the listed files; f37f20677f1c0e3a33f531f25fc0d54497ce88f0",
+      "commit": "f37f20677f1c0e3a33f531f25fc0d54497ce88f0",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit — green:unit — touched handlers_close.rs",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md — kept the tester-without-file skip of commit files and updated B50"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected and bee test --cell — the brief bars bee commands",
+        "advisor consult with fable — the peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "cap through --from-job and cells finish not run end to end — both use the same cap function"
+      ],
+      "found": [
+        "clippy -D warnings fails on two errors in verbs/session_learning/verification.rs (lines 1036, 1107), outside this cell",
+        "sync_door.rs freshness check still reads changed words from HEAD^..HEAD, so an own commit that is not HEAD offers no words"
+      ],
+      "patch_id": "90240ee6f52abe342460c13173dc562b7d849490"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected and bee test --cell — the brief bars bee commands",
+      "advisor consult with fable — the peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "cap through --from-job and cells finish not run end to end — both use the same cap function"
+    ],
+    "found": [
+      "clippy -D warnings fails on two errors in verbs/session_learning/verification.rs (lines 1036, 1107), outside this cell",
+      "sync_door.rs freshness check still reads changed words from HEAD^..HEAD, so an own commit that is not HEAD offers no words"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A later commit of another cell does not refuse a cap",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs cap_sync_door_reads_the_own_commit_of_the_cell, c-1"
+          },
+          {
+            "requirement": "A file of an own commit that the cap does not list is still judged",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs same test, c-3"
+          },
+          {
+            "requirement": "A cell with no commit is judged on its listed files",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs same test, c-5 and c-6"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.740Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 70908,
+    "cached": 574576,
+    "total": 645484,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 70908,
+        "cached": 574576,
+        "total": 645484
+      }
+    },
+    "jobs": [
+      "job-1798820915352-24352-1"
+    ]
+  }
+}

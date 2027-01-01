@@ -1,0 +1,183 @@
+{
+  "id": "rbv-15",
+  "feature": "risk-based-verification",
+  "title": "Compare the files of every commit of a cell and correct what the tester found",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-14",
+    "rbv-10"
+  ],
+  "decisions": [
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+    "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/knowledge/areas/okf-profile/overview.md",
+    ".bee/verify/verify-app/features/cells-and-proof.md",
+    "expertise/behavior-acceptance.md",
+    ".bee/expertise/behavior-acceptance.md",
+    "docs/history/codex-harness-hardening/release-manifest.json",
+    ".bee/onboarding.json"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "docs/history/risk-based-verification/reports/rbv-7.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair finding F1 of docs/history/risk-based-verification/reports/rbv-7.md. committed_files_equal in cells/cell_run.rs takes one commit from commit_with_trailer, so a file of an older commit of the same cell hides behind a short list. Compare the listed files together with the input paths of every commit that cell_commits of cells/leader_check.rs returns, all against the newest of them; keep the refusal for no listed file and no commit. First show the red of F1 in a test whose name holds every_commit. Then correct the two sentences of verify-pipeline/overview.md and the one of okf-profile/overview.md that the report names under The pages, and the recipe .bee/verify/verify-app/features/cells-and-proof.md lines 88 and 109, which cap green:unit with no bee test --cell before it; keep the recipe small. Last, the paper check of that report: below the table of Small scope first in expertise/behavior-acceptance.md add one sentence that the caller is part of the condition, so keep the same stdin, environment variables, ignore rules and parallel threads when the fault can depend on them. Run dev regen with the program you build from this worktree and check with git status that it changed only files of this worktree. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+    "why": "A cell with a second round could claim a pass on a file that never ran.",
+    "truths": [
+      "With two commits of one cell a short list is refused and the refusal names the untested file",
+      "A cell whose tested content equals its newest commit still caps",
+      "The recipe and the three sentences match the program"
+    ],
+    "out_of_scope": [
+      "A signature on the records"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-15",
+    "outcome": "F1 repaired: the cap compares the input paths of every commit of the cell; pages, recipe and guidance corrected. 7b47fc1fd1571641d4e32e60b2252397652ac8b1",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/okf-profile/overview.md",
+      ".bee/verify/verify-app/features/cells-and-proof.md",
+      ".claude/skills/verify-app/features/cells-and-proof.md",
+      ".agents/skills/verify-app/features/cells-and-proof.md",
+      "expertise/behavior-acceptance.md",
+      ".bee/expertise/behavior-acceptance.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      ".bee/onboarding.json"
+    ],
+    "deviations": [
+      "sync-ack: No skill names the compared files; pages and recipe are in the commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:48:08.643Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — touched cell_run.rs and managed guidance copies",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+    "claimed_at": "2027-01-01T16:44:05.242Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/okf-profile/overview.md"
+    ],
+    "sync_ack": "No skill names the compared files; pages and recipe are in the commit",
+    "no_mistakes": true,
+    "changed_lines": 110,
+    "report": {
+      "outcome": "F1 repaired: the cap compares the input paths of every commit of the cell; pages, recipe and guidance corrected. 7b47fc1fd1571641d4e32e60b2252397652ac8b1",
+      "commit": "7b47fc1fd1571641d4e32e60b2252397652ac8b1",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/okf-profile/overview.md",
+        ".bee/verify/verify-app/features/cells-and-proof.md",
+        ".claude/skills/verify-app/features/cells-and-proof.md",
+        ".agents/skills/verify-app/features/cells-and-proof.md",
+        "expertise/behavior-acceptance.md",
+        ".bee/expertise/behavior-acceptance.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        ".bee/onboarding.json"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — touched cell_run.rs and managed guidance copies",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected and bee test --cell — the brief bars bee commands",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "drive of the recipe in a control-bee sandbox — it needs bee cell commands, which the brief bars"
+      ],
+      "unknowns": [
+        "the corrected recipe steps were checked against code and unit tests, not driven",
+        "the cap with two commits was exercised by the unit test, not end to end through cells cap or finish"
+      ],
+      "found": [
+        "cells-and-proof.md, self-cap step: the recorded green:live proof line 'DUMMY.txt created with hello' names no evidence locator, which the same page says is refused; left unchanged",
+        "/tmp/rbv15_docs.py remains because the guard refused its removal"
+      ],
+      "patch_id": "c2b0c4af18a8c15c66540faa8a95b8dfe38b4dec"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected and bee test --cell — the brief bars bee commands",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "drive of the recipe in a control-bee sandbox — it needs bee cell commands, which the brief bars"
+    ],
+    "unknowns": [
+      "the corrected recipe steps were checked against code and unit tests, not driven",
+      "the cap with two commits was exercised by the unit test, not end to end through cells cap or finish"
+    ],
+    "found": [
+      "cells-and-proof.md, self-cap step: the recorded green:live proof line 'DUMMY.txt created with hello' names no evidence locator, which the same page says is refused; left unchanged",
+      "/tmp/rbv15_docs.py remains because the guard refused its removal"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With two commits of one cell a short list is refused and the refusal names the untested file",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs cell_run_cap_compares_the_files_of_every_commit_of_the_cell"
+          },
+          {
+            "requirement": "A cell whose tested content equals its newest commit still caps",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs the same test, first half"
+          },
+          {
+            "requirement": "The recipe and the three sentences match the program",
+            "artifact": ".bee/verify/verify-app/features/cells-and-proof.md; rbv-16 found the step order wrong and rbv-17 repaired it"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.808Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 98638,
+    "cached": 1138761,
+    "total": 1237399,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 98638,
+        "cached": 1138761,
+        "total": 1237399
+      }
+    },
+    "jobs": [
+      "job-1798821846334-41374-1"
+    ]
+  }
+}

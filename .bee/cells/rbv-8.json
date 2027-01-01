@@ -1,0 +1,183 @@
+{
+  "id": "rbv-8",
+  "feature": "risk-based-verification",
+  "title": "Record the behavior in the knowledge pages",
+  "lane": "high-risk",
+  "role": "writer",
+  "deps": [
+    "rbv-1",
+    "rbv-2",
+    "rbv-3",
+    "rbv-4",
+    "rbv-5",
+    "rbv-6",
+    "rbv-9",
+    "rbv-10",
+    "rbv-11"
+  ],
+  "decisions": [
+    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
+    "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+    "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+    "b2261f97-ad91-4f4f-89bf-52aa868679ce",
+    "8730817d-786a-4763-92d6-9f17af975168",
+    "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+    "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+    "351835fd-1231-40ce-bce1-219428597eb2",
+    "862cd727-0dde-4031-8285-bce9526186de"
+  ],
+  "files": [
+    "docs/knowledge/areas/verify-pipeline/overview.md",
+    "docs/knowledge/areas/verify-pipeline/what-a-test-record-proves.md",
+    "docs/knowledge/areas/okf-profile/overview.md",
+    "docs/knowledge/areas/worktree-parallelism/pruning-dead-worktrees.md",
+    "docs/knowledge/index.md"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "docs/history/risk-based-verification/plan.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write for a reader who was not here. Bring the knowledge pages in line with the program: what a test record and a cell run prove and do not prove, the three states of a build folder, and verification upkeep with its switch, its states and its failure behavior. Use bee knowledge consolidate for the pages where it applies, and regenerate the index with the bee verb. Name the limits: what a local record cannot prove, and that the kind is off by default. Read the program for each sentence and claim nothing that it does not do. Simplified English, no code comments.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test repository_text_rules",
+  "must_haves": {
+    "why": "The next session needs the rule, not this conversation.",
+    "truths": [
+      "Each page matches the program of this branch",
+      "The pages name what a record does not prove"
+    ],
+    "out_of_scope": [
+      "A change of the program"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-8",
+    "outcome": "Knowledge pages record what records prove, build folder states and verification upkeep; commit c30594561",
+    "files_changed": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/worktree-parallelism/pruning-dead-worktrees.md",
+      "docs/knowledge/areas/okf-profile/overview.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T16:28:26.109Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only; knowledge, pointer and text rules, 29 passed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test repository_text_rules",
+    "claimed_at": "2027-01-01T16:25:33.213Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/areas/worktree-parallelism/pruning-dead-worktrees.md",
+      "docs/knowledge/areas/okf-profile/overview.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "put the record limits in the overview page beside the cap rule, not in a second page"
+      }
+    ],
+    "changed_lines": 68,
+    "report": {
+      "outcome": "Knowledge pages record what records prove, build folder states and verification upkeep; commit c30594561",
+      "commit": "c30594561df4525d2eb41f8257f0d60a7317752b",
+      "files": [
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/areas/worktree-parallelism/pruning-dead-worktrees.md",
+        "docs/knowledge/areas/okf-profile/overview.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test knowledge_ratchet --test repository_text_rules — green:static — docs only; knowledge, pointer and text rules, 29 passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — put the record limits in the overview page beside the cap rule, not in a second page"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "bee knowledge consolidate — barred by the job",
+        "bee knowledge index — barred by the job; not needed, no title or description changed",
+        "bee test --cell rbv-8 — barred by the job; run it if the cap asks for green:unit",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "full suite — forbidden by the cell"
+      ],
+      "unknowns": [
+        "the pages were checked against the source by reading; no upkeep or caches verb was run as a program"
+      ],
+      "found": [
+        "the test record has no target_dir although CONTEXT.md rbv-test-record and the rbv-2 action ask for it; only the cell run has it",
+        "ci-check-release-and-merge-gate.md still says an ignored config or verify file makes the record prove nothing (stale since rbv-10)",
+        "session-learning.md still says new evidence never reopens a fixed or checked cause; verification.rs merge reopens it"
+      ],
+      "stopped": "new page what-a-test-record-proves.md, consolidate and index verbs — the job bars those bee verbs; the content is in verify-pipeline/overview.md and no index changed",
+      "patch_id": "3386ef2e73319bc208292da8d67cfd8c44b2622b"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee knowledge consolidate — barred by the job",
+      "bee knowledge index — barred by the job; not needed, no title or description changed",
+      "bee test --cell rbv-8 — barred by the job; run it if the cap asks for green:unit",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "full suite — forbidden by the cell"
+    ],
+    "unknowns": [
+      "the pages were checked against the source by reading; no upkeep or caches verb was run as a program"
+    ],
+    "found": [
+      "the test record has no target_dir although CONTEXT.md rbv-test-record and the rbv-2 action ask for it; only the cell run has it",
+      "ci-check-release-and-merge-gate.md still says an ignored config or verify file makes the record prove nothing (stale since rbv-10)",
+      "session-learning.md still says new evidence never reopens a fixed or checked cause; verification.rs merge reopens it"
+    ],
+    "stopped": "new page what-a-test-record-proves.md, consolidate and index verbs — the job bars those bee verbs; the content is in verify-pipeline/overview.md and no index changed",
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each page matches the program of this branch",
+            "artifact": "docs/knowledge/areas/verify-pipeline/overview.md checked by rbv-7; its two wrong sentences were corrected by rbv-15"
+          },
+          {
+            "requirement": "The pages name what a record does not prove",
+            "artifact": "docs/knowledge/areas/verify-pipeline/overview.md names forged local records"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.649Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 166564,
+    "cached": 1758434,
+    "total": 1924998,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 166564,
+        "cached": 1758434,
+        "total": 1924998
+      }
+    },
+    "jobs": [
+      "job-1798820734111-22833-1"
+    ]
+  }
+}

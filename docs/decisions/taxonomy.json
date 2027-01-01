@@ -1241,6 +1241,18 @@
     "contract:next-step-signal",
     "contract:model-trial",
     "contract:next-step-signal-r2",
-    "contract:release-2-145-0"
+    "contract:release-2-145-0",
+    "risk-based-verification",
+    "test-record",
+    "cell-proof",
+    "tester",
+    "guidance",
+    "build-cache",
+    "unit-tests",
+    "contract:rbv-test-record",
+    "contract:rbv-cell-run",
+    "contract:rbv-build-caches",
+    "contract:rbv-verification-upkeep",
+    "contract:rbv-own-commit"
   ]
 }

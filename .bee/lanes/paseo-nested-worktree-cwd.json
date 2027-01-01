@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Mốc 7: tôi tự kiểm xong — `v2.145.0` công khai, là Latest, đủ 4 file (hai Linux, Windows, SHA256SUMS), checksum file Linux x86_64 khớp và ch",
-    "asked_at": "2027-01-01T13:33:43.196Z",
-    "session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31"
+    "subject": "2. Sau merge và release, có bật Upkeep kiểm chứng cho Beehive và đưa vào lịch Waggledance không?",
+    "asked_at": "2027-01-01T16:59:19.543Z",
+    "session": "4b513c09-18ee-4898-a5b9-10a647fa5c55"
   },
   "route": {
     "class": "bugfix",

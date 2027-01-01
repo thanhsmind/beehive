@@ -1,0 +1,177 @@
+{
+  "id": "rbv-10",
+  "feature": "risk-based-verification",
+  "title": "Keep a project that ignores its bee config able to prove its content",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-2"
+  ],
+  "decisions": [
+    "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+    "609286ee-d1cf-463b-b17b-ee713c194b65",
+    "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the part Ignored files of contract:rbv-test-record of CONTEXT.md. Today content_tree in verbs/test_inputs.rs fails when git ignores .bee/config.json or any file under .bee/verify, so each record of such a project is unproven and its merge needs a waiver. Give the content one small type that holds the tree and the optional hash of an ignored config, and let the record, the merge door and the cell run use it, so no caller handles the hash alone. Use git hash-object for the hash. Replace the test that expects the refusal by one that shows the new rule: this contract change is the named decision for it. Names hold the word ignored_config. First show one red. Run clippy one time with -- -D warnings. Also close one gap in cells/cell_run.rs: committed_files_equal accepts an empty file list and trusts a short one. Compare the listed files together with the input paths that the trailer commit changed; with no trailer commit and no listed file, refuse with a reason. Show it with one small test.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config",
+  "must_haves": {
+    "why": "A project that ignores its bee config would need a waiver for each merge.",
+    "truths": [
+      "With an ignored bee config a green run proves its content",
+      "A change of the ignored config after the run asks for a new run",
+      "An ignored scratch file under .bee/verify does not void a record",
+      "A cap with an empty or short file list is still compared with the files of its trailer commit"
+    ],
+    "out_of_scope": [
+      "A change of the gitignore block"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-10",
+    "outcome": "rbv-10: ignored bee config no longer blocks proof and cap checks trailer-commit inputs; clippy not clean outside my files; 10d673509885d41658071f49631f5e1148b85016",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "deviations": [
+      "sync-ack: The named skill files were uncommitted edits of rbv-3 in the shared worktree"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:17:28.629Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config — green:unit — touched the content value, record, merge door and cap",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config",
+    "claimed_at": "2027-01-01T16:08:52.339Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md"
+    ],
+    "sync_ack": "The named skill files were uncommitted edits of rbv-3 in the shared worktree",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-make-illegal-states-unrepresentable",
+        "changed": "tree and config hash became one type with private fields"
+      }
+    ],
+    "changed_lines": 257,
+    "report": {
+      "outcome": "rbv-10: ignored bee config no longer blocks proof and cap checks trailer-commit inputs; clippy not clean outside my files; 10d673509885d41658071f49631f5e1148b85016",
+      "commit": "10d673509885d41658071f49631f5e1148b85016",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+        "docs/knowledge/areas/verify-pipeline/overview.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- ignored_config — green:unit — touched the content value, record, merge door and cap",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-make-illegal-states-unrepresentable — tree and config hash became one type with private fields"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected — belongs to the feature-end run",
+        "advisor consult — peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "clippy exits 101 from other files; whether the tests/*.rs lint errors predate this feature is not checked"
+      ],
+      "found": [
+        "10d673509 also carries another worker's uncommitted section and anchors in verify-pipeline/overview.md; the guard refused the amend",
+        "session_learning/verification.rs and tests/*.rs fail clippy -D warnings"
+      ],
+      "patch_id": "02a3c9e72dbc88b16ca74e04bfa54db6b491bfe9"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected — belongs to the feature-end run",
+      "advisor consult — peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "clippy exits 101 from other files; whether the tests/*.rs lint errors predate this feature is not checked"
+    ],
+    "found": [
+      "10d673509 also carries another worker's uncommitted section and anchors in verify-pipeline/overview.md; the guard refused the amend",
+      "session_learning/verification.rs and tests/*.rs fail clippy -D warnings"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With an ignored bee config a green run proves its content",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs ignored_config hash in Content"
+          },
+          {
+            "requirement": "A change of the ignored config after the run asks for a new run",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs moved_ignored_config"
+          },
+          {
+            "requirement": "An ignored scratch file under .bee/verify does not void a record",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs ls-files names only the config path, so scratch is no input; driven in rbv-7"
+          },
+          {
+            "requirement": "A cap with an empty or short file list is still compared with the files of its trailer commit",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs committed_files_equal; the two-commit gap F1 was closed by rbv-15"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.694Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 116623,
+    "cached": 1291300,
+    "total": 1407923,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 116623,
+        "cached": 1291300,
+        "total": 1407923
+      }
+    },
+    "jobs": [
+      "job-1798819733545-15826-1"
+    ]
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "id": "rbv-5",
+  "feature": "risk-based-verification",
+  "title": "Read new verification evidence one time and keep causes, not tickets",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-2",
+    "rbv-4",
+    "rbv-9"
+  ],
+  "decisions": [
+    "351835fd-1231-40ce-bce1-219428597eb2",
+    "862cd727-0dde-4031-8285-bce9526186de",
+    "db2e507d-59fa-47d1-add0-7013ce94fe81"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+    "packages/bee-rs/crates/bee/src/verbs/fix_at.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the config, run, packet, claim, store and never parts of contract:rbv-verification-upkeep of CONTEXT.md exactly, as the new module verbs/session_learning/verification.rs, so it can call the v3.8 reader directly. Data shape first: an enum CauseState {Confirmed, Fixed, Checked}, a struct Cause (id, locus, kind, title, behavior_kept, refuter, evidence, needs, question, state, fix_commit, check), a struct State (schema, revision, marks by feature, causes, runs) and an enum Next {Repair(cause), Nothing, Read(feature)}. Pure functions: next(state, facts), check_claims(items, packet, facts) and merge(state, accepted). The model turn is the one that session learning already uses, through the same dispatch door and filter; take the prompt text in this module. Wire bee upkeep verification run and bee upkeep verification status; the cell after this one adds the due row and the two state verbs. Write state one time at the start (a started row, with no mark moved) and one time at the end, each a short lock; never hold the lock across the model turn. A newer revision at the end means another run was faster: keep its state, save nothing, and say so. Two runs on the same evidence give the same causes. A test uses a fake model turn through the seam the module already has for its tests, or a small trait that you add. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. Also correct the catalog text of worktree caches: it now reads the siblings of the target folder.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep",
+  "must_haves": {
+    "why": "Repeated verification faults are found again in each session and only pile up as reports.",
+    "truths": [
+      "No new evidence gives zero model calls and zero writes",
+      "A confirmed code cause stops the reading and prints its repair order with zero model calls",
+      "Appended, failed and repeated reads lose nothing and add no second cause",
+      "Five sessions with one locus give one cause",
+      "A claim with a wrong quote, an unknown path or one source only is refused and only counted",
+      "A failed or interrupted model turn moves no mark, and the next run reads the same evidence",
+      "No lock file exists while the model turn runs",
+      "No write to the backlog, the capture queue, the deferred queue or docs/knowledge"
+    ],
+    "out_of_scope": [
+      "The due row and the state verbs",
+      "A schedule",
+      "The dispatch of a repair"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-5",
+    "outcome": "verification upkeep run and status built, 5 verification_upkeep tests green, clippy clean, commit 12a2b38be",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "deviations": [
+      "sync-ack: rounds.rs only widened its visibility; no herding skill names it"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:17:50.422Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep — green:unit — 5 passed, new verification module; clippy -D warnings clean",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep",
+    "claimed_at": "2027-01-01T16:08:54.528Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "sync_ack": "rounds.rs only widened its visibility; no herding skill names it",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/session-learning.md",
+        "changed": "the model job stays on feature session-learning so it is never read as evidence"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 930,
+    "report": {
+      "outcome": "verification upkeep run and status built, 5 verification_upkeep tests green, clippy clean, commit 12a2b38be",
+      "commit": "12a2b38beca4fceb2ac698408800c06011573cff",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "docs/knowledge/areas/workflow-state/session-learning.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_upkeep — green:unit — 5 passed, new verification module; clippy -D warnings clean",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/session-learning.md — the model job stays on feature session-learning so it is never read as evidence"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "running the built bee upkeep verification verbs — the brief bars bee commands; run() is tested, the CLI routing is only compiled",
+        "a real model turn — tests use a fake turn",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "Windows and macOS build — only Linux here"
+      ],
+      "unknowns": [
+        "the meaning of escaped defect is my choice: escaped=true with owner-turn quotes only",
+        "a recurring fault on a fixed or checked cause does not reopen it",
+        "catalog routing of the three-word verb was not run as a program"
+      ],
+      "found": [
+        "/tmp/edit_rbv5.py is left over: the delete guard refused its removal",
+        "session-learning.md is the concept that now also covers verification upkeep"
+      ],
+      "patch_id": "e70d2da847b124877e68f735fa308a5da4a256e6"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "running the built bee upkeep verification verbs — the brief bars bee commands; run() is tested, the CLI routing is only compiled",
+      "a real model turn — tests use a fake turn",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "Windows and macOS build — only Linux here"
+    ],
+    "unknowns": [
+      "the meaning of escaped defect is my choice: escaped=true with owner-turn quotes only",
+      "a recurring fault on a fixed or checked cause does not reopen it",
+      "catalog routing of the three-word verb was not run as a program"
+    ],
+    "found": [
+      "/tmp/edit_rbv5.py is left over: the delete guard refused its removal",
+      "session-learning.md is the concept that now also covers verification upkeep"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No new evidence gives zero model calls and zero writes",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs step returns nothing_new with no write; test compares the bytes"
+          },
+          {
+            "requirement": "A confirmed code cause stops the reading and prints its repair order with zero model calls",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs repair prints the order with model_calls 0"
+          },
+          {
+            "requirement": "Appended, failed and repeated reads lose nothing and add no second cause",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs a_failed_turn_moves_no_mark_and_nothing_runs_twice, and the kill case of rbv-7"
+          },
+          {
+            "requirement": "Five sessions with one locus give one cause",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs five_claims_with_one_locus_give_one_cause"
+          },
+          {
+            "requirement": "A claim with a wrong quote, an unknown path or one source only is refused and only counted",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs accept, and its refusal test"
+          },
+          {
+            "requirement": "A failed or interrupted model turn moves no mark, and the next run reads the same evidence",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs failed run row leaves marks empty"
+          },
+          {
+            "requirement": "No lock file exists while the model turn runs",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs read calls the turn outside change(); the test asserts no lock file"
+          },
+          {
+            "requirement": "No write to the backlog, the capture queue, the deferred queue or docs/knowledge",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs test lists all added files; the real runs left the three queue hashes equal"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.581Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 178404,
+    "cached": 2311114,
+    "total": 2489518,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 178404,
+        "cached": 2311114,
+        "total": 2489518
+      }
+    },
+    "jobs": [
+      "job-1798819736165-16548-1"
+    ]
+  }
+}

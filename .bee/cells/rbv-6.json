@@ -1,0 +1,195 @@
+{
+  "id": "rbv-6",
+  "feature": "risk-based-verification",
+  "title": "Make verification upkeep a due kind and let only evidence close a cause",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-5"
+  ],
+  "decisions": [
+    "351835fd-1231-40ce-bce1-219428597eb2",
+    "862cd727-0dde-4031-8285-bce9526186de",
+    "db2e507d-59fa-47d1-add0-7013ce94fe81"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/feature_group.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "docs/config-reference.md",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the due and states parts of contract:rbv-verification-upkeep of CONTEXT.md exactly. Add the kind verification to the plain list of bee upkeep due: not present when verification_upkeep.enabled is not true, due for one of the three reasons of the contract with that reason in the text, and the invoke bee upkeep verification run. Due reads state and file sizes only and calls no model. Add bee upkeep verification fixed --cause <id> --commit <sha>: the commit exists and touches the locus path, else a refusal with a FIX. Add bee upkeep verification checked --cause <id> --job <job> --held yes|no --note <text>: the fix commit is reachable from main, and the job started after that commit landed, has ended and belongs to this repository; --held no opens the cause again and keeps the history of the try. An owner cause gets its state by the same verbs. Nothing in cells finish, cells cap, close, worktree merge or a hook calls this module; prove it with a search in your report. Document the config keys in docs/config-reference.md with the default off and the way to switch off. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. The states part of CONTEXT.md now also says when new evidence opens a cause again and that a run prints the check order of a fixed cause: build both, in merge and in run of verification.rs. A comparable job is one of this repository that ended after the fix landed in main and whose cell shares a path, a verify command or a role with a job of the evidence of the cause; say this rule in the help text.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due",
+  "must_haves": {
+    "why": "The leader needs one switch and one due row that the existing schedule can use, and a report must never count as a repair.",
+    "truths": [
+      "With the switch absent or false the kind is not present and bee upkeep due behaves as before",
+      "With nothing new the kind is not due",
+      "A cause is checked only with a fix commit in main and an ended job that started after it",
+      "fixed with a commit that does not touch the locus is refused",
+      "--held no makes the cause confirmed again",
+      "New evidence dated after the repair landed opens a fixed or checked cause again; older evidence does not"
+    ],
+    "out_of_scope": [
+      "A change to waggledance or its config",
+      "Switching the kind on in this repository"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-6",
+    "outcome": "verification due kind, fixed/checked verbs, check order and reopen on newer evidence built; due reads transcripts, not sizes only (departure 1); commit 52086f299b9f2512085db023bcaeb16cc092d330",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+      "docs/config-reference.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "deviations": [
+      "sync-ack: The named pages are anchored on the catalog payload only; config-reference and session-learning are updated in the commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:24:34.878Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due — green:unit — 3 passed; touched verification.rs and upkeep_group.rs",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due",
+    "claimed_at": "2027-01-01T16:17:52.025Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/session-learning.md"
+    ],
+    "sync_ack": "The named pages are anchored on the catalog payload only; config-reference and session-learning are updated in the commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 530,
+    "report": {
+      "outcome": "verification due kind, fixed/checked verbs, check order and reopen on newer evidence built; due reads transcripts, not sizes only (departure 1); commit 52086f299b9f2512085db023bcaeb16cc092d330",
+      "commit": "52086f299b9f2512085db023bcaeb16cc092d330",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs",
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+        "docs/config-reference.md",
+        "docs/knowledge/areas/workflow-state/session-learning.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due — green:unit — 3 passed; touched verification.rs and upkeep_group.rs",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "running the built bee upkeep verbs — the brief bars bee commands",
+        "advisor consult with fable — the peer rule forbids starting agents",
+        "Windows and macOS build — only Linux here"
+      ],
+      "unknowns": [
+        "after a fast-forward the landing time is the commit date of the repair, not the time main moved",
+        "a job counts as ended only when result-<round>.json exists, dated by its mtime; a cancelled job with no result never counts",
+        "the due cost on a large repository with the kind on is not measured"
+      ],
+      "found": [
+        "cargo clippy --all-targets -D warnings fails on two lints in rbv-5 test code of verification.rs (field_reassign_with_default, disallowed Path::strip_prefix); clippy without --all-targets is clean"
+      ],
+      "patch_id": "45102830e03102cf5319665b7cb9cc7585dce9f6"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "running the built bee upkeep verbs — the brief bars bee commands",
+      "advisor consult with fable — the peer rule forbids starting agents",
+      "Windows and macOS build — only Linux here"
+    ],
+    "unknowns": [
+      "after a fast-forward the landing time is the commit date of the repair, not the time main moved",
+      "a job counts as ended only when result-<round>.json exists, dated by its mtime; a cancelled job with no result never counts",
+      "the due cost on a large repository with the kind on is not measured"
+    ],
+    "found": [
+      "cargo clippy --all-targets -D warnings fails on two lints in rbv-5 test code of verification.rs (field_reassign_with_default, disallowed Path::strip_prefix); clippy without --all-targets is clean"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "With the switch absent or false the kind is not present and bee upkeep due behaves as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs present only with the switch"
+          },
+          {
+            "requirement": "With nothing new the kind is not due",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs due_reason returns None, tested"
+          },
+          {
+            "requirement": "A cause is checked only with a fix commit in main and an ended job that started after it",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs checked uses landed and ran_after"
+          },
+          {
+            "requirement": "fixed with a commit that does not touch the locus is refused",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs fixed refuses a commit that does not touch the path"
+          },
+          {
+            "requirement": "--held no makes the cause confirmed again",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs judge with held false"
+          },
+          {
+            "requirement": "New evidence dated after the repair landed opens a fixed or checked cause again; older evidence does not",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs merge compares the evidence time with the landing time"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.604Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 168413,
+    "cached": 2125044,
+    "total": 2293457,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 168413,
+        "cached": 2125044,
+        "total": 2293457
+      }
+    },
+    "jobs": [
+      "job-1798820273134-18221-1"
+    ]
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "id": "rbv-14",
+  "feature": "risk-based-verification",
+  "title": "Read the changed words of the own commits in the freshness check",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-12"
+  ],
+  "decisions": [
+    "862cd727-0dde-4031-8285-bce9526186de",
+    "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Finish the repair of cause UC-527e129372. freshness_refusal in cells/sync_door.rs takes the changed words from HEAD^..HEAD. When another cell committed later, the words are those of that cell: a page that the own change made suspect is missed, or a page is blamed for words of the other cell. Take the words of each commit that carries the trailer of this cell (its parent to the commit) and join them. Use the one reader of trailer commits that cells/leader_check.rs has; when it must give the hashes too, split it, do not copy it. A cell with no own commit gives no words, as today for an unreadable diff. Keep every other rule and text of the door. Show one red first: a cell whose own commit changes a name that a page cites, then a later commit of another cell, and the cap still names the page. The name of the test holds own_words. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words",
+  "must_haves": {
+    "why": "Each wave of parallel cells pays for wrong refusals with a sync-ack that hides the true ones.",
+    "truths": [
+      "A page that the own commit made suspect is named after a later commit of another cell",
+      "Words of another cell never make a page suspect for this cell"
+    ],
+    "out_of_scope": [
+      "A change of the grade rules"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-14",
+    "outcome": "The freshness check of the cap sync door now reads changed words from the cell's own trailer commits; 1c8a9b710267eab30674b2aed8ebea83d33d8f66",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "deviations": [
+      "sync-ack: No skill names how the door picks its words; the concept page is updated in the commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:34:32.825Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words — green:unit — red first, then 1 passed on the sync door change; clippy -D warnings clean",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words",
+    "claimed_at": "2027-01-01T16:32:22.828Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+    ],
+    "sync_ack": "No skill names how the door picks its words; the concept page is updated in the commit",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md",
+        "changed": "named the HEAD-diff boundary that this cell removes"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 69,
+    "report": {
+      "outcome": "The freshness check of the cap sync door now reads changed words from the cell's own trailer commits; 1c8a9b710267eab30674b2aed8ebea83d33d8f66",
+      "commit": "1c8a9b710267eab30674b2aed8ebea83d33d8f66",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words — green:unit — red first, then 1 passed on the sync door change; clippy -D warnings clean",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md — named the HEAD-diff boundary that this cell removes"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected and bee test --cell — the brief bars bee commands",
+        "advisor consult with fable — the peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "the door was exercised by the unit test, not end to end through cells cap or finish",
+        "whether this cell's own cap finds a suspect concept for the changed files"
+      ],
+      "found": [
+        "/tmp/rbv14.py, my one-off edit script, remains: the rm guard refused a path outside the workspace"
+      ],
+      "patch_id": "2692fea6f4dfcaf207567326c4af4dd4c9b48bac"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected and bee test --cell — the brief bars bee commands",
+      "advisor consult with fable — the peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "the door was exercised by the unit test, not end to end through cells cap or finish",
+      "whether this cell's own cap finds a suspect concept for the changed files"
+    ],
+    "found": [
+      "/tmp/rbv14.py, my one-off edit script, remains: the rm guard refused a path outside the workspace"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A page that the own commit made suspect is named after a later commit of another cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs own words test, c-1"
+          },
+          {
+            "requirement": "Words of another cell never make a page suspect for this cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs own words test, c-3 and c-4"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.785Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 61872,
+    "cached": 353077,
+    "total": 414949,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 61872,
+        "cached": 353077,
+        "total": 414949
+      }
+    },
+    "jobs": [
+      "job-1798821143660-26166-1"
+    ]
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "id": "rbv-1",
+  "feature": "risk-based-verification",
+  "title": "Name the content that ran in the test record and check it at the merge door",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+    "b2261f97-ad91-4f4f-89bf-52aa868679ce"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build contract:rbv-test-record of CONTEXT.md exactly. Put the shared parts in the new verbs/test_inputs.rs: a pure is_input(path, impact) that is the only rule for an input path, a content_tree(root) that makes the git tree through a temporary index file, and a changed_inputs(root, tree_a, tree_b) that lists input paths which differ or are gone. full_suite.rs uses the same is_input in place of its own is_bookkeeping rule. Place the temporary index file inside the git dir of the checkout or .bee/tmp and remove that one file after use, also on failure. Do not hash files yourself and do not touch the real index. Ignored files stay out, except that a config or input path that git ignores and that the contract names is reported as unknown, which makes the record not proven. Apply the zero-test check to every scope, and keep it silent for output with no test count. Keep all existing fields and refusal codes; each new refusal uses an existing WORKTREE_MERGE_FULL_SUITE_ code and a FIX that names the command to run. When check() cannot read HEAD or the demand, it now refuses with the same waiver, and only a merge with no test command stays exempt. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_inputs",
+  "must_haves": {
+    "why": "A run on uncommitted content counts today for the commit under it, so a wrong green can pass the merge door.",
+    "truths": [
+      "The same HEAD with two different uncommitted diffs gives two content trees, and the record of the first does not prove the second",
+      "Tested uncommitted content that is then committed without a change stays proven",
+      "A tracked input that changes or is gone during the run makes the record not green",
+      "A full or declared run that ran zero tests is not green",
+      "A record of another checkout, an old record without the new fields, and an unreadable tree ask for a new run",
+      "A change of a prompt that the program compiles in makes the record old; a change of a file in docs/ does not"
+    ],
+    "out_of_scope": [
+      "bee test --cell",
+      "The cap of a cell"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-1",
+    "outcome": "rbv-1 built: test record names the content that ran and the merge door checks it; 6 test_inputs tests pass, clippy clean; 297eb6178",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+      "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T16:02:20.761Z",
+    "behavior_change": true,
+    "verification_evidence": "touched test_inputs.rs, test_runner.rs, test_impact.rs, full_suite.rs; 6 passed on 297eb6178",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_inputs",
+    "claimed_at": "2027-01-01T15:53:55.344Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+      "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md",
+        "changed": "read the test names and count in the proof output"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 391,
+    "report": {
+      "outcome": "rbv-1 built: test record names the content that ran and the merge door checks it; 6 test_inputs tests pass, clippy clean; 297eb6178",
+      "commit": "297eb6178d70181b91c895568e0639bdd11db03a",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_impact.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "docs/knowledge/areas/worktree-parallelism/returning-and-the-merge-gate.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- test_inputs — green:unit — touched test_inputs.rs, test_runner.rs, test_impact.rs, full_suite.rs; 6 passed on 297eb6178",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20260818-a-green-count-is-not-evidence-that-your-new-test-ran.md — read the test names and count in the proof output"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "bee test --affected — not run; it belongs to the feature-end run",
+        "a real bee worktree merge — the door is proven by a unit test of verdict, not end to end",
+        "a test of check() on an unreadable HEAD or diff — not among the listed truths",
+        "advisor consult — the peer rule forbids starting agents"
+      ],
+      "unknowns": [
+        "content inside a submodule or nested repository is not in the tree",
+        "an ignored file under .bee/verify/ (scratch or cache) makes every record of that checkout unproven",
+        "a host that git-ignores .bee/config.json cannot pass the merge door without the waiver, as the cell asks",
+        "keeping the index mtime on the copy has no test",
+        "git gc may prune the unreferenced tree of an old uncommitted run; the door then asks for a new run"
+      ],
+      "found": [
+        "rm on this host refuses paths outside the workspace, so a test that shells out to rm in a temp dir fails",
+        "scratch left in place: /tmp/rbv_edit.py (safe-rm refused the delete) and /tmp/rbv-dev.SlosJZ",
+        "docs/knowledge/areas/verify-pipeline/overview.md still describes zero tests for map commands only; rbv-8 owns that page"
+      ],
+      "patch_id": "241bfe7e937c50c30764c83acc58fd6ab77b35ff"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "bee test --affected — not run; it belongs to the feature-end run",
+      "a real bee worktree merge — the door is proven by a unit test of verdict, not end to end",
+      "a test of check() on an unreadable HEAD or diff — not among the listed truths",
+      "advisor consult — the peer rule forbids starting agents"
+    ],
+    "unknowns": [
+      "content inside a submodule or nested repository is not in the tree",
+      "an ignored file under .bee/verify/ (scratch or cache) makes every record of that checkout unproven",
+      "a host that git-ignores .bee/config.json cannot pass the merge door without the waiver, as the cell asks",
+      "keeping the index mtime on the copy has no test",
+      "git gc may prune the unreferenced tree of an old uncommitted run; the door then asks for a new run"
+    ],
+    "found": [
+      "rm on this host refuses paths outside the workspace, so a test that shells out to rm in a temp dir fails",
+      "scratch left in place: /tmp/rbv_edit.py (safe-rm refused the delete) and /tmp/rbv-dev.SlosJZ",
+      "docs/knowledge/areas/verify-pipeline/overview.md still describes zero tests for map commands only; rbv-8 owns that page"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The same HEAD with two different uncommitted diffs gives two content trees, and the record of the first does not prove the second",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs door test, and rbv-7 matrix row 1"
+          },
+          {
+            "requirement": "Tested uncommitted content that is then committed without a change stays proven",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs door test commits tested content and passes"
+          },
+          {
+            "requirement": "A tracked input that changes or is gone during the run makes the record not green",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs test_inputs_an_input_that_changes_during_the_run_is_not_green"
+          },
+          {
+            "requirement": "A full or declared run that ran zero tests is not green",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_runner.rs test_inputs_a_full_run_of_zero_tests_is_not_green"
+          },
+          {
+            "requirement": "A record of another checkout, an old record without the new fields, and an unreadable tree ask for a new run",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs unproven_content refuses each of the three"
+          },
+          {
+            "requirement": "A change of a prompt that the program compiles in makes the record old; a change of a file in docs/ does not",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs is_input and its test on a compiled prompt"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.485Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 170029,
+    "cached": 2488696,
+    "total": 2658725,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 170029,
+        "cached": 2488696,
+        "total": 2658725
+      }
+    },
+    "jobs": [
+      "job-1798818836573-10703-1"
+    ]
+  }
+}

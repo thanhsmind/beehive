@@ -1,0 +1,184 @@
+{
+  "id": "rbv-9",
+  "feature": "risk-based-verification",
+  "title": "List the build folders of workers beside the main one",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rbv-4"
+  ],
+  "decisions": [
+    "de263e5c-0a55-4b33-bf65-7ddeffb5b698",
+    "d6feb8bb-10ad-47fc-ab66-dcc13db42870"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-based-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Bring verbs/worktree/caches.rs in line with the changed section rbv-build-caches of CONTEXT.md: the siblings of CARGO_TARGET_DIR, the field target on each row, the note, and a cleanup that can name more than one left folder. Keep classify as it is. One function gives the list of places for both the listing and the cleanup. Read the owner file before you measure a sibling folder, so that a folder of another project is never walked or named. When the JSON field of the cleanup becomes a list, name it left_build_folders and change both callers. Then run the built program on the real host folders, read-only, and report the totals for each state and the time it took. Delete nothing. Keep the two present tests true, and add one small test for a sibling inside and a sibling outside the repository, with build_caches in its name. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+  "must_haves": {
+    "why": "The first listing misses most of the folders that workers leave on this host.",
+    "truths": [
+      "A worker folder beside the main target folder is listed with its owner and state",
+      "A folder of another project is neither walked nor named",
+      "A cleanup names each folder that the closed checkout leaves"
+    ],
+    "out_of_scope": [
+      "Deletion of any folder",
+      "A new config key"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No build folder, worktree or cache deleted",
+      "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rbv-9",
+    "outcome": "Worker build folders beside the main target are listed and named at cleanup; real run: 15 active, 66 gone, 0 unknown in 0.5 s; commit e8cfd6876",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+    ],
+    "deviations": [
+      "sync-ack: rbv-8 brings the prune page in line"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T16:06:32.153Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — touched the worktree caches, merge, prune and handlers modules",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches",
+    "claimed_at": "2027-01-01T16:02:18.942Z",
+    "knowledge_delta": [
+      "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+    ],
+    "sync_ack": "rbv-8 brings the prune page in line",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md",
+        "changed": "the owner file is the only link from a folder to its checkout, so a sibling is judged by it before measuring"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-boundary-discipline",
+        "changed": "the owner text of a sibling folder is filtered once, where the list of places is built"
+      }
+    ],
+    "changed_lines": 265,
+    "report": {
+      "outcome": "Worker build folders beside the main target are listed and named at cleanup; real run: 15 active, 66 gone, 0 unknown in 0.5 s; commit e8cfd6876",
+      "commit": "e8cfd6876f04ae4366cb9193679db028f4087e79",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs",
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- build_caches — green:unit — touched the worktree caches, merge, prune and handlers modules",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md — the owner file is the only link from a folder to its checkout, so a sibling is judged by it before measuring"
+      ],
+      "principles_used": [
+        "bee-principle-boundary-discipline — the owner text of a sibling folder is filtered once, where the list of places is built"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "a real merge or prune with a left folder — it removes a checkout; the naming is covered by the unit test",
+        "advisor consult — the peer rule forbids starting agents",
+        "Windows and macOS build — only Linux here"
+      ],
+      "unknowns": [
+        "the handlers.rs text line for a merge was compiled but not run"
+      ],
+      "found": [
+        "registry_payload.json entry worktree.caches still says the verb looks in no other place; now wrong",
+        "clippy --all-targets fails on collapsible_if in crates/bee/tests/critical_signatures.rs, outside this cell",
+        "handlers.rs was changed although the cell does not list it: it reads the renamed field",
+        "/tmp/rbv9-edit.py remains: safe-rm refused to remove it"
+      ],
+      "patch_id": "d34cc6d5f60ead24b100d764409f2217d64ee565"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "a real merge or prune with a left folder — it removes a checkout; the naming is covered by the unit test",
+      "advisor consult — the peer rule forbids starting agents",
+      "Windows and macOS build — only Linux here"
+    ],
+    "unknowns": [
+      "the handlers.rs text line for a merge was compiled but not run"
+    ],
+    "found": [
+      "registry_payload.json entry worktree.caches still says the verb looks in no other place; now wrong",
+      "clippy --all-targets fails on collapsible_if in crates/bee/tests/critical_signatures.rs, outside this cell",
+      "handlers.rs was changed although the cell does not list it: it reads the renamed field",
+      "/tmp/rbv9-edit.py remains: safe-rm refused to remove it"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 265 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A worker folder beside the main target folder is listed with its owner and state",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs sibling_places"
+          },
+          {
+            "requirement": "A folder of another project is neither walked nor named",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs unowned siblings are only counted; an outside owner is skipped"
+          },
+          {
+            "requirement": "A cleanup names each folder that the closed checkout leaves",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs left_in returns both folders in the sibling test"
+          }
+        ],
+        "recorded_at": "2027-01-01T17:00:36.671Z",
+        "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 83655,
+    "cached": 705798,
+    "total": 789453,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 83655,
+        "cached": 705798,
+        "total": 789453
+      }
+    },
+    "jobs": [
+      "job-1798819340030-13348-1"
+    ]
+  }
+}
