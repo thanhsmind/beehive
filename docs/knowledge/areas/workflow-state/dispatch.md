@@ -78,8 +78,9 @@ holds `id`, `exit`, `outcome`, `job_id`, `report_path`, `head_sha`,
 envelope lacks is `null`. The full stdout of each run goes to
 `.bee/workers/<cell id>-wave-run.json` and is never printed. Items with tool
 `Agent` are not run: they come back unchanged under `native` for the leader
-to launch, because bee cannot start a host subagent. The verb exits 0 only
-when every `ran` row's outcome is `done`. bee never retries and never caps a
+to launch, because bee cannot start a host subagent. The verb exits 1 for
+the wave states `empty` and `incomplete`, and 0 for the others (see
+`docs/knowledge/areas/bee-herding/waves-and-occupancy.md`). bee never retries and never caps a
 cell here; the leader still caps each one. A new boolean flag also needs its
 `FLAG_ALONE_BOOLEANS` entry in `verbs/reservations/flags.rs`, or a bare
 `--run` swallows the next token. The catalog ratchet that counted the flag
