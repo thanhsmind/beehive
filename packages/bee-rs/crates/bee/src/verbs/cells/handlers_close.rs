@@ -1007,13 +1007,8 @@ fn cap_cell_with_origin(
             let history_root = commit_trailer_history_root(root, feature);
             let mut touched_set: Vec<String> = Vec::new();
             if !tester_without_file
-                && let Some(rows) = head_commit_numstat(&history_root) {
-                for row in rows {
-                    let norm = normalize_cell_path(&row.path);
-                    if !norm.is_empty() && !touched_set.contains(&norm) {
-                        touched_set.push(norm);
-                    }
-                }
+                && let Some(files) = cell_commit_files(&history_root, id) {
+                touched_set = files;
             }
             for f_val in &f.files_changed {
                 if let Some(s) = f_val.as_str() {
@@ -2793,4 +2788,73 @@ fn commit_changed_lines(root: &Path, commit: &str) -> Option<u64> {
         total += added.parse::<u64>().unwrap_or(0) + removed.parse::<u64>().unwrap_or(0);
     }
     Some(total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+    use serde_json::json;
+
+    fn commit(root: &std::path::Path, cell: &str, path: &str) {
+        write(root, path, cell);
+        git(root, &["add", path]);
+        git(root, &["commit", "-qm", &format!("work\n\ncell: {cell}")]);
+    }
+
+    fn cap(root: &std::path::Path, id: &str, listed: &str) -> Result<(), String> {
+        let cell = json!({"id": id, "feature": "f", "title": "t", "lane": "tiny", "status": "claimed", "verify": "echo ok", "files": ["docs/read.md"], "affects_skills": [], "trace": {}});
+        write(root, &format!(".bee/cells/{id}.json"), &cell.to_string());
+        let report = json!({"outcome": "done", "tests": "echo ok — green:static — read", "deviations": []});
+        let flags = CapFlags {
+            id: id.to_string(),
+            outcome: Some("done".to_string()),
+            friction: None,
+            files_changed: vec![json!(listed)],
+            deviations: Vec::new(),
+            deviation: None,
+            override_reason: String::new(),
+            session_flag: None,
+            force_ownership: false,
+            commit_pending: None,
+            inline_reason: None,
+            mistake: None,
+            fix_at: None,
+            no_mistakes: true,
+            knowledge_used: None,
+            no_knowledge_used: true,
+            principle_used: None,
+            no_principle_used: true,
+            knowledge_wrong: None,
+            report: Some(report.to_string()),
+            sync_ack: None,
+            from_job: None,
+            proof_result: None,
+            proof_reason: None,
+        };
+        match cap_cell_from_flags(root, &flags, false) {
+            Ok(_) => Ok(()),
+            Err(Fail::Thrown(text)) => Err(text),
+            Err(_) => panic!("delegated"),
+        }
+    }
+
+    #[test]
+    fn cap_sync_door_reads_the_own_commit_of_the_cell() {
+        let dir = repo(&[("a.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        commit(root, "c-1", "a.rs");
+        commit(root, "c-2", "skills/two/SKILL.md");
+        assert_eq!(cap(root, "c-1", "a.rs"), Ok(()));
+
+        commit(root, "c-3", "skills/three/SKILL.md");
+        commit(root, "c-4", "b.rs");
+        let refused = cap(root, "c-3", "a.rs").unwrap_err();
+        assert!(refused.contains("skills/three/SKILL.md"), "{refused}");
+
+        commit(root, "c-2", "skills/two/more.md");
+        assert_eq!(cap(root, "c-5", "a.rs"), Ok(()));
+        let refused = cap(root, "c-6", "skills/two/more.md").unwrap_err();
+        assert!(refused.contains("skills/two/more.md"), "{refused}");
+    }
 }

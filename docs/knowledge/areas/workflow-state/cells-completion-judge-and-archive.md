@@ -464,10 +464,9 @@ still the first thing anyone hears about.
 **B50 — The cap-time sync door REFUSES a cap that leaves an owned skill,
 a rule's `applied_at` file, or a declared prediction untouched — this is
 not a warn-only door.** Trigger: a cell is capped or finished. What
-happens: bee computes the touched set — the last commit's changed
-files (`git show -1 --numstat` at the feature's resolved history root)
-union the `--files` list, or `--files` alone when no commit resolves —
-and runs three checks against it, each a hard refusal naming its own
+happens: bee computes the touched set — the files of the commits that
+carry this cell's trailer, union the `--files` list, or `--files` alone
+when no commit carries it — and runs three checks against it, each a hard refusal naming its own
 remedy: (a) *ownership* — for every knowledge area whose `owns.code`
 matches a touched path and whose `owns.skills` is non-empty, at least
 one of those owned skills must also be touched, else the cap is refused
@@ -842,8 +841,8 @@ the silent cells.
   `knowledge::ownership::load_ownership`/`matches_owned`; called from
   `cap_cell_from_flags` in
   `packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs`, after
-  the touched set is built from `finish_support.rs`'s
-  `head_commit_numstat` (union `--files`) and before the write. The
+  the touched set is built from `leader_check.rs`'s
+  `cell_commit_files` (union `--files`) and before the write. The
   `--sync-ack` flag is parsed in `cap_flags_from` and shape-checked
   alongside `--deviation`; `affects_skills`/`affects_specs` are
   updatable fields in `handlers_write.rs`'s `UPDATE_FIELDS`, so an old
@@ -878,7 +877,8 @@ Why the floor exists and how it pairs with the tester refusal: [per-task route, 
 - The form is searched in every segment of the scope reason, because `--from-job` wraps the worker's whole proof line into the reason, and a first-segment test would let a missing path through on that route.
 - A test-role cell whose floor is red-first also caps on `green:live` of that form with a non-empty file, never a URL or a folder: a tester of a bug fix has live proof but no build on which to show red. Decision D13.
 - A test-role cell caps with an empty file list and no commit, in every lane, because a tester whose proof suffices has nothing to write and had to make a file to finish. When a commit carries the cell's trailer, the empty list is refused and the commit is named. Every other role still needs a file from lane `small` up. Decision D14.
-- For that tester, nothing is read from git on its behalf: `--from-job` records commit `none` and no files instead of the branch diff and the dirty tree, `bee herding run` caps without a trailer commit, and the sync door skips the files of the HEAD commit. In a shared worktree those belong to other workers.
+- For that tester, nothing is read from git on its behalf: `--from-job` records commit `none` and no files instead of the branch diff and the dirty tree, `bee herding run` caps without a trailer commit, and the sync door reads no commit files. In a shared worktree those belong to other workers.
+- The sync door never takes its files from HEAD. In a shared worktree HEAD is often another cell's commit, so a cap was refused for that cell's files, and the `--sync-ack` that got past it also hid the true refusals. The boundary: check (d) in `sync_door.rs` still reads the changed words from the HEAD diff, so an own commit that is no longer HEAD offers no words to a suspect concept.
 
 ## One combined refusal and the judge override write order (leader-call-thrift D1)
 
