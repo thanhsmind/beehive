@@ -670,7 +670,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-10",
    "rbv-11",
    "rbv-12",
-   "rbv-13"
+   "rbv-13",
+   "rbv-14"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -1033,6 +1034,54 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ],
    "out_of_scope": [
     "A judgment on target_dir"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-14",
+  "feature": "risk-based-verification",
+  "title": "Read the changed words of the own commits in the freshness check",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-12"
+  ],
+  "decisions": [
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Finish the repair of cause UC-527e129372. freshness_refusal in cells/sync_door.rs takes the changed words from HEAD^..HEAD. When another cell committed later, the words are those of that cell: a page that the own change made suspect is missed, or a page is blamed for words of the other cell. Take the words of each commit that carries the trailer of this cell (its parent to the commit) and join them. Use the one reader of trailer commits that cells/leader_check.rs has; when it must give the hashes too, split it, do not copy it. A cell with no own commit gives no words, as today for an unreadable diff. Keep every other rule and text of the door. Show one red first: a cell whose own commit changes a name that a page cites, then a later commit of another cell, and the cap still names the page. The name of the test holds own_words. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_words",
+  "must_haves": {
+   "why": "Each wave of parallel cells pays for wrong refusals with a sync-ack that hides the true ones.",
+   "truths": [
+    "A page that the own commit made suspect is named after a later commit of another cell",
+    "Words of another cell never make a page suspect for this cell"
+   ],
+   "out_of_scope": [
+    "A change of the grade rules"
    ],
    "prohibitions": [
     "No code comments in any language",
