@@ -12,7 +12,7 @@ bee:
   decisions: [prompt-files, "knowledge-useful-rules CONTEXT.md D2, D6 (learned-context line shows Read-when line; worker brief renders consolidate rule list)"]
   sources: [packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "rust-runtime: prompt file rendering and the worker learned-context block"
-  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs]
+  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -86,6 +86,8 @@ ENRICHMENT, not a gate. A worker that cannot be told what the project learned
 must still be dispatchable; turning a missing manifest into a refusal would make
 the memory layer a single point of failure for execution, which is a far worse
 trade than a worker occasionally re-deriving something.
+
+**The upstream section hands over what a dependency left open.** Its lines are a record of what the source cell saw at its commit, so an item for the leader or for a different cell is only counted, and an item that names nobody is shown because a word list that judges how serious it is would lose a red test. A stored `[]` means "none" and an absent key means "no answer", which is never read as passed.
 
 ## Actors & Access
 

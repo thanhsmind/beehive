@@ -1439,7 +1439,7 @@ pub(crate) fn report_from_job(
         ("unknowns", &handback.unknowns),
         ("found", &handback.found),
     ] {
-        if !items.is_empty() {
+        if !items.is_empty() || handback.answered.contains(&key) {
             map.insert(
                 key.to_string(),
                 Value::Array(items.iter().cloned().map(Value::String).collect()),
