@@ -84,17 +84,20 @@ Preconditions:
   `result segment is "red" — a red is fix-first, never a cap`.
   `control-bee cli -- cells show --id demo-note-1 --json` still reports
   `status: "claimed"`.
-- **A green proof line caps it.** Re-run the same command with the result segment
+- **A green proof line caps it.** Run
+  `control-bee cli -- test --cell demo-note-1 --json` first, because `green:unit`
+  needs that run record. Then re-run the same command with the result segment
   changed to `green:unit`. The payload reports `status: "capped"` and
   `trace.report.tests` holding the proof line verbatim.
 - **A `green:live` proof line with no evidence locator is refused.** Run
   `control-bee cli -- cells cap --id demo-note-1 --files NOTE.md --report '{"outcome":"note added","commit":"<sha>","files":["NOTE.md"],"tests":"test -f NOTE.md — green:live — checked","deviations":[]}' --json`.
   The `.exit` file holds a non-zero code and the payload's `error` contains
   `names no evidence locator`. The message names the three locator shapes.
-- **A `green:live` proof line that names the evidence dir caps it.** Read the
+- **A `green:live` proof line that names an evidence file caps it.** Read the
   evidence dir from `control-bee paths`. Re-run the same command with the reason
-  segment changed to `checked, evidence $VERIFY_HOME/evidence/<run-id>`, the
-  path written out in full. The payload reports `status: "capped"`.
+  segment changed to
+  `checked, evidence $VERIFY_HOME/evidence/<run-id>/launch-onboard.json`, the
+  path written out in full; a directory or an empty file is refused. The payload reports `status: "capped"`.
 - **A bare `green` is NOT accepted.** Run it once with the result segment as
   plain `green`. The `.exit` file holds `1` and the payload's `error` reads
   `result segment is "green" — a cap records HOW the change was shown to work`,
@@ -105,7 +108,8 @@ Preconditions:
   The `.exit` file holds `1` and the payload reports:
   `capCell: cell "demo-note-1" refused — proof command "ran verification manually" does not match approved cell verify command "test -f NOTE.md".`
   `control-bee cli -- cells show --id demo-note-1 --json` confirms the cell remains `claimed`.
-- **A matching proof command populates structured trace fields.** Cap with exact command `test -f NOTE.md`:
+- **A matching proof command populates structured trace fields.** Run
+  `control-bee cli -- test --cell demo-note-1 --json`, then cap with exact command `test -f NOTE.md`:
   `control-bee cli -- cells cap --id demo-note-1 --files NOTE.md --report '{"outcome":"note added","commit":"<sha>","files":["NOTE.md"],"tests":"test -f NOTE.md — green:unit — file exists","deviations":[]}' --json`.
   The payload reports `status: "capped"`. `trace.verify_command` holds `"test -f NOTE.md"`, `trace.verify_output` holds `"green:unit"`, `trace.verify_passed` holds `true`, and `trace.verification_evidence` holds `"file exists"`.
   No automatic check covers these refusals, the accepted cap, the trace fields or

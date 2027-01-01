@@ -72,7 +72,7 @@ A green record says that the recorded commands exited 0 on the named content, in
 - **Only the start and the end of a run are compared.** An edit that is made and undone during the run is not seen. A file that is new at the end does not count as a changed input.
 - **A test count exists only for runners that bee can read.** Without one, `tests_run` is null and green means exit 0 only.
 - **Green says nothing about what the tests check.** An affected record says nothing about the commands that were not selected.
-- **A cell run looks at less.** A change during the run counts only in the files of the cell. The cap compares those files and the inputs of the trailer commit.
+- **A cell run looks at less.** A change during the run counts only in the files of the cell. The cap compares the listed files and the inputs of every trailer commit of the cell.
 - **`green:red-first` has a record of the green run only.** No record shows that the test was red before the repair.
 - **`green:static` has no run record, and `green:live` has only a file.** A named evidence file must exist and must not be empty. bee does not judge what it says, and it does not open a URL.
 
@@ -81,8 +81,8 @@ A green record says that the recorded commands exited 0 on the named content, in
 A cap that says `green:unit` or `green:red-first` is refused with `no run record backs this pass` or another named reason, and `FIX: bee test --cell <id>`.
 
 - Why: a worker could write pass and the cap believed it, because the cap checked only the shape of the proof line. The cap still runs no test; it reads what `bee` itself recorded (risk-based-verification D3).
-- The record is held against the commit of the cell (the trailer commit, else HEAD), not the working tree. An uncommitted edit after the run does not void it; a listed file that differs in that commit does, and so does a listed file that was tested but never committed.
-- Only the files of the cell are compared, because workers share a worktree and a whole-tree rule would block each on the edits of the others. The cost: a change outside those files after the run goes unseen here; the feature-end run and the merge door cover it.
+- The record is held against the commit of the cell (the newest trailer commit, else HEAD), not the working tree. An uncommitted edit after the run does not void it; a listed file that differs in that commit does, and so does a listed file that was tested but never committed.
+- Only the listed files and the input paths of every trailer commit of the cell are compared, because workers share a worktree and a whole-tree rule would block each on the edits of the others. The cost: a change outside those paths after the run goes unseen here; the feature-end run and the merge door cover it.
 - A cap made before this rule is not judged again.
 - `green:live` evidence must be a file with content. A path is read from the entry form, else from each word that holds `evidence/`.
 - The worker guard allows `bee test --cell` only for the cell of the job, and refuses it when that verify is the full suite, which the flag would otherwise hide.
@@ -103,7 +103,7 @@ Read when: a record, a merge or a cap names `.bee/config.json` as changed althou
 
 - Why a hash beside the tree: an ignored file cannot enter the content tree, and refusing such a tree left each record of the project unproven, so each merge needed a waiver. The config decides what runs, so it is held by its own blob hash instead. The tree and the hash travel as one value, so a reader cannot compare one and forget the other.
 - An ignored file under `.bee/verify/` is scratch and counts for nothing.
-- Rejected at the cap: comparing only the listed files. An empty or short list then hid a changed input, so the inputs of the trailer commit are compared too.
+- Rejected at the cap: comparing only the listed files. An empty or short list then hid a changed input, so the inputs of every trailer commit of the cell are compared too, each against the newest of them: with one commit only, a second round hid the files of the first.
 
 ## Data Dictionary
 

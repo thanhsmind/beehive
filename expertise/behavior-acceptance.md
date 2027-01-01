@@ -80,6 +80,9 @@ lower what must be proven.
 | Parser | a unit test in memory with the real bad input | the fault is in how the text reaches the parser |
 | UI | one action in the running app | the fault needs a second view, a size or a slow network |
 
+The caller is part of the condition, so keep the same stdin, environment
+variables, ignore rules and parallel threads when the fault can depend on them.
+
 | Time | What |
 |---|---|
 | DEV, quick | The worker runs the cheapest check that shows the changed part: the real command on sample data, one request, one action in an app that already runs, a contract, the reproduced bug, or a static check for structure and text. |

@@ -153,7 +153,7 @@ The kind is **off by default**. The switch is `verification_upkeep.enabled` in `
 
 When it is on, it is due for one of three reasons: a confirmed cause that needs code waits, a fixed cause has a comparable job to compare, or a feature has evidence that no run read. Its invoke text is `bee upkeep verification run`, a command and not a skill.
 
-`run` does the first that applies. A confirmed cause that needs code waits: it prints the cause and the repair order, with no model call, and reads nothing new (D9). There is no unread evidence: it makes no model call and writes nothing. Else it reads one feature in one model turn and saves the accepted causes. It also prints a check order for each fixed cause that has a comparable job.
+`run` does the first that applies. A confirmed cause that needs code waits: it prints the cause and the repair order, with no model call, and reads nothing new (D9). There is no unread evidence: it makes no model call and writes nothing. Else it reads one feature in one model turn and saves the accepted causes. It also prints a check order for each fixed cause that has a comparable job. A cause whose evidence is only from leader sessions never gets one, because such evidence names no cell; `checked` with a job id still works for it.
 
 A cause has one of three states. `bee upkeep verification status` shows them.
 

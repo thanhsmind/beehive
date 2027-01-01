@@ -163,17 +163,16 @@ fn committed_files_equal(
     files: &[String],
     impact: &[String],
 ) -> Result<(), String> {
-    let trailer = commit_with_trailer(checkout, id);
+    let commits = cell_commits(checkout, id).unwrap_or_default();
+    if commits.is_empty() && files.is_empty() {
+        return Err("there is no listed file and no commit with the cell trailer to compare with the recorded run".to_string());
+    }
     let mut paths = files.to_vec();
-    match &trailer {
-        Some(commit) => paths.extend(trailer_inputs(checkout, commit, impact)?),
-        None if files.is_empty() => {
-            return Err("there is no listed file and no commit with the cell trailer to compare with the recorded run".to_string())
-        }
-        None => {}
+    for commit in &commits {
+        paths.extend(trailer_inputs(checkout, commit, impact)?);
     }
     let differ = content
-        .differs_in_paths(checkout, trailer.as_deref().unwrap_or("HEAD"), &paths)
+        .differs_in_paths(checkout, commits.first().map_or("HEAD", String::as_str), &paths)
         .map_err(|cause| format!("the cell files cannot be compared with the recorded run: {cause}"))?;
     if differ.is_empty() {
         return Ok(());
@@ -354,6 +353,31 @@ mod tests {
         for files in [&[][..], &[json!("b.rs")][..]] {
             assert!(cap(files).unwrap_err().contains("a.rs"), "{files:?}");
         }
+    }
+
+    #[test]
+    fn cell_run_cap_compares_the_files_of_every_commit_of_the_cell() {
+        let dir = repo(&[("f.rs", "one"), ("g.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        let cell = json!({"id": "c-1", "verify": "echo ok", "files": []});
+        write(root, ".bee/cells/c-1.json", &cell.to_string());
+        let cap = || super::cap_run_proof(root, None, "c-1", "echo ok", &[json!("g.rs")]);
+        let commit = |file: &str| git(root, &["commit", "-qm", "round\n\ncell: c-1", file]);
+
+        write(root, "f.rs", "two");
+        write(root, "g.rs", "two");
+        super::execute(root, root, "c-1").unwrap();
+        commit("f.rs");
+        commit("g.rs");
+        assert!(cap().is_ok(), "{:?}", cap());
+
+        write(root, "g.rs", "three");
+        super::execute(root, root, "c-1").unwrap();
+        write(root, "f.rs", "untested");
+        commit("f.rs");
+        commit("g.rs");
+        let refused = cap().expect_err("an untested file of an older commit hid behind a short list");
+        assert!(refused.contains("f.rs"), "{refused}");
     }
 
     #[test]
