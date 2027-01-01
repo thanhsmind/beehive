@@ -110,7 +110,7 @@ pub fn branch_merged(main_root: &Path, branch: &str) -> Option<bool> {
         .status()
         .ok()?;
     if !exists.success() {
-        return None;
+        return bee_merged(main_root, b).then_some(true);
     }
     let out = Command::new("git")
         .args(["merge-base", "--is-ancestor", b, "main"])
@@ -127,6 +127,16 @@ pub fn branch_merged(main_root: &Path, branch: &str) -> Option<bool> {
     }
 }
 
+fn bee_merged(main_root: &Path, branch: &str) -> bool {
+    let needle = format!("(branch {branch}) via bee worktree merge");
+    let grep = format!("--grep={needle}");
+    let out = crate::verbs::worktree::run_git(
+        main_root,
+        &["log", "main", "--first-parent", "--merges", "--fixed-strings", &grep, "--format=%s", "--"],
+    );
+    out.status == Some(0) && out.stdout.unwrap_or_default().lines().any(|subject| subject.contains(&needle))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "outcome", rename_all = "kebab-case")]
 pub enum CheckOutcome {
@@ -139,6 +149,8 @@ pub struct CheckReport {
     pub request_id: String,
     pub run_id: String,
     pub status: String,
+    #[serde(skip)]
+    pub feature: String,
     #[serde(flatten)]
     pub outcome: CheckOutcome,
 }
@@ -170,8 +182,42 @@ pub fn check_all(main_root: &Path) -> Vec<CheckReport> {
                 request_id: row.request_id,
                 run_id: row.run_id,
                 status: "unknown".to_string(),
+                feature: row.feature,
                 outcome,
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn git(root: &Path, args: &[&str]) {
+        let mut all = vec!["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"];
+        all.extend_from_slice(args);
+        let out = crate::verbs::worktree::run_git(root, &all);
+        assert_eq!(out.status, Some(0), "git {args:?}: {:?}", out.stderr);
+    }
+
+    fn merged_and_deleted(root: &Path, branch: &str, subject: &str) {
+        git(root, &["checkout", "-q", "-b", branch]);
+        git(root, &["commit", "-q", "--allow-empty", "-m", "work"]);
+        git(root, &["checkout", "-q", "main"]);
+        git(root, &["merge", "-q", "--no-ff", "-m", subject, branch]);
+        git(root, &["branch", "-q", "-d", branch]);
+    }
+
+    #[test]
+    fn a_gone_branch_is_merged_only_when_main_holds_its_bee_merge() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        git(root, &["init", "-q", "-b", "main"]);
+        git(root, &["commit", "-q", "--allow-empty", "-m", "one"]);
+        merged_and_deleted(root, "wt/done", "Merge worktree x (branch wt/done) via bee worktree merge");
+        merged_and_deleted(root, "wt/hand", "Merge branch wt/hand");
+        assert_eq!(branch_merged(root, "wt/done"), Some(true));
+        assert_eq!(branch_merged(root, "wt/hand"), None);
+        assert_eq!(branch_merged(root, "wt/don"), None);
+    }
 }

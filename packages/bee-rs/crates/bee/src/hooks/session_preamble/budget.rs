@@ -611,6 +611,16 @@ fn compose_with_drops(
     out.join("\n")
 }
 
+fn next_line(root: &Path, record: &JMap, handoff: Option<&Value>) -> Option<String> {
+    let step = crate::verbs::next_step::resolve(root, record, handoff);
+    if step.standing == crate::verbs::next_step::Standing::Current || step.text.is_empty() {
+        return None;
+    }
+    let text = step.text.lines().collect::<Vec<_>>().join(" ");
+    let check = step.check.map(|c| format!(" — check: `{c}`")).unwrap_or_default();
+    Some(format!("- Next: {text}{check}"))
+}
+
 pub fn build_session_preamble_within(
     root: &Path,
     session_id: Option<&str>,
@@ -669,6 +679,7 @@ pub(crate) fn build_session_preamble_layered(
                 tpl_or(record.get("feature"), "none"),
             ));
             lines.push(format!("- Gates: {}", gates_line(record)));
+            lines.extend(next_line(root, record, handoff.as_ref()));
         }
         crate::verbs::next_step::Scope::NoTask => {
             let feature = tpl_or(state.get("feature"), "none");
