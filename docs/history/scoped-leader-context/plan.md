@@ -19,6 +19,7 @@ Why this is the least workflow that protects the work: two code cells change wha
 - D2 (`05a9e0b4-6f0f-4513-9ed8-920012b2ad21`): one next-step resolver.
 - D3 (`4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b`): short dispatch door, old debt in upkeep.
 - D4 (`b311620d-e6ea-4cf8-ba53-f746543ee61c`): comparison through the real hook.
+- D5 (`7ddf6463-3e0d-4700-8dab-d80329b8a6ce`): the four gaps of the leader review.
 
 ## Load-bearing claims
 
@@ -204,6 +205,8 @@ Waves: slc-1; slc-2 uses its functions; slc-3; slc-4 reads the page of slc-3.
 
 One slice.
 
+Repair round after the leader review (decision `7ddf6463-3e0d-4700-8dab-d80329b8a6ce`): slc-5.
+
 ## Cells — current slice (preview)
 
 ```json
@@ -282,7 +285,10 @@ One slice.
    "packages/bee-rs/crates/bee/src/hooks/session_preamble/render.rs",
    "packages/bee-rs/crates/bee/src/hooks/session_preamble/store.rs",
    "packages/bee-rs/crates/bee/src/hooks/compaction.rs",
-   "packages/bee-rs/crates/bee/src/hooks/model_guard.rs"
+   "packages/bee-rs/crates/bee/src/hooks/model_guard.rs",
+   "packages/bee-rs/crates/bee/src/verbs/next_step.rs",
+   "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs",
+   "packages/bee-rs/crates/bee/src/hooks/prompt_context.rs"
   ],
   "read_first": [
    "docs/history/scoped-leader-context/CONTEXT.md",
@@ -294,7 +300,7 @@ One slice.
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Implement contract:session-scope of CONTEXT.md exactly, with task_scope and resolve of verbs/next_step.rs. (1) budget.rs build_session_preamble_layered: the rows of the table. The project-wide blocks move behind a new PreambleLayer named backlog, absent from DEFAULT; do not run their scans when the layer is off (global_scribing_debt, fix_at::debt, policy::ladder, promote proposals, discovery, patterns, decisions, freshness), because the scan costs time at each start. With a task, print the next step of resolve in one line when it has text. Scribing debt and ceiling scarcity are for the feature of the session: scribing_debt and ceiling_scarcity_warning read the default record now, so give them the feature. Write the doctrine line, the pointer line and the trailer so that the block says each thing one time. The pointer line names real commands only; run each one. (2) gates_line: a turn-end wait is not printed (crate::verbs::workflow_store::WAITING_ON_KIND_TURN_END); gate and question waits stay. (3) The handoff block: full only for the same feature; planned-next stays as it is, adopted or refused, with its reason. (4) compaction.rs: the same handoff rule, the same turn-end rule, and the next action from resolve. (5) model_guard.rs dispatch_door_lines: the command with the words that it is the one door and to run exactly what it returns, then one line with all role names in order; drop the model per role and the sentence the guard already enforces. A session with no task prints the command line only. Do not change a guard verdict, the thin peer boot, the supervisor preamble or a worker prompt. Edit an existing test only where this contract changes its assertion, and name it. Show in your report the block of the real repo for no task: printf a payload with no session_id into the built program `hook session-init` with cwd at the main checkout (a payload without session_id writes no session record).",
+  "action": "Implement contract:session-scope of CONTEXT.md exactly, with task_scope and resolve of verbs/next_step.rs. (1) budget.rs build_session_preamble_layered: the rows of the table. The project-wide blocks move behind a new PreambleLayer named backlog, absent from DEFAULT; do not run their scans when the layer is off (global_scribing_debt, fix_at::debt, policy::ladder, promote proposals, discovery, patterns, decisions, freshness), because the scan costs time at each start. With a task, print the next step of resolve in one line when it has text. Scribing debt and ceiling scarcity are for the feature of the session: scribing_debt and ceiling_scarcity_warning read the default record now, so give them the feature. Write the doctrine line, the pointer line and the trailer so that the block says each thing one time. The pointer line names real commands only; run each one. (2) gates_line: a turn-end wait is not printed (crate::verbs::workflow_store::WAITING_ON_KIND_TURN_END); gate and question waits stay. (3) The handoff block: full only for the same feature; planned-next stays as it is, adopted or refused, with its reason. (4) compaction.rs: the same handoff rule, the same turn-end rule, and the next action from resolve. (5) model_guard.rs dispatch_door_lines: the command with the words that it is the one door and to run exactly what it returns, then one line with all role names in order; drop the model per role and the sentence the guard already enforces. A session with no task prints the command line only. Do not change a guard verdict, the thin peer boot, the supervisor preamble or a worker prompt. Edit an existing test only where this contract changes its assertion, and name it. Show in your report the block of the real repo for no task: printf a payload with no session_id into the built program `hook session-init` with cwd at the main checkout (a payload without session_id writes no session record). (6) Two repairs from the leader review of slc-1, each with a unit test. verbs/next_step.rs unbound_record: a session with no id must not take the lane of the one live session, and a session with an id must read only its own record; session_binding(None) adopts, so do not use it there. NextStep gets a field stored: the stored text whenever the printed text is settled or unverified; verbs/status_full/orient.rs puts it in the packet as next.stored (null else), so that a query can still read what was withheld. (7) A broken lane binding (resolve_pipeline not ok) is not `no task`: the session block and the prompt line say that the binding is broken and name the lane, as bee orient does.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- session_preamble compaction model_guard session_init",
   "must_haves": {
    "why": "The block is in every leader session, and most of it served no task of that session.",
@@ -321,13 +327,64 @@ One slice.
   "behavior_change": true
  },
  {
+  "feature": "scoped-leader-context",
+  "lane": "standard",
+  "role": "code",
+  "affects_skills": [],
+  "affects_specs": [],
+  "id": "slc-5",
+  "title": "Close the four gaps the leader review found in the session block",
+  "deps": [
+   "slc-2"
+  ],
+  "decisions": [
+   "7ddf6463-3e0d-4700-8dab-d80329b8a6ce"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs",
+   "packages/bee-rs/crates/bee/src/verbs/report_context.rs",
+   "packages/bee-rs/crates/bee/src/verbs/status_full/orient.rs"
+  ],
+  "read_first": [
+   "docs/history/scoped-leader-context/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/handoff_ledger.rs",
+   "packages/bee-rs/crates/bee/src/hooks/session_init.rs",
+   "packages/bee-rs/crates/bee/src/verbs/next_step.rs"
+  ],
+  "action": "(1) verbs/handoff_ledger.rs branch_merged: a branch that no longer exists gives None, and an expectation branch-merged then shows as unmet for ever. When the branch is gone, search the first-parent merges of main for the subject that bee worktree merge writes, `(branch <b>) via bee worktree merge` (fixed string, whole branch name inside the parentheses); a hit gives Some(true), no hit stays None. Real case to check read-only: wt/own-project-handoff is gone and c2202df32 merged it. Write no ledger row. (2) hooks/session_init.rs handoff_check_lines: with a task (verbs::next_step::task_scope with the session id) print the full line only for rows of that feature; the other unmet rows, and every unmet row in a session with no task, fold into one line with their count and where the rows are (.bee/handoffs/). No unmet row, no line. (3) budget.rs: with a task, one line `- Next: <text>` from next_step::resolve only when its standing is settled or unverified, with the check command when there is one. The prompt line prints the current text on each prompt, so do not repeat it here. (4) verbs/report_context.rs preamble_report_with: the full text is the last render, not renders[3]; the layered text stays the default layers. (5) verbs/status_full/orient.rs: route ownership for principles must not adopt the one live session; use verbs::next_step::task_scope or session_scope. Unit tests only for (1) and (2), small temp git repo. At the end run the built program with a payload without session_id on the main checkout with WAGGLEDANCE_ROLE=leader and show that the two handoff_check lines are gone.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- handoff_ledger session_init session_preamble next_step",
+  "must_haves": {
+   "why": "A handed-out branch that was merged and deleted was called unmet in each new session.",
+   "truths": [
+    "A merged and deleted branch counts as merged when main holds its bee merge commit",
+    "A gone branch with no such commit still shows as unmet",
+    "A session with no task prints at most one handoff check line"
+   ],
+   "out_of_scope": [
+    "Ledger rows"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "No change to a guard decision, a gate or a right",
+    "Never run the full suite",
+    "No merge, push or release"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
   "id": "slc-3",
   "feature": "scoped-leader-context",
   "title": "Record the scoped session block and the next-step resolver in the knowledge bundle",
   "lane": "standard",
   "role": "writer",
   "deps": [
-   "slc-2"
+   "slc-2",
+   "slc-5"
   ],
   "decisions": [
    "a372378f-a174-4cb0-bb22-68fae1be332b",
@@ -380,7 +437,8 @@ One slice.
   "deps": [
    "slc-1",
    "slc-2",
-   "slc-3"
+   "slc-3",
+   "slc-5"
   ],
   "decisions": [
    "a372378f-a174-4cb0-bb22-68fae1be332b",
@@ -399,7 +457,7 @@ One slice.
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write the code. Write your cases from CONTEXT.md and the Test matrix of plan.md before you read the implementation. Old program: /srv/ai-workspaces/goglbe/beehive/.bee/bin/bee (release 2.146.0; check `version`). New program: build this checkout one time. Write compare.py (standard library only): it makes one small git repo per case in a temp folder, with a few cells, lanes, one tag and one or two rows for each debt block, and runs both programs on byte-equal copies of that fixture, with a real JSON payload on stdin of `hook session-init` and `hook prompt-context`. Clear CLAUDE_CODE_SESSION_ID, BEE_SESSION_ID, WAGGLEDANCE_* and PASEO_* in the child environment. Cases: the six of the Test matrix. For each, give bytes and characters per block (split at the blank line and the heading), before and after, and the full text in the report for the two smallest cases. For the worker case set BEE_HERDING_WORKER=1 and compare the bytes with sha256. Also run both on the real main checkout with a payload that has NO session_id (this writes no session record) and give the bytes per block; check that git status of main is the same before and after. Measure wall time of each hook as the median of 5 runs, no load test. Keep measured numbers and estimates in separate tables. Then one contract test file that runs the built program on tiny fixtures for the truths that no existing test holds: settled, no evidence, real blocker stays, no task hides, task shows, worker bytes. No size limit, quota or timing assertion in a test. Name each sentence of the new concept page that is not true, and each place where the code and a contract table differ. Run the named existing tests, then `bee test --affected --base main` of the built program one time and paste the result.",
+  "action": "You did not write the code. Write your cases from CONTEXT.md and the Test matrix of plan.md before you read the implementation. Old program: /srv/ai-workspaces/goglbe/beehive/.bee/bin/bee (release 2.146.0; check `version`). New program: build this checkout one time. Write compare.py (standard library only): it makes one small git repo per case in a temp folder, with a few cells, lanes, one tag and one or two rows for each debt block, and runs both programs on byte-equal copies of that fixture, with a real JSON payload on stdin of `hook session-init` and `hook prompt-context`. Clear CLAUDE_CODE_SESSION_ID, BEE_SESSION_ID, PASEO_* in the child environment and set WAGGLEDANCE_ROLE=leader (without it the hook prints a supervisor board and not the leader block). Cases: the six of the Test matrix. For each, give bytes and characters per block (split at the blank line and the heading), before and after, and the full text in the report for the two smallest cases. For the worker case set BEE_HERDING_WORKER=1 and compare the bytes with sha256. Also run both on the real main checkout with a payload that has NO session_id (this writes no session record) and give the bytes per block; check that git status of main is the same before and after. Measure wall time of each hook as the median of 5 runs, no load test. Keep measured numbers and estimates in separate tables. Then one contract test file that runs the built program on tiny fixtures for the truths that no existing test holds: settled, no evidence, real blocker stays, no task hides, task shows, worker bytes. No size limit, quota or timing assertion in a test. Name each sentence of the new concept page that is not true, and each place where the code and a contract table differ. Run the named existing tests, then `bee test --affected --base main` of the built program one time and paste the result. The old program lets a session with no id adopt the lane of the one live session; check that a new session with its own id and no lane never prints another session's task, with one other live bound session in the fixture.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test scoped_session_context",
   "must_haves": {
    "why": "The writer of the code must not be the one who says it works.",

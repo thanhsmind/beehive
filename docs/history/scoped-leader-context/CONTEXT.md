@@ -27,6 +27,7 @@ PRD v4.1, part B. A leader session starts with the context of its own task and n
 | D2 | One resolver answers the next step for the prompt line, `bee status`, `bee orient`, the preamble and the compact capsule. It checks the feature scope of a handoff and compares a stored merge wait with git. A wait that git proves over is named as settled. A wait that git cannot prove either way is marked as needing a check. It grants no right, writes no state and keeps every open gate, question and blocker. | 05a9e0b4-6f0f-4513-9ed8-920012b2ad21 |
 | D3 | The dispatch door prints the command and the role names. The detail stays in the doctrine file and in the refusals. Old project debt is not a blocker in `bee orient`; `bee upkeep due` carries its counts as info rows that never make a kind due. Worker prompts and the thin peer boot do not change. | 4c9bf0e1-2fbb-4fce-adb0-91237b4bea5b |
 | D4 | The proof runs the old and the new program through the real hook on one fixture per case and reports bytes per block. | b311620d-e6ea-4cf8-ba53-f746543ee61c |
+| D5 | A handed-out branch that was merged and deleted counts as merged when main holds its bee merge commit. The `handoff_check` lines follow the scope of the session. The session block prints the next step only when its standing is settled or unverified, because the prompt line prints each one. | 7ddf6463-3e0d-4700-8dab-d80329b8a6ce |
 
 ## Contracts
 
