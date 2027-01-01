@@ -202,7 +202,7 @@ pub(crate) fn feature_proof_check(
                 .unwrap_or("")
                 .trim()
                 .to_string();
-            if !id.is_empty() && !commit.is_empty() && commit != "none" {
+            if !id.is_empty() && super::finish_support::names_a_commit(&commit) {
                 if let Some(pid) = report.get("patch_id").and_then(Value::as_str).filter(|p| !p.is_empty()) {
                     patch_ids.push((id.clone(), pid.to_string()));
                 }

@@ -535,7 +535,8 @@ fn cap_cell_with_origin(
         }
         if let Value::Object(map) = &mut report_value {
             map.entry("commit").or_insert_with(|| {
-                Value::String(git.map_or_else(|| "none".to_string(), |g| g.head))
+                let absent = if f.commit_pending.is_some() { "pending" } else { "none" };
+                Value::String(git.map_or_else(|| absent.to_string(), |g| g.head))
             });
             map.entry("files")
                 .or_insert_with(|| Value::Array(filled.files_changed.clone()));
@@ -911,12 +912,13 @@ fn cap_cell_with_origin(
         let mut stored_report = report_value.clone();
         if let Some(Value::String(commit)) = report_value.get("commit") {
             let commit = commit.trim();
-            if !commit.is_empty() && commit != "none"
+            if names_a_commit(commit)
                 && let Some(pid) = crate::verbs::worktree::commit_patch_id(root, commit)
                     && let Value::Object(map) = &mut stored_report {
                         map.insert("patch_id".into(), Value::String(pid));
                     }
-            if let Some(lines) = commit_changed_lines(root, commit) {
+            if names_a_commit(commit)
+                && let Some(lines) = commit_changed_lines(root, commit) {
                 trace.insert("changed_lines".into(), Value::from(lines));
             }
         }
@@ -1555,8 +1557,7 @@ fn record_cap_in_mailbox(
             capped.get("title").and_then(Value::as_str),
         ),
         files: f.files_changed.iter().filter_map(|v| v.as_str().map(str::to_string)).collect(),
-        // "none" is the Result form's own word for "no commit", not a sha.
-        commit: report_line("commit").filter(|c| c != "none"),
+        commit: report_line("commit").filter(|c| names_a_commit(c)),
         // D8's proof line, exactly as the worker recorded it.
         proof: report_line("tests"),
         // D5: only a statement that already carries the three parts is a
@@ -2047,7 +2048,9 @@ pub(crate) fn finish_cap_and_release(
                     if mailbox_result.files_changed.is_empty() {
                         origin = Some("branch diff, not sure");
                     }
+                    let absent = if cap_flags.commit_pending.is_some() { "pending" } else { "unknown" };
                     read_job_git_facts(job_cwd, root)
+                        .map(|facts| GitFacts { head: absent.to_string(), ..facts })
                 }
             }
         };

@@ -431,7 +431,11 @@ Name a test file (`--test <name>`).
   trailer check (`packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs`),
   because an empty list skips that check. The git source is the commits with the cell trailer, never HEAD or
   the branch diff of a shared branch; a worker list that differs is kept, and
-  the difference is stored on `trace.files_source`.
+  the difference is stored on `trace.files_source`. With no trailer commit,
+  `report.commit` is `pending` under `--commit-pending`, else `unknown` for a
+  job report and `none` for a plain one, never HEAD; `names_a_commit` in
+  `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs` makes each
+  reader treat those words as no commit.
 
 - Coverage-judgement-first trailing test unit and the test shape
   (B44/R94/R95): instruction text only — `skills/bee-planning/SKILL.md`,

@@ -410,12 +410,12 @@ decision 80b64c20).
   (`areas/okf-profile/critical-bar.md`, B6).
 - R22 — Upstream cells relay (pstack-rust-checks D2). A cell prompt for a cell
   with `deps` carries an Upstream cells block after Prior rounds: a capped
-  dependency shows its title, outcome, commit, files and deviations from its
-  `trace.report`; any other dependency shows only its status. A cell with no
+  dependency shows its title, outcome, commit, files, deviations and what it left
+  open (`skipped`, `unknowns`, `stopped`) from its `trace.report`; any other dependency shows only its status. A cell with no
   deps renders as before. The block sits outside the holdout, so both arms
   see it: it is the previous worker's own report, not a knowledge claim the
-  holdout measures. Limits (file count, deviation length) live in
-  `upstream_lines` in `drivers/prepare.rs`.
+  holdout measures. Limits and the rule for a hidden item live in
+  `upstream_lines` in `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`.
 
 
 

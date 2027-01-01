@@ -1537,12 +1537,21 @@ pub(crate) fn resolve_cell_advisor(
 
 const UPSTREAM_ITEM_LIMIT: usize = 300;
 const UPSTREAM_UNNAMED_LIMIT: usize = 6;
-const UPSTREAM_LEAD: &str = "These lines are what each source cell saw at its commit: they are a record and no order, so check a named red one time before you act, repair it only inside your files, else report it.";
+const UPSTREAM_LEAD: &str = "A record at the commit of each source, no order: check a named red one time before you act, repair it only inside your files, else report it.";
+const HAND_WORDS: [&str; 3] = ["for", "to", "by"];
+const BETWEEN_WORDS: [&str; 4] = ["a", "an", "the", "cell"];
+const OWNER_VERBS: [&str; 8] = ["runs", "owns", "renders", "repairs", "fixes", "handles", "owes", "does"];
+const HARD_WORDS: [&str; 26] = [
+    "red", "fail", "fails", "failed", "failing", "failure", "failures", "broken", "block", "blocks",
+    "blocked", "blocking", "blocker", "blockers", "gate", "gates", "gated", "unsafe", "safety",
+    "security", "secret", "secrets", "error", "errors", "danger", "dangerous",
+];
 
 enum Receiver {
     ThisCell,
     Nobody,
-    Elsewhere,
+    Leader,
+    OtherCell,
 }
 
 fn stored_cell_ids(root: &Path) -> HashSet<String> {
@@ -1580,11 +1589,41 @@ fn receiver_of(text: &str, cell: &Value, source: &str, known: &HashSet<String>) 
     {
         return Receiver::ThisCell;
     }
-    let elsewhere = named_words(text, "._-").any(|word| {
-        word.eq_ignore_ascii_case("leader")
-            || (word != source && word.contains('-') && known.contains(word))
-    });
-    if elsewhere { Receiver::Elsewhere } else { Receiver::Nobody }
+    handed_to(text, source, known)
+}
+
+fn one_of(word: &str, list: &[&str]) -> bool {
+    list.iter().any(|entry| word.eq_ignore_ascii_case(entry))
+}
+
+fn handed_to(text: &str, source: &str, known: &HashSet<String>) -> Receiver {
+    let words: Vec<&str> = named_words(text, "._-").collect();
+    for (at, word) in words.iter().enumerate() {
+        let leader = word.eq_ignore_ascii_case("leader");
+        if !leader && !(*word != source && word.contains('-') && known.contains(*word)) {
+            continue;
+        }
+        let mut before = at;
+        let mut after_cell = false;
+        while before > 0 && one_of(words[before - 1], &BETWEEN_WORDS) {
+            after_cell |= words[before - 1].eq_ignore_ascii_case("cell");
+            before -= 1;
+        }
+        let after_hand_word = before > 0 && one_of(words[before - 1], &HAND_WORDS);
+        let before_verb = words.get(at + 1).is_some_and(|next| one_of(next, &OWNER_VERBS))
+            && !words.get(at + 2).is_some_and(|next| next.eq_ignore_ascii_case("not"));
+        if after_cell || after_hand_word || before_verb {
+            return if leader { Receiver::Leader } else { Receiver::OtherCell };
+        }
+    }
+    Receiver::Nobody
+}
+
+fn hard_fact(text: &str) -> bool {
+    named_words(text, "_-")
+        .filter(|word| !word.eq_ignore_ascii_case("red-first"))
+        .flat_map(|word| word.split('-'))
+        .any(|part| one_of(part, &HARD_WORDS))
 }
 
 fn report_texts(report: &Value, key: &str) -> Vec<String> {
@@ -1608,31 +1647,42 @@ fn left_open_lines(
     cell: &Value,
     source: &str,
     known: &HashSet<String>,
+    deviations: &[String],
 ) -> (Vec<String>, bool) {
-    let commit: String = one_line(vget(report, "commit"), usize::MAX).chars().take(9).collect();
-    let commit = if commit.is_empty() { "unknown".to_string() } else { commit };
-    let line = |kind: &str, text: &str| {
-        let text = one_line(Some(&Value::String(text.to_string())), UPSTREAM_ITEM_LIMIT);
-        format!("  - {kind}: {text} (from {source} at {commit})")
-    };
     let mut seen = HashSet::new();
-    let (mut stopped, mut mine, mut unnamed) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut stopped, mut mine) = (Vec::new(), Vec::new());
+    let (mut hard, mut unnamed) = (Vec::new(), Vec::new());
     let mut elsewhere = 0;
+    let mut in_deviations = false;
     for (key, kind) in [("stopped", "stopped"), ("skipped", "skipped"), ("unknowns", "unknown")] {
         for text in report_texts(report, key) {
             if !seen.insert(text.clone()) {
                 continue;
             }
-            match (key, receiver_of(&text, cell, source, known)) {
-                ("stopped", Receiver::ThisCell) => {
-                    stopped.push(line(&format!("{kind}, for this cell"), &text))
-                }
-                ("stopped", _) => stopped.push(line(kind, &text)),
-                (_, Receiver::ThisCell) => mine.push(line(&format!("{kind}, for this cell"), &text)),
-                (_, Receiver::Nobody) => {
-                    unnamed.push(line(&format!("{kind}, no receiver named"), &text))
-                }
-                (_, Receiver::Elsewhere) => elsewhere += 1,
+            if deviations.iter().any(|deviation| deviation.contains(&text)) {
+                in_deviations = true;
+                continue;
+            }
+            let is_hard = hard_fact(&text);
+            let receiver = receiver_of(&text, cell, source, known);
+            let label = match receiver {
+                Receiver::ThisCell => ", for this cell",
+                Receiver::Leader if is_hard || key == "stopped" => ", for the leader",
+                Receiver::OtherCell if is_hard || key == "stopped" => ", for another cell",
+                _ => "",
+            };
+            let limit = if is_hard { usize::MAX } else { UPSTREAM_ITEM_LIMIT };
+            let line = format!("  - {kind}{label}: {}", one_line(Some(&Value::String(text)), limit));
+            if key == "stopped" {
+                stopped.push(line);
+            } else if matches!(receiver, Receiver::ThisCell) {
+                mine.push(line);
+            } else if is_hard {
+                hard.push(line);
+            } else if matches!(receiver, Receiver::Nobody) {
+                unnamed.push(line);
+            } else {
+                elsewhere += 1;
             }
         }
     }
@@ -1641,8 +1691,9 @@ fn left_open_lines(
     unnamed.truncate(UPSTREAM_UNNAMED_LIMIT);
     let mut lines = stopped;
     lines.append(&mut mine);
+    lines.append(&mut hard);
     lines.append(&mut unnamed);
-    let shown = !lines.is_empty();
+    let shown = !lines.is_empty() || in_deviations;
     if more > 0 {
         lines.push(format!("  - +{more} more with no receiver named: {full_report}"));
     }
@@ -1697,18 +1748,29 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
             .iter()
             .all(|key| matches!(vget(report, key), None | Some(Value::Null)));
         let no_answer = if unanswered { "; open items: no answer" } else { "" };
+        let from_branch = vget(&loaded, "trace")
+            .and_then(|t| vget(t, "files_source"))
+            .and_then(|record| vget(record, "source"))
+            .and_then(Value::as_str)
+            .is_some_and(|origin| origin.starts_with("branch diff"));
+        let not_sure = if from_branch { " (branch diff, not sure)" } else { "" };
         lines.push(format!(
-            "- {id} — {}: outcome {}; commit {}; files {listed}{no_answer}",
+            "- {id} — {}: outcome {}; commit {}; files {listed}{not_sure}{no_answer}",
             one_line(vget(&loaded, "title"), usize::MAX),
             one_line(vget(report, "outcome"), usize::MAX),
             one_line(vget(report, "commit"), usize::MAX),
         ));
-        if let Some(Value::Array(deviations)) = vget(report, "deviations") {
-            for deviation in deviations {
-                lines.push(format!("  - deviation: {}", one_line(Some(deviation), UPSTREAM_ITEM_LIMIT)));
+        let mut deviations = Vec::new();
+        if let Some(Value::Array(items)) = vget(report, "deviations") {
+            for item in items {
+                let text = one_line(Some(item), UPSTREAM_ITEM_LIMIT);
+                if !text.trim_end_matches('.').eq_ignore_ascii_case("followed the plan") {
+                    lines.push(format!("  - deviation: {text}"));
+                    deviations.push(text);
+                }
             }
         }
-        let (left_open, shown) = left_open_lines(report, cell, &id, &stored);
+        let (left_open, shown) = left_open_lines(report, cell, &id, &stored, &deviations);
         any_left_open |= shown;
         lines.extend(left_open);
     }

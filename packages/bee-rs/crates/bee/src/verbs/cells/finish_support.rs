@@ -1362,6 +1362,10 @@ pub(crate) struct GitFacts {
     pub(crate) changed_files: Vec<String>,
 }
 
+pub(crate) fn names_a_commit(commit: &str) -> bool {
+    !matches!(commit.trim(), "" | "none" | "pending" | "unknown")
+}
+
 pub(crate) fn cell_git_facts(history_root: &Path, id: &str) -> Option<GitFacts> {
     Some(GitFacts {
         head: commit_with_trailer(history_root, id)?,
