@@ -1538,6 +1538,7 @@ pub(crate) fn resolve_cell_advisor(
 const UPSTREAM_ITEM_LIMIT: usize = 300;
 const UPSTREAM_UNNAMED_LIMIT: usize = 6;
 const UPSTREAM_LEAD: &str = "A record at the commit of each source, no order: check a named red one time before you act, repair it only inside your files, else report it.";
+const CONSULT_WORDS: [&str; 2] = ["advisor consult", "advisor-consult"];
 const HAND_WORDS: [&str; 3] = ["for", "to", "by"];
 const BETWEEN_WORDS: [&str; 4] = ["a", "an", "the", "cell"];
 const OWNER_VERBS: [&str; 8] = ["runs", "owns", "renders", "repairs", "fixes", "handles", "owes", "does"];
@@ -1648,12 +1649,13 @@ fn left_open_lines(
     source: &str,
     known: &HashSet<String>,
     deviations: &[String],
-) -> (Vec<String>, bool) {
+) -> (Vec<String>, bool, bool) {
     let mut seen = HashSet::new();
     let (mut stopped, mut mine) = (Vec::new(), Vec::new());
     let (mut hard, mut unnamed) = (Vec::new(), Vec::new());
     let mut elsewhere = 0;
     let mut in_deviations = false;
+    let mut no_consult = false;
     for (key, kind) in [("stopped", "stopped"), ("skipped", "skipped"), ("unknowns", "unknown")] {
         for text in report_texts(report, key) {
             if !seen.insert(text.clone()) {
@@ -1665,6 +1667,14 @@ fn left_open_lines(
             }
             let is_hard = hard_fact(&text);
             let receiver = receiver_of(&text, cell, source, known);
+            if key == "skipped"
+                && !is_hard
+                && matches!(receiver, Receiver::Nobody)
+                && text.split_once(" — ").is_some_and(|(head, _)| one_of(head, &CONSULT_WORDS))
+            {
+                no_consult = true;
+                continue;
+            }
             let label = match receiver {
                 Receiver::ThisCell => ", for this cell",
                 Receiver::Leader if is_hard || key == "stopped" => ", for the leader",
@@ -1702,7 +1712,7 @@ fn left_open_lines(
             "  - {elsewhere} item(s) for the leader or another cell not shown: {full_report}"
         ));
     }
-    (lines, shown)
+    (lines, shown, no_consult)
 }
 
 pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
@@ -1754,6 +1764,7 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
             .and_then(Value::as_str)
             .is_some_and(|origin| origin.starts_with("branch diff"));
         let not_sure = if from_branch { " (branch diff, not sure)" } else { "" };
+        let head = lines.len();
         lines.push(format!(
             "- {id} — {}: outcome {}; commit {}; files {listed}{not_sure}{no_answer}",
             one_line(vget(&loaded, "title"), usize::MAX),
@@ -1770,7 +1781,11 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
                 }
             }
         }
-        let (left_open, shown) = left_open_lines(report, cell, &id, &stored, &deviations);
+        let (left_open, shown, no_consult) =
+            left_open_lines(report, cell, &id, &stored, &deviations);
+        if no_consult {
+            lines[head].push_str("; no advisor consult");
+        }
         any_left_open |= shown;
         lines.extend(left_open);
     }
