@@ -51,6 +51,10 @@ Inputs — read these only:
 Depth on demand — follow a principle's Depth line, or route .bee/expertise/INDEX.md and read only the section it names.
 
 Search rule: locate with `rg -l`, or one `rg -n` on a named path. Bound every search output (a max count or a named file). Read a range with offset and limit; read a whole file only when it is short or the work edits most of it.
+{{#if owner_words}}
+
+{{owner_words}}
+{{/if}}
 {{#if learned_context}}
 
 Learned context (machine-assembled — read before implementing):

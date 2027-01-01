@@ -3,6 +3,7 @@ use crate::jsjson;
 use crate::verbs::ci_group::{self, Verdict};
 use crate::verbs::deep_verify;
 use crate::verbs::fix_at;
+use crate::verbs::session_learning;
 use crate::verbs::knowledge::{
     build_knowledge_used, build_knowledge_wrong, check_bundle, g_prelude_at, pre_json_scan, GPre, ORPHAN, SUSPECT,
 };
@@ -21,6 +22,7 @@ const SCHEMA: &str = "bee-upkeep-due/v1";
 const EXIT_DUE: u8 = 10;
 const FIX_AT_RUN: &str = "bee backlog fix-at verify, then bee backlog fix-at promote";
 const CI_RUN: &str = "bee ci check --json";
+const SESSIONS_RUN: &str = "bee session-learning run --feature <F>";
 const REPEAT_FINGERPRINT_MIN: usize = 3;
 const FIX_AT_FRESH_SECS: i64 = 7 * 24 * 60 * 60;
 
@@ -32,6 +34,7 @@ enum Kind {
     Eval,
     Ci,
     Deep,
+    Sessions,
 }
 
 const ALL_KINDS: [Kind; 5] = [Kind::Knowledge, Kind::FixAt, Kind::Curator, Kind::Eval, Kind::Ci];
@@ -45,13 +48,14 @@ impl Kind {
             Kind::Eval => "eval",
             Kind::Ci => "ci",
             Kind::Deep => "deep",
+            Kind::Sessions => "sessions",
         }
     }
 
     fn skill(self) -> Option<&'static str> {
         match self {
             Kind::Knowledge => Some("bee-knowledge-upkeep"),
-            Kind::FixAt | Kind::Ci => None,
+            Kind::FixAt | Kind::Ci | Kind::Sessions => None,
             Kind::Curator => Some("bee-curating"),
             Kind::Eval => Some("bee-eval-upkeep"),
             Kind::Deep => Some("bee-deep-verify"),
@@ -62,6 +66,7 @@ impl Kind {
         match self.skill() {
             Some(skill) => format!("/{skill}"),
             None if self == Kind::Ci => CI_RUN.to_string(),
+            None if self == Kind::Sessions => SESSIONS_RUN.to_string(),
             None => FIX_AT_RUN.to_string(),
         }
     }
@@ -74,6 +79,7 @@ impl Kind {
             Kind::Eval => "eval-upkeep",
             Kind::Ci => "ci-upkeep",
             Kind::Deep => "deep-verify",
+            Kind::Sessions => "session-learning",
         }
     }
 }
@@ -572,6 +578,7 @@ struct Item {
     last: Option<LastRun>,
     l1: Option<Value>,
     verify_request: Option<Value>,
+    sessions_due: Option<String>,
 }
 
 impl Item {
@@ -579,11 +586,18 @@ impl Item {
         self.present && !self.reasons.is_empty()
     }
 
+    fn invoke(&self) -> String {
+        match &self.sessions_due {
+            Some(feature) => SESSIONS_RUN.replace("<F>", feature),
+            None => self.kind.invoke(),
+        }
+    }
+
     fn json(&self) -> Value {
         let mut item = json!({
             "kind": self.kind.name(),
             "skill": self.kind.skill(),
-            "invoke": self.kind.invoke(),
+            "invoke": self.invoke(),
             "present": self.present,
             "due": self.due(),
             "reasons": entries_json(&self.reasons),
@@ -614,7 +628,7 @@ impl Item {
         let codes: Vec<&str> = self.reasons.iter().map(|(c, _)| *c).collect();
         let mut lines = vec![
             format!("{}: due — {}", self.kind.name(), codes.join(", ")),
-            format!("  run: {}", self.kind.invoke()),
+            format!("  run: {}", self.invoke()),
         ];
         if let Some(hours) = self.cadence_hours {
             lines.push(format!("  cadence: every {hours}h"));
@@ -625,13 +639,21 @@ impl Item {
 
 fn assess(root: &Path, kind: Kind) -> Item {
     let deep = (kind == Kind::Deep).then(|| deep_verify::upkeep(root));
+    let sessions = (kind == Kind::Sessions).then(|| session_learning::upkeep(root));
     let last = match &deep {
         Some(deep) => deep.last.as_ref().map(|run| LastRun {
             at: run.at.clone(),
             outcome: run.outcome.to_string(),
             note: run.note.clone(),
         }),
-        None => last_run(root, kind),
+        None => match &sessions {
+            Some(sessions) => sessions.last.as_ref().map(|(at, note)| LastRun {
+                at: at.clone(),
+                outcome: "saved".to_string(),
+                note: note.clone(),
+            }),
+            None => last_run(root, kind),
+        },
     };
     let ledger = (kind == Kind::FixAt).then(|| fix_at::Ledger::load(root)).flatten();
     let curator = (kind == Kind::Curator).then(|| CuratorConfig::read(root));
@@ -643,11 +665,15 @@ fn assess(root: &Path, kind: Kind) -> Item {
         Kind::FixAt => ledger.as_ref().is_some_and(|l| !l.groups.is_empty()),
         Kind::Ci => ci_present(root),
         Kind::Deep => deep.as_ref().is_some_and(|d| d.enabled),
+        Kind::Sessions => sessions.as_ref().is_some_and(|s| s.enabled),
     };
     let mut reasons = Vec::new();
     let mut info = Vec::new();
     let mut verify_request = None;
-    if let (true, Some(deep)) = (present, deep.as_ref()) {
+    let sessions_due = sessions.and_then(|s| s.due);
+    if let Some(feature) = &sessions_due {
+        reasons.push(("new_session_evidence", format!("feature {feature} has evidence that no run has read")));
+    } else if let (true, Some(deep)) = (present, deep.as_ref()) {
         apply_cadence("deep", deep.cadence_hours, &last, deep.debt.clone(), &mut reasons, &mut info);
     } else if present && kind == Kind::Ci {
         verify_request = ci_signals(root, &last, &mut reasons);
@@ -657,7 +683,7 @@ fn assess(root: &Path, kind: Kind) -> Item {
         eval_signals(root, cfg, &last, &mut reasons, &mut info);
     } else if present && kind == Kind::FixAt {
         fix_at_signals(ledger.as_ref(), &last, &mut reasons);
-    } else if present {
+    } else if present && kind != Kind::Sessions {
         release_and_never_run(root, &last, &mut reasons, &mut info);
         if kind == Kind::Knowledge {
             knowledge_signals(root, &last, &mut reasons, &mut info);
@@ -668,7 +694,7 @@ fn assess(root: &Path, kind: Kind) -> Item {
         .map(|c| c.cadence_hours)
         .or(eval.map(|c| c.cadence_hours))
         .or(deep.map(|d| d.cadence_hours));
-    Item { kind, cadence_hours, present, reasons, info, last, l1, verify_request }
+    Item { kind, cadence_hours, present, reasons, info, last, l1, verify_request, sessions_due }
 }
 
 pub(crate) fn knowledge_due_codes(root: &Path) -> Option<Vec<&'static str>> {
@@ -724,10 +750,11 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         Some("eval") => vec![Kind::Eval],
         Some("ci") => vec![Kind::Ci],
         Some("deep") => vec![Kind::Deep],
+        Some("sessions") => vec![Kind::Sessions],
         Some(other) => {
             return Some(refuse(
                 json,
-                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, fix-at, curator, eval, ci or deep."),
+                &format!("upkeep due: unknown --kind \"{other}\" — must be knowledge, fix-at, curator, eval, ci, deep or sessions."),
             ));
         }
     };

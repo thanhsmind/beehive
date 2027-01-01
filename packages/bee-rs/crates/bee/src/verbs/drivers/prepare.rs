@@ -1898,6 +1898,8 @@ pub(crate) fn prompt_body_for(
     let bundle_root: &Path = if worktree_root.is_empty() { root } else { Path::new(worktree_root) };
     let learned = cell_learned_context(root, bundle_root, cell)?.1.join("\n");
     let execute_contract = execute_contract(root, worktree_root, control_root, runtime);
+    let owner_words = crate::verbs::session_learning::owner_words(root, &tpl(vget(cell, "feature")))
+        .map_or_else(String::new, |(block, _)| block);
     let principles = skills.map_or("", |block| block.text.as_str());
     let answered = crate::verbs::cells::park_answers(cell)
         .into_iter()
@@ -1936,6 +1938,7 @@ pub(crate) fn prompt_body_for(
             ("cell_id", &cell_id),
             ("feature", &feature),
             ("cell_json", &cell_json),
+            ("owner_words", &owner_words),
             ("learned_context", &learned),
             ("principles", principles),
             ("expertise", expertise.unwrap_or("")),

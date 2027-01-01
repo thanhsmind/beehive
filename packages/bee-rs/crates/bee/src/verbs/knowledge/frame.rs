@@ -279,6 +279,10 @@ pub(crate) fn is_expired(data: &Map<String, Value>, today: &str) -> bool {
     }
 }
 
+pub(crate) fn is_retired(data: &Map<String, Value>) -> bool {
+    data.get("bee").and_then(|b| b.get("lifecycle")).and_then(Value::as_str) == Some("superseded")
+}
+
 pub(crate) fn expiry_days(root: &Path) -> i64 {
     read_config_raw(root)
         .get("knowledge")

@@ -362,6 +362,7 @@ pub(crate) fn run_context(flags: Flags, json: bool, pre_json: bool, t0: Instant)
     if !crate::verbs::feedback::value_js_safe(&manifest) {
         return None;
     }
+    let owner_words = crate::verbs::session_learning::owner_words(&ctx.root, js_trim(&work));
 
     let g = |k: &str| manifest.get(k).cloned().unwrap_or(Value::Null);
     let arr = |k: &str| match manifest.get(k) {
@@ -414,6 +415,12 @@ pub(crate) fn run_context(flags: Flags, json: bool, pre_json: bool, t0: Instant)
         jsjson::js_to_string(&g("zero_signal_count")),
         arr("floor").len()
     ));
+
+    let mut manifest = manifest;
+    if let Some((block, words)) = owner_words {
+        lines.insert(0, block);
+        manifest["confirmed_owner_words"] = words;
+    }
 
     Some(ctx.emit(&manifest, &lines.join("\n"), 0))
 }

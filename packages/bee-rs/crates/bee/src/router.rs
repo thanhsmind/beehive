@@ -101,8 +101,9 @@ pub const PORTED: &[&str] = &[
     "reviews create|list|show|record|candidate add|candidates|status (--file shapes)",
     "knowledge check|index|list|context",
     "tmp sweep",
-    "upkeep due [--kind knowledge|fix-at|curator|eval|ci|deep] [--root <path>] [--json]",
+    "upkeep due [--kind knowledge|fix-at|curator|eval|ci|deep|sessions] [--root <path>] [--json]",
     "deep-verify start|range|record|void|check",
+    "session-learning pack|run|save|recall",
     "plan check [--feature <slug>] [--json]",
     "design gate [--write] [--json]",
     // R3 wave 3
