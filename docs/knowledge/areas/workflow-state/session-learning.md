@@ -76,7 +76,7 @@ The model turn of `run` is prepared with `--feature session-learning`, not with 
 
 - The revision counts saved evidence only. A `started` or `failed` run row does not raise it, so a run that fails cannot throw away the result of a run beside it.
 - A claim marked `escaped` may stand on one source only when each of its quotes is from an owner turn. The mark of the model alone is not enough.
-- A new claim on a known locus adds evidence and does not change the state of the cause, also when it was fixed or checked.
+- A new claim on a known locus adds evidence. It opens a fixed or checked cause again only when that evidence is dated after the repair landed in main; older evidence only joins it.
 
 ## Pointers
 

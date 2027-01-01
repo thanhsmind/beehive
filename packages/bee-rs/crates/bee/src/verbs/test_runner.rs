@@ -740,6 +740,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     record.insert("checkout".into(), root.canonicalize().map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
     record.extend(Content::fields(content.as_ref()));
     record.insert("inputs_changed".into(), Value::from(inputs_changed.clone()));
+    record.insert("target_dir".into(), std::env::var("CARGO_TARGET_DIR").ok().map_or(Value::Null, Value::from));
     let write_error = write_json_atomic(
         &root.join(".bee").join("logs").join("test-results.json"),
         &Value::Object(record),
@@ -871,6 +872,15 @@ mod tests {
     fn test_inputs_a_full_run_of_zero_tests_is_not_green() {
         assert!(!record_of("echo 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out'").0);
         assert!(record_of("echo clippy is clean").0);
+    }
+
+    #[test]
+    fn record_target_dir_is_the_variable_or_null() {
+        let dir = repo(&[("a.rs", "one")]);
+        run_recorded(dir.path(), &["true".to_string()], posix_shell().unwrap(), &RecordScope::Declared);
+        let text = std::fs::read_to_string(dir.path().join(".bee/logs/test-results.json")).unwrap();
+        let record: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(record.get("target_dir"), Some(&std::env::var("CARGO_TARGET_DIR").ok().map_or(Value::Null, Value::from)));
     }
 
     #[test]

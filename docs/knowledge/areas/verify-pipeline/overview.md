@@ -2,7 +2,7 @@
 type: bee.area
 title: "Verify Pipeline — purpose, test execution, and proof discipline"
 description: "The verification pipeline that proves correctness: running declared test commands, managing concurrency, ensuring hermetic runs, and validating skill pointer integrity."
-timestamp: 2026-12-26
+timestamp: 2027-01-01
 bee:
   id: verify-pipeline-overview
   lifecycle: active
@@ -68,7 +68,7 @@ A green record says that the recorded commands exited 0 on the named content, in
 
 - **It is not protected against forging.** Both records are plain JSON files with no signature. A worker with shell access can write or edit one. The checks stop a claim with no run and a run on other content, not a worker that writes a false file.
 - **The content tree does not hold everything that a run reads.** Content inside a submodule or a nested repository is not in it, and neither is an ignored file. An ignored `.bee/config.json` is held by its hash; an ignored file under `.bee/verify/` counts for nothing.
-- **The machine is not recorded.** Tool versions, environment variables, services and the network can differ on another run. A cell run keeps the value of `CARGO_TARGET_DIR` and does not judge it; the test record does not keep it.
+- **The machine is not recorded.** Tool versions, environment variables, services and the network can differ on another run. Both records keep the value of `CARGO_TARGET_DIR` as `target_dir`, null when it is absent, and do not judge it.
 - **Only the start and the end of a run are compared.** An edit that is made and undone during the run is not seen. A file that is new at the end does not count as a changed input.
 - **A test count exists only for runners that bee can read.** Without one, `tests_run` is null and green means exit 0 only.
 - **Green says nothing about what the tests check.** An affected record says nothing about the commands that were not selected.
