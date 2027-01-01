@@ -1,0 +1,186 @@
+{
+  "id": "hc-1",
+  "feature": "harness-chores",
+  "title": "Show each dependent cell what its dependencies left open",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+    "packages/bee-rs/crates/bee/src/herding.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+    "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+  ],
+  "read_first": [
+    "docs/history/harness-chores/CONTEXT.md",
+    "docs/history/harness-chores/hat-synthesis.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/herding/mailbox.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Work only in your worktree and build with `bash scripts/own-profile.sh`. Commit only your own files by name; another worker can write other files of this worktree at the same time. No code comment and no new test file. (1) prepare.rs `upstream_lines`: keep the present line of outcome, commit and files. Label a deviation `deviation:`. Read `skipped` and `unknowns` (list of text) and `stopped` (one text) from the stored report; accept a list or a text for each. Give each item one line of one_line text, at most 300 characters with a visible cut mark, with its kind, the source cell and the source commit. Order: `stopped` always; then an item that names THIS cell by exact id or one of its `files` by full path, marked `for this cell`; then an item that names nobody, marked `no receiver named`. An item that names only the leader (the whole word) or only a different stored cell id is not shown; give one line with the count and where the full report is (`bee cells show --id <source>`). An id matches only as a whole: `x-1` must not match `x-10`, `ax-1` or `x-1-b`. A glob in `files` names nobody. Drop a repeated item. Show at most 6 items with no receiver for each source, then `+N more` with the same pointer; never cut `stopped` or an item for this cell. Use no word list to judge how serious an item is. A known cell id comes from the stored cells, the archive too, when that is cheap; else take the id shape of the feature prefixes of the deps, and say so in the report. (2) The first line of the section, only when at least one such item is shown, is one sentence: these lines are what the source cell saw at its commit, they are a record and no order; check a named red one time before you act, repair it only inside your files, else report it. Keep the template variable `upstream`; change no template. (3) Different words for: dependency absent; dependency that cannot be read; dependency not capped; capped with no stored report (nothing is known, not passed). When a stored report has neither `skipped` nor `unknowns`, add a short `open items: no answer` one time to its main line. (4) mailbox.rs: keep `[]` apart from an absent key for skipped, unknowns and found, up to the report that `report_from_job` in finish_support.rs stores. A text in place of a list becomes one item; another wrong shape is kept as text and is not dropped. Change no field that herding/run.rs reads, because wt/task-names owns run.rs: add a field. The brief of the handback fields asks for `[]` in skipped and unknowns when there is none. (5) herding.rs, the digest of `bee herding result`: add `stopped` and `reaction`. (6) Update the knowledge page in two or three sentences. Check with the built program one time: render the prompt of a cell that depends on a copy of hatonce-1, and of one that depends on a copy of rd-2 (.bee/cells of the main checkout; copy the JSON into one tiny throwaway project under .bee/tmp/hc-proof of this worktree, never claim a real cell). Put both outputs in your report.",
+  "must_haves": {
+    "why": "A red test that one cell leaves for the next cell does not reach the prompt of that cell.",
+    "out_of_scope": [
+      "the template text",
+      "a route to a cell that is not a dependent",
+      "a state for solved items"
+    ],
+    "truths": [
+      "The prompt of a cell that depends on hatonce-1 shows the red skill_triggers, the source cell, its commit and that hatonce-2 handles it, and does not call it a present blocker",
+      "A note for the leader in rd-2 is not in the prompt of a dependent cell, and a count points to the report",
+      "An item for x-10 is not marked for x-1",
+      "An absent, an unreadable and a report-less dependency each have their own words",
+      "A mailbox result with \"skipped\": [] gives a stored report with \"skipped\": []"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No guard, gate, limit or test becomes weaker",
+      "No file of wt/task-names changes, with herding/run.rs first",
+      "No new command, store or test file"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-hc-1",
+    "outcome": "Dependent prompts now show what dependencies left open; clippy green; plan.md (base) fails one text-rules test; e7b26b7687ccb141af23de026995e2f17041c2e2",
+    "files_changed": [
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+      "packages/bee-rs/crates/bee/src/herding.rs",
+      "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+    ],
+    "deviations": [
+      "sync-ack: The digest of a job result gets two lines and the brief asks for []; no bee-herding skill text states the old form"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T04:46:14.327Z",
+    "behavior_change": true,
+    "verification_evidence": "built program rendered the prompts of copies of hatonce-2 and rd-3, clippy clean: /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798778102349-7407-1/report-1.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "f5360c8d-39a2-4e39-9339-27b3ae7fc149",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2027-01-01T04:35:00.818Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md"
+    ],
+    "sync_ack": "The digest of a job result gets two lines and the brief asks for []; no bee-herding skill text states the old form",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+        "changed": "kept the template unchanged and put the logic in code"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 275,
+    "report": {
+      "outcome": "Dependent prompts now show what dependencies left open; clippy green; plan.md (base) fails one text-rules test; e7b26b7687ccb141af23de026995e2f17041c2e2",
+      "commit": "d5d54c8eb8d932705ab9f0c8dd9dd974bc217af7",
+      "files": [
+        "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+        "packages/bee-rs/crates/bee/src/herding.rs",
+        "packages/bee-rs/crates/bee/src/herding/mailbox.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:live — built program rendered the prompts of copies of hatonce-2 and rd-3, clippy clean: /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798778102349-7407-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md — kept the template unchanged and put the logic in code"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and the full suite — the brief forbids other bee commands and the cell verify is clippy"
+      ],
+      "unknowns": [
+        "clippy ran on a tree that also held another worker's uncommitted edits"
+      ],
+      "found": [
+        "repository_text_rules is red: docs/history/harness-chores/plan.md (committed at 31d750bab) holds 'bee cells show --id' in a fenced block, which the shape guard refuses"
+      ],
+      "patch_id": "9943fe4e995e66ccebc2cec0c7dd1dac1aae224d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and the full suite — the brief forbids other bee commands and the cell verify is clippy"
+    ],
+    "unknowns": [
+      "clippy ran on a tree that also held another worker's uncommitted edits"
+    ],
+    "found": [
+      "repository_text_rules is red: docs/history/harness-chores/plan.md (committed at 31d750bab) holds 'bee cells show --id' in a fenced block, which the shape guard refuses"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "hatonce-hand-over",
+            "status": "PASS",
+            "evidence": "section for hatonce-2: 'skipped, for this cell: skill_triggers is red on 54d68aec7 ... (from hatonce-1 at 54d68aec7)' after the record-not-order lead line"
+          },
+          {
+            "id": "leader-note-not-shown",
+            "status": "PASS",
+            "evidence": "section for a dependent of rd-2: '1 item(s) for the leader or another cell not shown: bee cells show --id rd-2'"
+          },
+          {
+            "id": "no-answer-words",
+            "status": "PASS",
+            "evidence": "replay: 936 'open items: no answer', 126 'capped with no stored report: nothing is known, which is not a pass'"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-01T05:14:57.764Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 137447,
+    "cached": 1996470,
+    "total": 2133917,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 137447,
+        "cached": 1996470,
+        "total": 2133917
+      }
+    },
+    "jobs": [
+      "job-1798778102349-7407-1"
+    ]
+  }
+}

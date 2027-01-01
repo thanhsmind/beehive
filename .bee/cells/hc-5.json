@@ -1,0 +1,137 @@
+{
+  "id": "hc-5",
+  "feature": "harness-chores",
+  "title": "Prove the hand-over, the report, the guards and the states with the real program",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "hc-1",
+    "hc-2",
+    "hc-3",
+    "hc-4"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "84000e92-2111-47f1-b067-2b4299df9446"
+  ],
+  "files": [
+    "docs/history/harness-chores/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/harness-chores/CONTEXT.md",
+    "docs/history/harness-chores/hat-synthesis.md",
+    "docs/history/harness-chores/PRD.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": false,
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. The independent check of this candidate is done: the first round is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798779946756-16533-1/report-1.md and the second is /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798781353659-38445-1/report-1.md (PASS for hc-3, no blocking finding). Do not do their checks again and do not open a review.\n(1) Check that `git diff --name-only 3ea0f8879 HEAD` names no code file; if it does, stop and report it.\n(2) Put the text of .bee/tmp/hc-proof/delivery-text.md into docs/history/harness-chores/delivery.md. Compare its numbers and its states with the second report, and correct only what differs. Replace no other file.\n(3) Commit only that file, with the trailer `cell: hc-5`.\n(4) Run the verify command one time at that commit and give its last lines.\nChange no code and add no test; no full suite, no model, no `bee dispatch`.",
+  "must_haves": {
+    "why": "The writer of the code does not accept the work.",
+    "out_of_scope": [
+      "a new test file",
+      "a full suite run",
+      "a model run"
+    ],
+    "truths": [
+      "Each pass criterion of CONTEXT.md has a command and its output, or is named as not proven",
+      "The affected checks pass on the candidate, or each red one is named with its state at the base"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/harness-chores/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No guard, gate, limit or test becomes weaker",
+      "No file of wt/task-names changes, with herding/run.rs first",
+      "No new command, store or test file"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base wt/runtime-drift",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-hc-5",
+    "outcome": "Delivery record of the second independent check is committed and the affected checks are green (20 of 20); 991319ee682fe967f07a597323069ce918addef3",
+    "files_changed": [
+      "docs/history/harness-chores/delivery.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T05:34:30.747Z",
+    "behavior_change": false,
+    "verification_evidence": "one run at 991319ee6, exit 0, 20 of 20 commands",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "f5360c8d-39a2-4e39-9339-27b3ae7fc149",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base wt/runtime-drift",
+    "claimed_at": "2027-01-01T05:33:11.806Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 69,
+    "report": {
+      "outcome": "Delivery record of the second independent check is committed and the affected checks are green (20 of 20); 991319ee682fe967f07a597323069ce918addef3",
+      "commit": "991319ee682fe967f07a597323069ce918addef3",
+      "files": [
+        "docs/history/harness-chores/delivery.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base wt/runtime-drift — green:unit — one run at 991319ee6, exit 0, 20 of 20 commands",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — the cell prohibits it; a merge to main needs it",
+        "the checks of the two independent reports — the cell says not to do them again"
+      ],
+      "unknowns": [
+        "three rows of the replay table (766 lines with no receiver, 0 texts cut, the reason for the 2 and 6 shown lines) come only from the text section of the second report; the replay was not run again"
+      ],
+      "patch_id": "aefb53d659bca16335c1710d1d0d69d64e3e0915"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite — the cell prohibits it; a merge to main needs it",
+      "the checks of the two independent reports — the cell says not to do them again"
+    ],
+    "unknowns": [
+      "three rows of the replay table (766 lines with no receiver, 0 texts cut, the reason for the 2 and 6 shown lines) come only from the text section of the second report; the replay was not run again"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 46989,
+    "cached": 220875,
+    "total": 267864,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 46989,
+        "cached": 220875,
+        "total": 267864
+      }
+    },
+    "jobs": [
+      "job-1798781592770-39012-1"
+    ]
+  }
+}

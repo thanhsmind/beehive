@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Phần B đang được một worker làm. Xong B, tôi đọc lại thay đổi, đóng cell rồi giao người kiểm tra. Chưa merge, push hay release gì.",
-    "asked_at": "2026-12-31T10:59:52.871Z",
-    "session": "3d80192e-e108-4ebf-8ba0-5c653647817f"
+    "subject": "- Lấy `commit` và `files` từ git: `packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs:1376-1384`. Đây là trích dẫn của Fable, tôi",
+    "asked_at": "2027-01-01T04:16:54.988Z",
+    "session": "f5360c8d-39a2-4e39-9339-27b3ae7fc149"
   },
   "route": {
     "class": "bugfix",

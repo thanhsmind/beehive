@@ -1,0 +1,153 @@
+{
+  "id": "rd-1",
+  "feature": "runtime-drift",
+  "title": "Run the supply-chain guard in the joined Claude tool hooks",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D1"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/combined.rs",
+    "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+    "docs/knowledge/areas/hook-runtime/supply-chain-hook.md",
+    "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md"
+  ],
+  "read_first": [
+    "packages/bee-rs/crates/bee/src/hooks/combined.rs",
+    "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "action": "(1) supply_chain/mod.rs: add `pub(crate) fn reply(stdin: &str) -> Reply` that calls evaluate with CurlClient and now_secs and moves code, stdout and stderr into Reply; `run` prints through that same function and hooks::deliver, so one code path makes both answers. evaluate and decide do not change. (2) combined.rs: add Part::SupplyChain with the exact name `supply-chain` and a const SUPPLY_CHAIN_MATCHER = \"Bash\", as its own lane in PreTool (after worker-guard, before activity) and in PostTool. reply() returns Ok(supply_chain::reply(stdin)), never through silent(), which drops the answer. It takes no sessions lock: confirm that record_guard_deny and the cache write take none, and say so in the report. join() does not change. hooks_wiring.rs and the manifests do not change. (3) Knowledge: supply-chain-hook.md `Registration` says that the joined Claude entries run the guard too and names its limits (a snapshot stays when another guard refuses or the command fails; plugin plus settings runs it two times, with the same verdict); B14 in catalog-projections-and-activation.md no longer gives supply-chain as a difference of the plugin manifest. Do not run bee dev regen; rd-2 does. Write prose in ASD-STE100 Simplified Technical English. Add no code comment, no test file and no unit test. Do not run the full suite. One commit on wt/runtime-drift with the cell trailer; no push, no merge. Remove no folder.",
+  "must_haves": {
+    "why": "A Claude session installs a package that is known malware, and only Codex is stopped.",
+    "out_of_scope": [
+      "a sweeper for old snapshots",
+      "hooks_wiring.rs"
+    ],
+    "truths": [
+      "bee hook pre-tool denies a pinned package with a MAL- advisory with exit 2 and the same reason as bee hook supply-chain",
+      "bee hook pre-tool allows a clean install and gives the same additionalContext as bee hook supply-chain",
+      "When write-guard and supply-chain both refuse, stderr holds both reasons and the exit code is 2",
+      "bee hook post-tool reads and removes the snapshot of the same tool_use_id"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/combined.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D6",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No guard, limit or test becomes weaker",
+      "No file of wt/task-names changes"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rd-w1",
+    "outcome": "Joined Claude pre-tool/post-tool hooks now run supply-chain with the same verdict; commit 2f45a7b0e3458426ff19c195e3c1fb9076d76779",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/combined.rs",
+      "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+      "docs/knowledge/areas/hook-runtime/supply-chain-hook.md",
+      "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md"
+    ],
+    "deviations": [
+      "sync-ack: health-checks-and-proof-surfaces is suspect only for write_guard, which this commit does not touch"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T18:20:32.139Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures — green:unit — knowledge and pointer checks; hook behavior also compared live on the built program (see report)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "17833176-8756-4d59-a8ea-cebcd93489f2",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures",
+    "claimed_at": "2026-12-31T18:16:06.509Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/supply-chain-hook.md",
+      "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md"
+    ],
+    "sync_ack": "health-checks-and-proof-surfaces is suspect only for write_guard, which this commit does not touch",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/supply-chain-hook.md",
+        "changed": "the guard stays outside the herded short-circuit set, so the joined part keeps the exact name supply-chain"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-reproduce-first",
+        "changed": "showed pre-tool allowing the malware pin before the edit and reused the same script after it"
+      }
+    ],
+    "changed_lines": 39,
+    "report": {
+      "outcome": "Joined Claude pre-tool/post-tool hooks now run supply-chain with the same verdict; commit 2f45a7b0e3458426ff19c195e3c1fb9076d76779",
+      "commit": "2f45a7b0e3458426ff19c195e3c1fb9076d76779",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/combined.rs",
+        "packages/bee-rs/crates/bee/src/hooks/supply_chain/mod.rs",
+        "docs/knowledge/areas/hook-runtime/supply-chain-hook.md",
+        "docs/knowledge/areas/hook-runtime/catalog-projections-and-activation.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test pointer_integrity --test critical_signatures — green:unit — knowledge and pointer checks; hook behavior also compared live on the built program (see report)",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/supply-chain-hook.md — the guard stays outside the herded short-circuit set, so the joined part keeps the exact name supply-chain"
+      ],
+      "principles_used": [
+        "bee-principle-reproduce-first — showed pre-tool allowing the malware pin before the edit and reused the same script after it"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite and bee test --affected — the cell leaves them to rd-3",
+        "bee dev regen — rd-2 runs it",
+        "live Claude session with the wired settings command — rd-3"
+      ],
+      "found": [
+        "write-guard did not refuse 'cat .env && ...' in a minimal throwaway project; cause not examined"
+      ],
+      "patch_id": "4d3d4c372383a552be085310e950e74949ced47f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full suite and bee test --affected — the cell leaves them to rd-3",
+      "bee dev regen — rd-2 runs it",
+      "live Claude session with the wired settings command — rd-3"
+    ],
+    "found": [
+      "write-guard did not refuse 'cat .env && ...' in a minimal throwaway project; cause not examined"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 92492,
+    "cached": 1250131,
+    "total": 1342623,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 92492,
+        "cached": 1250131,
+        "total": 1342623
+      }
+    },
+    "jobs": [
+      "job-1798740972536-8052-1"
+    ]
+  }
+}

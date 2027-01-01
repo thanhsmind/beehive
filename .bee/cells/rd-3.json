@@ -1,0 +1,123 @@
+{
+  "id": "rd-3",
+  "feature": "runtime-drift",
+  "title": "Prove equal verdicts, resolved paths and a stable regen",
+  "lane": "high-risk",
+  "role": "test",
+  "status": "capped",
+  "deps": [
+    "rd-1",
+    "rd-2"
+  ],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "9cd90e00-20af-44e3-878c-75218f53bafa"
+  ],
+  "files": [
+    "docs/history/runtime-drift/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/runtime-drift/CONTEXT.md",
+    "docs/history/runtime-drift/hat-synthesis.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": false,
+  "regen_obligation_ack": "wave-barrier",
+  "action": "You did not write the code. Build the program of this checkout. Use ONE tiny throwaway project under .bee/tmp/rd-proof (git init, onboarded with this program); copy no repo, history or cache. Never run an install: the package commands exist only as text inside hook JSON on stdin. Send no OSV request to the internet: point BEE_SUPPLY_CHAIN_OSV_BASE at a local fake that answers from a fixed table, or seed .bee/cache/supply-chain-osv.json. (a) D1: send the same PreToolUse payload to `hook pre-tool` and `hook supply-chain` for: a pinned package with a MAL- id (deny), a clean pinned package (allow), an unpinned one with a MAL- id (allow with note), a command that installs nothing (silence), OSV not reachable (allow with note), guards.supply_chain off. Compare exit code, reason and additionalContext. Send one payload that write-guard also refuses, and see both reasons once and exit 2. Repeat the deny with BEE_HERDING_WORKER=1. Run the wired command of .claude/settings.json one time with the deny payload. See that post-tool removes the snapshot. (b) D3: prepare a claude and a codex worker prompt in this checkout and in the throwaway project, and open the path that each prints; one time with the skill folder absent, by moving it aside inside the throwaway project. Do not claim or dispatch a real cell of this repo: use a cell of the throwaway project. (c) D4: `bee cells finish --help` declares --report and --deviation, `bee finish` does not; in a tiny git worktree of the throwaway project the plain `git worktree remove` works when clean and refuses when a file is unsaved. (d) D5: compare the seven old bullets with the six new ones clause by clause. (e) D6: run both reflect examples exactly as printed, only inside the throwaway project with its own store, and see that `bee close` there no longer asks for the answer, if this is cheap; else show the validator accepts them and say what is open. Never write to the mailbox of this repo. (f) D2: compare the six TOML files with their templates, then run regen one time and see no change. Then run `bee test --affected --base main` one time with this program. If a check is red, look if it is red on main too. Compare the diff with main and name each changed source line outside D1 to D6. Change no product code and add no test. Write docs/history/runtime-drift/delivery.md in ASD-STE100 English: each step with its command and output line, and what is not proven. Keep each script under about one minute and run independent steps side by side. Remove no folder; report the path of the throwaway project. Commit delivery.md one time with the cell trailer.",
+  "must_haves": {
+    "why": "The writer of the code does not accept the work, and no existing check covers the joined verdict.",
+    "out_of_scope": [
+      "a new test file",
+      "a full suite run"
+    ],
+    "truths": [
+      "Each pass criterion of CONTEXT.md has a command and its output, or is named as not proven",
+      "The affected checks pass on the candidate, or each red one is named with its state on main"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/runtime-drift/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D6",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No guard, limit or test becomes weaker",
+      "No file of wt/task-names changes"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+  "tester_rule": true,
+  "trace": {
+    "worker": "rd-t1",
+    "outcome": "All seven pass criteria proven; affected checks green after a wording repair in plan.md",
+    "files_changed": [
+      "docs/history/runtime-drift/delivery.md"
+    ],
+    "deviations": [
+      "The leader reworded two texts in plan.md after the first run — a contract test read them as incomplete commands — hit an unforeseen obstacle"
+    ],
+    "friction": null,
+    "capped_at": "2026-12-31T18:39:33.317Z",
+    "behavior_change": false,
+    "verification_evidence": "clippy and all tests pass; the joined hook was also driven with fake payloads (delivery.md)",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "17833176-8756-4d59-a8ea-cebcd93489f2",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main",
+    "claimed_at": "2026-12-31T18:30:19.410Z",
+    "knowledge_delta": [],
+    "mistakes": [
+      {
+        "wrong": "The plan of runtime-drift held two texts that a contract test reads as incomplete bee commands",
+        "better": "name a command in a plan without the word bee when its parameters are left out",
+        "fix_at": "check"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 150,
+    "report": {
+      "outcome": "All seven pass criteria are proven and the affected checks are green after a wording repair in plan.md",
+      "commit": "bf40a56d2",
+      "files": [
+        "docs/history/runtime-drift/delivery.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --affected --base main — green:unit — clippy and all tests pass; the joined hook was also driven with fake payloads (delivery.md)",
+      "deviations": [
+        "The leader reworded two texts in plan.md after the first run — a contract test read them as incomplete commands — hit an unforeseen obstacle"
+      ],
+      "mistakes": [
+        "The plan of runtime-drift held two texts that a contract test reads as incomplete bee commands — name a command in a plan without the word bee when its parameters are left out — check"
+      ],
+      "patch_id": "aab9602e1cbfdabb62534356270c2368fd865811"
+    },
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 207260,
+    "cached": 4003857,
+    "total": 4211117,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 207260,
+        "cached": 4003857,
+        "total": 4211117
+      }
+    },
+    "jobs": [
+      "job-1798741820438-11477-1"
+    ]
+  }
+}

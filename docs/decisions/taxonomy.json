@@ -1231,6 +1231,8 @@
     "prompt-shrink",
     "contract:prompt-shrink-guides",
     "contract:listed-refused-names",
-    "contract:release-2-143-0"
+    "contract:release-2-143-0",
+    "contract:runtime-drift",
+    "contract:harness-chores"
   ]
 }

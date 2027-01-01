@@ -1,0 +1,220 @@
+{
+  "id": "hc-2",
+  "feature": "harness-chores",
+  "title": "Read quotes as the shell does in every guard, and show cache reads apart",
+  "lane": "high-risk",
+  "role": "code",
+  "status": "capped",
+  "deps": [],
+  "decisions": [
+    "D4",
+    "D5"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_usage.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs",
+    "docs/knowledge/areas/hook-runtime/**"
+  ],
+  "read_first": [
+    "docs/history/harness-chores/CONTEXT.md",
+    "docs/history/harness-chores/hat-synthesis.md",
+    "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_usage.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": true,
+  "regen_obligation_ack": "wave-barrier",
+  "action": "Work only in your worktree and build with `bash scripts/own-profile.sh`. Commit only your own files by name; another worker can write other files of this worktree at the same time. No code comment and no new test file. This is a security change: read the table R3 and the list \"Inputs that must stay refused\" in /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798777734383-5863-1/report-1.md. First build the base program and record the present answer for each input below; pass each command only as text in a hook JSON on stdin with BEE_HERDING_READ_ONLY=1, BEE_HERDING_JOB_ID=<fake job> and the other variables that the guard needs; never run such a command. (1) One small shared function gives the end of a quoted span: in double quotes a backslash escapes the next character when it is `\"`, backslash, `$` or a backquote, in pairs; in single quotes a backslash is literal. Use it in `tokenize`, `fence_heredocs` and `heredoc_writes` (guards.rs) and in `strip_redirects` with its target reader (worker_guard.rs). `tokenize` removes only those escape backslashes inside double quotes, so `\"C:\\x\"` in double quotes with one backslash before x keeps it. Look for any other scanner with the same quote rule in hooks/ and use the function there too. (2) The last `>` check in `read_only_bash_blocked` looks only at text outside quotes. (3) `cd`: when the first segment is `cd <literal folder that exists>`, the next separator is `&&` and no other `cd` is in the command, a relative mailbox target is resolved from that folder. Every other form with `cd` stays as today: `;`, `||`, `&`, a newline, a second `cd`, `-`, `~`, `$`, a glob, a for body. (4) `$(` and a backquote stay refused everywhere. (5) The read-only denial text says in one short clause that a simpler form of a permitted command is fine. (6) report_usage.rs: keep `input`, `cache`, `output`, `total` with their present meaning, in the JSON and in the text. Add `new_input`, `cache_read`, `cache_write`, and, from the same transcript events, `model_turns` and `tool_calls`. A source that does not have a number gives null in JSON and `not recorded` in text, never 0. Do not change what perf.rs stores for its present readers. (7) Two or three sentences in the knowledge page of the worker guard, and one on the limit that a quoted lone separator such as `rg \"|\" file` is still read as a separator. Put a table in your report: input, base answer, new answer. Inputs that must pass: the stored refusals `rg -n \"native|\\\"herding\\\"|role_test\" src --glob \"*.rs\" -m 25`, `rg -n \"contains\\(\\\"|starts_with\\(\\\"\" a.rs`, a pattern with `(await|wait|x)` inside double quotes that holds `\\\"`, `rg -F \"contains('>')\" src`, `cd <mailbox> && echo x >> progress.jsonl`. Inputs that must be refused: numbers 1 to 8 of the list in the report. For the write guard: one write outside the worktree that the quote fault hides today must be refused, and one plain in-tree write must still pass.",
+  "must_haves": {
+    "why": "A harmless search costs a worker a turn, and the same fault hides a real command from the guards.",
+    "out_of_scope": [
+      "a longer list of permitted commands",
+      "substitution inside single quotes",
+      "a token type for quoted separators"
+    ],
+    "truths": [
+      "Each stored false refusal passes the read-only guard of the built program",
+      "Each input 1 to 8 of the risk list is refused by the built program",
+      "The write guard refuses a write outside the worktree that follows an escaped quote",
+      "bee report usage --json has cache_read, cache_write and new_input apart and keeps input, cache, output and total unchanged"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D9",
+      "hat-synthesis.md"
+    ],
+    "prohibitions": [
+      "No guard, gate, limit or test becomes weaker",
+      "No file of wt/task-names changes, with herding/run.rs first",
+      "No new command, store or test file"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-hc-2",
+    "outcome": "Guards share one quote rule, the cd-to-mailbox form passes and usage shows cache apart; one unrelated doc-text test is red from plan.md; d5d54c8eb",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/verbs/report_usage.rs",
+      "packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs",
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "deviations": [
+      "sync-ack: Guard internals and the usage report; no skill text states the quote rule"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T04:46:14.573Z",
+    "behavior_change": true,
+    "verification_evidence": "base and new program answered each listed hook input, table in the report, clippy clean: /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798778102350-7408-1/report-1.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "f5360c8d-39a2-4e39-9339-27b3ae7fc149",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2027-01-01T04:35:01.239Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+      "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+    ],
+    "sync_ack": "Guard internals and the usage report; no skill text states the quote rule",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "changed": "extended it with the quote rule and its limit"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "one quote_end for every scanner"
+      },
+      {
+        "slug": "bee-principle-red-before-green",
+        "changed": "base answers recorded before the edit"
+      }
+    ],
+    "changed_lines": 275,
+    "report": {
+      "outcome": "Guards share one quote rule, the cd-to-mailbox form passes and usage shows cache apart; one unrelated doc-text test is red from plan.md; d5d54c8eb",
+      "commit": "d5d54c8eb8d932705ab9f0c8dd9dd974bc217af7",
+      "files": [
+        "packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/verbs/report_usage.rs",
+        "packages/bee-rs/crates/bee/src/hooks/session_close/perf.rs",
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md",
+        "docs/knowledge/areas/hook-runtime/token-economy-of-injected-context.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:live — base and new program answered each listed hook input, table in the report, clippy clean: /srv/ai-workspaces/goglbe/beehive/.bee/mailbox/job-1798778102350-7408-1/report-1.md",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/hook-runtime/hook-runtime-the-worker-outward-guard.md — extended it with the quote rule and its limit"
+      ],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — one quote_end for every scanner",
+        "bee-principle-red-before-green — base answers recorded before the edit"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and the full suite — not run in a cell",
+        "repository_text_rules is red (16 passed, 1 failed) on `bee cells show --id` in docs/history/harness-chores/plan.md; not run at base",
+        "advisor consult — starting agents is forbidden to this worker"
+      ],
+      "unknowns": [
+        "The cd rule assumes CDPATH is unset for a relative folder name",
+        "No real Codex or Claude transcript was measured; usage was checked on fixtures"
+      ],
+      "found": [
+        "Read-only guard, before and after: a quote inside a # comment can hide the next line (`ls # \"` newline `rm -rf y` passes)",
+        "Read-only guard, before and after: ANSI-C $'a\\'' quoting hides the commands after it",
+        "Read-only guard, before and after: a cd inside a for body does not drop the folder for relative targets",
+        "Scratch /tmp/hc2.dgOyH8 remains: safe-rm refused the delete"
+      ],
+      "patch_id": "9943fe4e995e66ccebc2cec0c7dd1dac1aae224d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and the full suite — not run in a cell",
+      "repository_text_rules is red (16 passed, 1 failed) on `bee cells show --id` in docs/history/harness-chores/plan.md; not run at base",
+      "advisor consult — starting agents is forbidden to this worker"
+    ],
+    "unknowns": [
+      "The cd rule assumes CDPATH is unset for a relative folder name",
+      "No real Codex or Claude transcript was measured; usage was checked on fixtures"
+    ],
+    "found": [
+      "Read-only guard, before and after: a quote inside a # comment can hide the next line (`ls # \"` newline `rm -rf y` passes)",
+      "Read-only guard, before and after: ANSI-C $'a\\'' quoting hides the commands after it",
+      "Read-only guard, before and after: a cd inside a for body does not drop the folder for relative targets",
+      "Scratch /tmp/hc2.dgOyH8 remains: safe-rm refused the delete"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 275 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "false-refusals",
+            "status": "PASS",
+            "evidence": "5 of 5 stored false refusals: refused on base, pass on candidate"
+          },
+          {
+            "id": "refusals-stay",
+            "status": "PASS",
+            "evidence": "29 of 29 inputs refused on candidate; echo \"a\\\"\" ; rm -rf x ; echo \"b\" passed on base"
+          },
+          {
+            "id": "write-guard",
+            "status": "PASS",
+            "evidence": "hidden touch outside the worktree: passes on base, refused on candidate; in-tree write passes"
+          },
+          {
+            "id": "usage-split",
+            "status": "PASS",
+            "evidence": "one real transcript: old fields equal on both programs, new fields equal an own count"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-01T05:14:57.783Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 204525,
+    "cached": 3257395,
+    "total": 3461920,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 204525,
+        "cached": 3257395,
+        "total": 3461920
+      }
+    },
+    "jobs": [
+      "job-1798778102350-7408-1"
+    ]
+  }
+}
