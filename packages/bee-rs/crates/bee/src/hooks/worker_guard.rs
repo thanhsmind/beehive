@@ -318,11 +318,35 @@ fn evaluate_full_suite(command: &str, cwd: &Path, job: &str) -> Option<String> {
     let root = mailbox.parent()?.parent()?.parent()?;
     let cell = crate::verbs::cells::read_cell(root, cell_id).ok().flatten()?;
     let Value::Object(cell) = cell else { return None };
-    let suite = crate::verbs::cells::full_suite_hit(root, &cell, command).ok().flatten()?;
+    let cell_runs = bee_test_cell_ids(command);
+    if let Some(other) = cell_runs.iter().find(|id| id.as_str() != cell_id) {
+        return Some(format!(
+            "bee worker-guard denied this shell command: `bee test --cell {other}` runs the verify of another cell, and this job works cell {cell_id}. FIX: bee test --cell {cell_id}"
+        ));
+    }
+    let own_verify = cell.get("verify").and_then(Value::as_str).filter(|_| !cell_runs.is_empty());
+    let suite = [Some(command), own_verify]
+        .into_iter()
+        .flatten()
+        .find_map(|run| crate::verbs::cells::full_suite_hit(root, &cell, run).ok().flatten())?;
     let verify = cell.get("verify").and_then(Value::as_str).unwrap_or("the cell verify");
     Some(format!(
         "bee worker-guard denied this shell command: it starts the full suite (`{suite}`). The affected tests run once per feature, before the merge, as `bee test --affected --base <ref>`, not inside a cell. FIX: run the cell verify instead: {verify}"
     ))
+}
+
+fn bee_test_cell_ids(command: &str) -> Vec<String> {
+    let fenced = fence_heredocs(command);
+    tokenize_deep(&fenced)
+        .tokens
+        .split(|t| is_separator(t))
+        .filter_map(|segment| {
+            let at = segment.windows(2).position(|pair| command_basename(&pair[0]) == "bee" && pair[1] == "test")?;
+            let mut flags = segment[at + 2..].iter();
+            flags.find(|flag| *flag == "--cell")?;
+            flags.next().cloned()
+        })
+        .collect()
 }
 
 fn job_mailbox(cwd: &Path, job: &str) -> Option<PathBuf> {
@@ -650,4 +674,26 @@ fn mode_b_denial(blocked: &str) -> String {
     format!(
         "bee worker-guard denied this shell command: `{blocked}` is outside the supervisor allowlist. FIX: run only commands permitted by the supervisor allowlist."
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::verbs::test_inputs::tests::{repo, write};
+
+    #[test]
+    fn cell_run_guard_permits_the_job_cell_and_refuses_the_full_suite() {
+        let dir = repo(&[("a.rs", "one")]);
+        let root = dir.path();
+        write(root, ".bee/config.json", r#"{"commands":{"test":"cargo test"}}"#);
+        write(root, ".bee/mailbox/j1/job.json", r#"{"cell_id":"c-1"}"#);
+        let guard = |verify: &str, command: &str| {
+            let cell = serde_json::json!({"id": "c-1", "verify": verify});
+            write(root, ".bee/cells/c-1.json", &cell.to_string());
+            super::evaluate_full_suite(command, root, "j1")
+        };
+        assert_eq!(guard("cargo test one", ".bee/bin/bee test --cell c-1"), None);
+        assert!(guard("cargo test one", "bee test --cell c-2").is_some());
+        assert!(guard("cargo test one", "bee test").is_some());
+        assert!(guard("cargo test", "cd x && /r/.bee/bin/bee test --cell c-1").is_some());
+    }
 }

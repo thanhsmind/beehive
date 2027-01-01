@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs]
   owns.skills: []
   owns.tests: []
-  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs]
+  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -53,10 +53,21 @@ lifecycle.
 
 ## Entry Points & Triggers
 
-- **Cell verify** — the cell's scoped proof, run by its worker; `bee cells finish` records the proof line and runs nothing.
+- **Cell verify** — the cell's scoped proof, run by its worker; `bee cells finish` records the proof line and runs nothing. An automated pass needs the run record of `bee test --cell` (next section but one).
 - **Cell plan check** — `bee cells add` and `bee cells update` refuse a verify that is the bare declared suite (or a bare `bee test`) with a `FIX:` line naming a scoped form; a non-empty `full_suite_reason` on the cell allows it and stays on the cell (full-suite-once D2).
 - **Feature-end run** — the affected tests run once per feature, or the full declared suite when the project has no `test_impact` map, in the worktree; `bee worktree merge` reads that record and runs nothing (see `../worktree-parallelism/returning-and-the-merge-gate.md`). The rule's text lives in `packages/bee/LEADER.md`, rule `agents-proof-at-cap`.
 - **Knowledge verification** — runs `bee knowledge check` and `bee knowledge index --check`.
+
+## The run record behind an automated pass
+
+A cap that says `green:unit` or `green:red-first` is refused with `no run record backs this pass` or another named reason, and `FIX: bee test --cell <id>`.
+
+- Why: a worker could write pass and the cap believed it, because the cap checked only the shape of the proof line. The cap still runs no test; it reads what `bee` itself recorded (risk-based-verification D3).
+- The record is held against the commit of the cell (the trailer commit, else HEAD), not the working tree. An uncommitted edit after the run does not void it; a listed file that differs in that commit does, and so does a listed file that was tested but never committed.
+- Only the files of the cell are compared, because workers share a worktree and a whole-tree rule would block each on the edits of the others. The cost: a change outside those files after the run goes unseen here; the feature-end run and the merge door cover it.
+- A cap made before this rule is not judged again.
+- `green:live` evidence must be a file with content. A path is read from the entry form, else from each word that holds `evidence/`.
+- The worker guard allows `bee test --cell` only for the cell of the job, and refuses it when that verify is the full suite, which the flag would otherwise hide.
 
 ## Data Dictionary
 

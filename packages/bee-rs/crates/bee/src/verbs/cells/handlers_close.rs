@@ -419,19 +419,17 @@ fn cap_cell_with_origin(
         return Err(Fail::Thrown(refusal));
     }
 
-    if proof_result == "green:live"
-        && let Some(path) = live_proof_path(&proof_reason)
-        && !proof_path_is_url(path)
-    {
-        let [worktree, _] = evidence_bases(root, existing_map.get("feature").and_then(Value::as_str));
-        if !worktree.join(path).exists() && !root.join(path).exists() {
+    if proof_result == "green:live" {
+        let bases = evidence_bases(root, existing_map.get("feature").and_then(Value::as_str));
+        if let Some(path) = cell_run::missing_evidence(&bases, &proof_reason) {
+            let [worktree, _] = &bases;
             let looked = if worktree == root {
                 root.display().to_string()
             } else {
                 format!("{} and {}", worktree.display(), root.display())
             };
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}; the proof line ends with that path and nothing else. {LIVE_PROOF_FIX}"
+                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist or is empty, looked in {looked}; the proof line ends with that path and nothing else. {LIVE_PROOF_FIX}"
             )));
         }
     }
@@ -574,6 +572,15 @@ fn cap_cell_with_origin(
         }
     }
 
+    let mut proof_run = None;
+    if matches!(proof_result.as_str(), "green:unit" | "green:red-first") {
+        let feature = existing_map.get("feature").and_then(Value::as_str);
+        match cell_run::cap_run_proof(root, feature, id, cell_verify, &f.files_changed) {
+            Ok(proof) => proof_run = Some(proof),
+            Err(reason) => problems.push(format!("capCell: cell \"{id}\" refused — {reason}. FIX: bee test --cell {id}")),
+        }
+    }
+
     // capCell (lib/cells.mjs) under the per-cell lock.
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
     let seen_claim = read_claim_acquired_at(root, id);
@@ -696,6 +703,10 @@ fn cap_cell_with_origin(
         }
         cell_map.insert("status".into(), Value::String("capped".into()));
         trace.insert("files_changed".into(), Value::Array(f.files_changed.clone()));
+        match &proof_run {
+            Some(proof) => trace.insert("proof_run".into(), proof.clone()),
+            None => trace.remove("proof_run"),
+        };
         match &files_source {
             Some(record) => trace.insert("files_source".into(), Value::Object(record.clone())),
             None => trace.remove("files_source"),
