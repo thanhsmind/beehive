@@ -16,8 +16,8 @@ Hats: five of five answered one time on the sketch, before this plan. See `hat-s
 
 ## Requirements (from CONTEXT.md)
 
-- D1, D2: hand-over and old reports. Cells: hc-1, hc-3, hc-5
-- D3: one report. Cells: hc-3, hc-5
+- D1, D2: hand-over and old reports. Cells: hc-1, hc-3, hc-6, hc-5
+- D3: one report. Cells: hc-3, hc-6, hc-5
 - D4, D5: no false refusal, visible cost. Cells: hc-2, hc-5
 - D6, D8: merge facts and wave state. Cells: hc-4, hc-5
 - D7: shorter finish text. Cells: hc-3, hc-5
@@ -47,7 +47,7 @@ See `Facts found` in CONTEXT.md and `Taken` in hat-synthesis.md. `cell_commit_fi
 
 Change the functions that exist. Show an item with no receiver in place of a guess about it. Repair one quote rule for all scanners. Reuse the verdict of the merge door. Rejected: a strict filter, because a red test with no named receiver is lost; a second tokenizer, because the hole stays in the other guards; a head stored in `merge_ready`, because it gets old.
 
-Waves: hc-1 and hc-2 side by side, because their files are apart. Then hc-3 and hc-4 side by side. Then hc-5. hc-3 comes after hc-1 because both change `finish_support.rs`, and it runs the generator.
+Waves: hc-1 and hc-2 side by side, because their files are apart. Then hc-3 and hc-4 side by side. Then hc-5. The owner then asked for hc-6, a small repair of D1 and D3; it goes before hc-5. hc-3 comes after hc-1 because both change `finish_support.rs`, and it runs the generator.
 
 ## Role assignments
 
@@ -61,7 +61,7 @@ Waves: hc-1 and hc-2 side by side, because their files are apart. Then hc-3 and 
    "stage": "implementation",
    "classification": "required",
    "role": "code",
-   "reason": "hc-1 to hc-4 change Rust code and agent texts."
+   "reason": "hc-1 to hc-4 and hc-6 change Rust code and agent texts."
   },
   {
    "stage": "no-read",
@@ -200,7 +200,7 @@ Waves: hc-1 and hc-2 side by side, because their files are apart. Then hc-3 and 
 
 ## Shape
 
-hc-1 + hc-2, then hc-3 + hc-4, then hc-5.
+hc-1 + hc-2, then hc-3 + hc-4, then hc-6, then hc-5.
 
 ## Cells — current slice (preview)
 
@@ -489,6 +489,72 @@ hc-1 + hc-2, then hc-3 + hc-4, then hc-5.
   "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings"
  },
  {
+  "id": "hc-6",
+  "feature": "harness-chores",
+  "title": "Hide only what is handed to another, and never call HEAD the commit of a cell",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "D1",
+   "D2",
+   "D3"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+   "packages/bee-rs/crates/bee/src/verbs/mailbox.rs",
+   "docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md",
+   "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+   "docs/knowledge/areas/workflow-state/dispatch.md"
+  ],
+  "read_first": [
+   "docs/history/harness-chores/CONTEXT.md",
+   "docs/history/harness-chores/delivery.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "behavior_change": true,
+  "action": "Work only in your worktree; build with `bash scripts/own-profile.sh`. No code comment, no new test file, no new flag, no template change. herding/run.rs stays as it is.\n\nA. drivers/prepare.rs, the upstream section.\n(1) `receiver_of` hides an item when the word `leader` or another stored cell id stands anywhere in it. Hide it only when the text hands the item to that receiver: the receiver word comes directly after for, to, by or cell (an article or the word cell can stand between), or directly before a verb of ownership such as runs, owns, renders, repairs, fixes, handles, owes, does. In all other uses show it. When in doubt, show.\n(2) An item with a whole word that signals a hard fact (red, fail and its forms, broken, block and its forms, gate, unsafe, safety, security, secret, error, danger) is never hidden and never cut by the limit of six; `red-first` is not the word red. This list only reveals an item and never hides one. Such an item that is handed to another receiver gets the label `for another cell` or `for the leader`, not `for this cell`.\n(3) Remove text that repeats: the `(from X at commit)` tail of each item, because the main line directly above gives the source and the commit; the label `no receiver named` on each item (the `+N more` line keeps its words); a deviation that is only `followed the plan`; an item whose full text a shown deviation of the same source already has. Make UPSTREAM_LEAD shorter, with the same sense: a record at the commit of each source, no order, check a named red one time before you act, repair it only inside your files, else report it. Keep `open items: no answer`, the three words for absent, unreadable and report-less, and the pointers.\n(4) When `trace.files_source.source` of the dependency starts with `branch diff`, say `(branch diff, not sure)` after its files.\n\nB. cells/handlers_close.rs and finish_support.rs. `cells finish --from-job` with no commit that has the cell trailer stores the branch HEAD as report.commit. HEAD is not the commit of the cell. Store `pending` when --commit-pending is given, else `unknown`; never a hash. The same for the plain `--report` finish: an absent commit with --commit-pending and no trailer commit is `pending`, not `none`. Keep `none` for work with no commit, keep a commit that the caller wrote, keep the trailer check and each refusal. Keep the branch-diff file list with its present mark. Then follow each reader of report.commit (handlers_close.rs about lines 912 and 1559, cells/proof.rs about line 200, mailbox.rs) so that `pending` and `unknown` are treated as no commit and never as a proven one. Old stored records stay readable.\n\nC. Correct the sentences about these rules in the knowledge pages of `files`, short, with full repo paths in backticks.\n\nChecks, each one time: clippy with -D warnings; the verify command; the old replay, `python3 .bee/tmp/hc-proof/chk/build.py WT` writes .bee/tmp/hc-proof/chk/h/main.rs from the working tree against the base 152a27f1d (find how h/harness is built; it takes the main checkout as root and prints one JSON row for each cell with old and new), then count characters old and new, the items hidden now, and give the text for hatonce-2 and for hatonce-3; in one small throwaway project under .bee/tmp/hc-proof: --from-job --commit-pending with no trailer, the same with a trailer commit under a later unrelated commit, and without --commit-pending (refused). Put the output lines in the report. The stored cells of the main checkout are read only.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet --test repository_text_rules --test pointer_integrity --test critical_signatures",
+  "must_haves": {
+   "why": "A red item can stay hidden from the next cell, and a cap can name a commit that is not of the cell.",
+   "out_of_scope": [
+    "a new test file",
+    "herding/run.rs",
+    "a token quota"
+   ],
+   "truths": [
+    "An item that only mentions the leader or another cell id is shown, and a note that the leader runs stays out with a count",
+    "An item about a red, a blocker or safety is never hidden or cut",
+    "The upstream section of the same replay has fewer characters than at 4e2573e47 and keeps the source, the commit and the pointers",
+    "A from-job finish with no trailer commit stores pending or unknown and never a hash",
+    "A from-job finish with a trailer commit stores that commit, also when HEAD is another"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+     "substantive": "complete behavior, no stub"
+    },
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D1 to D3"
+   ],
+   "prohibitions": [
+    "No guard, gate, refusal or test becomes weaker",
+    "No file of wt/task-names changes"
+   ],
+   "open_choices": []
+  }
+ },
+ {
   "id": "hc-5",
   "feature": "harness-chores",
   "title": "Prove the hand-over, the report, the guards and the states with the real program",
@@ -499,7 +565,8 @@ hc-1 + hc-2, then hc-3 + hc-4, then hc-5.
    "hc-1",
    "hc-2",
    "hc-3",
-   "hc-4"
+   "hc-4",
+   "hc-6"
   ],
   "decisions": [
    "D1",
