@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"harness-chores\" started at phase \"planning\" (lane).",
-  "next_action": "Continue bee-planning for \"harness-chores\" (lane).",
+  "next_action": "Merged into main at 7a6eef5; capture what settled, then bee close --feature harness-chores, then write the handoff and continue in this session.",
   "created_at": "2027-01-01T04:25:58.242Z",
   "run_state": "done",
   "waiting_on": null,
@@ -1084,12 +1084,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2027-01-01T05:34:30.819Z",
-    "branch": "wt/harness-chores",
-    "worktree_id": "harness-chores-wt",
-    "uat": "approved",
-    "blocked_by": []
   }
 }
