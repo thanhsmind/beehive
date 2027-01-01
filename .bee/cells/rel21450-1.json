@@ -48,10 +48,10 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "claimed",
   "tester_rule": true,
   "trace": {
-    "worker": null,
+    "worker": "leader-release",
     "outcome": null,
     "files_changed": [],
     "deviations": [],
@@ -61,7 +61,8 @@
     "verification_evidence": null,
     "verify_output": null,
     "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": null,
+    "claimed_at": "2027-01-01T13:18:04.311Z"
   }
 }
