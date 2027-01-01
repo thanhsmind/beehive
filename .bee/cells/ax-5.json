@@ -1,0 +1,143 @@
+{
+  "id": "ax-5",
+  "feature": "adaptive-execution",
+  "title": "Record the run ledger, the round fold and the signal in the knowledge bundle",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "ax-3"
+  ],
+  "decisions": [
+    "48dc2ce8-4597-4ecf-a1c3-55b9e952e99b",
+    "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "3668e624-a3c9-49a8-aa48-5e2f32219930",
+    "8f4d9de2-29a2-48d4-8272-dfd1ac19f77c",
+    "dcbd3965-be7e-4c2b-ba5f-7aa85ff63195"
+  ],
+  "files": [
+    "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+    "docs/knowledge/index.md"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "docs/knowledge/areas/bee-herding/the-paseo-channel.md",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "docs/history/adaptive-execution/evidence/ax-3-made-folder-runs.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Write one concept page for the bee-herding area: why a Paseo run now closes its ledger row, what bee cells rounds counts and what it never counts, the five signals with their conditions, the limits that CONTEXT.md names (a cell that progressed can repeat phrases; a loop across cells is not seen), the two config keys and how to turn each off. Cite the code by path and symbol, read from the code of this checkout. Add it to the index the way its neighbours are listed. Run the knowledge check and repair what it names in your files only. Also name these limits, each checked against the code first: a run with --inbox-session detaches and prints neither the settle hint nor the signal; bee cells rounds still prints the signal when adaptive.signal is off; a continue round that ends with no result file gives no row; a done run prints the enough_evidence line each time. Read docs/history/adaptive-execution/evidence/ for what was measured.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "Behavior that is not in the bundle is lost at the next session.",
+    "truths": [
+      "The concept page names both config keys and the limits",
+      "Each cited symbol exists in the code"
+    ],
+    "out_of_scope": [
+      "Other knowledge pages"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-5-writer",
+    "outcome": "Concept page committed and knowledge check green; knowledge indexes not regenerated (command not allowed by brief) — 1359969ca",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T12:22:38.320Z",
+    "behavior_change": false,
+    "verification_evidence": "new knowledge page only",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2027-01-01T12:20:33.433Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/bee-herding/waves-and-occupancy.md",
+        "changed": "linked for the two-append ledger rule instead of restating it"
+      }
+    ],
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "left the two-append rule with its owner page"
+      }
+    ],
+    "changed_lines": 89,
+    "report": {
+      "outcome": "Concept page committed and knowledge check green; knowledge indexes not regenerated (command not allowed by brief) — 1359969ca",
+      "commit": "1359969ca253404b76de28fd5b82fa6b4e25d4d8",
+      "files": [
+        "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — new knowledge page only",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/bee-herding/waves-and-occupancy.md — linked for the two-append ledger rule instead of restating it"
+      ],
+      "principles_used": [
+        "bee-principle-one-fact-one-home — left the two-append rule with its owner page"
+      ],
+      "reaction": "partial",
+      "skipped": [
+        "bee knowledge index — not among the bee commands the brief names"
+      ],
+      "unknowns": [
+        "two runs of one cell ending together could write two trial rows (read from code, not exercised)"
+      ],
+      "found": [
+        "areas/bee-herding/waves-and-occupancy.md says ledger outcome stays null until a merge records it; D1 run paths now write it",
+        "the new page has no inbound link, so knowledge check counts it as an orphan"
+      ],
+      "stopped": "index entry — indexes are generated by 'bee knowledge index', which the brief does not allow; neighbour index areas/bee-herding/index.md is also outside the cell files",
+      "patch_id": "05f3f608a10adfe4e1f16e8791fed1523b88ebd6"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee knowledge index — not among the bee commands the brief names"
+    ],
+    "unknowns": [
+      "two runs of one cell ending together could write two trial rows (read from code, not exercised)"
+    ],
+    "found": [
+      "areas/bee-herding/waves-and-occupancy.md says ledger outcome stays null until a merge records it; D1 run paths now write it",
+      "the new page has no inbound link, so knowledge check counts it as an orphan"
+    ],
+    "stopped": "index entry — indexes are generated by 'bee knowledge index', which the brief does not allow; neighbour index areas/bee-herding/index.md is also outside the cell files",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 111791,
+    "cached": 974507,
+    "total": 1086298,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 111791,
+        "cached": 974507,
+        "total": 1086298
+      }
+    },
+    "jobs": [
+      "job-1798806036969-7888-1"
+    ]
+  }
+}

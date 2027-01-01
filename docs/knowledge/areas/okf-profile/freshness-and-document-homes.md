@@ -180,6 +180,10 @@ a confirm never invents an expiry. Only `bee.pattern` concepts expire; an area c
 because areas are graded against git instead. `bee.confidence` (low|medium|high) and `bee.scope` (free text) are
 shape-checked by `knowledge check` and not otherwise acted on. The expiry day itself still counts as valid.
 
+A page with `bee.lifecycle: superseded` is retired, of every type. `knowledge search`, `knowledge context` and
+the worker prompt never load it, and `--include-expired` does not bring it back. `knowledge show` and `list`
+still show it (session-learning-pilot D10). A plan or a worker must not build on a replaced rule.
+
 ## Pointers (implementation)
 
 - Grade, bundle root, `seed-anchors` and `confirm`: `packages/bee-rs/crates/bee/src/verbs/knowledge/freshness.rs`.

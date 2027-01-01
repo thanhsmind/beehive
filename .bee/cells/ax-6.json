@@ -1,0 +1,140 @@
+{
+  "id": "ax-6",
+  "feature": "adaptive-execution",
+  "title": "Count a round that left no result, and keep enough_evidence for a checker",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "0609fb93-205e-49d6-a9cd-e5550be6186b",
+    "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+    "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "docs/history/adaptive-execution/reports/ax-4.md",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave_ledger.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair the three points of decision ab9e54c6 (contract:next-step-signal-r2), found by the independent check in reports/ax-4.md. (1) A round with no result file is a row: also a continue round of a job that has earlier result files. Pair the rounds of a job with its ledger rows in order: the ledger has one open row and at most one completion row for each round; a round whose completion label is not done, blocked or question is a hard failure with that label, and a round with no completion row is open. So a continue round that times out after a done round counts as one hard failure, and the signal after it is none. (2) enough_evidence holds only when the last finished round is done and the role of that row is test; a done round of any other role gives none and no line. (3) bee cells rounds prints how many jobs of the cell carry tokens beside the sum, in the text and as JSON keys, for example tokens 20937291 (15 of 16 jobs). Commit no test. Prove each point with the built program on made folders in a temp dir the way the ax-3 report did (docs/history/adaptive-execution/evidence/ax-3-made-folder-runs.md) and put commands and output in your report; then run the verify line one time: caf-2 must show its job coverage and the signal enough_evidence, because its last round is a done round of a tester.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+  "must_haves": {
+    "why": "A failed round was hidden and a worker's done read as the checker's.",
+    "truths": [
+      "A continue round that times out after a done round is one hard failure and gives no enough_evidence",
+      "A done round of a code cell prints no signal line",
+      "The token sum names how many jobs it covers"
+    ],
+    "out_of_scope": [
+      "The phrase rule",
+      "A signal across cells"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-6-impl",
+    "outcome": "All three points of ab9e54c6 repaired and shown on made folders; caf-2 shows tokens from 15 of 16 jobs and enough_evidence; commit 09fdedf75",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+      "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+    ],
+    "deviations": [
+      "sync-ack: ax-7 corrects the concept page"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T12:37:05.874Z",
+    "behavior_change": true,
+    "verification_evidence": "the three points shown with herding run and --continue against a fake Paseo command, old and new program; docs/history/adaptive-execution/evidence/ax-6-made-folder-runs.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+    "claimed_at": "2027-01-01T12:30:13.607Z",
+    "knowledge_delta": [],
+    "sync_ack": "ax-7 corrects the concept page",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+        "changed": "named the sentences this repair makes untrue, handed to ax-7"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 124,
+    "report": {
+      "outcome": "All three points of ab9e54c6 repaired and shown on made folders; caf-2 shows tokens from 15 of 16 jobs and enough_evidence; commit 09fdedf75",
+      "commit": "09fdedf751f888db922ccf2a8d1077c7cbd8b850",
+      "files": [
+        "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json — green:live — the three points shown with herding run and --continue against a fake Paseo command, old and new program; docs/history/adaptive-execution/evidence/ax-6-made-folder-runs.md",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md — named the sentences this repair makes untrue, handed to ax-7"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — this executor may not run that command",
+        "existing cargo tests — not run; no test added or committed",
+        "pane and claude-session transports — not exercised"
+      ],
+      "unknowns": [
+        "A late result file of a timed-out round adding no second row is read from the code, not exercised",
+        "Pairing relies on result file modification times; a copy of the records that loses them can move a result to a later round"
+      ],
+      "found": [
+        "The concept page still says a continue round with no result gives no row, and states enough_evidence without the test role; left to ax-7, which owns the page (details in the report)"
+      ],
+      "patch_id": "3761b776675b620d24ead30a5f5efc62205f80e0"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — this executor may not run that command",
+      "existing cargo tests — not run; no test added or committed",
+      "pane and claude-session transports — not exercised"
+    ],
+    "unknowns": [
+      "A late result file of a timed-out round adding no second row is read from the code, not exercised",
+      "Pairing relies on result file modification times; a copy of the records that loses them can move a result to a later round"
+    ],
+    "found": [
+      "The concept page still says a continue round with no result gives no row, and states enough_evidence without the test role; left to ax-7, which owns the page (details in the report)"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 125115,
+    "cached": 1519746,
+    "total": 1644861,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 125115,
+        "cached": 1519746,
+        "total": 1644861
+      }
+    },
+    "jobs": [
+      "job-1798806617163-9673-1"
+    ]
+  }
+}

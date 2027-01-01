@@ -216,7 +216,7 @@ pub(crate) fn search_bundle(dir: &Path, text: &str, limit: usize, include_expire
     let mut hits: Vec<SearchHit> = Vec::new();
     for concept in concepts.iter().filter(|c| is_searched_type(c)) {
         let expired = is_expired(&concept.data, &today);
-        if expired && !include_expired {
+        if is_retired(&concept.data) || (expired && !include_expired) {
             continue;
         }
         let fields = search_fields(dir, concept);

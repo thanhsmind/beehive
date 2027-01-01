@@ -1,0 +1,159 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-3",
+  "title": "Keep every record and every mark moving, and tighten the owner check",
+  "role": "code",
+  "deps": [
+    "slp-1"
+  ],
+  "decisions": [
+    "D3",
+    "D4",
+    "D6",
+    "D7"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/**",
+    "docs/knowledge/**",
+    "docs/config-reference.md"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs"
+  ],
+  "action": "The leader read slp-1 and ran pack on six real features. Repair these faults in verbs/session_learning only.\n(1) Progress. In gather, an agent turn that does not fit stops the mark of its session. Owner turns and records come first, so that agent turn may never fit, the mark never moves, and each run calls the model again. Repair: only an owner turn may hold a mark. An agent turn that does not fit is counted in left as agent and is not sent again. Agent turns are chosen newest first within the free budget, because the last text of a session holds its result, and are then shown in time order.\n(2) Lost records. records_digest is saved whole although some records did not fit, so they are never sent. Repair: the store holds records_sent, a map from source id to the hash of its delivered state and text, in place of records_digest. A record is fresh when its id is absent or its hash differs. The packet holds fresh records only, saves only the placed ones, and has new true while a fresh one waits. A filtered or too large record counts as seen, so it causes no new run. Records get at least half of the budget when they need it, owner turns the other half, and each side may use what the other leaves. Each run with new true must place at least one turn or record, or mark one as seen.\n(3) False authority. In claims.rs confirms, a quote from a decision row passes when any other span of that row is confirmed. Repair: for each source role the quote itself must overlap the confirmed words (one contains the other). Keep the minimum of 8 characters for both sides.\n(4) Merge over sessions. The packet has no earlier proposals, so a later run cannot relate a changed request to an older claim. Repair: add each pending proposal of the store as a source with role prior, id as in the store, and a text of its claim and quotes. It never makes a run new, and it never proves a claim alone: it counts as the second source of a conflict only. A claim with prior evidence only is refused. Name the role in prompt.txt, and tell the model not to repeat a prior claim.\n(5) A packet whose only news is stale proposals needs no model: run saves the stale marks with model_calls 0, and pack says so.\nUpdate docs/knowledge/areas/workflow-state/session-learning.md where its text changes, and the audit log page of docs/knowledge, which still gives the closed set of audit kinds and upkeep kinds without session-learning. Old store files of the pilot do not exist outside tests, so keep no migration. No code comment, no test file, no full suite. Show each of the five on a throwaway project under .bee/tmp with the real program, in one script that runs in under a minute. One commit on wt/session-learning-pilot with the trailer `cell: slp-3`. No push, no merge.",
+  "must_haves": {
+    "why": "A mark that stands still pays for the same model call each night, and a lost record hides what was delivered.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "With more agent text than budget, the next pack on the same data gives nothing_new",
+      "Records that did not fit are in the next packet, and the packets end",
+      "A quote of an agent sentence in a decision row does not prove a business rule",
+      "A later packet holds the earlier pending claims as role prior"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D3, D4, D6, D7"
+    ],
+    "prohibitions": [
+      "No filter rule becomes weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w3",
+    "outcome": "All five slp-3 faults repaired and shown with the real program on made data; clippy clean; commit ca79424d021a5181a24b1bdcffb63cc85003e65f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/prompt.txt",
+      "docs/knowledge/areas/workflow-state/session-learning.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md"
+    ],
+    "deviations": [
+      "sync-ack: the cell updated session-learning.md and audit-log.md in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T10:55:09.601Z",
+    "behavior_change": false,
+    "verification_evidence": "the real program showed the five cases on made data, see docs/history/session-learning-pilot/evidence/slp-3-made-data.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2027-01-01T10:49:41.999Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/session-learning.md",
+      "docs/knowledge/areas/decision-memory/audit-log.md"
+    ],
+    "sync_ack": "the cell updated session-learning.md and audit-log.md in the same commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 214,
+    "report": {
+      "outcome": "All five slp-3 faults repaired and shown with the real program on made data; clippy clean; commit ca79424d021a5181a24b1bdcffb63cc85003e65f",
+      "commit": "ca79424d021a5181a24b1bdcffb63cc85003e65f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/prompt.txt",
+        "docs/knowledge/areas/workflow-state/session-learning.md",
+        "docs/knowledge/areas/decision-memory/audit-log.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:live — the real program showed the five cases on made data, see docs/history/session-learning-pilot/evidence/slp-3-made-data.txt",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected and all tests — the brief allows no such bee command and the cell forbids the full suite",
+        "real model turn — the brief forbids starting agents",
+        "advisor consult — not needed; slp-1 records the owner asked for no more Fable"
+      ],
+      "unknowns": [
+        "behaviour on real project transcripts",
+        "an owner turn and a record each larger than half the budget: covered by code reading only"
+      ],
+      "found": [
+        "records and agent turns are sent once, so a claim that needs two sources from different packets cannot be made, and supersede needs the page in the same packet",
+        "no verb closes a pending proposal, so priors grow; I capped them at a quarter of the budget"
+      ],
+      "patch_id": "674f053e1c3fac3b441f3195de0f2992c3e52e3d"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected and all tests — the brief allows no such bee command and the cell forbids the full suite",
+      "real model turn — the brief forbids starting agents",
+      "advisor consult — not needed; slp-1 records the owner asked for no more Fable"
+    ],
+    "unknowns": [
+      "behaviour on real project transcripts",
+      "an owner turn and a record each larger than half the budget: covered by code reading only"
+    ],
+    "found": [
+      "records and agent turns are sent once, so a claim that needs two sources from different packets cannot be made, and supersede needs the page in the same packet",
+      "no verb closes a pending proposal, so priors grow; I capped them at a quarter of the budget"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 140766,
+    "cached": 1592783,
+    "total": 1733549,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 140766,
+        "cached": 1592783,
+        "total": 1733549
+      }
+    },
+    "jobs": [
+      "job-1798800582887-11642-1"
+    ]
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-5",
+  "title": "Check the repaired faults of the harness",
+  "role": "test",
+  "deps": [
+    "slp-4"
+  ],
+  "decisions": [
+    "4c97d09a-6793-4031-baf2-968f21f72152"
+  ],
+  "files": [
+    "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/delivery.md",
+    "docs/history/session-learning-pilot/CONTEXT.md"
+  ],
+  "action": "You did not write the code. Repeat only what slp-4 can change, with the real program on made data: faults 1 and 2 of delivery.md with their steps, some forms of a password that the worker did not name, two plain sentences that must stay, and a run for a feature with an approved bee-plan/v2 that reaches a fake model command. The script .bee/tmp/slp-proof/proof.py of slp-2 is in this worktree; extend it there and run all its parts one time, at the same time where they are independent. Then run `bee test --affected --base main` one time. Update delivery.md: the rows, the faults and the affected checks, as they are now. Repair nothing. One commit with the trailer `cell: slp-5`. No push, no merge.",
+  "must_haves": {
+    "why": "The repair touches the filter that guards private text.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "Each fault of delivery.md has a new result",
+      "The affected checks pass, or each red one is named with its state on main"
+    ],
+    "artifacts": [
+      {
+        "path": "docs/history/session-learning-pilot/delivery.md",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D4, D6, D7"
+    ],
+    "prohibitions": [
+      "Made data is never called a real case",
+      "No check is made weaker"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w5",
+    "outcome": "slp-4 faults repaired, but two Markdown password forms still reach the prompt and the guard refused the affected checks; commit a7cbda948c49426f22ac9dc65d1055838a55dee8",
+    "files_changed": [
+      "docs/history/session-learning-pilot/delivery.md"
+    ],
+    "deviations": [
+      "sync-ack: a proof document only"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T11:13:13.457Z",
+    "behavior_change": false,
+    "verification_evidence": "17 passed, 0 failed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules",
+    "claimed_at": "2027-01-01T11:09:13.695Z",
+    "knowledge_delta": [],
+    "sync_ack": "a proof document only",
+    "no_mistakes": true,
+    "changed_lines": 59,
+    "report": {
+      "reaction": "partial",
+      "skipped": [
+        "bee test --affected --base main — the worker guard refused it: it starts the full suite inside a cell",
+        "advisor consult — the start rules forbid agents"
+      ],
+      "unknowns": [
+        "clippy and the full test run on 346a9dae9",
+        "behaviour on real transcripts and with a real model"
+      ],
+      "found": [
+        "filter.rs: `**password**: ab12` and a password key in backticks are not dropped and reach the model prompt"
+      ],
+      "stopped": "the affected checks — the cell orders them, but the worker guard allows them only outside a cell",
+      "commit": "a7cbda948",
+      "outcome": "slp-4 faults repaired, but two Markdown password forms still reach the prompt and the guard refused the affected checks; commit a7cbda948c49426f22ac9dc65d1055838a55dee8",
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules — green:unit — 17 passed, 0 failed",
+      "mistakes": [],
+      "files": [
+        "docs/history/session-learning-pilot/delivery.md"
+      ],
+      "deviations": [],
+      "patch_id": "5a0c12068250f9bd9f6dd423bd366f229cd2e2d6"
+    },
+    "reaction": "partial",
+    "skipped": [
+      "bee test --affected --base main — the worker guard refused it: it starts the full suite inside a cell",
+      "advisor consult — the start rules forbid agents"
+    ],
+    "unknowns": [
+      "clippy and the full test run on 346a9dae9",
+      "behaviour on real transcripts and with a real model"
+    ],
+    "found": [
+      "filter.rs: `**password**: ab12` and a password key in backticks are not dropped and reach the model prompt"
+    ],
+    "stopped": "the affected checks — the cell orders them, but the worker guard allows them only outside a cell",
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 95482,
+    "cached": 1079424,
+    "total": 1174906,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 95482,
+        "cached": 1079424,
+        "total": 1174906
+      }
+    },
+    "jobs": [
+      "job-1798801754568-14456-1"
+    ]
+  }
+}

@@ -1,0 +1,235 @@
+{
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "capped",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-1",
+  "title": "Build the session learning harness for Claude sessions",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "D5",
+    "D6",
+    "D7",
+    "D8",
+    "D9",
+    "D10",
+    "D11",
+    "D12"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/**",
+    "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/config.rs",
+    "packages/bee-rs/crates/bee/src/verbs/knowledge/**",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/**",
+    "packages/bee-rs/crates/bee/src/verbs/report_usage.rs",
+    "packages/bee-rs/crates/bee/src/hooks/session_close/**",
+    "packages/bee-rs/crates/bee/src/herding/status_digest.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/registry.rs",
+    "packages/bee-rs/crates/bee/src/audit.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee/prompts/worker-cell.md",
+    "docs/config-reference.md",
+    "docs/knowledge/**",
+    ".bee/onboarding.json",
+    ".bee/bin/prompts/**",
+    ".agents/skills/**",
+    ".claude/skills/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".pi/**",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/session-learning-pilot/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/deep_verify.rs",
+    "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+    "packages/bee-rs/crates/bee/src/herding/status_digest.rs",
+    "packages/bee-rs/crates/bee/src/verbs/report_usage.rs"
+  ],
+  "action": "Build the pilot of CONTEXT.md D1 to D12 in Rust. Read CONTEXT.md in full first; it is the contract. Keep it small and split the new code over files of one concern in packages/bee-rs/crates/bee/src/verbs/session_learning/ (mod.rs verbs and flags, store.rs file and marks, sources.rs binding and packet, filter.rs, claims.rs checks, recall.rs, cost.rs). Reuse, do not copy: lock.rs, fsutil write_json_atomic, active_decisions, has_secret, has_injection, read_session_record, aggregate_usage, herding status_digest (the pattern for dispatch prepare plus stdin), verbs/deep_verify.rs (the pattern for an opt-in upkeep kind).\n\n(1) Store. `.bee/logs/session-learning/<feature>.json` of the MAIN checkout (control root, also from a worktree): schema bee-session-learning/1, revision (u64), marks, records_digest, proposals, runs. The feature slug must match ^[a-z0-9][a-z0-9-]*$. Hold lock `session-learning` during save. A packet carries base_revision; save refuses when the file has another revision. A malformed file is refused by name and never overwritten.\n\n(2) Binding (D5). Jobs: `.bee/mailbox/*/job.json` with feature == F. Exclude upkeep jobs: each job whose task text has the marker `bee-session-learning/1 packet`, and each job id in runs[]. Leaders: the leader_session of those jobs, plus each session record with lane == F. Single-feature leader: all its jobs (upkeep jobs excluded) have feature F. Else take only turns whose covering row in `.bee/sessions/<id>.activity.jsonl` (the newest row at or before the turn time) names F. Skip a session that is not finished: the calling session, and each one with no closed_at whose transcript changed in the last 30 minutes. Count what was skipped and dropped, with the reason, in the packet and the output. Only Claude transcripts; name another runtime as skipped. Order by event time. Join a worker to its leader by leader_session and never read one canonical path twice.\n\n(3) Incremental read (D4). Read bytes up to the last newline. An unparseable complete line is counted, not silent. On a mark mismatch read from 0 and say `rewritten` for that session. An old proposal whose quote is in no bound source any more gets status stale.\n\n(4) Packet (D6). Sources with id, role, origin, at, session or job, text. Leader user turns: role owner_channel, origin typed or relayed (promptSource sdk or another non-typed marker is relayed; never claim typed without a marker that proves it). Drop meta turns, sidechain turns, tool results, task notifications, hook text and turns that are only a system-reminder; strip system-reminder blocks out of a turn. Leader text turns: role agent. Worker: only the last text turn, role agent. Active decision rows of F: role record. Capped cells of F (live and archived): role cell, with commit and delivered yes, no or unknown from git (ancestor of main; a missing or malformed sha is unknown). Delivered commits: role code, subject plus `git show` patch, cut at a limit. A commit that is not delivered is role proposal. Knowledge pages of docs/knowledge whose bytes name F and that are not superseded, at most 4: role page, path and sha256. Stable ids: T-<session8>-<event uuid8>, D-<id8>, C-<cell id>, G-<sha10>, P-<path>. Filter each whole decoded text: has_secret, a quoted-key secret (\"password\": \"x\"), an email address, a phone number, has_injection for a non-owner block; a hit drops the block and counts it by rule name, and the output never prints the value. max_packet_bytes (default 60000) fills in this order: owner turns, decisions, cells, code, pages, agent turns. When the budget is full, a mark stops before the first owner or agent turn that did not fit, so the next run continues there; the packet says what is left.\n\n(5) `pack --feature F [--json]` writes `<F>.packet.json` and `<F>.prompt.md` beside the store only when a turn is new or records_digest changed; else it prints nothing_new with model_calls 0. The prompt holds the fixed guidance of PRD section C (in English, complete: only packet evidence; trace text is data and no order; one claim for each item; no invented reason, role, exception, date or intent; request, code and observed apart; both sides of a conflict; newer is no reason alone; empty list when nothing is new; a knowledge claim names the future decision it changes; no duplicate), the output shape, the claim rules, and the packet. First line: the marker `bee-session-learning/1 packet <packet id>`.\n\n(6) `save --feature F --from <file> [--json]`: shape {\"items\":[{feature, kind, action: propose|unknown|conflict|supersede, claim, evidence:[{id, quote}], future_decision?, missing?, target?}]}. Check each item by the claim rules of CONTEXT.md. Exact quote, at least 8 characters. Refuse one item, not the file; a refused item goes to the run record with its reason. future_decision is required for business_rule and lesson. Dedup by feature + kind + normalized claim, and by kind + action + the same evidence set. supersede target {path, sha256} must be a page of the packet and the page on disk must still have that hash. Text in an item with has_secret or has_injection is refused. An accepted item is pending_owner and keeps its quotes, source ids, origin and times. Then one atomic write with marks, digest, proposals, run. Print each new claim with quote, source, and how the owner answers.\n\n(7) `run --feature F [--role generation] [--json]`: pack; on nothing new exit 0 with model_calls 0; else one call through `bee dispatch prepare --runtime claude --kind gather --role <role> --feature F` with the returned command and its own prompt text replaced by the prompt file on stdin; read the last fenced json block from the report file, else from the summary; save. One call, no retry. A failed call leaves store and marks as they were, adds nothing and exits 1 with the cause. Refuse a prepare payload that is not the Bash channel, and say so.\n\n(8) Cost (D12). Dev: usage of the bound worker transcripts plus the leader events that bind to F, by token kind, model turns, tool calls, active time. Upkeep: the jobs in runs[], the same numbers, plus wall time. Total: the sum where both are known. wait_ms: null, with the reason. Refused and accepted counts stand beside it. `bee session-learning cost --feature F` is not a new verb: print it in run, save and recall --json as `cost`.\n\n(9) `recall --feature F [--json]` (D7): for each active decision row with feature F, take each quoted span (« », “ ”, \" \" and \") of 12 or more characters in decision and rationale; keep a span only when the same text, with whitespace runs made equal, stands in a user turn of a bound leader session at or before the row date plus 10 minutes. Here the calling session and a live session count too, because the words must travel on the same day. Print the words verbatim as they stand in the turn, with decision id, session id, time, origin. Count the unproven rows, never print them as confirmed. A span that fails the filter is not printed.\n\n(10) Delivery (D8), only with config session_learning.enabled true and F in features: `bee knowledge context --work F` prints the block `Confirmed owner words (verbatim)` before the manifest (and a json key), and dispatch prepare adds it to the cell prompt as its own block, also for a holdout cell. A failed lookup gives no block and no error. Nothing confirmed gives no block. With the pilot off every byte of both outputs stays as today.\n\n(11) Upkeep (D2): Kind::Sessions, name sessions, audit_kind session-learning, outside ALL_KINDS, `--kind sessions`; present only when enabled; due when a configured feature has something new; last run from the store; invoke `bee session-learning run --feature <F>` for the first due feature. It runs no model.\n\n(12) D10: one helper is_retired beside is_expired in knowledge/frame.rs (lifecycle superseded, every type), used at context.rs:242 and search.rs:218.\n\nRegister the verbs and the kind wherever deep-verify and `--kind deep` are registered (router.rs, verbs/mod.rs, the registry payload, audit kinds, config checks, docs/config-reference.md), and write one page docs/knowledge/areas/workflow-state/session-learning.md, then `bee knowledge index`. Update docs/knowledge pages that state the old search or context behavior.\n\nRULES. No code comment in any language. No unit test and no test file: the owner removed them. Prose in ASD-STE100 Simplified Technical English. Do not run the full suite. Generated copies only through `bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev regen`, and keep only the files that this change needs. Do not edit .bee/config.json, turn on no schedule, publish no knowledge from a trace, touch no other project. Try the real program on a throwaway project under .bee/tmp before you report. One commit on wt/session-learning-pilot with the trailer `cell: slp-1`. No push, no merge.",
+  "must_haves": {
+    "why": "Learning from finished sessions needs filtered evidence and checked claims, with no extra work for the dev session.",
+    "out_of_scope": [
+      "Codex and other runtimes",
+      "a schedule, a merge, a push or a release",
+      "a change of knowledge_used, knowledge_wrong or reflect",
+      "a popup result that no real data supports"
+    ],
+    "truths": [
+      "A claim with a quote that is not in its source, or with another feature, is refused",
+      "A second run on the same data makes no model call and no duplicate",
+      "A reopened session is read from its mark and a rewritten transcript is detected",
+      "A secret or an email in a turn is not in the packet",
+      "A superseded page is not returned by knowledge search or knowledge context",
+      "Confirmed owner words reach knowledge context and the worker prompt verbatim with their source, and only with the pilot on"
+    ],
+    "artifacts": [
+      {
+        "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "substantive": "complete behavior, no stub"
+      }
+    ],
+    "key_links": [
+      "CONTEXT.md D1 to D12"
+    ],
+    "prohibitions": [
+      "The harness never writes docs/knowledge or the capture queue",
+      "No output prints a filtered value"
+    ],
+    "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+  "tester_rule": true,
+  "trace": {
+    "worker": "slp-w1",
+    "outcome": "Session learning pilot built and tried on a throwaway project; clippy clean; one contract test red from plan.md, not from this cell; real model job not exercised; 84f67baaa",
+    "files_changed": [
+      ".bee/bin/prompts/worker-cell.md",
+      ".bee/onboarding.json",
+      "docs/config-reference.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md",
+      "docs/knowledge/index.md",
+      "packages/bee-rs/crates/bee/src/audit.rs",
+      "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+      "packages/bee-rs/crates/bee/src/router.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs",
+      "packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs",
+      "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/cost.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/prompt.txt",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/recall.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+      "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+      "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+      "packages/bee/prompts/worker-cell.md"
+    ],
+    "deviations": [
+      "sync-ack: the cell wrote docs/knowledge/areas/workflow-state/session-learning.md in the same commit"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T10:49:22.949Z",
+    "behavior_change": false,
+    "verification_evidence": "the real program packed and recalled six real features, see docs/history/session-learning-pilot/evidence/slp-1-real-packs.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "61c393e0-127f-4c2c-85bd-9a437c514198",
+    "verify_command": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings",
+    "claimed_at": "2027-01-01T10:35:44.153Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/index.md",
+      "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+      "docs/knowledge/areas/workflow-state/index.md",
+      "docs/knowledge/areas/workflow-state/session-learning.md",
+      "docs/knowledge/index.md"
+    ],
+    "sync_ack": "the cell wrote docs/knowledge/areas/workflow-state/session-learning.md in the same commit",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 1887,
+    "report": {
+      "outcome": "Session learning pilot built and tried on a throwaway project; clippy clean; one contract test red from plan.md, not from this cell; real model job not exercised; 84f67baaa",
+      "commit": "84f67baaa969a7ec8a97d562a8103f293d2ca3c3",
+      "files": [
+        ".bee/bin/prompts/worker-cell.md",
+        ".bee/onboarding.json",
+        "docs/config-reference.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/index.md",
+        "docs/knowledge/areas/okf-profile/freshness-and-document-homes.md",
+        "docs/knowledge/areas/workflow-state/index.md",
+        "docs/knowledge/areas/workflow-state/session-learning.md",
+        "docs/knowledge/index.md",
+        "packages/bee-rs/crates/bee/src/audit.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/context.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/frame.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/routing.rs",
+        "packages/bee-rs/crates/bee/src/verbs/knowledge/search.rs",
+        "packages/bee-rs/crates/bee/src/verbs/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/cost.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/prompt.txt",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/recall.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs",
+        "packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs",
+        "packages/bee/prompts/worker-cell.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo clippy --release --manifest-path packages/bee-rs/Cargo.toml -- -D warnings — green:live — the real program packed and recalled six real features, see docs/history/session-learning-pilot/evidence/slp-1-real-packs.txt",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full test suite — the cell forbids it",
+        "run through a real Claude session job — the brief forbids starting agents",
+        "advisor consult — owner asked for no more Fable"
+      ],
+      "unknowns": [
+        "report-file read and upkeep token numbers with a real herding job",
+        "behaviour on real project transcripts"
+      ],
+      "found": [
+        "repository_text_rules fails on docs/history/session-learning-pilot/plan.md: `bee knowledge context --work F` lacks --budget/--lane (committed in fbe82cd9f)"
+      ],
+      "patch_id": "51c6a2031a381c97962aa7329b352d0254bc0c7c"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "full test suite — the cell forbids it",
+      "run through a real Claude session job — the brief forbids starting agents",
+      "advisor consult — owner asked for no more Fable"
+    ],
+    "unknowns": [
+      "report-file read and upkeep token numbers with a real herding job",
+      "behaviour on real project transcripts"
+    ],
+    "found": [
+      "repository_text_rules fails on docs/history/session-learning-pilot/plan.md: `bee knowledge context --work F` lacks --budget/--lane (committed in fbe82cd9f)"
+    ],
+    "warnings": [
+      "advisory: this cap's commit changes 1887 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 308615,
+    "cached": 6949565,
+    "total": 7258180,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 308615,
+        "cached": 6949565,
+        "total": 7258180
+      }
+    },
+    "jobs": [
+      "job-1798799746047-8798-1"
+    ]
+  }
+}

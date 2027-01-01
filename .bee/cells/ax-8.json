@@ -1,0 +1,134 @@
+{
+  "id": "ax-8",
+  "feature": "adaptive-execution",
+  "title": "Check the two repairs",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "ax-6",
+    "ax-7"
+  ],
+  "decisions": [
+    "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "0609fb93-205e-49d6-a9cd-e5550be6186b",
+    "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+    "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+    "docs/history/adaptive-execution/reports/ax-8.md"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "docs/history/adaptive-execution/reports/ax-4.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the repairs. Check only the three points of decision ab9e54c6 and the corrected sentences; do not repeat the first check. Build the program of this checkout one time. With the fake Paseo command of reports/ax-4.md or your own: a continue round that times out after a done round must count one hard failure and print no enough_evidence; a done run of a code cell must print no signal line; a done run of a test cell must print enough_evidence. On the stored records: bee cells rounds --id caf-2 must name its token coverage, and the counts of caf-2, snav-6, cni-2 and hatonce-3 must still equal the table of reports/ax-4.md, or you name each difference and say if the repair explains it. Read the two changed knowledge pages against the code and name each sentence that is not true. Write the report with commands and output, replay and real runs apart, and commit it. Never run the full suite.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+  "must_haves": {
+    "why": "The writer of a repair must not be the one who says it holds.",
+    "truths": [
+      "The report shows each of the three points with its command and output",
+      "Each untrue sentence left in the two pages is named"
+    ],
+    "out_of_scope": [
+      "The phrase rule",
+      "A signal across cells"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-8-test",
+    "outcome": "All three points of ab9e54c6 hold, the four stored cells keep their counts; one untrue sentence is left in the rounds page and six points in the waves page; commit bf5944755c3f61f96667a19e49654636e5877167",
+    "files_changed": [
+      "docs/history/adaptive-execution/reports/ax-8.md"
+    ],
+    "deviations": [
+      "sync-ack: A tester report; no behavior changes"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-01T12:43:12.683Z",
+    "behavior_change": false,
+    "verification_evidence": "caf-2 names 15 of 16 token jobs; the other two points shown by real runs against a fake Paseo command; docs/history/adaptive-execution/evidence/ax-8-recheck-output.md",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+    "claimed_at": "2027-01-01T12:39:00.450Z",
+    "knowledge_delta": [],
+    "sync_ack": "A tester report; no behavior changes",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 216,
+    "report": {
+      "outcome": "All three points of ab9e54c6 hold, the four stored cells keep their counts; one untrue sentence is left in the rounds page and six points in the waves page; commit bf5944755c3f61f96667a19e49654636e5877167",
+      "commit": "bf5944755c3f61f96667a19e49654636e5877167",
+      "files": [
+        "docs/history/adaptive-execution/reports/ax-8.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json — green:live — caf-2 names 15 of 16 token jobs; the other two points shown by real runs against a fake Paseo command; docs/history/adaptive-execution/evidence/ax-8-recheck-output.md",
+      "deviations": [],
+      "knowledge_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — this executor may not run that command",
+        "the full suite — forbidden by the cell",
+        "a real Paseo daemon, the pane and the claude-session paths — not exercised"
+      ],
+      "unknowns": [
+        "The waves page sentences on old decisions and on the live Linux run were not checked",
+        "That the pane paths closed their rows is read from the code, not run"
+      ],
+      "found": [
+        "cell-rounds page: a hard failure with a late result file is ordered by its ledger dispatch time, not by the file time",
+        "waves page: six untrue points older than ax-7 (wave recorded twice, resolution_failed missing, refused_preflight name, the mark and the count, bee never caps here, the ledger pointer)",
+        "The signal reads the role of the run: a test cell run by hand without --role prints no enough_evidence",
+        "CONTEXT.md Facts still holds the two old claims beside their correction"
+      ],
+      "patch_id": "741c37a9e9a74ccfefe576af56d1a83df4fdb904"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — this executor may not run that command",
+      "the full suite — forbidden by the cell",
+      "a real Paseo daemon, the pane and the claude-session paths — not exercised"
+    ],
+    "unknowns": [
+      "The waves page sentences on old decisions and on the live Linux run were not checked",
+      "That the pane paths closed their rows is read from the code, not run"
+    ],
+    "found": [
+      "cell-rounds page: a hard failure with a late result file is ordered by its ledger dispatch time, not by the file time",
+      "waves page: six untrue points older than ax-7 (wave recorded twice, resolution_failed missing, refused_preflight name, the mark and the count, bee never caps here, the ledger pointer)",
+      "The signal reads the role of the run: a test cell run by hand without --role prints no enough_evidence",
+      "CONTEXT.md Facts still holds the two old claims beside their correction"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 158057,
+    "cached": 1091585,
+    "total": 1249642,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 158057,
+        "cached": 1091585,
+        "total": 1249642
+      }
+    },
+    "jobs": [
+      "job-1798807143878-11146-1"
+    ]
+  }
+}

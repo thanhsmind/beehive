@@ -1,0 +1,143 @@
+{
+  "id": "ax-7",
+  "feature": "adaptive-execution",
+  "title": "Correct the concept page and the stale ledger sentence",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "ax-6"
+  ],
+  "decisions": [
+    "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+    "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+    "0609fb93-205e-49d6-a9cd-e5550be6186b",
+    "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+    "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+    "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+    "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+  ],
+  "read_first": [
+    "docs/history/adaptive-execution/CONTEXT.md",
+    "docs/history/adaptive-execution/reports/ax-4.md",
+    "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+    "packages/bee-rs/crates/bee/src/herding/rounds.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "The independent check (reports/ax-4.md, section The concept page) names four sentences of the concept page that are not true: all 494 jobs on Paseo (494 of 495); each snav-6 done round rejected a cell (8 of 15); an old release writes open rows only (the pane paths close them); paths are dropped from phrases (bare file names stay). Correct each against the report and the code. Then bring the page in line with the code after ax-6: a round with no result is a row; enough_evidence only for a done round of role test; the token coverage. Add the measured limits of the report: the signal reads the word done and not whether the checker accepted; stalled can rest on report wording. In waves-and-occupancy.md correct the sentence that says the ledger outcome stays null until a merge records it: a run now writes its completion row. Change nothing else. Run the knowledge check.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "A page with untrue sentences misleads the next leader.",
+    "truths": [
+      "Each of the four named sentences is corrected",
+      "The page matches the code after ax-6"
+    ],
+    "out_of_scope": [
+      "The phrase rule",
+      "A signal across cells"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change to the attempt budget, a guard, a gate or the tester rule"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "ax-7-writer",
+    "outcome": "Four untrue sentences corrected, rounds page aligned with ax-6, stale ledger sentence fixed; commit a870e4870",
+    "files_changed": [
+      "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+      "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-01T12:38:47.724Z",
+    "behavior_change": false,
+    "verification_evidence": "exit 0, 0 errors; docs-only change in two knowledge pages",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "40e48bb3-0ad4-4b43-a420-2ccbb58cbf31",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2027-01-01T12:37:07.016Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+      "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+    ],
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+        "changed": "the page under correction"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 36,
+    "report": {
+      "outcome": "Four untrue sentences corrected, rounds page aligned with ax-6, stale ledger sentence fixed; commit a870e4870",
+      "commit": "a870e4870726ea149577d5aac9168f75d6b0d7b5",
+      "files": [
+        "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+        "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — exit 0, 0 errors; docs-only change in two knowledge pages",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md — the page under correction"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — this executor may not run that command"
+      ],
+      "unknowns": [
+        "The 495 job count and the 8 of 15 snav-6 count are taken from reports/ax-4.md, not recounted",
+        "A late result file of a hard round adding no second row is read from the code, not exercised"
+      ],
+      "found": [
+        "CONTEXT.md still carries the 494 figure, the snav-6 claim and an enough_evidence contract without the test role",
+        "The cni-2 limit sentence blames target names; ax-4 says the shared phrase came from a passed check",
+        "waves-and-occupancy.md is past the 300-line limit",
+        "The guard refused removal of my temp script /tmp/ax7-edit.py; not retried, the file remains"
+      ],
+      "patch_id": "6f6623243d53dd47957737b91ccf662d2016a011"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — this executor may not run that command"
+    ],
+    "unknowns": [
+      "The 495 job count and the 8 of 15 snav-6 count are taken from reports/ax-4.md, not recounted",
+      "A late result file of a hard round adding no second row is read from the code, not exercised"
+    ],
+    "found": [
+      "CONTEXT.md still carries the 494 figure, the snav-6 claim and an enough_evidence contract without the test role",
+      "The cni-2 limit sentence blames target names; ax-4 says the shared phrase came from a passed check",
+      "waves-and-occupancy.md is past the 300-line limit",
+      "The guard refused removal of my temp script /tmp/ax7-edit.py; not retried, the file remains"
+    ],
+    "warnings": [],
+    "tests": "boundary"
+  },
+  "usage": {
+    "new": 97019,
+    "cached": 665516,
+    "total": 762535,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 97019,
+        "cached": 665516,
+        "total": 762535
+      }
+    },
+    "jobs": [
+      "job-1798807030271-10508-1"
+    ]
+  }
+}
