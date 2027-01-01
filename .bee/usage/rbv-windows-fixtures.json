@@ -1,0 +1,90 @@
+{
+  "schema": "bee-usage/v1",
+  "feature": "rbv-windows-fixtures",
+  "closed_at": "2027-01-01T17:24:40.349Z",
+  "sessions": [
+    {
+      "session_id": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
+      "models": {
+        "claude-opus-5-6": {
+          "input": 434,
+          "output": 199101,
+          "cache_write": 1008581,
+          "cache_read": 45382538,
+          "new": 1208116,
+          "cached": 45382538,
+          "total": 46590654
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1798816333883,
+      "ended_ms": 1798824278186,
+      "totals": {
+        "new": 1208116,
+        "cached": 45382538,
+        "total": 46590654
+      }
+    }
+  ],
+  "skipped": 0,
+  "totals": {
+    "main": {
+      "new": 1208116,
+      "cached": 45382538,
+      "total": 46590654
+    },
+    "subagents": {
+      "new": 0,
+      "cached": 0,
+      "total": 0
+    },
+    "total": {
+      "new": 1234750,
+      "cached": 45532710,
+      "total": 46767460
+    },
+    "herding": {
+      "new": 26634,
+      "cached": 150172,
+      "total": 176806,
+      "models": {
+        "claude-sonnet-5-6": {
+          "input": 14,
+          "output": 3966,
+          "cache_write": 22654,
+          "cache_read": 150172,
+          "new": 26634,
+          "cached": 150172,
+          "total": 176806
+        }
+      }
+    }
+  },
+  "herding_sessions": [
+    {
+      "session_id": "cbef31c6-083c-4104-b6df-84914a555c86",
+      "models": {
+        "claude-sonnet-5-6": {
+          "input": 14,
+          "output": 3966,
+          "cache_write": 22654,
+          "cache_read": 150172,
+          "new": 26634,
+          "cached": 150172,
+          "total": 176806
+        }
+      },
+      "subagent_models": {},
+      "subagent_count": 0,
+      "started_ms": 1798824193627,
+      "ended_ms": 1798824251220,
+      "totals": {
+        "new": 26634,
+        "cached": 150172,
+        "total": 176806
+      },
+      "job_id": "job-1798824187633-124684-1"
+    }
+  ]
+}
