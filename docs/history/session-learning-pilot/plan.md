@@ -202,7 +202,7 @@ One store file for each feature holds marks, proposals and runs, so one replace 
 
 ## Shape
 
-slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. slp-4 repairs the faults that slp-2 and the real run found, and slp-5 checks them. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
+slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. slp-4 repairs the faults that slp-2 and the real run found, and slp-5 checks them. slp-6 closes the last gap that slp-5 found. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
 
 ## Cells — current slice (preview)
 
@@ -530,6 +530,59 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
+ },
+ {
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "open",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-6",
+  "title": "Drop a password whose key has Markdown marks",
+  "role": "code",
+  "deps": [
+   "slp-5"
+  ],
+  "decisions": [
+   "D6"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+   "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/session-learning-pilot/delivery.md",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs"
+  ],
+  "action": "Repair fault 4 of delivery.md in assigned_secret of filter.rs: Markdown marks (asterisk, backtick, underscore, tilde) and quote marks between the key word and the : or = do not stop the match. A plain sentence that only names the word stays in the packet. Change nothing else in the filter. No code comment, no test file, no full suite. Show with the real program on a throwaway project, in under a minute, that the two texts of fault 4 and ***token***= ab1 are dropped and that two plain sentences with a marked word, such as \"the `token` count is 5\", stay. Update fault 4 and its row in delivery.md, and say that the coder showed it. Run the test repository_text_rules. One commit with the trailer `cell: slp-6`. No push, no merge.",
+  "must_haves": {
+   "why": "Agents write Markdown, so this form can occur in a real transcript.",
+   "out_of_scope": [
+    "Codex and other runtimes",
+    "a schedule, a merge, a push or a release",
+    "a change of knowledge_used, knowledge_wrong or reflect",
+    "a popup result that no real data supports"
+   ],
+   "truths": [
+    "A password whose key has Markdown marks is not in the packet"
+   ],
+   "artifacts": [
+    {
+     "path": "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D6"
+   ],
+   "prohibitions": [
+    "No filter rule becomes weaker"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
  }
 ]
 ```
@@ -541,3 +594,4 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
 | slp-2 | Prove the harness through the real program | docs/history/session-learning-pilot/delivery.md | slp-1, slp-3 | Each point a to m has a command and its result, or is named as not proven | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
 | slp-4 | Close the password gaps, the stale rule and the model call of the harness | see the JSON | slp-3 | The three password forms of delivery.md are not in the packet | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet` |
 | slp-5 | Check the repaired faults of the harness | docs/history/session-learning-pilot/delivery.md | slp-4 | Each fault of delivery.md has a new result | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
+| slp-6 | Drop a password whose key has Markdown marks | see the JSON | slp-5 | A password whose key has Markdown marks is not in the packet | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
