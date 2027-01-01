@@ -174,6 +174,10 @@ fn owner_of(folder: &Path) -> Option<String> {
     Some(text.trim_end_matches(['\n', '\r']).to_string())
 }
 
+fn is_inside(owner: &Path, repository: &Path) -> bool {
+    owner.is_absolute() && owner.starts_with(repository) && !owner.components().any(|c| c == Component::ParentDir)
+}
+
 fn inspect(
     path: PathBuf,
     name: &str,
@@ -198,32 +202,111 @@ fn inspect(
         lock_open,
         owner_exists: owner_path.and_then(|owner| owner.try_exists().ok()),
         parent_readable: std::fs::read_dir(parent.unwrap_or(repository)).is_ok(),
-        inside_repository: owner_path.is_some_and(|owner| {
-            owner.starts_with(repository) && !owner.components().any(|c| c == Component::ParentDir)
-        }),
+        inside_repository: owner_path.is_some_and(|owner| is_inside(owner, repository)),
     };
     let state = classify(name, owner.as_deref(), &facts);
     let (files, bytes) = if is_link { (0, 0) } else { measure(&path, seen) };
     Some(Folder { path, owner, state, files, bytes, lock_known: lock_open.is_some() })
 }
 
-fn list_folders(target: &Path, repository: &Path) -> std::io::Result<Vec<Folder>> {
-    let mut names: Vec<String> = match std::fs::read_dir(target) {
-        Ok(entries) => entries
-            .flatten()
-            .filter_map(|e| e.file_name().into_string().ok())
-            .filter(|name| is_profile_name(name))
-            .collect(),
+enum Target {
+    Variable(PathBuf),
+    Metadata(PathBuf),
+}
+
+impl Target {
+    fn path(&self) -> &Path {
+        match self {
+            Target::Variable(path) | Target::Metadata(path) => path,
+        }
+    }
+}
+
+struct Places {
+    folders: Vec<PathBuf>,
+    note: Option<String>,
+}
+
+fn entries_of(dir: &Path) -> std::io::Result<Vec<std::fs::DirEntry>> {
+    let mut entries: Vec<_> = match std::fs::read_dir(dir) {
+        Ok(entries) => entries.flatten().collect(),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e),
     };
-    names.sort();
+    entries.sort_by_key(|entry| entry.file_name());
+    Ok(entries)
+}
+
+fn profile_folders(target: &Path) -> std::io::Result<Vec<PathBuf>> {
+    Ok(entries_of(target)?
+        .into_iter()
+        .filter(|entry| entry.file_name().to_str().is_some_and(is_profile_name))
+        .map(|entry| entry.path())
+        .collect())
+}
+
+fn sibling_places(own: &Path, ours: &dyn Fn(&Path) -> bool) -> Places {
+    let mut places = Places { folders: Vec::new(), note: None };
+    let Some(parent) = own.parent() else { return places };
+    let siblings = match entries_of(parent) {
+        Ok(siblings) => siblings,
+        Err(e) => {
+            places.note = Some(format!("the folders beside {} cannot be read: {e}", p(own)));
+            return places;
+        }
+    };
+    let mut unowned = 0;
+    for sibling in siblings {
+        if Some(sibling.file_name().as_os_str()) == own.file_name() || !sibling.file_type().is_ok_and(|kind| kind.is_dir()) {
+            continue;
+        }
+        let mut holds_unowned = false;
+        for folder in profile_folders(&sibling.path()).unwrap_or_default() {
+            let Ok(meta) = std::fs::symlink_metadata(&folder) else { continue };
+            if meta.is_file() {
+                continue;
+            }
+            match meta.is_dir().then(|| owner_of(&folder)).flatten() {
+                Some(owner) if ours(Path::new(&owner)) => places.folders.push(folder),
+                Some(_) => {}
+                None => holds_unowned = true,
+            }
+        }
+        unowned += usize::from(holds_unowned);
+    }
+    if unowned > 0 {
+        places.note = Some(format!(
+            "folders beside {} that hold a wt- folder with no owner, not listed: {unowned}.",
+            p(own)
+        ));
+    }
+    places
+}
+
+fn build_places(target: &Target, ours: &dyn Fn(&Path) -> bool) -> std::io::Result<Places> {
+    let mut folders = profile_folders(target.path())?;
+    let note = match target {
+        Target::Metadata(_) => None,
+        Target::Variable(own) => {
+            let beside = sibling_places(own, ours);
+            folders.extend(beside.folders);
+            beside.note
+        }
+    };
+    Ok(Places { folders, note })
+}
+
+fn list_folders(places: &Places, repository: &Path) -> Vec<Folder> {
     let locked = locked_inodes();
     let mut seen = HashSet::new();
-    Ok(names
+    places
+        .folders
         .iter()
-        .filter_map(|name| inspect(target.join(name), name, repository, locked.as_ref(), &mut seen))
-        .collect())
+        .filter_map(|path| {
+            let name = path.file_name()?.to_str()?;
+            inspect(path.clone(), name, repository, locked.as_ref(), &mut seen)
+        })
+        .collect()
 }
 
 fn metadata_target(cwd: &Path, manifest: Option<&Path>) -> Option<PathBuf> {
@@ -237,16 +320,17 @@ fn metadata_target(cwd: &Path, manifest: Option<&Path>) -> Option<PathBuf> {
     value.get("target_directory")?.as_str().map(PathBuf::from)
 }
 
-fn target_folder(variable: Option<OsString>, checkout: &Path) -> Option<PathBuf> {
+fn target_folder(variable: Option<OsString>, checkout: &Path) -> Option<Target> {
     if let Some(dir) = variable.filter(|v| !v.is_empty()) {
-        return std::path::absolute(dir).ok();
+        return std::path::absolute(dir).ok().map(Target::Variable);
     }
-    metadata_target(checkout, None).or_else(|| {
+    let found = metadata_target(checkout, None).or_else(|| {
         let listed = run_git(checkout, &["ls-files", "--", "*Cargo.toml"]).stdout.unwrap_or_default();
         let mut manifests: Vec<&str> = listed.lines().collect();
         manifests.sort_by_key(|path| (path.matches('/').count(), *path));
         metadata_target(checkout, Some(Path::new(manifests.first()?)))
-    })
+    });
+    found.map(Target::Metadata)
 }
 
 pub(crate) struct Left {
@@ -254,43 +338,61 @@ pub(crate) struct Left {
     bytes: u64,
 }
 
-impl Left {
-    pub(crate) fn json(&self) -> Value {
-        json!({"path": p(&self.path), "bytes": self.bytes})
-    }
+pub(crate) fn left_field(left: &[Left]) -> Option<Value> {
+    let rows: Vec<Value> = left.iter().map(|l| json!({"path": p(&l.path), "bytes": l.bytes})).collect();
+    (!rows.is_empty()).then_some(Value::Array(rows))
 }
 
 pub(crate) fn left_line(left: &Value) -> String {
-    format!(
-        "build folder left behind: {} ({}) — nothing was deleted.",
-        left.get("path").and_then(Value::as_str).unwrap_or_default(),
-        format_bytes(left.get("bytes").and_then(Value::as_u64).unwrap_or_default()),
-    )
+    let named: Vec<String> = left
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|row| {
+            format!(
+                "{} ({})",
+                row.get("path").and_then(Value::as_str).unwrap_or_default(),
+                format_bytes(row.get("bytes").and_then(Value::as_u64).unwrap_or_default()),
+            )
+        })
+        .collect();
+    format!("build folders left behind: {} — nothing was deleted.", named.join(", "))
 }
 
-fn left_in(target: &Path, checkout: &Path) -> Option<Left> {
-    let checkout = std::fs::canonicalize(checkout).ok()?;
-    let path = target.join(profile_name(checkout.to_str()?));
-    if !std::fs::symlink_metadata(&path).ok()?.is_dir() || std::fs::canonicalize(&path).ok()?.starts_with(&checkout) {
-        return None;
-    }
-    let bytes = measure(&path, &mut HashSet::new()).1;
-    Some(Left { path, bytes })
+fn left_in(target: &Target, checkout: &Path) -> Vec<Left> {
+    let Ok(checkout) = std::fs::canonicalize(checkout) else { return Vec::new() };
+    let Some(name) = checkout.to_str().map(profile_name) else { return Vec::new() };
+    let Ok(places) = build_places(target, &|owner| owner == checkout) else { return Vec::new() };
+    let mut seen = HashSet::new();
+    places
+        .folders
+        .into_iter()
+        .filter(|path| path.file_name().is_some_and(|file| file == name.as_str()))
+        .filter(|path| {
+            std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
+                && std::fs::canonicalize(path).is_ok_and(|real| !real.starts_with(&checkout))
+        })
+        .map(|path| {
+            let bytes = measure(&path, &mut seen).1;
+            Left { path, bytes }
+        })
+        .collect()
 }
 
-pub(crate) fn left_build_folder(main_root: &Path, checkout: &Path) -> Option<Left> {
-    let target = target_folder(std::env::var_os("CARGO_TARGET_DIR"), main_root)?;
-    left_in(&target, checkout)
+pub(crate) fn left_build_folders(main_root: &Path, checkout: &Path) -> Vec<Left> {
+    target_folder(std::env::var_os("CARGO_TARGET_DIR"), main_root)
+        .map(|target| left_in(&target, checkout))
+        .unwrap_or_default()
 }
 
-fn report(target: Option<&Path>, listed: std::io::Result<Vec<Folder>>) -> (Value, String) {
+fn report(target: Option<&Path>, listed: std::io::Result<(Vec<Folder>, Option<String>)>) -> (Value, String) {
     let (folders, note) = match (target, listed) {
         (None, _) => (
             Vec::new(),
             Some("no build folder is readable: CARGO_TARGET_DIR is absent and cargo metadata gave no target_directory.".to_string()),
         ),
         (Some(target), Err(e)) => (Vec::new(), Some(format!("{} cannot be read: {e}", p(target)))),
-        (Some(_), Ok(folders)) => (folders, None),
+        (Some(_), Ok(listed)) => listed,
     };
     let mut lines = Vec::new();
     lines.extend(note.clone());
@@ -329,6 +431,7 @@ fn report(target: Option<&Path>, listed: std::io::Result<Vec<Folder>>) -> (Value
         .map(|f| {
             json!({
                 "path": p(&f.path),
+                "target": f.path.parent().map(p),
                 "owner": f.owner,
                 "state": f.state.name(),
                 "reason": match f.state { State::Unknown(why) => Some(why.text()), _ => None },
@@ -360,10 +463,11 @@ pub(crate) fn run_caches(flags: Flags, use_json: bool, t0: Instant) -> Option<Ex
     let repository = std::fs::canonicalize(repository).unwrap_or_else(|_| repository.to_path_buf());
     let target = target_folder(std::env::var_os("CARGO_TARGET_DIR"), &ctx.work_root);
     let listed = match &target {
-        Some(target) => list_folders(target, &repository),
-        None => Ok(Vec::new()),
+        Some(target) => build_places(target, &|owner| is_inside(owner, &repository))
+            .map(|places| (list_folders(&places, &repository), places.note)),
+        None => Ok((Vec::new(), None)),
     };
-    let (value, text) = report(target.as_deref(), listed);
+    let (value, text) = report(target.as_ref().map(Target::path), listed);
     Some(ctx.emit(&value, &text))
 }
 
@@ -410,10 +514,41 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("artifact"), [7u8; 8192]).unwrap();
 
-        let left = left_in(&dir.path().join("target"), &checkout).unwrap();
+        let left = left_in(&Target::Metadata(dir.path().join("target")), &checkout);
 
-        assert_eq!(left.path, folder);
-        assert!(left.bytes >= 8192);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].path, folder);
+        assert!(left[0].bytes >= 8192);
         assert!(folder.join("artifact").exists());
+    }
+
+    #[test]
+    fn build_caches_a_sibling_counts_only_with_an_owner_in_this_repository() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let repository = root.join("repo");
+        let checkout = repository.join(".claude/worktrees/x");
+        std::fs::create_dir_all(&checkout).unwrap();
+        let name = profile_name(checkout.to_str().unwrap());
+        let folder = |target: &str, name: &str, owner: Option<&Path>| {
+            let folder = root.join("targets").join(target).join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            if let Some(owner) = owner {
+                std::fs::write(folder.join(OWNER_FILE), owner.to_str().unwrap()).unwrap();
+            }
+            folder
+        };
+        let main = folder("main", &name, Some(&checkout));
+        let inside = folder("worker", &name, Some(&checkout));
+        folder("other", "wt-00000000", Some(&root.join("elsewhere")));
+        folder("stray", "wt-11111111", None);
+        let target = Target::Variable(root.join("targets/main"));
+
+        let places = build_places(&target, &|owner| is_inside(owner, &repository)).unwrap();
+        let left: Vec<PathBuf> = left_in(&target, &checkout).into_iter().map(|l| l.path).collect();
+
+        assert_eq!(places.folders, [main.clone(), inside.clone()]);
+        assert!(places.note.is_some_and(|note| note.ends_with("not listed: 1.") && !note.contains("stray")));
+        assert_eq!(left, [main, inside]);
     }
 }

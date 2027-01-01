@@ -1593,7 +1593,7 @@ pub(crate) fn merge_text_lines(id: &str, main_root: &Path, answer: &MergeAnswer)
             if let Some(w) = cleanup.get("warning") {
                 lines.push(format!("  WARNING: {}", jsjson::js_to_string(w)));
             }
-            if let Some(left) = cleanup.get("left_build_folder") {
+            if let Some(left) = cleanup.get("left_build_folders") {
                 lines.push(format!("  {}", left_line(left)));
             }
         } else if let Some(cmd) = r.get("cleanup_suggested_command") {

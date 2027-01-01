@@ -585,11 +585,10 @@ fn dead_worktree_target(main_root: &Path, id: &str) -> Option<(PathBuf, String)>
     Some((root, branch))
 }
 
-fn report_left(id: &str, left: Option<&Left>, entries: &mut [Value], lines: &mut Vec<String>) {
-    let (Some(left), Some(entry)) = (left, entries.last_mut()) else { return };
-    let left = left.json();
+fn report_left(id: &str, left: &[Left], entries: &mut [Value], lines: &mut Vec<String>) {
+    let (Some(left), Some(entry)) = (left_field(left), entries.last_mut()) else { return };
     lines.push(format!("{id}: {}", left_line(&left)));
-    entry["left_build_folder"] = left;
+    entry["left_build_folders"] = left;
 }
 
 /// The whole run's answer: `run_prune`'s flag-parsing/emission wrapper reads
@@ -747,7 +746,7 @@ pub(crate) fn run_prune_core(
                         continue;
                     }
                 };
-                let left = left_build_folder(main_root, &worktree_root);
+                let left = left_build_folders(main_root, &worktree_root);
                 let teardown = teardown_worktree(main_root, id, Some((&worktree_root, &branch)));
                 guard.release();
 
@@ -770,7 +769,7 @@ pub(crate) fn run_prune_core(
                             "id": id, "verdict": "dead", "removed": true,
                             "reclaimed_bytes": size, "reason": reason,
                         }));
-                        report_left(id, left.as_ref(), &mut entries, &mut lines);
+                        report_left(id, &left, &mut entries, &mut lines);
                     }
                     Err(TeardownFailure::RemoveFailed(why)) => {
                         kept_ids.push(id.clone());
@@ -797,7 +796,7 @@ pub(crate) fn run_prune_core(
                             "id": id, "verdict": "dead", "removed": true, "branch_deleted": false,
                             "reclaimed_bytes": size, "reason": reason,
                         }));
-                        report_left(id, left.as_ref(), &mut entries, &mut lines);
+                        report_left(id, &left, &mut entries, &mut lines);
                     }
                 }
             }

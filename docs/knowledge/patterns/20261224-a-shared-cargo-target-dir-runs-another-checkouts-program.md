@@ -56,8 +56,13 @@ no one could give to a checkout.
 
 `bee worktree caches` lists the folders, and a merge or prune that removes a
 checkout names the one it leaves. Neither deletes, by decision D7 of
-`docs/history/risk-based-verification/CONTEXT.md`. Both look only in the build
-folder of the calling process. Where each checkout gets its own
-`CARGO_TARGET_DIR`, the folder of a closed checkout is in another place and
-neither of them names it. A checkout beside the repository, which is where
-`bee worktree new` puts it, is listed as unknown and not as gone.
+`docs/history/risk-based-verification/CONTEXT.md`. Where each checkout gets
+its own `CARGO_TARGET_DIR`, the folder of a worker is beside the one of the
+main checkout, not in it: a listing of the one folder missed most of them. So
+both also read the folders beside a target that comes from the variable, and
+there the owner file decides before anything is measured, because those
+folders belong to other projects too. The listing takes an owner inside the
+repository. A cleanup takes the exact checkout that it closes, so it also
+names the folder of a checkout beside the repository, where `bee worktree new`
+puts it. The listing does not show that one from a sibling folder, and shows it
+as unknown when it is in the calling target.
