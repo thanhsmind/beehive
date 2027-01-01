@@ -202,7 +202,7 @@ One store file for each feature holds marks, proposals and runs, so one replace 
 
 ## Shape
 
-slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. slp-4 repairs the faults that slp-2 and the real run found, and slp-5 checks them. slp-6 closes the last gap that slp-5 found. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
+slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review of slp-1 and in six real packets. slp-4 repairs the faults that slp-2 and the real run found, and slp-5 checks them. slp-6 closes the last gap that slp-5 found, and slp-7 checks it. One worker owns the code, because store, marks, packet and checks share one data shape. Then the leader runs one real trial with `run`.
 
 ## Cells — current slice (preview)
 
@@ -583,6 +583,58 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
    "open_choices": []
   },
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
+ },
+ {
+  "feature": "session-learning-pilot",
+  "lane": "standard",
+  "status": "open",
+  "affects_skills": [],
+  "affects_specs": [],
+  "skills": [],
+  "regen_obligation_ack": "wave-barrier",
+  "id": "slp-7",
+  "title": "Check the last filter repair",
+  "role": "test",
+  "deps": [
+   "slp-6"
+  ],
+  "decisions": [
+   "4c97d09a-6793-4031-baf2-968f21f72152"
+  ],
+  "files": [
+   "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/session-learning-pilot/delivery.md"
+  ],
+  "action": "You did not write the code. With the real program on made data, repeat fault 4 of delivery.md, try some marked password forms that the coder did not name, and two plain sentences with a marked word that must stay. Extend .bee/tmp/slp-proof/proof.py and run all its parts one time. Do not run `bee test --affected`: the leader runs it. Update the result, the rows of point b, fault 4 and the code commit in delivery.md. Repair nothing. One commit with the trailer `cell: slp-7`. No push, no merge.",
+  "must_haves": {
+   "why": "The repair touches the filter that guards private text.",
+   "out_of_scope": [
+    "Codex and other runtimes",
+    "a schedule, a merge, a push or a release",
+    "a change of knowledge_used, knowledge_wrong or reflect",
+    "a popup result that no real data supports"
+   ],
+   "truths": [
+    "Fault 4 has a new result from a worker that did not write the code"
+   ],
+   "artifacts": [
+    {
+     "path": "docs/history/session-learning-pilot/delivery.md",
+     "substantive": "complete behavior, no stub"
+    }
+   ],
+   "key_links": [
+    "CONTEXT.md D6"
+   ],
+   "prohibitions": [
+    "Made data is never called a real case",
+    "No check is made weaker"
+   ],
+   "open_choices": []
+  },
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules"
  }
 ]
 ```
@@ -595,3 +647,4 @@ slp-1, then slp-3, then slp-2. slp-3 repairs what the leader found in the review
 | slp-4 | Close the password gaps, the stale rule and the model call of the harness | see the JSON | slp-3 | The three password forms of delivery.md are not in the packet | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test knowledge_ratchet` |
 | slp-5 | Check the repaired faults of the harness | docs/history/session-learning-pilot/delivery.md | slp-4 | Each fault of delivery.md has a new result | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
 | slp-6 | Drop a password whose key has Markdown marks | see the JSON | slp-5 | A password whose key has Markdown marks is not in the packet | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
+| slp-7 | Check the last filter repair | docs/history/session-learning-pilot/delivery.md | slp-6 | Fault 4 has a new result from a worker that did not write the code | `bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test repository_text_rules` |
