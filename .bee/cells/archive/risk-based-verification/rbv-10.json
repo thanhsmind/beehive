@@ -157,6 +157,26 @@
         "recorded_by": "4b513c09-18ee-4898-a5b9-10a647fa5c55",
         "commit_diff": "checked"
       }
+    ],
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "independent-tester",
+            "status": "PASS",
+            "evidence": "docs/history/risk-based-verification/reports/rbv-16.md, Judge record: ignored config holds; F1 closed by rbv-16"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-01T17:03:02.676Z"
+      }
     ]
   },
   "usage": {
