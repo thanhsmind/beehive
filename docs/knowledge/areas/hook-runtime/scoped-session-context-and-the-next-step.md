@@ -65,13 +65,21 @@ standard commands, the bypass banner and the doc links print as before. A
 session that is bound to a lane also sees the names of the other active lanes.
 
 The compact capsule uses the same task answer for its handoff block and its next
-action. The thin peer boot and the supervisor preamble do not use it.
+action. With no task it names the default record as somebody else's and prints no
+pending gate. The thin peer boot and the supervisor preamble do not use it.
 
 The intent anchor after a compaction uses the same task answer. The hook reads
 the anchor of the feature of the session, then of the session id, then
 `default`. It used the feature of `state.json` before, so a session in a lane
 got the request of another feature as its own. `bee intent` picks its key in the
 same order and takes the session id from the environment when no flag names it.
+The prompt line asks for a missing anchor with that same order, and only in a
+session with a task.
+
+A live wait of kind `gate` or `question` ends with a prompt of the session that
+wrote it, or of a session whose task is that feature. A prompt of any other
+session leaves it. Before, a plain question in a new session removed it. The
+expiry for a dead session stays.
 
 ### The preamble layer `backlog`
 
@@ -81,7 +89,8 @@ reclaimable worktrees, discovery maps with the PBI counts, critical patterns and
 recent decisions. The layer is off by default. Add it to `preamble.layers` to get
 the blocks back. Their scans do not run while the layer is off, because a scan
 costs time at each session start. One pointer line names the command for each
-hidden part. Put a new project-wide block under `backlog`, never in a default
+hidden part, or the file when no command prints it (critical patterns, project
+map). Put a new project-wide block under `backlog`, never in a default
 layer.
 
 ### The one next step
@@ -173,9 +182,8 @@ expectation stayed unmet in each new session (D5).
 
 ## Open Gaps
 
-- No run shows the D5 rules for the full preamble text of `bee report context`
-  and for the principles of `bee orient`; they have compile and lint proof only
-  (cell slc-5).
+- A session with no task sees the live wait of the default record only. A wait
+  that is only in a lane record is not shown to it; `bee status` lists the lanes.
 
 ## Pointers (implementation)
 

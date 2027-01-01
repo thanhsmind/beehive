@@ -12,8 +12,8 @@ bee:
   sources: ["docs/history/learnings/critical-patterns.md#PAT30", "original feature: tier-transport-doctrine"]
   polarity: pitfall
   critical: true
-  doctrine_quote: Every subagent/worker dispatch starts with `.bee/bin/bee dispatch prepare
-  doctrine_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:497"
+  doctrine_quote: "Dispatch has one door: `.bee/bin/bee dispatch prepare"
+  doctrine_ref: "packages/bee-rs/crates/bee/src/hooks/model_guard.rs:496"
   signature_kind: doctrine
 ---
 

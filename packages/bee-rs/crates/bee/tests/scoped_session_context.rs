@@ -174,6 +174,9 @@ fn a_session_with_no_task_gets_the_text_of_no_other_session() {
     holds(&block, &["no task is bound", "state handoff show", "upkeep due"], &[STORED, HANDED, OTHER_NEXT, "beta"]);
     let prompt = project.hook("prompt-context", "", false);
     holds(&prompt, &["no task is bound"], &[STORED, HANDED, OTHER_NEXT, "beta"]);
+    assert_eq!(prompt.trim().lines().count(), 1, "{prompt}");
+    let capsule = project.hook("session-init", "compact", false);
+    holds(&capsule, &["this record is somebody else's"], &[STORED, OTHER_NEXT, "Gate pending"]);
 }
 
 #[test]
@@ -195,6 +198,28 @@ fn a_compacted_session_gets_the_request_of_its_own_lane() {
     project.put("intent/beta.json", json!({"request": "build the beta importer", "acceptance": "done"}));
     let capsule = project.hook("session-init", "compact", false);
     holds(&capsule, &["build the beta importer"], &["build the alpha feed"]);
+}
+
+#[test]
+fn the_prompt_asks_for_a_request_only_when_the_own_lane_has_none() {
+    let project = Project::new(json!({}));
+    project.session(ME, Some("beta"));
+    project.put("intent/alpha.json", json!({"request": "build the alpha feed", "acceptance": "done"}));
+    holds(&project.hook("prompt-context", "", false), &["NO INTENT ANCHOR", "feature=beta"], &[]);
+    project.put("intent/beta.json", json!({"request": "build the beta importer", "acceptance": "done"}));
+    holds(&project.hook("prompt-context", "", false), &[], &["NO INTENT ANCHOR"]);
+}
+
+#[test]
+fn a_question_ends_with_a_prompt_of_its_own_task_and_stays_for_any_other() {
+    let question = json!({"kind": "question", "subject": QUESTION, "asked_at": chrono::Utc::now().to_rfc3339(), "session": "session-live"});
+    for (bound, stays) in [(None, true), (Some("beta"), true), (Some("alpha"), false)] {
+        let project = Project::new(json!({"waiting_on": question.clone()}));
+        project.session(ME, bound);
+        project.hook("prompt-context", "", false);
+        let state = std::fs::read_to_string(project.root.join(".bee/state.json")).unwrap();
+        assert_eq!(state.contains(QUESTION), stays, "{bound:?}: {state}");
+    }
 }
 
 #[test]

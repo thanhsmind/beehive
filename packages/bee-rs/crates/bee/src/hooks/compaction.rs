@@ -1401,8 +1401,13 @@ pub fn build_compact_capsule_with_runtime(
     let record = pipeline.record(root);
     let lane = pipeline.lane();
 
+    let no_task = matches!(
+        crate::verbs::next_step::session_scope(root, session),
+        crate::verbs::next_step::Scope::NoTask
+    );
+    let whose = if no_task { " (no task is bound to this session; this record is somebody else's)" } else { "" };
     let mut status = vec![format!(
-        "- Phase: {} | Mode: {} | Feature: {} | Lane: {}",
+        "- Phase: {} | Mode: {} | Feature: {} | Lane: {}{whose}",
         nullish_disp(record.get("phase"), "unknown"),
         nullish_disp(record.get("mode"), "none"),
         nullish_disp(record.get("feature"), "none"),
@@ -1470,7 +1475,7 @@ pub fn build_compact_capsule_with_runtime(
         }
         None => status.push("- Cell: none claimed by this session".to_string()),
     }
-    if let Some(gate) = first_open_gate(&record) {
+    if !no_task && let Some(gate) = first_open_gate(&record) {
         status.push(format!("- Gate pending: {gate}"));
     }
     if let Some(task) = task.as_ref() {

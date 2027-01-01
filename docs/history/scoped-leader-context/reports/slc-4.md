@@ -3,7 +3,22 @@
 Old program: release 2.146.0, `.bee/bin/bee` of the main checkout. New program: one release build of this branch at 222c0ff44.
 Command: `python3 docs/history/scoped-leader-context/reports/compare.py --old <old> --new <new> --main <main checkout> --out <file>`.
 Each case is one small git repo. Each program gets its own byte-equal copies. The child environment holds only PATH, HOME, LANG, the git config switches and WAGGLEDANCE_ROLE=leader.
-The script ends with exit 1 now, because five expectations do not hold (F2, F3, F5).
+At 222c0ff44 the script ended with exit 1, because five expectations did not hold (F2, F3, F5).
+
+## Repairs after this check (leader)
+
+The verdict and the findings below are the words of the tester about 222c0ff44. The leader repaired them in the next commit. The measured part is a new run of compare.py on the repaired program: exit 0, all expectations hold.
+
+| Finding | Repair | Proof |
+|---|---|---|
+| F1 | the two pattern pages name the text and line of this branch | `critical_signatures`: 15 passed |
+| F2, F3 | the prompt nudge reads the same anchor and the same task as the other surfaces | `the_prompt_asks_for_a_request_only_when_the_own_lane_has_none`, case `anchorset` |
+| F4 | a gate or question stays until its own session, or a session of that feature, sends a prompt | `a_question_ends_with_a_prompt_of_its_own_task_and_stays_for_any_other` |
+| F5 | a session with a task owns its route; the block grows from 1649 to 4327 bytes, because it now has the principles of its own class | case `worktree` |
+| F6 | `.bee/config.json` has the rule for the new test file | `test_impact_map`: 7 passed |
+| capsule with no task | names the record as somebody else's, prints no pending gate | `a_session_with_no_task_gets_the_text_of_no_other_session` |
+
+The first run on the main checkout gave 9632 bytes for the old program. Then only one session was live, and the old program took its lane. In the run below it did not, so 8289 bytes is the real no-task value.
 
 ## Verdict
 
@@ -96,7 +111,7 @@ Tokens are bytes / 4, rounded down. No tokenizer was run.
 | session-init, `sha` | 4287 | 1626 | 1071 | 406 |
 | session-init, `takeover` | 7554 | 5390 | 1888 | 1347 |
 | session-init, `released` | 7079 | 4862 | 1769 | 1215 |
-| session-init, real main checkout | 9632 | 2853 | 2408 | 713 |
+| session-init, real main checkout | 8289 | 2853 | 2072 | 713 |
 
 # Measured
 
@@ -106,28 +121,28 @@ Times are the median of 5 runs, with three cases at the same time; they are no l
 
 | Case | init old B | init new B | prompt old B | prompt new B | init old ms | init new ms | prompt old ms | prompt new ms |
 |---|---|---|---|---|---|---|---|---|
-| sha | 4287 | 1626 | 362 | 388 | 5.1 | 2.8 | 2.5 | 2.6 |
-| new | 4356 | 1716 | 362 | 388 | 5.1 | 3.1 | 2.8 | 2.6 |
-| takeover | 7554 | 5390 | 362 | 460 | 5.2 | 3.4 | 2.6 | 2.7 |
-| released | 7079 | 4862 | 362 | 419 | 5.3 | 6.9 | 2.9 | 6.2 |
-| noproof | 7079 | 4902 | 362 | 410 | 5.7 | 4.4 | 2.6 | 3.6 |
-| worker | 1013 | 1013 | 0 | 0 | 1.2 | 1.2 | 1.1 | 0.9 |
-| blockers | 7622 | 5381 | 426 | 539 | 5.8 | 7.5 | 2.9 | 6.9 |
-| ahead | 7079 | 4766 | 362 | 362 | 5.7 | 4.8 | 3.1 | 4.2 |
-| openwt | 6930 | 4766 | 452 | 452 | 5.4 | 6.3 | 4.1 | 6.2 |
-| archived | 7079 | 4902 | 362 | 410 | 5.6 | 4.5 | 2.7 | 3.9 |
-| nogit | 7079 | 4906 | 362 | 414 | 6.7 | 7.0 | 2.8 | 4.9 |
-| noid | 5980 | 1626 | 362 | 388 | 4.5 | 2.0 | 2.6 | 3.2 |
-| backlog | 4287 | 3518 | 362 | 388 | 5.6 | 5.1 | 2.8 | 3.0 |
-| alllayers | 9190 | 6798 | 362 | 388 | 7.0 | 6.7 | 2.6 | 3.2 |
-| compact | 1415 | 1188 | 68 | 68 | 3.8 | 3.6 | 2.8 | 3.0 |
-| compactnew | 1413 | 799 | 70 | 96 | 3.6 | 3.7 | 2.8 | 3.0 |
-| anchorset | 5788 | 3698 | 68 | 359 | 5.2 | 3.6 | 2.9 | 2.9 |
-| handed | 4257 | 1563 | 362 | 388 | 8.3 | 9.7 | 3.2 | 3.0 |
-| handedtask | 7277 | 4895 | 362 | 362 | 8.1 | 10.1 | 3.0 | 3.3 |
-| planned | 4198 | 1642 | 375 | 401 | 5.2 | 3.2 | 2.6 | 3.2 |
-| broken | 4287 | 1613 | 70 | 101 | 5.4 | 3.2 | 2.8 | 2.8 |
-| worktree | 1649 | 1343 | 0 | 0 | 5.5 | 3.5 | 1.1 | 1.4 |
+| sha | 4287 | 1626 | 362 | 96 | 5.3 | 3.2 | 2.8 | 2.8 |
+| new | 4356 | 1716 | 362 | 96 | 5.3 | 2.8 | 2.9 | 3.0 |
+| takeover | 7554 | 5390 | 362 | 460 | 5.5 | 3.3 | 2.9 | 3.1 |
+| released | 7079 | 4862 | 362 | 419 | 5.8 | 6.8 | 2.7 | 6.2 |
+| noproof | 7079 | 4902 | 362 | 410 | 5.6 | 4.7 | 2.7 | 3.9 |
+| worker | 1013 | 1013 | 0 | 0 | 1.4 | 1.6 | 1.0 | 1.0 |
+| blockers | 7622 | 5381 | 426 | 539 | 5.9 | 7.1 | 3.0 | 7.0 |
+| ahead | 7079 | 4766 | 362 | 362 | 6.1 | 5.0 | 3.1 | 4.8 |
+| openwt | 6930 | 4766 | 452 | 452 | 5.6 | 5.9 | 4.2 | 6.8 |
+| archived | 7079 | 4902 | 362 | 410 | 5.8 | 4.5 | 2.7 | 4.0 |
+| nogit | 7079 | 4906 | 362 | 414 | 6.9 | 7.0 | 2.7 | 5.1 |
+| noid | 5980 | 1626 | 362 | 96 | 4.5 | 2.0 | 2.6 | 3.1 |
+| backlog | 4287 | 3518 | 362 | 96 | 5.4 | 5.1 | 2.9 | 3.2 |
+| alllayers | 9190 | 6798 | 362 | 96 | 7.2 | 6.5 | 2.7 | 3.0 |
+| compact | 1415 | 1188 | 68 | 68 | 3.7 | 4.0 | 3.1 | 3.5 |
+| compactnew | 1413 | 846 | 70 | 96 | 3.7 | 4.0 | 2.6 | 3.1 |
+| anchorset | 5788 | 3698 | 68 | 68 | 5.5 | 3.6 | 2.7 | 2.9 |
+| handed | 4257 | 1563 | 362 | 96 | 8.6 | 10.1 | 3.1 | 3.2 |
+| handedtask | 7277 | 4895 | 362 | 362 | 8.6 | 9.6 | 2.8 | 3.1 |
+| planned | 4198 | 1642 | 375 | 96 | 5.2 | 3.3 | 2.9 | 2.9 |
+| broken | 4287 | 1613 | 70 | 101 | 5.1 | 3.1 | 2.4 | 2.7 |
+| worktree | 1649 | 4327 | 0 | 0 | 4.9 | 3.9 | 1.4 | 1.5 |
 
 ## Case `sha`: SHA question, no task, one other live bound session
 
@@ -167,12 +182,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -212,7 +225,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 | pass | pass | prompt | lacks | ALPHA-HANDOFF resume the slice |
 | pass | pass | prompt | lacks | BETA-NEXT write the importer |
 | pass | pass | prompt | lacks | beta-feed |
-| **FAIL** | fail | prompt | lacks | NO INTENT ANCHOR |
+| pass | fail | prompt | lacks | NO INTENT ANCHOR |
 | pass | fail | init | has | upkeep due |
 | pass | pass | init | has | alpha-feed |
 | pass | pass | init | has | never auto-resume |
@@ -263,12 +276,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -308,7 +319,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 | pass | pass | prompt | lacks | ALPHA-HANDOFF resume the slice |
 | pass | pass | prompt | lacks | BETA-NEXT write the importer |
 | pass | pass | prompt | lacks | beta-feed |
-| **FAIL** | fail | prompt | lacks | NO INTENT ANCHOR |
+| pass | fail | prompt | lacks | NO INTENT ANCHOR |
 | pass | pass | init | has | ALPHA-QUESTION keep the old address |
 | pass | fail | init | has | feature alpha-feed |
 | pass | pass | orient | has | ALPHA-QUESTION keep the old address |
@@ -767,7 +778,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 ~~~text
 bee: phase=swarming mode=standard
 next: ALPHA-NEXT owner decides merge
-run: bee worktree enter --id alpha-feed (from <tmp>/openwt/old0/repo)
+run: bee worktree enter --id alpha-feed (from /tmp/bee-compare-ztkqi1yg/openwt/old0/repo)
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
@@ -776,7 +787,7 @@ bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The obj
 ~~~text
 bee: phase=swarming mode=standard
 next: ALPHA-NEXT owner decides merge
-run: bee worktree enter --id alpha-feed (from <tmp>/openwt/new0/repo)
+run: bee worktree enter --id alpha-feed (from /tmp/bee-compare-ztkqi1yg/openwt/new0/repo)
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
@@ -990,12 +1001,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1035,7 +1044,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 | pass | pass | prompt | lacks | ALPHA-HANDOFF resume the slice |
 | pass | pass | prompt | lacks | BETA-NEXT write the importer |
 | pass | pass | prompt | lacks | beta-feed |
-| **FAIL** | fail | prompt | lacks | NO INTENT ANCHOR |
+| pass | fail | prompt | lacks | NO INTENT ANCHOR |
 | pass | fail | orient | lacks | Principles (class= |
 | pass | pass | orient | lacks | BETA-NEXT write the importer |
 
@@ -1082,12 +1091,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1161,12 +1168,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1271,12 +1276,12 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 |---|---|---|
 | INTENT ANCHOR | 279 / 275 | - |
 | head (version, doctrine, state) | 52 / 50 | 52 / 50 |
-| Phase | 172 / 172 | 126 / 126 |
+| Phase | 172 / 172 | 173 / 173 |
 | Standard commands | 246 / 244 | 246 / 244 |
 | Every subagent/worker dispatch starts with | 452 / 450 | - |
 | Critical patterns | 202 / 200 | 202 / 200 |
 | Dispatch has one door | - | 165 / 163 |
-| **whole output** | **1413 / 1401** | **799 / 791** |
+| **whole output** | **1413 / 1401** | **846 / 838** |
 
 `hook prompt-context`
 
@@ -1353,13 +1358,11 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 bee: phase=swarming mode=standard
 next: BETA-NEXT write the importer
 ~~~
-- new: 359 bytes
+- new: 68 bytes
 
 ~~~text
 bee: phase=swarming mode=standard
 next: BETA-NEXT write the importer
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=beta-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1380,7 +1383,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 
 | New | Old | Surface | Must | Text |
 |---|---|---|---|---|
-| **FAIL** | pass | prompt | lacks | NO INTENT ANCHOR |
+| pass | pass | prompt | lacks | NO INTENT ANCHOR |
 
 | Old against new | Result |
 |---|---|
@@ -1426,12 +1429,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 388 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1575,12 +1576,10 @@ next: ALPHA-NEXT owner decides merge
 
 bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed cell=alpha-9). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
-- new: 401 bytes
+- new: 96 bytes
 
 ~~~text
 bee: no task is bound to this session (default record: alpha-feed) — `bee route` for new work.
-
-bee: work is active and NO INTENT ANCHOR is stored (feature=alpha-feed cell=alpha-9). The objective lives only in this conversation — the first thing a compaction compresses. Write it down VERBATIM now: .bee/bin/bee intent set --request "<the user's VERBATIM request>" --acceptance "<what done means>"
 ~~~
 
 Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10].
@@ -1688,7 +1687,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 
 | Block | Old bytes / chars | New bytes / chars |
 |---|---|---|
-| head (version, doctrine, state) | 309 / 307 | 309 / 307 |
+| head (version, doctrine, state) | 309 / 307 | 3293 / 3255 |
 | Standard commands | 246 / 244 | 246 / 244 |
 | Dispatch door | 470 / 468 | 241 / 239 |
 | Command surface not listed | 146 / 146 | - |
@@ -1697,7 +1696,7 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 10], new [0, 0, 0, 10]
 | Everything above is already read | 207 / 205 | - |
 | Knowledge | - | 95 / 95 |
 | Not shown here | - | 444 / 442 |
-| **whole output** | **1649 / 1639** | **1343 / 1335** |
+| **whole output** | **1649 / 1639** | **4327 / 4283** |
 
 `hook prompt-context`
 
@@ -1722,16 +1721,16 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 0], new [0, 0, 0, 0].
 | next.standing, source | None, None | current, record |
 | next.stored | None | None |
 | next.command | None | None |
-| principles | none | none |
+| principles | none | - Principles (class=feature): |
 | upkeep due kinds | none | none |
 | upkeep info rows | none | fix-at: 2 open (check 1, architecture 1, rejudge 0; 0 recurred), oldest 9 days |
-| context modes, bytes | {'full': 4859, 'layered': 1649} | {'full': 4554, 'layered': 1343} |
-| context layers, bytes | {'core': 1138, 'project': 357, 'task': 154, 'reference': 3210} | {'core': 1095, 'project': 248, 'task': 0, 'reference': 3324, 'backlog': 0} |
+| context modes, bytes | {'full': 4859, 'layered': 1649} | {'full': 7538, 'layered': 4327} |
+| context layers, bytes | {'core': 1138, 'project': 357, 'task': 154, 'reference': 3210} | {'core': 971, 'project': 248, 'task': 3108, 'reference': 3324, 'backlog': 0} |
 
 | New | Old | Surface | Must | Text |
 |---|---|---|---|---|
 | pass | pass | init | has | Feature: gamma-feed |
-| **FAIL** | fail | init | lacks | Route: not bound to this session |
+| pass | fail | init | lacks | Route: not bound to this session |
 
 | Old against new | Result |
 |---|---|
@@ -1743,27 +1742,30 @@ Exit codes of init, prompt, orient, upkeep: old [0, 0, 0, 0], new [0, 0, 0, 0].
 
 | Block | Old bytes / chars | New bytes / chars |
 |---|---|---|
-| head (version, doctrine, state) | 4230 / 4184 | 1129 / 1119 |
+| head (version, doctrine, state) | 1052 / 1042 | 1129 / 1119 |
 | HANDOFF present | 1259 / 1251 | - |
 | Standard commands | 510 / 508 | 510 / 508 |
 | Dispatch door | 641 / 639 | 183 / 181 |
-| Knowledge context | 271 / 267 | - |
+| Command surface not listed | 146 / 146 | - |
+| Knowledge context | 276 / 272 | - |
+| Project map | 452 / 448 | - |
 | Scribing debt | 220 / 218 | - |
 | Orphaned scribing debt | 458 / 454 | - |
 | Fix-at debt | 160 / 160 | - |
 | Policy ladder | 152 / 152 | - |
 | Unapplied promote proposal | 471 / 467 | - |
 | Open discovery map | 180 / 176 | - |
-| Omitted to fit the host limit | 228 / 220 | - |
+| Critical patterns | 834 / 830 | - |
+| Recent decisions | 620 / 608 | - |
 | Everything above is already read | 207 / 205 | - |
 | A turn that ends while work the leader handed ou | 348 / 344 | 348 / 344 |
 | [handoff_check] bee-handoff-ca | 269 / 269 | - |
 | Handoff record | - | 132 / 130 |
 | Knowledge | - | 95 / 95 |
 | Not shown here | - | 444 / 442 |
-| **whole output** | **9632 / 9542** | **2853 / 2831** |
+| **whole output** | **8289 / 8223** | **2853 / 2831** |
 
-Median of 5 runs: old 3989 ms, new 159 ms.
+Median of 5 runs: old 4037 ms, new 163 ms.
 
 `git status --porcelain` the same before and after: True. Session files the same before and after: True.
 

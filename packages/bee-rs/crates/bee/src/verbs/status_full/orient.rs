@@ -679,7 +679,7 @@ pub(crate) fn build_orient(ctx: &mut Ctx) -> R<JMap> {
         let control_root = crate::hooks::session_preamble::control_root_for(&ctx.root);
         let session_bound = pipeline.ok && pipeline.source == "lane";
         let owned = crate::principles::route_is_session_owned(
-            session_bound,
+            session_bound || crate::verbs::next_step::task_scope(&ctx.root, session_id.as_deref()).is_some(),
             crate::hooks::session_preamble::list_lanes(&control_root).len(),
         );
         let route = status.get("route").filter(|route| owned && truthy(route));

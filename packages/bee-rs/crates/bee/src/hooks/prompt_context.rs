@@ -467,7 +467,7 @@ fn execute_to<W: std::io::Write>(
     // prompt — a Paseo system prompt is not the human, so it takes the reap
     // alone, sweeping a mark left behind by a dead session.
     if prompt_is_human(ctx) {
-        clear_and_reap_waiting_on_best_effort(root, ctx, plan.feature.as_deref());
+        clear_and_reap_waiting_on_best_effort(root, ctx, plan.feature.as_deref(), plan.session_id.as_deref());
     } else {
         crate::verbs::workflow_store::reap_stale_waiting_on(root, now_ms() as f64);
     }
@@ -529,13 +529,20 @@ fn clear_and_reap_waiting_on_best_effort(
     root: &Path,
     ctx: &crate::hooks::adapter::HookContext,
     feature: Option<&str>,
+    session: Option<&str>,
 ) {
-    if let Err(e) = crate::verbs::workflow_store::clear_default_state_waiting_on(root) {
+    let task = crate::verbs::next_step::task_scope(root, session);
+    let task = task.as_ref().and_then(|record| record.get("feature")).and_then(Value::as_str);
+    let state = crate::hooks::session_preamble::read_state(root);
+    if !wait_of_another(state.get("waiting_on"), state.get("feature"), task, session)
+        && let Err(e) = crate::verbs::workflow_store::clear_default_state_waiting_on(root)
+    {
         log_crash(Some(root), HOOK_NAME, &waiting_on_err_message(e), ctx.source);
     }
     if let Some(feature) = feature.filter(|f| !f.trim().is_empty())
         && let Ok(workflows) = crate::verbs::workflow_store::list_workflows(root)
         && let Some(wf) = crate::verbs::workflow_store::find_live_workflow(&workflows, feature)
+        && !wait_of_another(wf.get("waiting_on"), wf.get("feature"), task, session)
     {
         let id = crate::verbs::workflow_store::wf_id(wf);
         if let Err(e) = crate::verbs::workflow_store::clear_workflow_waiting_on(root, &id) {
@@ -547,6 +554,13 @@ fn clear_and_reap_waiting_on_best_effort(
     // is its own best-effort function (never returns an error to log) —
     // every record it touches is individually locked/re-verified.
     crate::verbs::workflow_store::reap_stale_waiting_on(root, now_ms() as f64);
+}
+
+fn wait_of_another(mark: Option<&Value>, feature: Option<&Value>, task: Option<&str>, session: Option<&str>) -> bool {
+    let text = |key: &str| mark.and_then(|m| m.get(key)).and_then(Value::as_str);
+    matches!(text("kind"), Some("gate" | "question"))
+        && text("session") != session
+        && (task.is_none() || feature.and_then(Value::as_str) != task)
 }
 
 fn prompt_is_human(ctx: &crate::hooks::adapter::HookContext) -> bool {
@@ -1454,69 +1468,6 @@ fn claimed_cell_id(cells: &[Value]) -> Option<String> {
         .map(jsjson::js_to_string)
 }
 
-// ─── intent.mjs: anchor presence ────────────────────────────────────────────
-
-/// intent.mjs sanitizeIntentKey.
-fn sanitize_intent_key(key: &str) -> String {
-    let raw = key.trim();
-    if raw.is_empty() {
-        return "default".to_string();
-    }
-    // /[^A-Za-z0-9._-]+/g → '-'
-    let mut safe = String::new();
-    let mut in_bad = false;
-    for c in raw.chars() {
-        if c.is_ascii_alphanumeric() || "._-".contains(c) {
-            safe.push(c);
-            in_bad = false;
-        } else if !in_bad {
-            safe.push('-');
-            in_bad = true;
-        }
-    }
-    // ^[-.]+ stripped
-    let safe = safe.trim_start_matches(['-', '.']).to_string();
-    // -+$ stripped
-    let safe = safe.trim_end_matches('-').to_string();
-    let safe: String = safe.chars().take(120).collect();
-    if safe.is_empty() { "default".to_string() } else { safe }
-}
-
-/// intent.mjs readIntent — presence only (normalizeAnchor's one hard
-/// requirement: a non-array object whose `request` is a non-blank string).
-fn intent_anchor_present(
-    root: &Path,
-    state: &StateRecord,
-    session_id: Option<&str>,
-) -> Pf<bool> {
-    // intentKeyCandidates: active feature (phase-gated) → session → default.
-    let mut candidates: Vec<String> = Vec::new();
-    let no_work = matches!(&state.phase, Value::String(s) if NO_WORK_PHASES.contains(&s.as_str()));
-    let feature = if no_work { None } else { norm(Some(&state.feature)) };
-    if let Some(f) = feature {
-        candidates.push(sanitize_intent_key(&f));
-    }
-    if let Some(sid) = session_id
-        && !sid.trim().is_empty() {
-            candidates.push(sanitize_intent_key(sid));
-        }
-    candidates.push("default".to_string());
-    let mut uniq: Vec<String> = Vec::new();
-    for c in candidates {
-        if !uniq.contains(&c) {
-            uniq.push(c);
-        }
-    }
-    for key in uniq {
-        let file = root.join(".bee").join("intent").join(format!("{key}.json"));
-        if let Some(Value::Object(raw)) = read_json_pf(&file)?
-            && matches!(raw.get("request"), Some(Value::String(s)) if !s.trim().is_empty()) {
-                return Ok(true);
-            }
-    }
-    Ok(false)
-}
-
 /// compaction.mjs anchorMissing → Some((message, dedup hash)) | None.
 fn anchor_missing(
     root: &Path,
@@ -1533,15 +1484,15 @@ fn anchor_missing(
     if matches!(&phase, Value::String(s) if NO_WORK_PHASES.contains(&s.as_str())) {
         return Ok(None);
     }
+    if crate::verbs::next_step::task_scope(root, session).is_none() {
+        return Ok(None);
+    }
     let cells = claimed_cells(root, control_root, session)?;
     let execution_approved = record.gates.get("execution") == Some(&Value::Bool(true));
     if cells.is_empty() && !execution_approved {
         return Ok(None);
     }
-    // readIntent uses readState(root) for the active feature, NOT the lane
-    // record (intent.mjs activeFeature).
-    let state = read_state(root)?;
-    if intent_anchor_present(root, &state, session)? {
+    if crate::hooks::compaction::read_intent(root, session).is_some() {
         return Ok(None);
     }
     let cell = if cells.is_empty() { None } else { claimed_cell_id(&cells) };

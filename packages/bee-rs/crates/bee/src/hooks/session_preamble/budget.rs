@@ -649,15 +649,15 @@ pub(crate) fn build_session_preamble_layered(
     let handoff = read_handoff(root);
     let pipeline = resolve_pipeline(root, session_id);
     let session_bound = pipeline.ok && pipeline.source == "lane";
-    let route_owned = crate::principles::route_is_session_owned(
-        session_bound,
-        list_lanes(&control_root_for(root)).len(),
-    );
     let scope = crate::verbs::next_step::session_scope(root, session_id);
     let task = match &scope {
         crate::verbs::next_step::Scope::Task(record) => Some(record),
         _ => None,
     };
+    let route_owned = crate::principles::route_is_session_owned(
+        session_bound || task.is_some(),
+        list_lanes(&control_root_for(root)).len(),
+    );
     // okf-integration-close-f4 D1/D2/D3: the ONE predicate, resolved once and
     // handed to every section that branches on it (G12). Fail-safe direction
     // is the legacy branch — orientation never fails a session.
