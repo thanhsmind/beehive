@@ -19,7 +19,12 @@ The checker gave this text in job `job-1798779946756-16533-1`. The leader then c
 
 ## Affected checks
 
-The run on the corrected candidate is recorded in the next commit.
+Command: `bee test --affected --base wt/runtime-drift`, with the program built from this branch.
+
+- At `4e2573e47`, the checker: 19 of 20 commands passed. `knowledge_ratchet` was red (`dangling_code_path: 332 findings, baseline 331`), and green at the base. A short path in `cells-authoring-and-revision.md` was the cause.
+- At `d34c86490`, the leader, after the correction: exit 0, 20 of 20 commands passed. The baseline did not change.
+
+The correction of the path and of the help text of `wave --run` had no second independent check.
 
 ## Before and after
 
