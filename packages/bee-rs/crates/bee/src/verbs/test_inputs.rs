@@ -1,14 +1,16 @@
 use crate::hooks::write_guard::{glob_match, glob_tokens};
 use crate::verbs::worktree::{git_in, run_git, GitOut};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde_json::{Map, Value};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const NAMED_PATHS: [&str; 2] = [".bee/config.json", ".bee/verify"];
+const CONFIG_PATH: &str = ".bee/config.json";
 
 pub(crate) fn is_input(path: &str, impact: &[String]) -> bool {
-    if path == NAMED_PATHS[0] || path.starts_with(".bee/verify/") {
+    if path == CONFIG_PATH || path.starts_with(".bee/verify/") {
         return true;
     }
     if path.starts_with(".bee/") || path.starts_with("docs/") {
@@ -21,14 +23,92 @@ pub(crate) fn is_input(path: &str, impact: &[String]) -> bool {
     impact.iter().any(|glob| glob_match(&glob_tokens(glob), &chars))
 }
 
-pub(crate) fn content_tree(root: &Path) -> Result<String, String> {
-    let ignored = stdout_of(
-        run_git(root, &[&["ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--"][..], &NAMED_PATHS].concat()),
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Content {
+    tree: String,
+    ignored_config: Option<String>,
+}
+
+impl Content {
+    pub(crate) fn of(root: &Path) -> Result<Self, String> {
+        Ok(Self { tree: content_tree(root)?, ignored_config: ignored_config(root)? })
+    }
+
+    pub(crate) fn tree(&self) -> &str {
+        &self.tree
+    }
+
+    pub(crate) fn changed_at_end(&self, root: &Path, impact: &[String]) -> Result<Vec<String>, String> {
+        let end = Self::of(root)?;
+        let mut paths = changed_inputs(root, &self.tree, &end.tree, impact)?;
+        if self.ignored_config.is_some() && self.ignored_config != end.ignored_config {
+            paths.push(CONFIG_PATH.to_string());
+        }
+        Ok(paths)
+    }
+
+    pub(crate) fn differs_from_commit(&self, root: &Path, commit: &str, impact: &[String]) -> Result<Vec<String>, String> {
+        let mut paths = changed_inputs(root, &self.tree, commit, impact)?;
+        paths.extend(changed_inputs(root, commit, &self.tree, impact)?);
+        paths.extend(self.moved_ignored_config(root)?);
+        Ok(paths)
+    }
+
+    pub(crate) fn differs_in_paths(&self, root: &Path, commit: &str, paths: &[String]) -> Result<Vec<String>, String> {
+        let mut differ: Vec<String> = Vec::new();
+        if !paths.is_empty() {
+            let specs: Vec<String> = paths.iter().map(|path| format!(":(literal){path}")).collect();
+            let mut args = vec!["diff", "--no-renames", "--no-relative", "--name-only", "-z", self.tree.as_str(), commit, "--"];
+            args.extend(specs.iter().map(String::as_str));
+            let listing = stdout_of(run_git(root, &args), "diff")?;
+            differ.extend(listing.split('\0').filter(|p| !p.is_empty()).map(str::to_string));
+        }
+        differ.extend(self.moved_ignored_config(root)?);
+        Ok(differ)
+    }
+
+    fn moved_ignored_config(&self, root: &Path) -> Result<Option<String>, String> {
+        Ok((ignored_config(root)? != self.ignored_config).then(|| CONFIG_PATH.to_string()))
+    }
+
+    pub(crate) fn fields(content: Option<&Self>) -> Map<String, Value> {
+        let mut fields = Map::new();
+        fields.insert("inputs_tree".into(), content.map(|c| c.tree.clone()).into());
+        fields.insert("ignored_config".into(), content.and_then(|c| c.ignored_config.clone()).into());
+        fields
+    }
+
+    pub(crate) fn from_fields(record: &Value) -> Option<Self> {
+        let field = |name: &str| record.get(name).and_then(Value::as_str).filter(|v| !v.is_empty()).map(str::to_string);
+        Some(Self { tree: field("inputs_tree")?, ignored_config: field("ignored_config") })
+    }
+}
+
+pub(crate) mod recorded {
+    use super::*;
+
+    pub(crate) fn serialize<S: Serializer>(content: &Option<Content>, serializer: S) -> Result<S::Ok, S::Error> {
+        Content::fields(content.as_ref()).serialize(serializer)
+    }
+
+    pub(crate) fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Content>, D::Error> {
+        Ok(Content::from_fields(&Value::deserialize(deserializer)?))
+    }
+}
+
+fn ignored_config(root: &Path) -> Result<Option<String>, String> {
+    let listing = stdout_of(
+        run_git(root, &["ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", CONFIG_PATH]),
         "ls-files",
     )?;
-    if let Some(path) = ignored.split('\0').find(|p| !p.is_empty()) {
-        return Err(format!("git ignores the test input {path}"));
+    if listing.is_empty() {
+        return Ok(None);
     }
+    let hash = stdout_of(run_git(root, &["hash-object", "--", CONFIG_PATH]), "hash-object")?;
+    Ok(Some(hash.trim().to_string()))
+}
+
+fn content_tree(root: &Path) -> Result<String, String> {
     let git_dir = stdout_of(run_git(root, &["rev-parse", "--absolute-git-dir"]), "rev-parse")?;
     let index = stdout_of(run_git(root, &["rev-parse", "--git-path", "index"]), "rev-parse")?;
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -39,7 +119,7 @@ pub(crate) fn content_tree(root: &Path) -> Result<String, String> {
     Ok(on_index(root, &copy.0, &["write-tree"])?.trim().to_string())
 }
 
-pub(crate) fn changed_inputs(root: &Path, tree_a: &str, tree_b: &str, impact: &[String]) -> Result<Vec<String>, String> {
+fn changed_inputs(root: &Path, tree_a: &str, tree_b: &str, impact: &[String]) -> Result<Vec<String>, String> {
     let args = ["diff", "--no-renames", "--no-relative", "--name-only", "--diff-filter=a", "-z", tree_a, tree_b, "--"];
     let listing = stdout_of(run_git(root, &args), "diff")?;
     Ok(listing.split('\0').filter(|p| !p.is_empty() && is_input(p, impact)).map(str::to_string).collect())
@@ -150,9 +230,21 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn test_inputs_an_ignored_named_input_is_unknown() {
-        let dir = repo(&[(".gitignore", ".bee/config.json\n")]);
-        write(dir.path(), ".bee/config.json", "{}");
-        assert!(content_tree(dir.path()).unwrap_err().contains(".bee/config.json"));
+    fn test_inputs_ignored_config_is_held_by_its_hash_and_scratch_is_no_input() {
+        let dir = repo(&[("a.rs", "one"), (".gitignore", ".bee/config.json\n.bee/verify/\n")]);
+        let root = dir.path();
+        write(root, ".bee/config.json", "{}");
+        write(root, ".bee/verify/x/scratch.txt", "one");
+        let tested = Content::of(root).unwrap();
+        assert!(git(root, &["ls-tree", "-r", "--name-only", tested.tree()]).lines().all(|p| !p.starts_with(".bee/")));
+
+        write(root, ".bee/verify/x/scratch.txt", "two");
+        assert!(tested.changed_at_end(root, &[]).unwrap().is_empty());
+        assert!(tested.differs_from_commit(root, "HEAD", &[]).unwrap().is_empty());
+
+        write(root, ".bee/config.json", "{\"a\":1}");
+        assert_eq!(tested.changed_at_end(root, &[]).unwrap(), [".bee/config.json"]);
+        assert_eq!(tested.differs_from_commit(root, "HEAD", &[]).unwrap(), [".bee/config.json"]);
+        assert_eq!(tested.differs_in_paths(root, "HEAD", &[]).unwrap(), [".bee/config.json"]);
     }
 }

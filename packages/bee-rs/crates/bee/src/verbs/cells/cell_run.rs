@@ -1,6 +1,6 @@
 use super::*;
 use crate::fsutil::{ensure_dir, write_json_atomic};
-use crate::verbs::test_inputs::{changed_inputs, content_tree};
+use crate::verbs::test_inputs::{is_input, recorded, Content};
 use crate::verbs::test_impact::input_globs;
 use crate::verbs::test_runner::{checkout_head, posix_shell, spawn_command, tests_run};
 use crate::verbs::worktree::run_git;
@@ -20,7 +20,8 @@ pub(crate) struct CellRun {
     pub(crate) duration_ms: u64,
     pub(crate) checkout: String,
     pub(crate) head: Option<String>,
-    pub(crate) inputs_tree: Option<String>,
+    #[serde(flatten, with = "recorded")]
+    pub(crate) content: Option<Content>,
     pub(crate) inputs_changed: Vec<String>,
     pub(crate) target_dir: Option<String>,
     pub(crate) tests_run: Option<u64>,
@@ -68,16 +69,16 @@ pub(crate) fn execute(control: &Path, checkout: &Path, id: &str) -> Result<CellR
     let files = cell_files(cell.get("files").and_then(Value::as_array).map_or(&[][..], Vec::as_slice));
     let shell = posix_shell().ok_or("bee test --cell: no POSIX sh on this host")?;
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
-    let start = content_tree(checkout);
+    let start = Content::of(checkout);
     let spawned = spawn_command(checkout, shell, command, ZERO_TESTS_EXCERPT);
-    let content = start.and_then(|tree| {
+    let content = start.and_then(|start| {
         let globs = input_globs(&crate::state::read_config_raw(checkout));
-        let mut changed = changed_inputs(checkout, &tree, &content_tree(checkout)?, &globs)?;
+        let mut changed = start.changed_at_end(checkout, &globs)?;
         changed.retain(|path| files.iter().any(|file| Path::new(path).starts_with(file)));
-        Ok((tree, changed))
+        Ok((start, changed))
     });
-    let (inputs_tree, inputs_changed) = match content {
-        Ok((tree, changed)) => (Some(tree), changed),
+    let (content, inputs_changed) = match content {
+        Ok((content, changed)) => (Some(content), changed),
         Err(cause) => {
             eprintln!("content tree: unknown — {cause}; this record backs no cap");
             (None, Vec::new())
@@ -92,7 +93,7 @@ pub(crate) fn execute(control: &Path, checkout: &Path, id: &str) -> Result<CellR
         duration_ms: spawned.duration_ms,
         checkout: canonical(checkout),
         head: checkout_head(checkout),
-        inputs_tree,
+        content,
         inputs_changed,
         target_dir: std::env::var("CARGO_TARGET_DIR").ok(),
         tests_run: tests_run(&spawned.output),
@@ -140,26 +141,40 @@ pub(crate) fn judge(
     if !run.green {
         return Err("the recorded run is red".to_string());
     }
-    if run.inputs_tree.is_none() {
+    if run.content.is_none() {
         return Err("the recorded run cannot name the content that ran".to_string());
     }
     committed_files_equal
 }
 
-fn committed_files_equal(checkout: &Path, tree: &str, id: &str, files: &[String]) -> Result<(), String> {
-    if files.is_empty() {
-        return Ok(());
-    }
-    let commit = commit_with_trailer(checkout, id).unwrap_or_else(|| "HEAD".to_string());
-    let specs: Vec<String> = files.iter().map(|file| format!(":(literal){file}")).collect();
-    let mut args = vec!["diff", "--no-renames", "--no-relative", "--name-only", "-z", tree, commit.as_str(), "--"];
-    args.extend(specs.iter().map(String::as_str));
-    let out = run_git(checkout, &args);
+fn trailer_inputs(checkout: &Path, commit: &str, impact: &[String]) -> Result<Vec<String>, String> {
+    let out = run_git(checkout, &["diff-tree", "-r", "--root", "--no-commit-id", "--no-renames", "--name-only", "-z", commit]);
     if out.status != Some(0) {
-        return Err(format!("the cell files cannot be compared with the recorded run: {}", out.fail_text()));
+        return Err(format!("the files of the trailer commit cannot be read: {}", out.fail_text()));
     }
     let listing = out.stdout.unwrap_or_default();
-    let differ: Vec<&str> = listing.split('\0').filter(|path| !path.is_empty()).collect();
+    Ok(listing.split('\0').filter(|path| !path.is_empty() && is_input(path, impact)).map(str::to_string).collect())
+}
+
+fn committed_files_equal(
+    checkout: &Path,
+    content: &Content,
+    id: &str,
+    files: &[String],
+    impact: &[String],
+) -> Result<(), String> {
+    let trailer = commit_with_trailer(checkout, id);
+    let mut paths = files.to_vec();
+    match &trailer {
+        Some(commit) => paths.extend(trailer_inputs(checkout, commit, impact)?),
+        None if files.is_empty() => {
+            return Err("there is no listed file and no commit with the cell trailer to compare with the recorded run".to_string())
+        }
+        None => {}
+    }
+    let differ = content
+        .differs_in_paths(checkout, trailer.as_deref().unwrap_or("HEAD"), &paths)
+        .map_err(|cause| format!("the cell files cannot be compared with the recorded run: {cause}"))?;
     if differ.is_empty() {
         return Ok(());
     }
@@ -175,13 +190,18 @@ pub(crate) fn cap_run_proof(
 ) -> Result<Value, String> {
     let checkout = commit_trailer_history_root(control, feature);
     let run = read_run(control, id);
-    let equal = match run.as_ref().and_then(|r| r.inputs_tree.as_deref()) {
-        Some(tree) => committed_files_equal(&checkout, tree, id, &cell_files(files)),
+    let equal = match run.as_ref().and_then(|r| r.content.as_ref()) {
+        Some(content) => {
+            let mut impact = input_globs(&crate::state::read_config_raw(control));
+            impact.extend(input_globs(&crate::state::read_config_raw(&checkout)));
+            committed_files_equal(&checkout, content, id, &cell_files(files), &impact)
+        }
         None => Ok(()),
     };
     judge(run.as_ref(), verify, &canonical(&checkout), equal)?;
     Ok(run.map_or(Value::Null, |r| {
-        json!({"ran_at": r.ran_at, "checkout": r.checkout, "inputs_tree": r.inputs_tree, "tests_run": r.tests_run})
+        let tree = r.content.as_ref().map(Content::tree);
+        json!({"ran_at": r.ran_at, "checkout": r.checkout, "inputs_tree": tree, "tests_run": r.tests_run})
     }))
 }
 
@@ -266,7 +286,7 @@ mod tests {
             duration_ms: 1,
             checkout: "/w".into(),
             head: None,
-            inputs_tree: Some("abc".into()),
+            content: super::Content::from_fields(&json!({"inputs_tree": "abc"})),
             inputs_changed: Vec::new(),
             target_dir: None,
             tests_run: Some(2),
@@ -287,7 +307,7 @@ mod tests {
         assert!(why(|r| r.green = false, Ok(())).contains("is red"));
         assert!(why(|r| { r.green = false; r.tests_run = Some(0) }, Ok(())).contains("zero tests"));
         assert!(why(|r| r.inputs_changed = vec!["a.rs".into()], Ok(())).contains("a.rs"));
-        assert!(why(|r| r.inputs_tree = None, Ok(())).contains("content"));
+        assert!(why(|r| r.content = None, Ok(())).contains("content"));
         assert!(why(|_| {}, Err("differs".into())).contains("differs"));
         assert!(super::judge(None, "echo ok", "/w", Ok(())).is_err());
     }
@@ -315,7 +335,25 @@ mod tests {
         git(root, &["commit", "-qm", "back", "a.rs"]);
         let Ok(capped) = cap_cell_from_flags(root, &flags("c-1", verify), false) else { panic!("refused") };
         assert_eq!(capped["status"], "capped");
-        assert_eq!(capped["trace"]["proof_run"]["inputs_tree"], json!(record.inputs_tree));
+        assert_eq!(capped["trace"]["proof_run"]["inputs_tree"], json!(record.content.as_ref().map(super::Content::tree)));
+    }
+
+    #[test]
+    fn cell_run_ignored_config_cap_compares_the_trailer_commit_for_a_short_list() {
+        let dir = repo(&[("a.rs", "one"), ("b.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        let cell = json!({"id": "c-1", "verify": "echo ok", "files": []});
+        write(root, ".bee/cells/c-1.json", &cell.to_string());
+        super::execute(root, root, "c-1").unwrap();
+        let cap = |files: &[serde_json::Value]| super::cap_run_proof(root, None, "c-1", "echo ok", files);
+
+        assert!(cap(&[]).unwrap_err().contains("no listed file"));
+
+        write(root, "a.rs", "two");
+        git(root, &["commit", "-qm", "two\n\ncell: c-1", "a.rs"]);
+        for files in [&[][..], &[json!("b.rs")][..]] {
+            assert!(cap(files).unwrap_err().contains("a.rs"), "{files:?}");
+        }
     }
 
     #[test]

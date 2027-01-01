@@ -2,7 +2,7 @@ use super::*;
 use crate::state::read_config_raw;
 use crate::verbs::reservations::js_trim;
 use crate::verbs::test_impact::{changed_files, input_globs, select, Selection};
-use crate::verbs::test_inputs::{changed_inputs, is_input};
+use crate::verbs::test_inputs::{is_input, Content};
 use serde_json::Value;
 use std::path::Path;
 
@@ -22,8 +22,8 @@ fn first_input_path<'a>(paths: &'a [String], impact: &[String]) -> Option<&'a st
 
 fn unproven_content(main_root: &Path, worktree_root: &Path, record: &Value, worktree_head: &str) -> Option<String> {
     let field = |name: &str| record.get(name).and_then(Value::as_str).filter(|v| !v.is_empty());
-    let (Some(checkout), Some(tree), Some(changed)) =
-        (field("checkout"), field("inputs_tree"), record.get("inputs_changed").and_then(Value::as_array))
+    let (Some(checkout), Some(content), Some(changed)) =
+        (field("checkout"), Content::from_fields(record), record.get("inputs_changed").and_then(Value::as_array))
     else {
         return Some("has a bee test record that does not name the checkout and the content that ran".to_string());
     };
@@ -35,11 +35,7 @@ fn unproven_content(main_root: &Path, worktree_root: &Path, record: &Value, work
     }
     let mut impact = input_globs(&read_config_raw(main_root));
     impact.extend(input_globs(&read_config_raw(worktree_root)));
-    let differing = changed_inputs(worktree_root, tree, worktree_head, &impact).and_then(|mut paths| {
-        paths.extend(changed_inputs(worktree_root, worktree_head, tree, &impact)?);
-        Ok(paths)
-    });
-    match differing {
+    match content.differs_from_commit(worktree_root, worktree_head, &impact) {
         Ok(paths) => paths
             .first()
             .map(|path| format!("has a bee test record older than a later code change ({path})")),
@@ -296,7 +292,6 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::verbs::test_inputs::content_tree;
     use crate::verbs::test_inputs::tests::{git, repo, write};
 
     fn door(root: &Path, record: &Value) -> Option<&'static str> {
@@ -316,7 +311,7 @@ mod tests {
             "head": head,
             "commands": [{"command": "t"}],
             "checkout": root.canonicalize().unwrap(),
-            "inputs_tree": content_tree(root).unwrap(),
+            "inputs_tree": Content::of(root).unwrap().tree(),
             "inputs_changed": [],
         });
         let stale = Some("WORKTREE_MERGE_FULL_SUITE_STALE");

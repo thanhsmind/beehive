@@ -48,7 +48,7 @@ use crate::state::read_config_raw;
 use crate::verbs::cells::cell_run;
 use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
 use crate::verbs::test_impact::{changed_files, input_globs, select, Change, Selection};
-use crate::verbs::test_inputs::{changed_inputs, content_tree};
+use crate::verbs::test_inputs::Content;
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
 use std::ffi::OsString;
@@ -694,7 +694,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let mut results: Vec<CommandResult> = Vec::new();
     let mut green = true;
-    let start_tree = content_tree(root);
+    let start_content = Content::of(root);
     for (index, command) in commands.iter().enumerate() {
         let Spawned { exit, duration_ms, output, passed, failure_excerpt } =
             spawn_command(root, shell, command, ZERO_TESTS_EXCERPT);
@@ -717,13 +717,13 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
             failure_log,
         });
     }
-    let content = start_tree.and_then(|start| {
+    let content = start_content.and_then(|start| {
         let globs = input_globs(&read_config_raw(root));
-        let changed = changed_inputs(root, &start, &content_tree(root)?, &globs)?;
+        let changed = start.changed_at_end(root, &globs)?;
         Ok((start, changed))
     });
-    let (inputs_tree, inputs_changed, unknown_content) = match content {
-        Ok((tree, changed)) => (Some(tree), changed, None),
+    let (content, inputs_changed, unknown_content) = match content {
+        Ok((content, changed)) => (Some(content), changed, None),
         Err(cause) => (None, Vec::new(), Some(cause)),
     };
     green &= inputs_changed.is_empty();
@@ -738,7 +738,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     record.insert("head".into(), checkout_head(root).map_or(Value::Null, Value::from));
     record.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
     record.insert("checkout".into(), root.canonicalize().map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
-    record.insert("inputs_tree".into(), inputs_tree.map_or(Value::Null, Value::from));
+    record.extend(Content::fields(content.as_ref()));
     record.insert("inputs_changed".into(), Value::from(inputs_changed.clone()));
     let write_error = write_json_atomic(
         &root.join(".bee").join("logs").join("test-results.json"),

@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs]
   owns.skills: []
   owns.tests: []
-  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs]
+  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs, packages/bee-rs/crates/bee/src/verbs/test_inputs.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee/prompts/worker-cell.md, expertise/behavior-acceptance.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -68,6 +68,24 @@ A cap that says `green:unit` or `green:red-first` is refused with `no run record
 - A cap made before this rule is not judged again.
 - `green:live` evidence must be a file with content. A path is read from the entry form, else from each word that holds `evidence/`.
 - The worker guard allows `bee test --cell` only for the cell of the job, and refuses it when that verify is the full suite, which the flag would otherwise hide.
+
+## What a worker is told about checks
+
+Read when: a worker prompt names no feature page or an unexpected one, a tester reads the upstream reports first, or a worker refuses a unit test.
+
+- A useful unit test is allowed and no change owes one (risk-based-verification D1). The removed mass of tests stays removed.
+- The small scope rule has one home, `expertise/behavior-acceptance.md`; the prompt carries one line of it because a worker can skip a pointer.
+- A tester reads the upstream reports after its own risk list, so the conclusions of the implementer do not shape the list (risk-based-verification D5). The implementer keeps the old order.
+- The prompt names at most one page of the feature map, and only its path: the page is prose that can be old, so the code and a real run win (risk-based-verification D6).
+- A page matches by the commands under its entry heading and by the paths that its text names. Commands from the rest of a page are setup steps and would match most cells. A tie gives no page, so a cell that only says `bee worktree merge` gets none while two pages list that command. A shared path such as a config file is a weak match.
+
+## A project that ignores its bee config
+
+Read when: a record, a merge or a cap names `.bee/config.json` as changed although git shows a clean tree, or a run once said `git ignores the test input`.
+
+- Why a hash beside the tree: an ignored file cannot enter the content tree, and refusing such a tree left each record of the project unproven, so each merge needed a waiver. The config decides what runs, so it is held by its own blob hash instead. The tree and the hash travel as one value, so a reader cannot compare one and forget the other.
+- An ignored file under `.bee/verify/` is scratch and counts for nothing.
+- Rejected at the cap: comparing only the listed files. An empty or short list then hid a changed input, so the inputs of the trailer commit are compared too.
 
 ## Data Dictionary
 
