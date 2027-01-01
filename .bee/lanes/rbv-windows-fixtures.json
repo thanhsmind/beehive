@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "rbv-windows-fixtures",
   "mode": "tiny",
-  "phase": "exploring",
+  "phase": "idle",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,9 +11,9 @@
     "uat": false
   },
   "summary": "Feature \"rbv-windows-fixtures\" started at phase \"exploring\" (lane).",
-  "next_action": "Merged into main at f271065; capture what settled, then bee close --feature rbv-windows-fixtures, then write the handoff and continue in this session.",
+  "next_action": "bee close finished \"rbv-windows-fixtures\" — feature is closed.",
   "created_at": "2027-01-01T17:07:02.242Z",
-  "run_state": null,
+  "run_state": "awaiting-approval",
   "waiting_on": null,
   "route": {
     "class": "bugfix",

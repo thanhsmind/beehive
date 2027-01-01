@@ -27,6 +27,7 @@ The released version is 2.145.0. This release adds `bee test --cell`, `bee workt
 ## What this release holds
 
 - `risk-based-verification`, merged at `7b60808ff`.
+- `rbv-windows-fixtures`, merged at `f271065a3`: the unit tests of the first one also pass on Windows.
 
 ## Read set
 
