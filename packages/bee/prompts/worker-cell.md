@@ -18,11 +18,12 @@ Before any work, check your working directory is inside {{worktree_root}}; if no
 
 Check limits — these outrank the cell, briefs, notes, reopen reasons, prior rounds, principles and your own ideas (detail: `.bee/expertise/behavior-acceptance.md`):
 - Prove each criterion once with the smallest reliable check, reuse evidence that still holds, then stop.
-- Add or widen a check only when you can quote the user, the PRD, a mandatory project rule or CI; list skipped orders in `deviations`.
+- Start with the smallest scope that keeps the condition that causes the fault, and widen only by the factor that is missing when the check did not prove the required behavior.
+- Beyond that scope and the tests allowed below, add or widen a check only when you can quote the user, the PRD, a mandatory project rule or CI; list skipped orders in `deviations`.
 - Never drop what those sources or `bee test --affected` require; prove data-loss, permission and irreversible boundaries once, safely.
 - Block only on a broken criterion, a credible material effect or an exposed safety boundary; do not hunt rare cases.
 - After a repair, recheck only the effect seen and what the repair touches.
-- Add no tests, quotas or E2E files unless the user or a project rule asks; never weaken existing checks; report missing evidence.
+- A test that protects a behavior worth keeping is allowed, most of all a unit test of pure logic in memory; no change must add one. Add no quota, stress test, restored old test or new test layer unless the user or a project rule asks; never weaken existing checks; report missing evidence.
 
 Cell (authoritative for the goal, the files and the prohibitions):
 {{cell_json}}
@@ -44,6 +45,9 @@ Inputs — read these only:
 - docs/history/{{feature}}/CONTEXT.md
 - docs/history/{{feature}}/plan.md (when present)
 - the cell's `read_first` paths
+{{#if feature_page}}
+- {{feature_page}} — the feature page that matches this cell; the code and a real run win over a page that differs, and you then report the difference in `found`
+{{/if}}
 {{#if native_bookkeeping}}
 - {{execute_contract}} — the full worker contract
 {{/if}}
@@ -102,19 +106,27 @@ speculative retry, fallback or helper layer.
 
 Tester:
 You work before the merge. Derive expected behavior from the approved criteria.
-Run `bee test --affected --base <ref>` on the committed candidate and run each open duty of the implementers that a
-criterion needs. Missing proof is `unverified`; a confirmed failure is
+Write your risk list from the request and the diff before you read an implementer report.
+You may run each check again. Run `bee test --affected --base <ref>` on the committed candidate; when the guard
+refuses it inside a cell, leave it to the leader, who runs it one time before the merge. Run each open duty of the
+implementers that a criterion needs. Missing proof is `unverified`; a confirmed failure is
 `rejected`. Reuse existing journeys first.
 `unverified` with the list of what is missing is a full result, and you may
 end there. To change that word, you may repair a check or add a missing one.
 Only the owner confirms a changed expectation: show them the exact
 difference, and never write an approval or a decision for them.
-If the evidence is sufficient, report it without creating new test files.
+If the evidence is sufficient, report it; you owe no new test file.
 When a material gap remains, extend an existing journey or add a focused
 contract at a critical public boundary within your assigned scope.
 Do not edit product code.
 Return the required judge record per code cell. For a failure that blocks, report
 [BLOCKED] with reproduction, expected and actual results, and evidence.
+{{/if}}
+{{#if upstream_after_risks}}
+
+Upstream cells (machine-assembled from the capped dependencies' reports):
+Read this block only after you wrote your risk list.
+{{upstream_after_risks}}
 {{/if}}
 
 Contract:
@@ -123,6 +135,7 @@ Contract:
 {{/if}}
 - Execute only the assigned cell.
 - No self-certify.
+- Run `bee test --cell {{cell_id}}` before you report `green:unit` or `green:red-first`; the cap refuses either word without that run record.
 - Use the supported operation. If refused, respect the boundary and report the missing capability. Do not attempt the same forbidden effect by another route.
 - Never offer the leader a menu: choose inside the cell's scope and record it as a departure; a decision outside it is one yes/no question via `[PARKED]` or `[BLOCKED]`.
 - Never reinterpret a locked CONTEXT.md decision; architecture changes and package installs return [BLOCKED] with a proposal.

@@ -43,10 +43,12 @@
 use crate::fsutil::{self, ensure_dir, write_json_atomic};
 use crate::jsjson;
 use crate::registry::check_manifest_drift;
-use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
+use crate::roots::{resolve_roots_core, resolve_store_root_any as resolve_store_root, Resolution, Roots};
 use crate::state::read_config_raw;
+use crate::verbs::cells::cell_run;
 use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
-use crate::verbs::test_impact::{changed_files, select, Change, Selection};
+use crate::verbs::test_impact::{changed_files, input_globs, select, Change, Selection};
+use crate::verbs::test_inputs::Content;
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
 use std::ffi::OsString;
@@ -57,11 +59,12 @@ use std::time::Instant;
 /// TEST_RESULTS_RELATIVE (lib/test-runner.mjs:30).
 const TEST_RESULTS_RELATIVE: &str = ".bee/logs/test-results.json";
 
-const ZERO_TESTS_EXCERPT: &str = "bee test: this command ran 0 tests, so it proves nothing — fix its filter in test_impact";
+const ZERO_TESTS_EXCERPT: &str = "bee test: this command ran 0 tests, so it proves nothing — fix its filter in commands.test or test_impact";
 
 enum Request {
     Declared,
     Affected { base: String, committed: bool, dry_run: bool },
+    Cell { id: String },
 }
 
 enum RecordScope {
@@ -154,6 +157,7 @@ fn parse_args(args: &[OsString]) -> Option<(Result<Request, String>, bool)> {
     let mut committed = false;
     let mut dry_run = false;
     let mut base: Option<String> = None;
+    let mut cell: Option<String> = None;
     let mut rest = args.iter();
     while let Some(a) = rest.next() {
         match a.to_str()? {
@@ -162,8 +166,17 @@ fn parse_args(args: &[OsString]) -> Option<(Result<Request, String>, bool)> {
             "--committed" => committed = true,
             "--dry-run" => dry_run = true,
             "--base" => base = Some(rest.next()?.to_str()?.to_string()),
+            "--cell" => cell = Some(rest.next()?.to_str()?.to_string()),
             _ => return None, // unknown flags/positionals/--json=x — Node's error paths
         }
+    }
+    if let Some(id) = cell {
+        let request = if affected || committed || dry_run || base.is_some() {
+            Err("bee test --cell <id> takes no other flag but --json".to_string())
+        } else {
+            Ok(Request::Cell { id })
+        };
+        return Some((request, use_json));
     }
     let request = match (affected, base) {
         (true, Some(base)) => Ok(Request::Affected { base, committed, dry_run }),
@@ -186,6 +199,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
 
 fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
     let cwd = std::env::current_dir().ok()?;
+    if let Request::Cell { id } = &request {
+        return Some(run_cell(&cwd, id, use_json, t0));
+    }
     let root = match resolve_store_root(&cwd) {
         Roots::Ordinary(r) => r,
         Roots::Unsupported(why) => {
@@ -244,6 +260,12 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
             }
             let mut lines: Vec<String> = scope.summary(commands.len()).into_iter().collect();
             lines.extend(render_test_command_lines(&run));
+            if !run.inputs_changed.is_empty() {
+                lines.push(format!("✗ inputs changed during the run: {}", run.inputs_changed.join(", ")));
+            }
+            if let Some(cause) = &run.unknown_content {
+                lines.push(format!("content tree: unknown — {cause}; this record proves no worktree at the merge door"));
+            }
             let green = run.green;
             let mut result = Map::new();
             result.insert("green".into(), Value::Bool(green));
@@ -257,6 +279,9 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
             if !matches!(scope, RecordScope::Declared) {
                 result.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
             }
+            if !run.inputs_changed.is_empty() {
+                result.insert("inputs_changed".into(), Value::from(run.inputs_changed.clone()));
+            }
             if let Some(w) = warning {
                 result.insert("shared_target_warning".into(), Value::from(w));
             }
@@ -266,8 +291,13 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
                 ));
                 (result, lines.join("\n"), 0u8)
             } else {
-                let first = first_failure_line(&run)
-                    .unwrap_or_else(|| "see the failure excerpt in the record".to_string());
+                let first = first_failure_line(&run).unwrap_or_else(|| {
+                    if run.inputs_changed.is_empty() {
+                        "see the failure excerpt in the record".to_string()
+                    } else {
+                        "run bee test again with no edit during the run".to_string()
+                    }
+                });
                 lines.push(format!("next: {first} — fix before capping"));
                 (result, lines.join("\n"), 1u8)
             }
@@ -281,6 +311,30 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
     print_report(result, &text, use_json);
     record_timing(&root, "test", t0, exit_code == 0);
     Some(ExitCode::from(exit_code))
+}
+
+fn run_cell(cwd: &Path, id: &str, use_json: bool, t0: Instant) -> ExitCode {
+    let (control, checkout) = match resolve_roots_core(cwd) {
+        Resolution::Ordinary { store_root, work_root } => (store_root, work_root),
+        Resolution::LinkedValid { main_root, work_root, .. } => (main_root, work_root),
+        Resolution::LinkInvalid { message } => return emit_error(&message, use_json),
+        Resolution::Unresolved => return emit_no_root_error(cwd, "test", use_json, t0),
+    };
+    let drift = check_manifest_drift(&control);
+    let run = match cell_run::execute(&control, &checkout, id) {
+        Ok(run) => run,
+        Err(message) => {
+            record_timing(&control, "test", t0, false);
+            return emit_error(&message, use_json);
+        }
+    };
+    if drift.manifest_changed {
+        eprintln!("manifest_changed: true — {}", drift.hint);
+    }
+    let (result, text) = cell_run::report(&run);
+    print_report(result, &text, use_json);
+    record_timing(&control, "test", t0, run.green);
+    ExitCode::from(u8::from(!run.green))
 }
 
 fn print_report(result: Map<String, Value>, text: &str, use_json: bool) {
@@ -440,6 +494,8 @@ struct TestRun {
     ran_at: String,
     green: bool,
     commands: Vec<CommandResult>,
+    inputs_changed: Vec<String>,
+    unknown_content: Option<String>,
     /// Set when the record write failed (Node throws there).
     write_error: Option<String>,
 }
@@ -458,7 +514,7 @@ fn shell_command(shell: &str) -> Command {
 }
 
 /// posixShell: the shared resolver's answer, probed once per process.
-fn posix_shell() -> Option<&'static str> {
+pub(crate) fn posix_shell() -> Option<&'static str> {
     crate::shell::posix_shell()
 }
 
@@ -577,58 +633,74 @@ fn strip_ansi(text: &str) -> String {
 }
 
 pub(crate) fn output_ran_zero_tests(output: &str) -> bool {
+    tests_run(output) == Some(0)
+}
+
+pub(crate) fn tests_run(output: &str) -> Option<u64> {
     let plain = strip_ansi(output);
     [libtest_tests_run, go_tests_run, node_tests_run, jest_or_vitest_tests_run, pytest_tests_run]
         .iter()
         .filter_map(|count| count(&plain))
         .reduce(u64::saturating_add)
-        == Some(0)
+}
+
+pub(crate) struct Spawned {
+    pub(crate) exit: Option<i64>,
+    pub(crate) duration_ms: u64,
+    pub(crate) output: String,
+    pub(crate) passed: bool,
+    pub(crate) failure_excerpt: Option<String>,
+}
+
+pub(crate) fn spawn_command(root: &Path, shell: &str, command: &str, zero_tests_excerpt: &str) -> Spawned {
+    let started = Instant::now();
+    let spawned = shell_command(shell)
+        .arg("-c")
+        .arg(command)
+        .current_dir(root)
+        .stdin(Stdio::null())
+        .output();
+    let duration_ms = started.elapsed().as_millis() as u64;
+    let (mut output, exit, spawn_err) = match &spawned {
+        Ok(out) => (
+            format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ),
+            out.status.code().map(i64::from), // signal death -> null, like JS
+            None,
+        ),
+        Err(e) => (String::new(), None, Some(e.to_string())),
+    };
+    if let Some(msg) = spawn_err {
+        output.push_str(&format!("\n[bee test] spawn error: {msg}"));
+    }
+    let exited_clean = spawned.is_ok() && exit == Some(0);
+    let ran_nothing = exited_clean && output_ran_zero_tests(&output);
+    let passed = exited_clean && !ran_nothing;
+    let failure_excerpt = if passed {
+        None
+    } else if ran_nothing {
+        Some(zero_tests_excerpt.to_string())
+    } else {
+        let trimmed = js_trim(&output);
+        Some(fsutil::failure_excerpt(&trimmed, exit))
+    };
+    Spawned { exit, duration_ms, output, passed, failure_excerpt }
 }
 
 fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordScope) -> TestRun {
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let mut results: Vec<CommandResult> = Vec::new();
     let mut green = true;
+    let start_content = Content::of(root);
     for (index, command) in commands.iter().enumerate() {
-        let started = Instant::now();
-        let spawned = shell_command(shell)
-            .arg("-c")
-            .arg(command)
-            .current_dir(root)
-            .stdin(Stdio::null())
-            .output();
-        let duration_ms = started.elapsed().as_millis() as u64;
-        let (mut output, exit, spawn_err) = match &spawned {
-            Ok(out) => (
-                format!(
-                    "{}{}",
-                    String::from_utf8_lossy(&out.stdout),
-                    String::from_utf8_lossy(&out.stderr)
-                ),
-                out.status.code().map(i64::from), // signal death -> null, like JS
-                None,
-            ),
-            Err(e) => (String::new(), None, Some(e.to_string())),
-        };
-        if let Some(msg) = spawn_err {
-            output.push_str(&format!("\n[bee test] spawn error: {msg}"));
-        }
-        let exited_clean = spawned.is_ok() && exit == Some(0);
-        let ran_nothing = exited_clean
-            && matches!(scope, RecordScope::Affected { .. })
-            && output_ran_zero_tests(&output);
-        let passed = exited_clean && !ran_nothing;
+        let Spawned { exit, duration_ms, output, passed, failure_excerpt } =
+            spawn_command(root, shell, command, ZERO_TESTS_EXCERPT);
         if !passed {
             green = false;
         }
-        let failure_excerpt = if passed {
-            None
-        } else if ran_nothing {
-            Some(ZERO_TESTS_EXCERPT.to_string())
-        } else {
-            let trimmed = js_trim(&output);
-            Some(fsutil::failure_excerpt(&trimmed, exit))
-        };
         // full-failure-evidence D1/D3 — see finish_support.rs's own
         // run_declared_tests for the shared rationale.
         let failure_log = if passed {
@@ -645,6 +717,16 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
             failure_log,
         });
     }
+    let content = start_content.and_then(|start| {
+        let globs = input_globs(&read_config_raw(root));
+        let changed = start.changed_at_end(root, &globs)?;
+        Ok((start, changed))
+    });
+    let (content, inputs_changed, unknown_content) = match content {
+        Ok((content, changed)) => (Some(content), changed, None),
+        Err(cause) => (None, Vec::new(), Some(cause)),
+    };
+    green &= inputs_changed.is_empty();
     // The ONE normalized record: {ran_at, green, commands}.
     let mut record = Map::new();
     record.insert("ran_at".into(), Value::from(ran_at.clone()));
@@ -655,6 +737,10 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     );
     record.insert("head".into(), checkout_head(root).map_or(Value::Null, Value::from));
     record.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
+    record.insert("checkout".into(), root.canonicalize().map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
+    record.extend(Content::fields(content.as_ref()));
+    record.insert("inputs_changed".into(), Value::from(inputs_changed.clone()));
+    record.insert("target_dir".into(), std::env::var("CARGO_TARGET_DIR").ok().map_or(Value::Null, Value::from));
     let write_error = write_json_atomic(
         &root.join(".bee").join("logs").join("test-results.json"),
         &Value::Object(record),
@@ -665,11 +751,13 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         ran_at,
         green,
         commands: results,
+        inputs_changed,
+        unknown_content,
         write_error,
     }
 }
 
-fn checkout_head(root: &Path) -> Option<String> {
+pub(crate) fn checkout_head(root: &Path) -> Option<String> {
     let out = crate::verbs::worktree::run_git(root, &["rev-parse", "HEAD"]);
     if out.status != Some(0) {
         return None;
@@ -761,4 +849,44 @@ fn is_js_whitespace(c: char) -> bool {
 
 fn js_trim(s: &str) -> String {
     s.trim_matches(is_js_whitespace).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::repo;
+
+    fn record_of(command: &str) -> (bool, Vec<String>) {
+        let dir = repo(&[("a.rs", "one")]);
+        let run = run_recorded(dir.path(), &[command.to_string()], posix_shell().unwrap(), &RecordScope::Declared);
+        (run.green, run.inputs_changed)
+    }
+
+    #[test]
+    fn test_inputs_an_input_that_changes_during_the_run_is_not_green() {
+        assert_eq!(record_of("echo two > a.rs"), (false, vec!["a.rs".to_string()]));
+        assert_eq!(record_of("echo x > new.rs"), (true, Vec::new()));
+    }
+
+    #[test]
+    fn test_inputs_a_full_run_of_zero_tests_is_not_green() {
+        assert!(!record_of("echo 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out'").0);
+        assert!(record_of("echo clippy is clean").0);
+    }
+
+    #[test]
+    fn record_target_dir_is_the_variable_or_null() {
+        let dir = repo(&[("a.rs", "one")]);
+        run_recorded(dir.path(), &["true".to_string()], posix_shell().unwrap(), &RecordScope::Declared);
+        let text = std::fs::read_to_string(dir.path().join(".bee/logs/test-results.json")).unwrap();
+        let record: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(record.get("target_dir"), Some(&std::env::var("CARGO_TARGET_DIR").ok().map_or(Value::Null, Value::from)));
+    }
+
+    #[test]
+    fn cell_run_flag_takes_one_cell_and_no_scope_flag() {
+        let parse = |args: &[&str]| parse_args(&args.iter().map(OsString::from).collect::<Vec<_>>()).unwrap().0;
+        assert!(matches!(parse(&["--cell", "c-1", "--json"]), Ok(Request::Cell { id }) if id == "c-1"));
+        assert!(parse(&["--cell", "c-1", "--affected"]).is_err());
+    }
 }

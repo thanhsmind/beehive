@@ -419,19 +419,17 @@ fn cap_cell_with_origin(
         return Err(Fail::Thrown(refusal));
     }
 
-    if proof_result == "green:live"
-        && let Some(path) = live_proof_path(&proof_reason)
-        && !proof_path_is_url(path)
-    {
-        let [worktree, _] = evidence_bases(root, existing_map.get("feature").and_then(Value::as_str));
-        if !worktree.join(path).exists() && !root.join(path).exists() {
+    if proof_result == "green:live" {
+        let bases = evidence_bases(root, existing_map.get("feature").and_then(Value::as_str));
+        if let Some(path) = cell_run::missing_evidence(&bases, &proof_reason) {
+            let [worktree, _] = &bases;
             let looked = if worktree == root {
                 root.display().to_string()
             } else {
                 format!("{} and {}", worktree.display(), root.display())
             };
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist, looked in {looked}; the proof line ends with that path and nothing else. {LIVE_PROOF_FIX}"
+                "capCell: cell \"{id}\" refused — the green:live evidence path \"{path}\" does not exist or is empty, looked in {looked}; the proof line ends with that path and nothing else. {LIVE_PROOF_FIX}"
             )));
         }
     }
@@ -574,6 +572,15 @@ fn cap_cell_with_origin(
         }
     }
 
+    let mut proof_run = None;
+    if matches!(proof_result.as_str(), "green:unit" | "green:red-first") {
+        let feature = existing_map.get("feature").and_then(Value::as_str);
+        match cell_run::cap_run_proof(root, feature, id, cell_verify, &f.files_changed) {
+            Ok(proof) => proof_run = Some(proof),
+            Err(reason) => problems.push(format!("capCell: cell \"{id}\" refused — {reason}. FIX: bee test --cell {id}")),
+        }
+    }
+
     // capCell (lib/cells.mjs) under the per-cell lock.
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
     let seen_claim = read_claim_acquired_at(root, id);
@@ -696,6 +703,10 @@ fn cap_cell_with_origin(
         }
         cell_map.insert("status".into(), Value::String("capped".into()));
         trace.insert("files_changed".into(), Value::Array(f.files_changed.clone()));
+        match &proof_run {
+            Some(proof) => trace.insert("proof_run".into(), proof.clone()),
+            None => trace.remove("proof_run"),
+        };
         match &files_source {
             Some(record) => trace.insert("files_source".into(), Value::Object(record.clone())),
             None => trace.remove("files_source"),
@@ -996,13 +1007,8 @@ fn cap_cell_with_origin(
             let history_root = commit_trailer_history_root(root, feature);
             let mut touched_set: Vec<String> = Vec::new();
             if !tester_without_file
-                && let Some(rows) = head_commit_numstat(&history_root) {
-                for row in rows {
-                    let norm = normalize_cell_path(&row.path);
-                    if !norm.is_empty() && !touched_set.contains(&norm) {
-                        touched_set.push(norm);
-                    }
-                }
+                && let Some(files) = cell_commit_files(&history_root, id) {
+                touched_set = files;
             }
             for f_val in &f.files_changed {
                 if let Some(s) = f_val.as_str() {
@@ -2782,4 +2788,73 @@ fn commit_changed_lines(root: &Path, commit: &str) -> Option<u64> {
         total += added.parse::<u64>().unwrap_or(0) + removed.parse::<u64>().unwrap_or(0);
     }
     Some(total)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+    use serde_json::json;
+
+    fn commit(root: &std::path::Path, cell: &str, path: &str) {
+        write(root, path, cell);
+        git(root, &["add", path]);
+        git(root, &["commit", "-qm", &format!("work\n\ncell: {cell}")]);
+    }
+
+    fn cap(root: &std::path::Path, id: &str, listed: &str) -> Result<(), String> {
+        let cell = json!({"id": id, "feature": "f", "title": "t", "lane": "tiny", "status": "claimed", "verify": "echo ok", "files": ["docs/read.md"], "affects_skills": [], "trace": {}});
+        write(root, &format!(".bee/cells/{id}.json"), &cell.to_string());
+        let report = json!({"outcome": "done", "tests": "echo ok — green:static — read", "deviations": []});
+        let flags = CapFlags {
+            id: id.to_string(),
+            outcome: Some("done".to_string()),
+            friction: None,
+            files_changed: vec![json!(listed)],
+            deviations: Vec::new(),
+            deviation: None,
+            override_reason: String::new(),
+            session_flag: None,
+            force_ownership: false,
+            commit_pending: None,
+            inline_reason: None,
+            mistake: None,
+            fix_at: None,
+            no_mistakes: true,
+            knowledge_used: None,
+            no_knowledge_used: true,
+            principle_used: None,
+            no_principle_used: true,
+            knowledge_wrong: None,
+            report: Some(report.to_string()),
+            sync_ack: None,
+            from_job: None,
+            proof_result: None,
+            proof_reason: None,
+        };
+        match cap_cell_from_flags(root, &flags, false) {
+            Ok(_) => Ok(()),
+            Err(Fail::Thrown(text)) => Err(text),
+            Err(_) => panic!("delegated"),
+        }
+    }
+
+    #[test]
+    fn cap_sync_door_reads_the_own_commit_of_the_cell() {
+        let dir = repo(&[("a.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        commit(root, "c-1", "a.rs");
+        commit(root, "c-2", "skills/two/SKILL.md");
+        assert_eq!(cap(root, "c-1", "a.rs"), Ok(()));
+
+        commit(root, "c-3", "skills/three/SKILL.md");
+        commit(root, "c-4", "b.rs");
+        let refused = cap(root, "c-3", "a.rs").unwrap_err();
+        assert!(refused.contains("skills/three/SKILL.md"), "{refused}");
+
+        commit(root, "c-2", "skills/two/more.md");
+        assert_eq!(cap(root, "c-5", "a.rs"), Ok(()));
+        let refused = cap(root, "c-6", "skills/two/more.md").unwrap_err();
+        assert!(refused.contains("skills/two/more.md"), "{refused}");
+    }
 }

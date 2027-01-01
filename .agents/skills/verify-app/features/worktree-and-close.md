@@ -159,8 +159,10 @@ Preconditions:
   until tester cell `demo-note-2` is capped. On this `small` lane the `uat` door
   reports `blocking: false` with `clear — this lane is exempt from the
   close-time uat door`, whatever the uat gate says.
-- **Settle it and close green.** Add, claim, and cap the tester cell
-  `demo-note-2` from `.bee/verify/verify-app/fixtures/demo-note-2.json`
+- **Settle it and close green.** `gate --merge` already added the tester cell
+  `demo-note-2`, so a `cells add` of it is refused with `already exists`. Claim
+  it, register its worker, run
+  `control-bee cli -- test --cell demo-note-2 --json`, and cap it
   (`grep -q note NOTE.md — green:unit — note present`, `--no-mistakes`). For a
   `behavior_change` cell, `scribing-debt` and `leader-check` block too. Clear
   `leader-check` with `bee cells leader-check`

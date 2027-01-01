@@ -1927,6 +1927,7 @@ pub(crate) fn prompt_body_for(
         });
     let prior = prior_round_event_lines(cell).into_iter().chain(answered).collect::<Vec<_>>().join("\n");
     let upstream = upstream_lines(root, cell).join("\n");
+    let feature_page = super::feature_page::page_for(bundle_root, cell).unwrap_or_default();
     let cell_json = jsjson::stringify_pretty(cell);
     let feature = tpl(vget(cell, "feature"));
     let cell_id = tpl(vget(cell, "id"));
@@ -1941,6 +1942,8 @@ pub(crate) fn prompt_body_for(
         .and_then(Value::as_str)
         .is_some_and(|role| role.trim().eq_ignore_ascii_case("test"));
     let (role_build, role_test) = if test_cell { ("", "1") } else { ("1", "") };
+    let (upstream, upstream_after_risks) =
+        if test_cell { ("", upstream.as_str()) } else { (upstream.as_str(), "") };
     let knowledge_rules = knowledge::KNOWLEDGE_RULES
         .iter()
         .map(|rule| format!("  - {rule}"))
@@ -1959,7 +1962,9 @@ pub(crate) fn prompt_body_for(
             ("expertise", expertise.unwrap_or("")),
             ("advisor", advisor.unwrap_or("")),
             ("prior_rounds", &prior),
-            ("upstream", &upstream),
+            ("upstream", upstream),
+            ("upstream_after_risks", upstream_after_risks),
+            ("feature_page", &feature_page),
             ("worktree_root", worktree_root),
             ("control_root", control_root),
             ("original_request", &original_request),
@@ -6105,3 +6110,47 @@ pub(crate) fn run_dispatch_authorize(flags: Flags, use_json: bool, t0: Instant) 
 
 
 // ═══ tests — pi native stage driver (pi-native-stage-driver pnsd-3) ════════
+
+#[cfg(test)]
+mod worker_prompt_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn rendered(role: &str) -> String {
+        let dir = tempfile::tempdir().unwrap();
+        let cells = dir.path().join(".bee").join("cells");
+        std::fs::create_dir_all(&cells).unwrap();
+        let dep = json!({
+            "id": "up-1",
+            "feature": "demo",
+            "title": "Upstream work",
+            "status": "capped",
+            "trace": {"report": {"outcome": "built", "commit": "abc", "files": []}}
+        });
+        std::fs::write(cells.join("up-1.json"), dep.to_string()).unwrap();
+        let cell = json!({"id": "demo-2", "feature": "demo", "role": role, "deps": ["up-1"]});
+        prompt_body_for(
+            dir.path(), "claude", "cell", Some(&cell), Some("w"), None, None, None, None, None,
+            None, None, false, None,
+        )
+        .ok()
+        .unwrap()
+        .unwrap()
+    }
+
+    #[test]
+    fn feature_page_implementer_prompt_holds_the_small_scope_rule_and_the_cell_run() {
+        let prompt = rendered("code");
+        assert!(prompt.contains("smallest scope that keeps the condition that causes the fault"));
+        assert!(prompt.contains("bee test --cell demo-2"));
+        assert!(prompt.find("Upstream cells").unwrap() < prompt.find("Implementer:").unwrap());
+    }
+
+    #[test]
+    fn feature_page_tester_prompt_puts_the_risk_list_before_the_upstream_reports() {
+        let prompt = rendered("test");
+        let risks = prompt.find("risk list").unwrap();
+        assert!(risks < prompt.find("Upstream cells").unwrap());
+        assert_eq!(prompt.matches("Upstream cells").count(), 1);
+    }
+}

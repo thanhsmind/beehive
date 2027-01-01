@@ -667,9 +667,9 @@ its own open item.
 
 - The feature-end test-record check (full-suite-once D3): `check` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs`, called from
-  `run_merge_with_caller` ahead of the queue; `head` is stamped by
-  `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`; tests in
-  the removed `merge_full_suite.rs`. No automatic check covers its main refusals now.
+  `run_merge_with_caller` ahead of the queue; the content fields of the record are stamped by
+  `packages/bee-rs/crates/bee/src/verbs/test_runner.rs`, and what counts as a test input is in
+  `packages/bee-rs/crates/bee/src/verbs/test_inputs.rs`.
 - Lane-closing on merge (merge-closes-the-lane D1): implemented inside
   `merge_finish` in
   `packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs`, best-effort and

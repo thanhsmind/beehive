@@ -4,6 +4,7 @@ mod filter;
 mod recall;
 mod sources;
 mod store;
+pub(crate) mod verification;
 
 use crate::fsutil::write_json_atomic;
 use crate::jsjson;

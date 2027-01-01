@@ -60,6 +60,7 @@ pub(crate) struct RoundRow {
     pub(crate) status: RoundStatus,
     pub(crate) findings: usize,
     pub(crate) phrases: Vec<String>,
+    pub(crate) summary: String,
     pub(crate) job_tokens: Option<u64>,
 }
 
@@ -203,6 +204,7 @@ struct ResultFile {
     status: RoundStatus,
     findings: usize,
     phrases: Vec<String>,
+    summary: String,
 }
 
 fn result_files(dir: &Path) -> VecDeque<ResultFile> {
@@ -227,7 +229,7 @@ fn result_files(dir: &Path) -> VecDeque<ResultFile> {
             .unwrap_or_default();
         let summary = result.get("summary").and_then(Value::as_str).unwrap_or("");
         let phrases = phrases_of(std::iter::once(summary).chain(found.iter().copied()));
-        results.push(ResultFile { round, time: stamp(written.into()), status, findings: found.len(), phrases });
+        results.push(ResultFile { round, time: stamp(written.into()), status, findings: found.len(), phrases, summary: summary.to_string() });
     }
     results.sort_by_key(|r| r.round);
     results.into()
@@ -249,7 +251,7 @@ pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {
         }
         let role = job.get("role").and_then(Value::as_str).map(str::to_string);
         let job_tokens = job.pointer("/usage/total_tokens").and_then(Value::as_u64);
-        let row = |round, time, status, findings, phrases| RoundRow {
+        let row = |round, time, status, findings, phrases, summary| RoundRow {
             job_id: job_id.clone(),
             round,
             role: role.clone(),
@@ -257,6 +259,7 @@ pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {
             status,
             findings,
             phrases,
+            summary,
             job_tokens,
         };
         let before = rows.len();
@@ -270,15 +273,15 @@ pub(crate) fn read_rows(root: &Path, cell_id: &str) -> Vec<RoundRow> {
             let recorded = RoundStatus::from_ledger(ledger.label.as_deref());
             rows.push(match result {
                 Some(r) if !matches!(recorded, RoundStatus::Hard(_)) => {
-                    row(round, r.time, r.status, r.findings, r.phrases)
+                    row(round, r.time, r.status, r.findings, r.phrases, r.summary)
                 }
-                _ => row(round, ledger.started, recorded, 0, Vec::new()),
+                _ => row(round, ledger.started, recorded, 0, Vec::new(), String::new()),
             });
         }
-        rows.extend(results.into_iter().map(|r| row(r.round, r.time, r.status, r.findings, r.phrases)));
+        rows.extend(results.into_iter().map(|r| row(r.round, r.time, r.status, r.findings, r.phrases, r.summary)));
         if rows.len() == before {
             let created = job.get("created_at").and_then(Value::as_str).map(parse_stamp).unwrap_or_default();
-            rows.push(row(1, created, RoundStatus::Open, 0, Vec::new()));
+            rows.push(row(1, created, RoundStatus::Open, 0, Vec::new(), String::new()));
         }
     }
     rows.sort_by(|a, b| (&a.time, &a.job_id, a.round).cmp(&(&b.time, &b.job_id, b.round)));

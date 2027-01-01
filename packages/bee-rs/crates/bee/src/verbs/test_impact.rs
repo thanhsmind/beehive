@@ -76,6 +76,11 @@ fn full(reason: String) -> Selection {
     Selection::Full { reason }
 }
 
+pub(crate) fn input_globs(config: &Map<String, Value>) -> Vec<String> {
+    let Ok(Some(map)) = parse_map(config.get("test_impact")) else { return Vec::new() };
+    map.shared.into_iter().chain(map.rules.into_iter().flat_map(|rule| rule.paths)).collect()
+}
+
 pub(crate) fn is_code_path(path: &str) -> bool {
     !(path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md"))
 }

@@ -9,7 +9,7 @@ metadata:
 
 # TDD Bug Fix
 
-For a bug with a clear, cheap test path, make the broken behavior executable before you change production code: one check that fails before the fix for the reported reason and passes after it. A command, journey, contract or test that exists already is enough; add a lasting case only for a real gap. When the user or a project rule asks for TDD or a new test, that request holds as written. `bee-principle-red-before-green` is the rule this skill carries out; read it for the why.
+For a bug with a clear, cheap test path, make the broken behavior executable before you change production code: one check that fails before the fix for the reported reason and passes after it. A command, journey, contract or test that exists already is enough; add a lasting case for a real gap, or a test that protects a behavior worth keeping, most of all a unit test of pure logic in memory. No change must add one. When the user or a project rule asks for TDD or a new test, that request holds as written. `bee-principle-red-before-green` is the rule this skill carries out; read it for the why.
 
 In a bee cell the split of labor is the Tester contract in `bee-swarming`: the implementer writes the fix and the test edits it forces, and on `standard`, `high-risk` and hard-gate work the one separate tester of the feature proves the result, adds only for a material gap, never edits product code, and returns a red result as `[BLOCKED]`. This skill is the method for a worker who holds both halves, outside a cell or in a `tiny` or `small` lane.
 
@@ -17,7 +17,7 @@ In a bee cell the split of labor is the Tester contract in `bee-swarming`: the i
 
 1. **Understand the bug.** Identify the intended behavior, current behavior, affected path, and smallest observable reproduction.
 2. **Choose the cheapest executable check.** The red is the reported failure through the cheapest path that exists: a command, request, contract or test for that codepath. An end-to-end run waits for the affected proof before the merge (`.bee/expertise/behavior-acceptance.md`, "Three times to verify"). If no practical path is obvious, do not create one from scratch just to satisfy the workflow.
-3. **Add a case only for a real gap.** When no existing path can show the bug, or the user or a project rule asks for TDD, write the smallest focused test that would have caught it. The test encodes intended behavior, not the current implementation (`bee-principle-test-behavior-not-structure`).
+3. **Add a case for a real gap.** When no existing path can show the bug, when the user or a project rule asks for TDD, or when a test would protect a behavior worth keeping, write the smallest focused test that would have caught it. The test encodes intended behavior, not the current implementation (`bee-principle-test-behavior-not-structure`).
 4. **Watch the check fail before fixing.** It must fail for the intended reason. If it passes or fails for an unrelated reason, correct the check or reproduction before you edit the implementation.
 5. **Fix the bug** with the smallest production change that gives the intended behavior and keeps nearby contracts.
 6. **Rerun the same check** and confirm that it passes. Then run the existing checks that the change affects.

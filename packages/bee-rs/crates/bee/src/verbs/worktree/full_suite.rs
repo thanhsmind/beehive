@@ -1,15 +1,12 @@
 use super::*;
 use crate::state::read_config_raw;
 use crate::verbs::reservations::js_trim;
-use crate::verbs::test_impact::{changed_files, select, Selection};
+use crate::verbs::test_impact::{changed_files, input_globs, select, Selection};
+use crate::verbs::test_inputs::{is_input, Content};
 use serde_json::Value;
 use std::path::Path;
 
 const RECORD_RELATIVE: &str = ".bee/logs/test-results.json";
-
-fn is_bookkeeping(path: &str) -> bool {
-    path.starts_with(".bee/") || path.starts_with("docs/") || path.ends_with(".md")
-}
 
 fn git_ok(cwd: &Path, args: &[&str]) -> Option<String> {
     let out = run_git(cwd, args);
@@ -19,13 +16,31 @@ fn git_ok(cwd: &Path, args: &[&str]) -> Option<String> {
     Some(out.stdout.unwrap_or_default())
 }
 
-fn changed_between(main_root: &Path, from: &str, to: &str) -> Option<Vec<String>> {
-    let raw = git_ok(main_root, &["diff", "--no-renames", "--name-only", "-z", from, to])?;
-    Some(raw.split('\0').filter(|f| !f.is_empty()).map(str::to_string).collect())
+fn first_input_path<'a>(paths: &'a [String], impact: &[String]) -> Option<&'a str> {
+    paths.iter().map(String::as_str).find(|f| is_input(f, impact))
 }
 
-fn first_code_path(paths: &[String]) -> Option<&str> {
-    paths.iter().map(String::as_str).find(|f| !is_bookkeeping(f))
+fn unproven_content(main_root: &Path, worktree_root: &Path, record: &Value, worktree_head: &str) -> Option<String> {
+    let field = |name: &str| record.get(name).and_then(Value::as_str).filter(|v| !v.is_empty());
+    let (Some(checkout), Some(content), Some(changed)) =
+        (field("checkout"), Content::from_fields(record), record.get("inputs_changed").and_then(Value::as_array))
+    else {
+        return Some("has a bee test record that does not name the checkout and the content that ran".to_string());
+    };
+    if !worktree_root.canonicalize().is_ok_and(|root| root == Path::new(checkout)) {
+        return Some(format!("has a bee test record of another checkout ({checkout})"));
+    }
+    if !changed.is_empty() {
+        return Some("has a bee test record whose inputs changed during the run".to_string());
+    }
+    let mut impact = input_globs(&read_config_raw(main_root));
+    impact.extend(input_globs(&read_config_raw(worktree_root)));
+    match content.differs_from_commit(worktree_root, worktree_head, &impact) {
+        Ok(paths) => paths
+            .first()
+            .map(|path| format!("has a bee test record older than a later code change ({path})")),
+        Err(cause) => Some(format!("has a bee test record whose content cannot be compared: {cause}")),
+    }
 }
 
 enum Need {
@@ -40,7 +55,7 @@ struct Demand {
 }
 
 fn selection(config: &serde_json::Map<String, Value>, declared: &[String], files: &[String]) -> Selection {
-    if config.get("test_impact").is_none_or(Value::is_null) && first_code_path(files).is_none() {
+    if config.get("test_impact").is_none_or(Value::is_null) && first_input_path(files, &[]).is_none() {
         return Selection::Nothing;
     }
     select(config, declared, files)
@@ -145,27 +160,8 @@ fn verdict(
         }
         _ => {}
     }
-    let head = match record.get("head").and_then(Value::as_str).filter(|h| !h.is_empty()) {
-        Some(h) => h,
-        None => {
-            return Some((
-                "WORKTREE_MERGE_FULL_SUITE_STALE",
-                "has a bee test record that names no commit".to_string(),
-            ))
-        }
-    };
-    match changed_between(main_root, head, worktree_head) {
-        Some(paths) => first_code_path(&paths).map(|path| {
-            (
-                "WORKTREE_MERGE_FULL_SUITE_STALE",
-                format!("has a bee test record older than a later code change ({path})"),
-            )
-        }),
-        None => Some((
-            "WORKTREE_MERGE_FULL_SUITE_STALE",
-            format!("has a bee test record at {head}, which this worktree's history does not reach"),
-        )),
-    }
+    unproven_content(main_root, worktree_root, &record, worktree_head)
+        .map(|reason| ("WORKTREE_MERGE_FULL_SUITE_STALE", reason))
 }
 
 pub(crate) fn proof_facts(main_root: &Path, worktree_root: Option<&Path>) -> Value {
@@ -240,13 +236,35 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
     let Some(worktree_root) = resolve_worktree_by_id(main_root, id).filter(|r| r.exists()) else {
         return Ok(());
     };
-    let Some(worktree_head) = git_ok(&worktree_root, &["rev-parse", "HEAD"]).map(|h| js_trim(&h).to_string()) else {
-        return Ok(());
+    let unreadable = |what: String| {
+        (
+            "WORKTREE_MERGE_FULL_SUITE_STALE",
+            format!("has {what}"),
+            "has content that cannot be checked".to_string(),
+            "bee test".to_string(),
+        )
     };
-    let Ok(Some(demand)) = demand(main_root, &worktree_root, &declared) else {
-        return Ok(());
+    let head = git_ok(&worktree_root, &["rev-parse", "HEAD"]).map(|h| js_trim(&h).to_string());
+    let refusal = match head.map(|head| (demand(main_root, &worktree_root, &declared), head)) {
+        None => Some(unreadable("a HEAD that cannot be read".to_string())),
+        Some((Err(cause), _)) => Some(unreadable(format!("a diff that cannot be read: {cause}"))),
+        Some((Ok(None), _)) => None,
+        Some((Ok(Some(demand)), _)) if demand.base.is_none() => {
+            Some(unreadable("a diff that cannot be read".to_string()))
+        }
+        Some((Ok(Some(demand)), head)) => {
+            verdict(main_root, &worktree_root, &declared, &demand.need, &head).map(|(code, reason)| {
+                let impact = input_globs(&read_config_raw(main_root));
+                let shown = first_input_path(&demand.files, &impact).or_else(|| demand.files.first().map(String::as_str));
+                let changes = match shown {
+                    Some(path) => format!("changes code ({path})"),
+                    None => "has an empty diff".to_string(),
+                };
+                (code, reason, changes, fix_command(&worktree_root, &declared, &demand))
+            })
+        }
     };
-    let Some((code, reason)) = verdict(main_root, &worktree_root, &declared, &demand.need, &worktree_head) else {
+    let Some((code, reason, changes, command)) = refusal else {
         return Ok(());
     };
     let feature = resolve_worktree_feature(&worktree_root)
@@ -265,13 +283,50 @@ pub(crate) fn check(main_root: &Path, id: &str, waiver: Option<&str>) -> Result<
         .map_err(|e| format!("could not write the merge audit row: {e}"))?;
         return Ok(());
     }
-    let changes = match first_code_path(&demand.files).or_else(|| demand.files.first().map(String::as_str)) {
-        Some(path) => format!("changes code ({path})"),
-        None => "has a diff that cannot be read".to_string(),
-    };
-    let command = fix_command(&worktree_root, &declared, &demand);
     Err(format!(
         "[{code}] worktree {id}'s feature \"{feature}\" {changes} and {reason} — the affected tests run once per feature, or the full suite when the project has no test_impact map, and \"bee worktree merge\" refuses until that run is recorded green on this code. FIX: run {command} in {}, then merge again (or pass --full-suite-waiver \"<reason>\")",
         p(&worktree_root)
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+
+    fn door(root: &Path, record: &Value) -> Option<&'static str> {
+        write(root, RECORD_RELATIVE, &record.to_string());
+        let head = git(root, &["rev-parse", "HEAD"]);
+        verdict(root, root, &["t".to_string()], &Need::Full("why".to_string()), &head).map(|(code, _)| code)
+    }
+
+    #[test]
+    fn test_inputs_the_door_takes_only_the_content_that_ran_in_this_checkout() {
+        let dir = repo(&[("a.rs", "one"), (".gitignore", ".bee/logs/\n")]);
+        let root = dir.path();
+        let head = git(root, &["rev-parse", "HEAD"]);
+        write(root, "a.rs", "two");
+        let record = serde_json::json!({
+            "green": true,
+            "head": head,
+            "commands": [{"command": "t"}],
+            "checkout": root.canonicalize().unwrap(),
+            "inputs_tree": Content::of(root).unwrap().tree(),
+            "inputs_changed": [],
+        });
+        let stale = Some("WORKTREE_MERGE_FULL_SUITE_STALE");
+        assert_eq!(door(root, &record), stale);
+
+        git(root, &["commit", "-qam", "two"]);
+        assert_eq!(door(root, &record), None);
+
+        for (field, value) in [("checkout", "/elsewhere"), ("inputs_tree", "0000000000000000000000000000000000000000")] {
+            let mut wrong = record.clone();
+            wrong[field] = Value::from(value);
+            assert_eq!(door(root, &wrong), stale, "{field}");
+        }
+        let mut old = record.clone();
+        old.as_object_mut().unwrap().remove("inputs_tree");
+        assert_eq!(door(root, &old), stale);
+    }
 }

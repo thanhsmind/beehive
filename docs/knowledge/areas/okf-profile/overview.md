@@ -13,7 +13,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/knowledge/*]
   owns.skills: []
   owns.tests: [packages/bee-rs/crates/bee/tests/specs_fence.rs, packages/bee-rs/crates/bee/tests/pointer_integrity.rs]
-  anchors: [scripts/, skills/bee-knowledge-setup/SKILL.md, skills/bee-knowledge-upkeep/SKILL.md, skills/bee-verify-upkeep/SKILL.md, skills/bee-curating/SKILL.md, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs]
+  anchors: [scripts/, skills/bee-knowledge-setup/SKILL.md, skills/bee-knowledge-upkeep/SKILL.md, skills/bee-verify-upkeep/SKILL.md, skills/bee-curating/SKILL.md, packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs]
   verified_at: 2026-12-23
   verified_commit: f9511e5d90bc7259ee76db8e5b649414db90502f
 ---
@@ -144,6 +144,36 @@ value falls back to its default (scheduled-curator D1). The schedule is waggleda
 runs `bee upkeep due --json` on every registered project on a fixed tick and dispatches each due
 item's invoke to that project's leader, one dispatch per project, kind and window
 (scheduled-curator D5). bee still owns no scheduler.
+
+### Verification upkeep (kind verification)
+
+Read when: `bee upkeep due` names `verification`, a run reads nothing new, or you record or check a repair.
+
+The kind is **off by default**. The switch is `verification_upkeep.enabled` in `.bee/config.json`; `docs/config-reference.md` lists the other keys. While it is off, the row of `bee upkeep due` is not present, and a person can still run `bee upkeep verification run --feature <slug>`. No cap, close, merge or hook starts a run or waits for one (risk-based-verification D8). Why it reads as it does is in [session learning](../workflow-state/session-learning.md).
+
+When it is on, it is due for one of three reasons: a confirmed cause that needs code waits, a fixed cause has a comparable job to compare, or a feature has evidence that no run read. Its invoke text is `bee upkeep verification run`, a command and not a skill.
+
+`run` does the first that applies. A confirmed cause that needs code waits: it prints the cause and the repair order, with no model call, and reads nothing new (D9). There is no unread evidence: it makes no model call and writes nothing. Else it reads one feature in one model turn and saves the accepted causes. It also prints a check order for each fixed cause that has a comparable job. A cause whose evidence is only from leader sessions never gets one, because such evidence names no cell; `checked` with a job id still works for it.
+
+A cause has one of three states. `bee upkeep verification status` shows them.
+
+| State | How a cause enters it |
+|---|---|
+| `confirmed` | A run accepts a claim. It also returns here from `fixed` or `checked` on `checked --held no`, or when a run accepts new evidence that is dated after the repair landed in main. Older evidence only joins the cause. |
+| `fixed` | `bee upkeep verification fixed --cause <id> --commit <sha>`. The commit must touch the source file of the cause. It need not be in main yet. |
+| `checked` | `bee upkeep verification checked --cause <id> --job <job> --held yes\|no --note <text>` with `yes`. The repair must be in main, and the job must belong to this repository, have started after the repair landed and have ended. |
+
+bee does not test a repair. `checked` records the judgment of the caller, and bee does not require the job to be one that a check order named.
+
+When something fails:
+
+- The model turn cannot start or gives no valid reply: the command fails, no read mark moves, and a `started` and a `failed` run row stay. A later run reads the same evidence.
+- The run is stopped during the model turn: only the `started` row stays, and no read mark moves.
+- A claim fails its check: it is counted as refused and dropped. The read marks still move, so a later run does not read that evidence again.
+- Another run saved first: this run saves nothing. The lock is not held during the model call, so two runs can both pay for one.
+- The state file is not valid: the verbs refuse and leave it as it is. `bee upkeep due` prints a warning and does not report the kind as due.
+
+The state is the file `state.json` in the `verification-upkeep` folder of the bee logs. The prompt of each model turn, with its packet, stays beside it. A run writes nothing to the backlog, a queue, `docs/knowledge/` or a prompt, and it dispatches no repair.
 
 ## Actors & Access
 

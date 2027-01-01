@@ -11,7 +11,7 @@ bee:
   decisions: [prune-queue-copy D1-D4 (the capture-queue keep fires only on a pending worktree stub main never names; every doubt keeps; issue 106), worktree-reclaim D2 (bee worktree prune sweeps what merge never saw), "worktree-reclaim D2a (every classifier probe fails closed; a base ref that does not resolve refuses the whole run rather than guessing at mergedness; three keep-conditions added on review — branch identity/detached HEAD, no interrupted operation, no precious gitignored state)", "worktree-reclaim D2b (liveness comes from session records, not the workspace record's own ownership fields, which are never written for a worktree)", "worktree-reclaim D3/D3a (prune's removal reuses the same shared teardown helper as merge cleanup and unregister — see returning-and-the-merge-gate.md and entering-creating-and-registering.md)"]
   sources: ["docs/history/worktree-reclaim/CONTEXT.md and plan.md (D2, D2a, D2b, wr-2, wr-3)", commit 396b8cb7 (the fail-closed dead-worktree classifier) and commit f290c08d (bee worktree prune), packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs, worktree-reclaim cell wr-5 (the reclaimable count surfaced at orientation and in the session preamble above a floor of one; docs/history/worktree-reclaim/promote-proposals.md)]
   authoritative_for: "worktree-parallelism: bee worktree prune, the fail-closed dead-worktree classifier, and the reclaimable-count surfacing"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs, packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/drivers/close.rs, packages/bee-rs/crates/bee/src/verbs/status_full/mod.rs, packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs, packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs]
   verified_at: 2026-11-07
   verified_commit: 9861c1b430dc099ce4e0ba481503579ad3a2d738
 ---
@@ -149,6 +149,20 @@ The sweep is best-effort. A prune error adds one `prune:` line and the close
 still exits green, because the close already succeeded. A dry-run close, or a
 close that refuses or goes red, never runs the sweep. The merge does not run
 it either: merge keeps the worktree on purpose, for the user's acceptance test.
+
+## The build folder that a removed checkout leaves
+
+Read when: disk fills with `wt-<8 hex>` folders, or a merge or prune prints `build folders left behind`.
+
+Removing a worktree does not remove its build folder. A merge cleanup or a prune that removes a checkout names each folder of that checkout and its size, in one line and in the field `left_build_folders`. `bee worktree caches [--json]` lists the folders at any time. Neither deletes a folder or files a record (risk-based-verification D7). Which places are read is in [a shared cargo target dir](../../patterns/20261224-a-shared-cargo-target-dir-runs-another-checkouts-program.md).
+
+The owner file `checkout-path` in a folder gives it one of three states:
+
+- `active`: the owner path exists.
+- `gone`: the owner path is absent, and everything else fits: it is absolute, it is inside this repository, the folder name is the hash of it, the directory that held it can be read, and no open build lock was found. Only these bytes count as reclaimable.
+- `unknown`: every other case, for example no owner file, a link, an owner outside the repository or an open lock. The row gives the reason.
+
+A state is a report, not a permit to delete. The lock check reads `/proc/locks`. Where that cannot be read, a folder can still show as `gone`, and its row says `lock state unknown`.
 
 ## Pointers (implementation)
 

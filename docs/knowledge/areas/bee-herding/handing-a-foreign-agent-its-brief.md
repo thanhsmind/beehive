@@ -322,6 +322,13 @@ repo's own agent instructions, activated the full workflow, and then the write
 guard denied its own mailbox result write — the one write its contract exists to
 permit.
 
+A job with a cell may also run `bee test --cell` for its own cell, because a
+cap that claims a unit or red-first pass needs that run record, and a worker
+barred from the check could never cap (risk-based-verification, rbv-11). The
+brief names the control root's program, since a worktree holds none. A read-only
+job is left out: its shell guard refuses the command. Home: `cell_check_command`
+in `herding/mailbox.rs`.
+
 ## Pointers (implementation)
 
 - The agent body that rides a pane brief is joined once into `pane_prompt` in

@@ -922,6 +922,7 @@ pub(crate) fn perform_cleanup(
         return out;
     }
 
+    let left = left_field(&left_build_folders(main_root, worktree_root));
     if let Err(failure) = teardown_worktree(main_root, id, Some((worktree_root, branch))) {
         match failure {
             TeardownFailure::RemoveFailed(reason) => {
@@ -937,6 +938,9 @@ pub(crate) fn perform_cleanup(
                 );
                 out.insert("removed".into(), Value::Bool(true));
                 out.insert("reason".into(), Value::String(reason));
+                if let Some(left) = &left {
+                    out.insert("left_build_folders".into(), left.clone());
+                }
             }
         }
         return out;
@@ -945,6 +949,9 @@ pub(crate) fn perform_cleanup(
     out.insert("ok".into(), Value::Bool(true));
     out.insert("removed".into(), Value::Bool(true));
     out.insert("branch_deleted".into(), Value::Bool(true));
+    if let Some(left) = left {
+        out.insert("left_build_folders".into(), left);
+    }
     if proof_unproven {
         out.insert(
             "warning".into(),

@@ -459,6 +459,7 @@ fn summarize_cell(cell: &Value) -> String {
     line
 }
 
+pub(crate) mod cell_run;
 mod read;
 mod rounds;
 mod util;

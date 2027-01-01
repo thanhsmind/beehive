@@ -192,6 +192,7 @@ const WORKTREE_ADMIN_LOCK: &str = "worktree-admin";
 const FRESH_STATE_SCHEMA_VERSION: &str = "1.0";
 
 mod registry;
+mod caches;
 mod git;
 mod companion;
 mod create;
@@ -204,6 +205,7 @@ mod handlers;
 mod prune;
 pub(crate) mod paseo_ws;
 pub(crate) use self::registry::*;
+pub(crate) use self::caches::*;
 pub(crate) use self::git::*;
 pub(crate) use self::companion::*;
 pub(crate) use self::create::*;

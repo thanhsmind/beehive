@@ -1593,6 +1593,9 @@ pub(crate) fn merge_text_lines(id: &str, main_root: &Path, answer: &MergeAnswer)
             if let Some(w) = cleanup.get("warning") {
                 lines.push(format!("  WARNING: {}", jsjson::js_to_string(w)));
             }
+            if let Some(left) = cleanup.get("left_build_folders") {
+                lines.push(format!("  {}", left_line(left)));
+            }
         } else if let Some(cmd) = r.get("cleanup_suggested_command") {
             lines.push(format!(
                 "  cleanup: run `{}` when ready.",
@@ -1660,6 +1663,7 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
         "exit" => run_exit(flags, use_json, t0),
         "merge" => run_merge(flags, use_json, t0),
         "prune" => run_prune(flags, use_json, t0),
+        "caches" => run_caches(flags, use_json, t0),
         _ => None,
     }
 }

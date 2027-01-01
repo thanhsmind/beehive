@@ -2,7 +2,7 @@
 type: bee.area
 title: "Verify Pipeline — purpose, test execution, and proof discipline"
 description: "The verification pipeline that proves correctness: running declared test commands, managing concurrency, ensuring hermetic runs, and validating skill pointer integrity."
-timestamp: 2026-12-26
+timestamp: 2027-01-01
 bee:
   id: verify-pipeline-overview
   lifecycle: active
@@ -14,7 +14,7 @@ bee:
   owns.code: [packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs]
   owns.skills: []
   owns.tests: []
-  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs]
+  anchors: [.bee/config.json, packages/bee-rs/crates/bee/tests/test_impact_map.rs, packages/bee-rs/crates/bee/tests/repository_text_rules.rs, .bee/verify/verify-app/control-bee, scripts/release.sh, skills/bee-verifying/SKILL.md, skills/bee-formal-verifying/SKILL.md, skills/bee-formal-upkeep/SKILL.md, skills/bee-deploying/references/deploy.sh.template, skills/bee-deploying/references/nightly-drive.sh.template, packages/bee/LEADER.md, packages/bee-rs/crates/bee/src/verbs/test_runner.rs, packages/bee-rs/crates/bee/src/verbs/test_impact.rs, packages/bee-rs/crates/bee/src/verbs/cells/validate.rs, packages/bee-rs/crates/bee/src/verbs/cells/proof.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs, packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs, packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs, packages/bee-rs/crates/bee/src/verbs/test_inputs.rs, packages/bee-rs/crates/bee/src/hooks/worker_guard.rs, packages/bee/prompts/worker-cell.md, expertise/behavior-acceptance.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/feature_page.rs]
   verified_at: 2026-12-24
   verified_commit: 8fd23cd852967d056c252c055e3ca92c67184f80
 ---
@@ -53,10 +53,57 @@ lifecycle.
 
 ## Entry Points & Triggers
 
-- **Cell verify** — the cell's scoped proof, run by its worker; `bee cells finish` records the proof line and runs nothing.
+- **Cell verify** — the cell's scoped proof, run by its worker; `bee cells finish` records the proof line and runs nothing. An automated pass needs the run record of `bee test --cell` (next section but one).
 - **Cell plan check** — `bee cells add` and `bee cells update` refuse a verify that is the bare declared suite (or a bare `bee test`) with a `FIX:` line naming a scoped form; a non-empty `full_suite_reason` on the cell allows it and stays on the cell (full-suite-once D2).
 - **Feature-end run** — the affected tests run once per feature, or the full declared suite when the project has no `test_impact` map, in the worktree; `bee worktree merge` reads that record and runs nothing (see `../worktree-parallelism/returning-and-the-merge-gate.md`). The rule's text lives in `packages/bee/LEADER.md`, rule `agents-proof-at-cap`.
 - **Knowledge verification** — runs `bee knowledge check` and `bee knowledge index --check`.
+
+## What a test record and a cell run prove, and what they do not
+
+Read when: you trust a green record, a green cell run or a capped cell, and ask what it still leaves open.
+
+There are two records. `bee test` writes `test-results.json` in the bee log folder of the checkout, and the merge door reads it. `bee test --cell <id>` runs the verify of one cell, writes `.bee/logs/cell-runs/<id>.json` under the control root, and the cap reads it. A new run of the cell replaces it. A cell run does not write the test record, so it proves nothing at the merge door.
+
+A green record says that the recorded commands exited 0 on the named content, in the named checkout, and that no output reported a total of zero tests. When the content tree cannot be made, a record can still be green; it names no content, so it proves nothing at the merge door or the cap. A green record does not say more than that:
+
+- **It is not protected against forging.** Both records are plain JSON files with no signature. A worker with shell access can write or edit one. The checks stop a claim with no run and a run on other content, not a worker that writes a false file.
+- **The content tree does not hold everything that a run reads.** Content inside a submodule or a nested repository is not in it, and neither is an ignored file. An ignored `.bee/config.json` is held by its hash; an ignored file under `.bee/verify/` counts for nothing.
+- **The machine is not recorded.** Tool versions, environment variables, services and the network can differ on another run. Both records keep the value of `CARGO_TARGET_DIR` as `target_dir`, null when it is absent, and do not judge it.
+- **Only the start and the end of a run are compared.** An edit that is made and undone during the run is not seen. A file that is new at the end does not count as a changed input.
+- **A test count exists only for runners that bee can read.** Without one, `tests_run` is null and green means exit 0 only.
+- **Green says nothing about what the tests check.** An affected record says nothing about the commands that were not selected.
+- **A cell run looks at less.** A change during the run counts only in the files of the cell. The cap compares the listed files and the inputs of every trailer commit of the cell.
+- **`green:red-first` has a record of the green run only.** No record shows that the test was red before the repair.
+- **`green:static` has no run record, and `green:live` has only a file.** A named evidence file must exist and must not be empty. bee does not judge what it says, and it does not open a URL.
+
+## The run record behind an automated pass
+
+A cap that says `green:unit` or `green:red-first` is refused with `no run record backs this pass` or another named reason, and `FIX: bee test --cell <id>`.
+
+- Why: a worker could write pass and the cap believed it, because the cap checked only the shape of the proof line. The cap still runs no test; it reads what `bee` itself recorded (risk-based-verification D3).
+- The record is held against the commit of the cell (the newest trailer commit, else HEAD), not the working tree. An uncommitted edit after the run does not void it; a listed file that differs in that commit does, and so does a listed file that was tested but never committed.
+- Only the listed files and the input paths of every trailer commit of the cell are compared, because workers share a worktree and a whole-tree rule would block each on the edits of the others. The cost: a change outside those paths after the run goes unseen here; the feature-end run and the merge door cover it.
+- A cap made before this rule is not judged again.
+- `green:live` evidence must be a file with content. A path is read from the entry form, else from each word that holds `evidence/`.
+- The worker guard allows `bee test --cell` only for the cell of the job, and refuses it when that verify is the full suite, which the flag would otherwise hide.
+
+## What a worker is told about checks
+
+Read when: a worker prompt names no feature page or an unexpected one, a tester reads the upstream reports first, or a worker refuses a unit test.
+
+- A useful unit test is allowed and no change owes one (risk-based-verification D1). The removed mass of tests stays removed.
+- The small scope rule has one home, `expertise/behavior-acceptance.md`; the prompt carries one line of it because a worker can skip a pointer.
+- A tester reads the upstream reports after its own risk list, so the conclusions of the implementer do not shape the list (risk-based-verification D5). The implementer keeps the old order.
+- The prompt names at most one page of the feature map, and only its path: the page is prose that can be old, so the code and a real run win (risk-based-verification D6).
+- A page matches by the commands under its entry heading and by the paths that its text names. Commands from the rest of a page are setup steps and would match most cells. A tie gives no page, so a cell that only says `bee worktree merge` gets none while two pages list that command. A shared path such as a config file is a weak match.
+
+## A project that ignores its bee config
+
+Read when: a record, a merge or a cap names `.bee/config.json` as changed although git shows a clean tree, or a run once said `git ignores the test input`.
+
+- Why a hash beside the tree: an ignored file cannot enter the content tree, and refusing such a tree left each record of the project unproven, so each merge needed a waiver. The config decides what runs, so it is held by its own blob hash instead. The tree and the hash travel as one value, so a reader cannot compare one and forget the other.
+- An ignored file under `.bee/verify/` is scratch and counts for nothing.
+- Rejected at the cap: comparing only the listed files. An empty or short list then hid a changed input, so the inputs of every trailer commit of the cell are compared too, each against the newest of them: with one commit only, a second round hid the files of the first.
 
 ## Data Dictionary
 
@@ -77,7 +124,7 @@ lifecycle.
 - A red verification result refuses cell completion and merge unconditionally.
 - A cell proves itself with its related tests; the feature-end run happens once per feature, never per cell, and a leader never re-runs a worker's recorded proof.
 - Proof lines must name fresh command output and valid scope justifications.
-- `bee test --affected` errs to the full suite: any doubt about the map, the base or a changed code path costs run time, and a skipped test would cost a false green (deep-verify-stage D2). A command from the map that exits 0 with zero tests is red, because a filter that matches nothing proves nothing (D3). In `bee test` the count comes from the line shapes of each runner, colour codes removed, and is summed over one output, so zero means that the counts that were found sum to zero, not that no other runner ran a test. A runner with no counter is never called zero, because a log line or a test name can hold the words of an empty run. Not caught: the Node dot reporter, a Node name filter that still counts the file as one test, and `go test -json`; the pytest and jest or vitest line shapes are written from knowledge, not from a run. The finish check of a cell keeps the older, narrower read, because a one-line proof puts its command before the first output line, and the per-line counters refused a green Go proof there. A green record of an affected run says nothing about the rest of the tree, so the claim door reads it as an unknown base, not as a green one.
+- `bee test --affected` errs to the full suite: any doubt about the map, the base or a changed code path costs run time, and a skipped test would cost a false green (deep-verify-stage D2). A command that exits 0 with zero tests is red in each scope, full, affected, declared and cell run, because a filter that matches nothing proves nothing (D3; risk-based-verification D4). A diff that selects no command runs nothing and writes no record. In `bee test` the count comes from the line shapes of each runner, colour codes removed, and is summed over one output, so zero means that the counts that were found sum to zero, not that no other runner ran a test. A runner with no counter is never called zero, because a log line or a test name can hold the words of an empty run. Not caught: the Node dot reporter, a Node name filter that still counts the file as one test, and `go test -json`; the pytest and jest or vitest line shapes are written from knowledge, not from a run. The finish check of a cell keeps the older, narrower read, because a one-line proof puts its command before the first output line, and the per-line counters refused a green Go proof there. A green record of an affected run says nothing about the rest of the tree, so the claim door reads it as an unknown base, not as a green one.
 - A test that drives a POSIX shell script, a Unix symlink or `PermissionsExt` carries `#[cfg(unix)]`, so the Windows lane still compiles (windows-test-build D1). The break came back in 2.123.0 through two sh-fake `waggledance` fixtures; a fixture file whose every test needs the fake takes a file-level `#![cfg(unix)]` (windows-test-build-2 D1). `cargo check --tests --target x86_64-pc-windows-gnu` reproduces the Windows build break on Linux. When a build-red Windows lane compiles again, the test failures it was hiding go to the backlog, not into the build fix (windows-test-build D2).
 - The `verify-app` feature map is prose that people and agents keep; no command reads or writes it (lean-like-pstack D5). `bee-verify-upkeep` is the audit that the owner types. The 2026-11-12 pass edits only the `.bee/verify/verify-app/` source and re-renders it with `bee onboard --apply` (verify-map-upkeep-2 D1). It files product defects to the backlog, never into the map change (verify-map-upkeep-2 D2). It ships only corrections proven live or cited from source (verify-map-upkeep-2 D3). Runnable gate fixtures live in `.bee/verify/verify-app/fixtures/`.
 - Alongside `verify-app`, bee supports project-local formal verification skills under `.bee/verify/<name>/` (for example `.bee/verify/formal-cell-lifecycle`), created by `bee-formal-verifying` (with `skills/bee-formal-verifying/references/statechart.md` for reading TLA+ and TLC results) and brought back in line after unverified code changes by `bee-formal-upkeep` (pstack-guide-gaps D1, D2; they ship through the plugin skill trees, not the hub, pstack-guide-gaps D6).

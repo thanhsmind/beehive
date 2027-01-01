@@ -34,9 +34,10 @@ produced on the base commit, before this change; give it when you already
 have that run.
 
 Prove the behavior with checks that exist first
-(`.bee/expertise/tests.md`). Write a test only when a material gap stays
-open, or when a project rule or the user asks for unit tests or a TDD flow;
-that request is binding. For a bugfix, see the failure before the fix. A
+(`.bee/expertise/tests.md`). A test that protects a behavior worth keeping is
+allowed, most of all a unit test of pure logic in memory; no change must add
+one. A project rule or the user that asks for unit tests or a TDD flow is
+binding. For a bugfix, see the failure before the fix. A
 command or journey that exists already can be that red.
 
 ## Expanded Commands

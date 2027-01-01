@@ -8,9 +8,10 @@ description: "Apply when you fix a reported bug or a failing behavior, before yo
 Run a check that reproduces the report and watch it fail for the reported
 reason — the same wrong value, the same error — through the cheapest path that
 exists. A command, request, contract or test that exists already is enough.
-Write a new test only when no existing path can show the failure, or when the
-user or a project rule asks for TDD or a new test. Only then write the fix, and
-re-run the same check for the green.
+A test that protects a behavior worth keeping is allowed, most of all a unit
+test of pure logic in memory. No change must add one. Add no quota, stress test,
+restored old test or new test layer unless the user or a project rule asks. After
+the red, write the fix, and re-run the same check for the green.
 
 Write "green", "passing", or "fixed" only beside output from a run you just
 made. If you have not run it, say so.

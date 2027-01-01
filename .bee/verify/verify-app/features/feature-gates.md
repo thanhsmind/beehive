@@ -10,7 +10,8 @@ records who approved, when, and under what bypass level.
 - `feature-start` starts a feature and resets all four gates.
 - `route-set` records the triage (class, lane, flags, product-file count).
 - `gate-preview` parses plan cell packets, validates required fields, records the preview hash (`gate_preview.plan_sha256`), and gates shape approval.
-- `gate-merge` approves shape and execution together in one call.
+- `gate-merge` approves shape and execution together in one call. It previews a
+  new or changed `plan.md` itself and adds the cells of the packet.
 - `gate-named` approves or unapproves a single named gate.
 - `gate-audit` an auto approval records its bypass level and reason.
 
@@ -57,31 +58,38 @@ Preconditions:
   (`action`, `verify`, `files`, `read_first`, `must_haves`), and writes
   `gate_preview` (`feature`, `plan_sha256`, `previewed_at`, `cells`) in
   `.bee/state.json`; `approved_cell_packet` is copied from that preview at
-  shape or merged approval. Shape approval strictly
+  shape or merged approval. `gate --name shape` strictly
   refuses if preview is absent or stale, and `cells add` validates cell packet
   hashes against this preview. No automatic check covers these refusals, the preview fields or the path
   through Pi.
 - **The merged gate refuses in a fixed order.** Before the context is put it
   refuses for the missing CONTEXT. With the context but no `plan.md` it refuses
-  `plan.md does not exist`. With `plan.md` but no preview it refuses
-  `missing gate preview`. After a preview, an edit to `plan.md` makes it refuse
-  `stale gate preview`.
+  `plan.md does not exist`.
+- **A named shape approval needs a current preview.** Run
+  `control-bee cli -- gate --name shape --approved true --json`. With `plan.md`
+  but no preview it refuses `missing gate preview`. After a preview, an edit to
+  `plan.md` makes it refuse `stale gate preview`.
 - **Approve the merged gate.** Run
   `control-bee cli -- gate --merge --approved true --json`. The payload's
-  `approved_gates` now has `shape: true` and `execution: true`, with `context`
-  and `review` still `false` and `uat: false`.
-- **An approval can refuse before it writes.** Six preconditions guard it, each
-  zero-mutation (`state_group/set_gate.rs`): a plan carrying unresolved
+  `approved_gates` now has `context: true`, `shape: true` and `execution: true`,
+  with `review` still `false` and `uat: false`. With no preview, or after an edit
+  to `plan.md`, the same call runs the preview first: `ran` reads
+  `["preview", "cells add"]` and `cells_added` reads `2`. A second call adds no
+  cell and reports `cells_added: 0`.
+- **An approval can refuse.** Six preconditions guard it, and a refusal approves
+  no gate (`state_group/set_gate.rs`). A refused merged approval can leave its
+  fresh preview and conflict review behind. The preconditions: a plan carrying unresolved
   load-bearing claims refuses; a missing or empty CONTEXT read set refuses; a
-  shape or merged approval refuses if `gate_preview` (`approved_cell_packet`) is
-  missing or stale with respect to `plan.md`; an owner-first path refuses
+  named shape approval refuses if `gate_preview` is missing or stale with respect
+  to `plan.md`, and a merged approval refuses if its own preview fails (not on
+  the `tiny`, `small` and `docs` modes); an owner-first path refuses
   `GATE_OWNER_FIRST` under `--actor auto`;
   a `high-risk` lane refuses an execution or merged approval while `advisor_ref`
   is missing or stale; and a LANE target refuses while the plan-time conflict
   review is absent or was derived against a different `plan_rev`. The conflict refusal fires
   only for a lane target — `start-feature --as-lane` or
   `gate --merge --lane <f>` — and its remedy is
-  `state plan-conflicts derive --lane <f>`.
+  `state plan-conflicts derive --lane <f>`, which the merged approval runs itself.
 - **Approve one named gate.** Run
   `control-bee cli -- gate --name uat --approved true --json`. Only
   `approved_gates.uat` flips.
@@ -106,7 +114,7 @@ Preconditions:
 - An owner-first path keeps the merged gate human. With a cell on
   `db/migrations/001.sql` under a high-risk route with `data-model`,
   `gate --merge --approved true --actor auto` refuses `GATE_OWNER_FIRST`
-  and writes nothing; the same call with `--actor user` approves.
+  and approves no gate; the same call with `--actor user` approves.
 - The `uat` gate is never bypass-approved. A recipe that auto-approves every gate
   will not get `uat` for free.
 - Starting a feature resets all four gates. A recipe that approves gates first
