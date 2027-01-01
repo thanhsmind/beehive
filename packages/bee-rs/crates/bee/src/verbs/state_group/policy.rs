@@ -822,6 +822,7 @@ pub(crate) fn run_start_feature(flags: Flags, use_json: bool, t0: Instant) -> Op
                 Some(v) => jsjson::js_to_string(v),
             }
         );
+        crate::herding::paseo::rename_leader(&ctx.root, &record_feature);
         Ok(Out::Emit(Value::Object(legacy), text, 0))
     })();
     finish(&ctx, out)

@@ -2554,13 +2554,32 @@ fn wait_for_round_driven(
     )
 }
 
+fn read_cell_record(main_root: &Path, cell_id: &str) -> Option<Value> {
+    let path = main_root.join(".bee").join("cells").join(format!("{cell_id}.json"));
+    match crate::fsutil::read_json(&path) {
+        crate::fsutil::ReadJson::Parsed(cell) => Some(cell),
+        _ => None,
+    }
+}
+
+fn planned_session_name(opts: &Options) -> String {
+    let cell = opts.cell_id.as_deref().and_then(|id| read_cell_record(&opts.main_root, id));
+    let field = |key: &str| cell.as_ref().and_then(|c| c.get(key)).and_then(Value::as_str);
+    cs::session_name(
+        opts.cell_id.as_deref(),
+        opts.seat.as_deref(),
+        opts.role.as_deref().or_else(|| field("role")),
+        opts.feature.as_deref(),
+        field("title"),
+        &opts.job_id,
+    )
+}
+
 fn resolve_job_feature(main_root: &Path, flag: Option<&str>, cell_id: Option<&str>) -> Option<String> {
     let clean = |f: &str| Some(f.trim().to_string()).filter(|f| !f.is_empty());
     flag.and_then(clean)
         .or_else(|| {
-            let path = main_root.join(".bee").join("cells").join(format!("{}.json", cell_id?));
-            let crate::fsutil::ReadJson::Parsed(cell) = crate::fsutil::read_json(&path) else { return None };
-            cell.get("feature").and_then(Value::as_str).and_then(clean)
+            read_cell_record(main_root, cell_id?)?.get("feature").and_then(Value::as_str).and_then(clean)
         })
         .or_else(|| {
             crate::verbs::state_group::session_binding(None, main_root).ok().and_then(|(_, lane)| lane)
@@ -3865,7 +3884,7 @@ fn execute_paseo_steered(
     };
 
     let agent_name = opts.agent.as_deref().unwrap_or("paseo");
-    let mut argv = paseo::run_argv(
+    let argv = paseo::run_argv(
         spec,
         &opts.job_id,
         &opts.cwd.display().to_string(),
@@ -3874,11 +3893,8 @@ fn execute_paseo_steered(
         agent_name,
         opts.cell_id.as_deref(),
         workspace.as_deref(),
+        &planned_session_name(opts),
     );
-    if opts.claude_session.is_some()
-        && let Some(at) = argv.iter().position(|a| a == "--title") {
-            argv[at + 1] = cs::session_name(opts.cell_id.as_deref(), opts.seat.as_deref(), &opts.job_id);
-        }
     let spawned_at_ms = now_ms();
     let run_res = cli.call_as_caller(&argv);
     let agent_id = match run_res {
@@ -4131,7 +4147,7 @@ fn execute_claude_session_paced(
     settings_env.extend(opts.pane_env_passthrough.clone());
     let spawn_env: BTreeMap<String, String> = paseo_env_pairs(child_env).into_iter().collect();
 
-    let planned_name = cs::session_name(opts.cell_id.as_deref(), opts.seat.as_deref(), &opts.job_id);
+    let planned_name = planned_session_name(opts);
     let argv = cs::spawn_argv(
         &planned_name,
         &session.model,

@@ -12,7 +12,7 @@ bee:
   sources: [docs/history/claude-sub-session-dispatch/CONTEXT.md, docs/history/claude-sub-session-dispatch/plan.md, docs/history/report-usage-herding/plan.md, docs/history/paseo-visible-sessions/CONTEXT.md]
   authoritative_for: "bee-herding: the claude-session transport, its spawn argv and poll decisions, steer_to, and the dispatch door switch that selects it"
   owns.code: [packages/bee-rs/crates/bee/src/herding/claude_session.rs]
-  anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs]
+  anchors: [packages/bee-rs/crates/bee/src/herding/claude_session.rs, packages/bee-rs/crates/bee/src/herding/run.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/report_usage.rs, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/herding/paseo.rs, packages/bee-rs/crates/bee/src/verbs/feature_group.rs, packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs]
   verified_at: 2026-12-18
   verified_commit: 2d1bfb38cf71c4ee609ab5965b60cb0401b622f4
 ---
@@ -43,7 +43,7 @@ claude --bg --name <name> --model <model> [--effort <effort>] --permission-mode 
 
 - The working directory is the `--cwd` of the run.
 - The command is `claude` unless `herding.claude_command` names another binary.
-- The name is `bee-<cell id, or seat, or run>-<last 12 characters of the job id>`.
+- The name shows the task. See "Session names".
 - The prompt is the pointer prompt for `brief-1.txt`.
 - `--settings` carries `worktree.bgIsolation: "none"` and an `env` object with `BEE_HERDING_WORKER`, `BEE_HERDING_JOB_ID` and, for a read-only run, `BEE_HERDING_READ_ONLY`. The Claude supervisor starts the session, not bee, so the child environment of the spawn call does not reach the worker. The settings `env` object does.
 - The id comes from the line `backgrounded · <id> · <name>` on stdout. No such line is a `spawn_failed` outcome that names the output.
@@ -53,6 +53,25 @@ Why `bgIsolation: "none"`: without it the session moves itself into a new `.clau
 Why bee spawns it: a `claude` call from a shell in a worktree is refused by the worker-outward guard, because it starts another agent. The guard never judges `bee` itself, so the spawn runs inside bee.
 
 A `--read-only` run sets `BEE_HERDING_READ_ONLY=1` and refuses before spawn when the Claude worker guard is missing, as a Paseo `claude` run does (claude-read-only D1-D5).
+
+## Session names
+
+(task-names D1-D5)
+
+A name shows the task, so the session list tells which session does which work.
+
+- A worker with a cell: `<cell id> · <role> · <cell title> · <tail>`.
+- A worker with no cell: `<seat or role> · <feature> · <tail>`. With no seat and no role, the first part is `run`.
+- A leader: `<project> · <feature>`. A leader that `bee lead dispatch` opens shows the first line of its task in place of the feature, until it starts a feature.
+
+A part that bee does not know is left out. bee cuts the task text of a cell title or of a dispatch task to 40 characters. The short tail comes from the job id and keeps two runs of one cell apart.
+
+bee renames the session of the caller each time the caller starts a feature, so a leader that waggledance opened gets the name too (D1). The rejected options were a change in waggledance, which this rename makes unnecessary, and a hook that renames at each prompt, which calls Paseo at each turn.
+
+The rename has these limits:
+
+- It runs only when `PASEO_AGENT_ID` is set, and never in a herding worker.
+- A name is only a label (D5). A rename that fails, is slow or finds no Paseo does not stop or fail the bee command. bee waits a few seconds at most and ignores the error.
 
 ## Inside Paseo
 
@@ -65,7 +84,7 @@ Inside Paseo means `PASEO_AGENT_ID` or `PASEO_CLI` is set and not empty. In that
 - provider `claude/<model>`
 - `--thinking <effort>`, from `--session-effort`
 - `--mode bypassPermissions`
-- title `bee-<cell id, or seat>-<last 12 characters of the job id>`
+- the title is the session name of the run (see "Session names")
 - the workspace that the paseo-worktree-workspace D4 resolution picks
 
 The job record has transport `paseo`, with `session_model` and `session_effort` next to it. The Paseo loop applies: bee archives the agent when the run finishes, and `steer_to` is recorded as for any Paseo Claude run.
@@ -89,7 +108,7 @@ After every outcome except `died`, bee runs `claude stop <id>`, so a finished, i
 
 ## Steering: `steer_to`
 
-The job record and the run JSON carry `session_id` and `steer_to` (claude-sub-session-dispatch D1). `steer_to` is the name `claude --bg` prints for the session, or the planned `bee-<label>-<tail>` name when that output names none. `bee herding status --job <id>` prints `steer_to=<name>`. A leader sends `SendMessage` to that name to steer the worker.
+The job record and the run JSON carry `session_id` and `steer_to` (claude-sub-session-dispatch D1). `steer_to` is the name `claude --bg` prints for the session, or the planned session name when that output names none. It is always the full name, with each ` · ` part, because a leader sends messages to it (task-names D4). A reader of the `backgrounded` line must keep the separators inside the name: a split at each `·` cuts the name after its first part. `bee herding status --job <id>` prints `steer_to=<name>`. A leader sends `SendMessage` to that name to steer the worker.
 
 Steering is not a transcript read. The rule that a leader never reads a worker's transcript, pane log or activity stream stays in force.
 
@@ -121,8 +140,9 @@ A claude-session worker writes its own transcript, outside the leader's transcri
 
 ## Pointers
 
-- Transport helpers, argv builders, id and listing parsers, poll watch: `packages/bee-rs/crates/bee/src/herding/claude_session.rs`.
+- The name builders (`session_name`, `leader_name`), transport helpers, argv builders, id and listing parsers, poll watch: `packages/bee-rs/crates/bee/src/herding/claude_session.rs`.
 - The run path and its poll loop (`execute_claude_session`, `wait_for_round_claude`): `packages/bee-rs/crates/bee/src/herding/run.rs`.
+- The leader rename (`rename_leader`): `packages/bee-rs/crates/bee/src/herding/paseo.rs`. Its callers are the two feature-start paths, `packages/bee-rs/crates/bee/src/verbs/feature_group.rs` and `packages/bee-rs/crates/bee/src/verbs/state_group/policy.rs`.
 - The status line that prints `steer_to`: `packages/bee-rs/crates/bee/src/herding.rs`.
 - The herded-session read in the completion report (`herded_transcripts`): `packages/bee-rs/crates/bee/src/verbs/report_usage.rs`.
 - The dispatch door arm, the switch, the PATH fallback and the command builder (`claude_session_command`): `packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs`.

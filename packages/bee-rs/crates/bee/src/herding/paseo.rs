@@ -174,6 +174,21 @@ pub fn paseo_command(cfg: &Value) -> String {
         .unwrap_or_else(|| "paseo".to_string())
 }
 
+const RENAME_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
+
+pub(crate) fn rename_leader(main_root: &Path, feature: &str) {
+    if crate::hooks::herding_worker_marker_set() {
+        return;
+    }
+    let Some(agent) = std::env::var("PASEO_AGENT_ID").ok().filter(|v| !v.trim().is_empty()) else {
+        return;
+    };
+    let name = super::claude_session::leader_name(main_root, feature);
+    let argv = ["agent", "update", agent.trim(), "--name", &name].map(str::to_string);
+    let cfg = crate::state::read_config_value(main_root);
+    let _ = RealPaseoCli::new(paseo_command(&cfg)).with_timeout(RENAME_TIMEOUT).call(&argv);
+}
+
 pub fn run_argv(
     spec: &PaseoSpec,
     job_id: &str,
@@ -183,6 +198,7 @@ pub fn run_argv(
     agent: &str,
     cell_id: Option<&str>,
     workspace: Option<&str>,
+    title: &str,
 ) -> Vec<String> {
     let mut argv = vec![
         "run".to_string(),
@@ -215,12 +231,8 @@ pub fn run_argv(
     argv.push("--cwd".to_string());
     argv.push(cwd.to_string());
 
-    let title = match cell_id.filter(|c| !c.trim().is_empty()) {
-        Some(c) => format!("{c} {agent}"),
-        None => format!("{agent} {job_id}"),
-    };
     argv.push("--title".to_string());
-    argv.push(title);
+    argv.push(title.to_string());
 
     argv.push("--label".to_string());
     argv.push(format!("bee_job={job_id}"));

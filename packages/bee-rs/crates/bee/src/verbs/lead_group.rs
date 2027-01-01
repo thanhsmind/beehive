@@ -1,4 +1,5 @@
 use crate::fsutil::write_json_atomic;
+use crate::herding::claude_session::{cut_title, leader_name};
 use crate::herding::paseo::{self, PaseoCli, PaseoSpec, PaseoState};
 use crate::hooks::session_role::{Board, BoardAsk, BoardRequest};
 use crate::jsjson;
@@ -209,7 +210,7 @@ fn open_leader(ctx: &Ctx, corr: &str, task: &str) -> Result<Value, String> {
     if let Some(sup) = &ctx.supervisor {
         env.push(("BEE_LEAD_SUPERVISOR".to_string(), sup.clone()));
     }
-    let argv = paseo::run_argv(&spec, corr, &ctx.root.to_string_lossy(), &env, &leader_prompt(corr, task), "leader", None, None);
+    let argv = paseo::run_argv(&spec, corr, &ctx.root.to_string_lossy(), &env, &leader_prompt(corr, task), "leader", None, None, &leader_name(ctx.root, &cut_title(&first_line(task))));
     let stdout = ctx
         .cli
         .call_as_caller(&argv)
