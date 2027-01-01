@@ -3953,7 +3953,7 @@ fn execute_paseo_steered(
     }
 
     let kind = opts.agent.as_deref().unwrap_or("paseo");
-    record_dispatch(&opts.main_root, opts, kind, &agent_id);
+    let started_at = record_dispatch(&opts.main_root, opts, kind, &agent_id);
 
     let silent_idle_occurred = std::cell::Cell::new(false);
     let started_at_ms = now_ms();
@@ -4006,11 +4006,9 @@ fn execute_paseo_steered(
 
     let closed_pane = handle_paseo_archive(cli, &agent_id, &outcome, opts.close_always);
 
-    ExecResult {
-        outcome,
-        pane_id: Some(agent_id),
-        closed_pane,
-    }
+    let res = ExecResult { outcome, pane_id: Some(agent_id.clone()), closed_pane };
+    record_outcome(&opts.main_root, opts, &agent_id, &started_at, &res);
+    res
 }
 
 const CLAUDE_SESSION_AGENTS_EVERY_TICKS: u32 = 10;
@@ -4166,7 +4164,7 @@ fn execute_claude_session_paced(
             closed_pane: true,
         };
     }
-    record_dispatch(&opts.main_root, opts, "claude-session", &session_id);
+    let started_at = record_dispatch(&opts.main_root, opts, "claude-session", &session_id);
 
     let decision = wait_for_round_claude(
         &bee_dir,
@@ -4212,7 +4210,9 @@ fn execute_claude_session_paced(
     };
 
     let closed = if matches!(outcome, RunOutcome::Died { .. }) { false } else { stop_claude_session(cli, &session_id) };
-    ExecResult { outcome, pane_id: Some(session_id), closed_pane: closed }
+    let res = ExecResult { outcome, pane_id: Some(session_id.clone()), closed_pane: closed };
+    record_outcome(&opts.main_root, opts, &session_id, &started_at, &res);
+    res
 }
 
 fn stop_claude_session(cli: &dyn ClaudeCli, session_id: &str) -> bool {
@@ -4559,7 +4559,7 @@ pub(super) fn execute_continue_paseo(opts: &Options, cli: &dyn PaseoCli) -> Exec
     }
 
     let kind = job_value.get("kind").or_else(|| job_value.get("agent")).and_then(Value::as_str).unwrap_or("paseo");
-    record_dispatch(&opts.main_root, opts, kind, &agent_id);
+    let started_at = record_dispatch(&opts.main_root, opts, kind, &agent_id);
 
     let main_cfg = read_main_config(&opts.main_root);
     let agent_name = opts
@@ -4621,11 +4621,9 @@ pub(super) fn execute_continue_paseo(opts: &Options, cli: &dyn PaseoCli) -> Exec
 
     let closed_pane = handle_paseo_archive(cli, &agent_id, &outcome, opts.close_always);
 
-    ExecResult {
-        outcome,
-        pane_id: Some(agent_id),
-        closed_pane,
-    }
+    let res = ExecResult { outcome, pane_id: Some(agent_id.clone()), closed_pane };
+    record_outcome(&opts.main_root, opts, &agent_id, &started_at, &res);
+    res
 }
 
 fn claude_alias_names(alias: &str, observed: &str) -> bool {
