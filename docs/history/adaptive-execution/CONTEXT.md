@@ -16,7 +16,7 @@ Beehive v3.9. The leader sees what the runs of a cell showed, at the moment it c
 - Each job keeps its own record: `.bee/mailbox/<job>/job.json` holds `cell_id`, `role`, `created_at` and `usage.total_tokens`; `result-<round>.json` holds `status`, `summary` and `found`.
 - The attempt budget reads `trace.attempts`, and only `cells block` and a blocker dissent write it (`packages/bee-rs/crates/bee/src/verbs/cells/util.rs:366`). `caf-2` ran 16 jobs with 14 blocked results and 0 attempts.
 - A run ends with the settle hint, the text the leader reads next (`run.rs:6556` and `:6563`).
-- A phrase check on the stored results: three content words in a row that return in blocked rounds. `caf-2` repeats from round 2 on. `hatonce-3` does not repeat. `cni-2`, which did progress, repeats three times by target names, so the signal shows its phrases and states a condition, never a verdict.
+- A phrase check on the stored results: three content words in a row that return in blocked rounds. `caf-2` repeats from round 2 on. `hatonce-3` repeats one time, in round 2, and then shows progress (corrected after the independent check). `cni-2`, which did progress, repeats three times by target names, so the signal shows its phrases and states a condition, never a verdict.
 - `snav-6` ended most rounds with status `done` while it rejected a new cell each time. A status fold cannot see that loop.
 
 ## Locked Decisions
