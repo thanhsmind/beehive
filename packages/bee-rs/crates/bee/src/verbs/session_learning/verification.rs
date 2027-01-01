@@ -451,7 +451,7 @@ fn job_record(main: &Path, id: &str) -> Option<JobRecord> {
 fn common_dir(dir: &Path) -> Option<PathBuf> {
     let out = run_git(dir, &["rev-parse", "--git-common-dir"]);
     let shown = out.stdout.filter(|_| out.status == Some(0))?;
-    std::fs::canonicalize(dir.join(shown.trim())).ok()
+    dunce::canonicalize(dir.join(shown.trim())).ok()
 }
 
 fn in_repository(main: &Path, cwd: &Path) -> bool {
@@ -1081,7 +1081,7 @@ mod tests {
 
     fn repository() -> (tempfile::TempDir, PathBuf) {
         let dir = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
         std::fs::create_dir_all(root.join("src")).unwrap();
         std::fs::write(root.join("src/a.rs"), "fn run_it() {}\n").unwrap();
         git(&root, &["init", "-q", "-b", "main"]);
@@ -1104,7 +1104,7 @@ mod tests {
             if path.is_dir() {
                 files_under(&path, out, root);
             } else {
-                out.insert(path.strip_prefix(root).unwrap().display().to_string());
+                out.insert(path.strip_prefix(root).unwrap().display().to_string().replace('\\', "/"));
             }
         }
     }

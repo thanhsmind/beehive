@@ -46,7 +46,7 @@ fn write_run(control: &Path, run: &CellRun) -> std::io::Result<()> {
 }
 
 fn canonical(path: &Path) -> String {
-    path.canonicalize().unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().into_owned()
+    dunce::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()).to_string_lossy().into_owned()
 }
 
 fn cell_files(files: &[Value]) -> Vec<String> {

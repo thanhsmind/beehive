@@ -360,7 +360,7 @@ pub(crate) fn left_line(left: &Value) -> String {
 }
 
 fn left_in(target: &Target, checkout: &Path) -> Vec<Left> {
-    let Ok(checkout) = std::fs::canonicalize(checkout) else { return Vec::new() };
+    let Ok(checkout) = dunce::canonicalize(checkout) else { return Vec::new() };
     let Some(name) = checkout.to_str().map(profile_name) else { return Vec::new() };
     let Ok(places) = build_places(target, &|owner| owner == checkout) else { return Vec::new() };
     let mut seen = HashSet::new();
@@ -370,7 +370,7 @@ fn left_in(target: &Target, checkout: &Path) -> Vec<Left> {
         .filter(|path| path.file_name().is_some_and(|file| file == name.as_str()))
         .filter(|path| {
             std::fs::symlink_metadata(path).is_ok_and(|meta| meta.is_dir())
-                && std::fs::canonicalize(path).is_ok_and(|real| !real.starts_with(&checkout))
+                && dunce::canonicalize(path).is_ok_and(|real| !real.starts_with(&checkout))
         })
         .map(|path| {
             let bytes = measure(&path, &mut seen).1;
@@ -398,7 +398,7 @@ fn state_totals(folders: &[Folder]) -> Map<String, Value> {
 }
 
 pub(crate) fn build_totals(main_root: &Path) -> Option<Value> {
-    let repository = std::fs::canonicalize(main_root).ok()?;
+    let repository = dunce::canonicalize(main_root).ok()?;
     let target = target_folder(std::env::var_os("CARGO_TARGET_DIR"), main_root)?;
     let places = build_places(&target, &|owner| is_inside(owner, &repository)).ok()?;
     Some(Value::Object(state_totals(&list_folders(&places, &repository))))
@@ -478,7 +478,7 @@ pub(crate) fn run_caches(flags: Flags, use_json: bool, t0: Instant) -> Option<Ex
         Pre::Emitted(code) => return Some(code),
     };
     let repository = ctx.main_root.as_deref().unwrap_or(&ctx.work_root);
-    let repository = std::fs::canonicalize(repository).unwrap_or_else(|_| repository.to_path_buf());
+    let repository = dunce::canonicalize(repository).unwrap_or_else(|_| repository.to_path_buf());
     let target = target_folder(std::env::var_os("CARGO_TARGET_DIR"), &ctx.work_root);
     let listed = match &target {
         Some(target) => build_places(target, &|owner| is_inside(owner, &repository))
@@ -495,7 +495,7 @@ mod tests {
 
     #[test]
     fn build_caches_only_a_provably_closed_owner_is_gone() {
-        let owner = "/repo/.claude/worktrees/x";
+        let owner = if cfg!(windows) { "C:/repo/.claude/worktrees/x" } else { "/repo/.claude/worktrees/x" };
         let name = profile_name(owner);
         let absent = Facts {
             is_link: false,
@@ -527,7 +527,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let checkout = dir.path().join("checkout");
         std::fs::create_dir(&checkout).unwrap();
-        let checkout = std::fs::canonicalize(checkout).unwrap();
+        let checkout = dunce::canonicalize(checkout).unwrap();
         let folder = dir.path().join("target").join(profile_name(checkout.to_str().unwrap()));
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("artifact"), [7u8; 8192]).unwrap();
@@ -543,10 +543,11 @@ mod tests {
     #[test]
     fn build_caches_a_sibling_counts_only_with_an_owner_in_this_repository() {
         let dir = tempfile::tempdir().unwrap();
-        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let root = dunce::canonicalize(dir.path()).unwrap();
         let repository = root.join("repo");
         let checkout = repository.join(".claude/worktrees/x");
         std::fs::create_dir_all(&checkout).unwrap();
+        let checkout = dunce::canonicalize(checkout).unwrap();
         let name = profile_name(checkout.to_str().unwrap());
         let folder = |target: &str, name: &str, owner: Option<&Path>| {
             let folder = root.join("targets").join(target).join(name);
