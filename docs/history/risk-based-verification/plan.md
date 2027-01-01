@@ -1198,6 +1198,64 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "rbv-17",
+  "feature": "risk-based-verification",
+  "title": "Repair the drive script that stops before the cap and the merge close",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rbv-16"
+  ],
+  "decisions": [
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+   ".bee/verify/verify-app/control-bee",
+   ".claude/skills/verify-app/control-bee",
+   ".agents/skills/verify-app/control-bee",
+   ".bee/verify/verify-app/features/cells-and-proof.md",
+   ".bee/verify/verify-app/features/feature-gates.md",
+   ".bee/verify/verify-app/features/worktree-and-close.md",
+   ".claude/skills/verify-app/features/cells-and-proof.md",
+   ".claude/skills/verify-app/features/feature-gates.md",
+   ".claude/skills/verify-app/features/worktree-and-close.md",
+   ".agents/skills/verify-app/features/cells-and-proof.md",
+   ".agents/skills/verify-app/features/feature-gates.md",
+   ".agents/skills/verify-app/features/worktree-and-close.md"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   ".bee/verify/verify-app/control-bee"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "This cell repairs a check, no product code. control-bee drive --full fails at three features, on main and on this branch in the same way: feature-gates, cells-and-proof and worktree-and-close. Cause, read from the saved outputs: bee gate --merge now runs the preview again and adds the cells of the packet, so the step that expects a refusal for an old preview passes, and the step that adds demo-note-1 by hand is refused as a duplicate. The script then never reaches the cap and the close. Repair the script at these steps so that it checks the behavior the program has now: read docs/knowledge/areas/workflow-state/gates.md for what the gate promises, and keep each other assertion. After that the caps of green:live name an evidence directory, which the cap now refuses: name a file with content. Add one cap of green:unit to cells-and-proof: refused with no run record, then bee test --cell, then capped. Do not weaken an assertion to get a green; name each one that you change and why in the report of the job. Correct the same sentences in the three feature pages when they are wrong, also the green:live line of the self-cap step that names no evidence. Keep the copies equal with dev regen of the program built from this worktree, and check with git status that only files of this worktree changed. Use VERIFY_HOME inside .bee/tmp of this worktree. Run drive --full and report its lines.",
+  "verify": "bash .bee/verify/verify-app/control-bee build && VERIFY_HOME=\"$PWD/.bee/tmp/vh-rbv-17\" bash .bee/verify/verify-app/control-bee drive --full",
+  "must_haves": {
+   "why": "A drive that stops early hides the cap and the merge from each later check.",
+   "truths": [
+    "drive --full prints no FAIL line on this branch",
+    "A cap of green:unit with no run record is refused in the drive, and it caps after bee test --cell",
+    "Each changed assertion is named with its reason"
+   ],
+   "out_of_scope": [
+    "A change of the program",
+    "New drive features"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
