@@ -32,7 +32,7 @@ fn assigned_secret(text: &str) -> bool {
     SECRET_KEYS.iter().any(|key| {
         flat.match_indices(key).any(|(at, _)| {
             let rest = flat[at + key.len()..].trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-');
-            let rest = rest.strip_prefix(['"', '\'']).unwrap_or(rest).trim_start();
+            let rest = rest.trim_start_matches(|c: char| c.is_whitespace() || "*`_~\"'".contains(c));
             rest.strip_prefix([':', '=']).is_some_and(holds_value)
         })
     })
