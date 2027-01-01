@@ -66,6 +66,7 @@ pub mod status_full;
 pub mod supervisor;
 pub mod team_profiles;
 pub(crate) mod test_impact;
+pub(crate) mod test_inputs;
 pub mod test_runner;
 pub mod timings;
 pub mod skillstation_group;

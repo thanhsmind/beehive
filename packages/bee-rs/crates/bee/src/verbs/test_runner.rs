@@ -46,7 +46,8 @@ use crate::registry::check_manifest_drift;
 use crate::roots::{resolve_store_root_any as resolve_store_root, Roots};
 use crate::state::read_config_raw;
 use crate::verbs::cells::finish_support::{count_before, libtest_tests_run};
-use crate::verbs::test_impact::{changed_files, select, Change, Selection};
+use crate::verbs::test_impact::{changed_files, input_globs, select, Change, Selection};
+use crate::verbs::test_inputs::{changed_inputs, content_tree};
 use crate::verbs::{emit_no_root_error, emit_unsupported_root, record_timing};
 use serde_json::{Map, Value};
 use std::ffi::OsString;
@@ -57,7 +58,7 @@ use std::time::Instant;
 /// TEST_RESULTS_RELATIVE (lib/test-runner.mjs:30).
 const TEST_RESULTS_RELATIVE: &str = ".bee/logs/test-results.json";
 
-const ZERO_TESTS_EXCERPT: &str = "bee test: this command ran 0 tests, so it proves nothing — fix its filter in test_impact";
+const ZERO_TESTS_EXCERPT: &str = "bee test: this command ran 0 tests, so it proves nothing — fix its filter in commands.test or test_impact";
 
 enum Request {
     Declared,
@@ -244,6 +245,12 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
             }
             let mut lines: Vec<String> = scope.summary(commands.len()).into_iter().collect();
             lines.extend(render_test_command_lines(&run));
+            if !run.inputs_changed.is_empty() {
+                lines.push(format!("✗ inputs changed during the run: {}", run.inputs_changed.join(", ")));
+            }
+            if let Some(cause) = &run.unknown_content {
+                lines.push(format!("content tree: unknown — {cause}; this record proves no worktree at the merge door"));
+            }
             let green = run.green;
             let mut result = Map::new();
             result.insert("green".into(), Value::Bool(green));
@@ -257,6 +264,9 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
             if !matches!(scope, RecordScope::Declared) {
                 result.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
             }
+            if !run.inputs_changed.is_empty() {
+                result.insert("inputs_changed".into(), Value::from(run.inputs_changed.clone()));
+            }
             if let Some(w) = warning {
                 result.insert("shared_target_warning".into(), Value::from(w));
             }
@@ -266,8 +276,13 @@ fn run(request: Request, use_json: bool, t0: Instant) -> Option<ExitCode> {
                 ));
                 (result, lines.join("\n"), 0u8)
             } else {
-                let first = first_failure_line(&run)
-                    .unwrap_or_else(|| "see the failure excerpt in the record".to_string());
+                let first = first_failure_line(&run).unwrap_or_else(|| {
+                    if run.inputs_changed.is_empty() {
+                        "see the failure excerpt in the record".to_string()
+                    } else {
+                        "run bee test again with no edit during the run".to_string()
+                    }
+                });
                 lines.push(format!("next: {first} — fix before capping"));
                 (result, lines.join("\n"), 1u8)
             }
@@ -440,6 +455,8 @@ struct TestRun {
     ran_at: String,
     green: bool,
     commands: Vec<CommandResult>,
+    inputs_changed: Vec<String>,
+    unknown_content: Option<String>,
     /// Set when the record write failed (Node throws there).
     write_error: Option<String>,
 }
@@ -589,6 +606,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     let ran_at = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string();
     let mut results: Vec<CommandResult> = Vec::new();
     let mut green = true;
+    let start_tree = content_tree(root);
     for (index, command) in commands.iter().enumerate() {
         let started = Instant::now();
         let spawned = shell_command(shell)
@@ -614,9 +632,7 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
             output.push_str(&format!("\n[bee test] spawn error: {msg}"));
         }
         let exited_clean = spawned.is_ok() && exit == Some(0);
-        let ran_nothing = exited_clean
-            && matches!(scope, RecordScope::Affected { .. })
-            && output_ran_zero_tests(&output);
+        let ran_nothing = exited_clean && output_ran_zero_tests(&output);
         let passed = exited_clean && !ran_nothing;
         if !passed {
             green = false;
@@ -645,6 +661,16 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
             failure_log,
         });
     }
+    let content = start_tree.and_then(|start| {
+        let globs = input_globs(&read_config_raw(root));
+        let changed = changed_inputs(root, &start, &content_tree(root)?, &globs)?;
+        Ok((start, changed))
+    });
+    let (inputs_tree, inputs_changed, unknown_content) = match content {
+        Ok((tree, changed)) => (Some(tree), changed, None),
+        Err(cause) => (None, Vec::new(), Some(cause)),
+    };
+    green &= inputs_changed.is_empty();
     // The ONE normalized record: {ran_at, green, commands}.
     let mut record = Map::new();
     record.insert("ran_at".into(), Value::from(ran_at.clone()));
@@ -655,6 +681,9 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
     );
     record.insert("head".into(), checkout_head(root).map_or(Value::Null, Value::from));
     record.extend(scope.fields().map(|(k, v)| (k.to_string(), v)));
+    record.insert("checkout".into(), root.canonicalize().map_or(Value::Null, |p| Value::from(p.to_string_lossy().into_owned())));
+    record.insert("inputs_tree".into(), inputs_tree.map_or(Value::Null, Value::from));
+    record.insert("inputs_changed".into(), Value::from(inputs_changed.clone()));
     let write_error = write_json_atomic(
         &root.join(".bee").join("logs").join("test-results.json"),
         &Value::Object(record),
@@ -665,6 +694,8 @@ fn run_recorded(root: &Path, commands: &[String], shell: &str, scope: &RecordSco
         ran_at,
         green,
         commands: results,
+        inputs_changed,
+        unknown_content,
         write_error,
     }
 }
@@ -761,4 +792,28 @@ fn is_js_whitespace(c: char) -> bool {
 
 fn js_trim(s: &str) -> String {
     s.trim_matches(is_js_whitespace).to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::repo;
+
+    fn record_of(command: &str) -> (bool, Vec<String>) {
+        let dir = repo(&[("a.rs", "one")]);
+        let run = run_recorded(dir.path(), &[command.to_string()], posix_shell().unwrap(), &RecordScope::Declared);
+        (run.green, run.inputs_changed)
+    }
+
+    #[test]
+    fn test_inputs_an_input_that_changes_during_the_run_is_not_green() {
+        assert_eq!(record_of("echo two > a.rs"), (false, vec!["a.rs".to_string()]));
+        assert_eq!(record_of("echo x > new.rs"), (true, Vec::new()));
+    }
+
+    #[test]
+    fn test_inputs_a_full_run_of_zero_tests_is_not_green() {
+        assert!(!record_of("echo 'test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out'").0);
+        assert!(record_of("echo clippy is clean").0);
+    }
 }
