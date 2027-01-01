@@ -1149,7 +1149,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
     "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
    ]
   },
-  "behavior_change": true
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there."
  },
  {
   "id": "rbv-16",
