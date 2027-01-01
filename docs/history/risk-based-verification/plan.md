@@ -625,7 +625,7 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Build the due and states parts of contract:rbv-verification-upkeep of CONTEXT.md exactly. Add the kind verification to the plain list of bee upkeep due: not present when verification_upkeep.enabled is not true, due for one of the three reasons of the contract with that reason in the text, and the invoke bee upkeep verification run. Due reads state and file sizes only and calls no model. Add bee upkeep verification fixed --cause <id> --commit <sha>: the commit exists and touches the locus path, else a refusal with a FIX. Add bee upkeep verification checked --cause <id> --job <job> --held yes|no --note <text>: the fix commit is reachable from main, and the job started after that commit landed, has ended and belongs to this repository; --held no opens the cause again and keeps the history of the try. An owner cause gets its state by the same verbs. Nothing in cells finish, cells cap, close, worktree merge or a hook calls this module; prove it with a search in your report. Document the config keys in docs/config-reference.md with the default off and the way to switch off. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings.",
+  "action": "Build the due and states parts of contract:rbv-verification-upkeep of CONTEXT.md exactly. Add the kind verification to the plain list of bee upkeep due: not present when verification_upkeep.enabled is not true, due for one of the three reasons of the contract with that reason in the text, and the invoke bee upkeep verification run. Due reads state and file sizes only and calls no model. Add bee upkeep verification fixed --cause <id> --commit <sha>: the commit exists and touches the locus path, else a refusal with a FIX. Add bee upkeep verification checked --cause <id> --job <job> --held yes|no --note <text>: the fix commit is reachable from main, and the job started after that commit landed, has ended and belongs to this repository; --held no opens the cause again and keeps the history of the try. An owner cause gets its state by the same verbs. Nothing in cells finish, cells cap, close, worktree merge or a hook calls this module; prove it with a search in your report. Document the config keys in docs/config-reference.md with the default off and the way to switch off. Tests: small unit tests in the changed file are allowed (D1); write only those that protect a listed truth, prefer pure functions, and give each a name that holds the word of the verify filter. First show one red on the present code. Run clippy one time at the end with -- -D warnings. The states part of CONTEXT.md now also says when new evidence opens a cause again and that a run prints the check order of a fixed cause: build both, in merge and in run of verification.rs. A comparable job is one of this repository that ended after the fix landed in main and whose cell shares a path, a verify command or a role with a job of the evidence of the cause; say this rule in the help text.",
   "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- verification_due",
   "must_haves": {
    "why": "The leader needs one switch and one due row that the existing schedule can use, and a report must never count as a repair.",
@@ -634,7 +634,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
     "With nothing new the kind is not due",
     "A cause is checked only with a fix commit in main and an ended job that started after it",
     "fixed with a commit that does not touch the locus is refused",
-    "--held no makes the cause confirmed again"
+    "--held no makes the cause confirmed again",
+    "New evidence dated after the repair landed opens a fixed or checked cause again; older evidence does not"
    ],
    "out_of_scope": [
     "A change to waggledance or its config",
@@ -667,7 +668,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-8",
    "rbv-9",
    "rbv-10",
-   "rbv-11"
+   "rbv-11",
+   "rbv-12"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -682,7 +684,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "609286ee-d1cf-463b-b17b-ee713c194b65",
    "65457e11-3fef-4788-8726-dc684566c40a",
    "d6feb8bb-10ad-47fc-ab66-dcc13db42870",
-   "db2e507d-59fa-47d1-add0-7013ce94fe81"
+   "db2e507d-59fa-47d1-add0-7013ce94fe81",
+   "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
   ],
   "files": [
    "docs/history/risk-based-verification/reports/rbv-7.md",
@@ -694,7 +697,7 @@ After the cells the leader runs `bee test --affected --base main` with the built
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "You did not write the code. Write your risk list and cases from CONTEXT.md, the Test matrix of plan.md and the diff against main before you read a report of an implementer; commit that list first or put its time in the report. Build the program of this checkout one time. Use one throwaway repository that control-bee launch makes, and keep its use small. Run each row of the Test matrix with the real program, and save the commands and short outputs in the evidence file. Include attacks: the same HEAD with two uncommitted diffs, a commit of tested content, a prompt file changed after the run, a run of another checkout, a cap with green:unit and no run, a hand-written run record, a feature with two workers in one worktree, an upkeep run that is stopped in the model turn. State plainly that a local file can be forged by a worker with shell access when that is true. Then the paper check of section 3 of the PRD: take five to ten past bugs of this repository from docs/knowledge/patterns, git log and capped cells, and for each write the condition that caused it, the smallest check that keeps it, and whether the six-row table would have picked a check that misses it. Read the pages that rbv-8 changed against the program and name each sentence that is not true. Repair no product code. Never run the full suite, no second clone, no load test. Commit the report.",
+  "action": "You did not write the code. Write your risk list and cases from CONTEXT.md, the Test matrix of plan.md and the diff against main before you read a report of an implementer; commit that list first or put its time in the report. Build the program of this checkout one time. Use one throwaway repository that control-bee launch makes, and keep its use small. Run each row of the Test matrix with the real program, and save the commands and short outputs in the evidence file. Include attacks: the same HEAD with two uncommitted diffs, a commit of tested content, a prompt file changed after the run, a run of another checkout, a cap with green:unit and no run, a hand-written run record, a feature with two workers in one worktree, an upkeep run that is stopped in the model turn. State plainly that a local file can be forged by a worker with shell access when that is true. Then the paper check of section 3 of the PRD: take five to ten past bugs of this repository from docs/knowledge/patterns, git log and capped cells, and for each write the condition that caused it, the smallest check that keeps it, and whether the six-row table would have picked a check that misses it. Read the pages that rbv-8 changed against the program and name each sentence that is not true. Repair no product code. Never run the full suite, no second clone, no load test. Commit the report. Also check the sync door repair of rbv-12 with two cells in one worktree, and that a worker brief made by the built program allows bee test --cell.",
   "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- upkeep verification status --json",
   "must_haves": {
    "why": "The writer of the code must not be the one who says it works.",
@@ -942,6 +945,54 @@ After the cells the leader runs `bee test --affected --base main` with the built
   },
   "behavior_change": true,
   "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there."
+ },
+ {
+  "id": "rbv-12",
+  "feature": "risk-based-verification",
+  "title": "Judge a cap by the commits of its own cell",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-2"
+  ],
+  "decisions": [
+   "862cd727-0dde-4031-8285-bce9526186de",
+   "f344cb57-be09-48b1-b9da-6d55c18e8ca6"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/sync_door.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair cause UC-527e129372 at its source. In cap_cell_with_origin of cells/handlers_close.rs the sync door fills touched_set from head_commit_numstat(&history_root), the HEAD commit of the shared worktree, so a cell is refused for the files of another cell that committed later. Take the files from the commits that carry the trailer of this cell instead; cell_commit_files of finish_support.rs reads them already, so reuse it and add no second reader. The listed files still count. A cell with no commit of its own is judged on its listed files. Do not loosen a check of sync_door.rs. Read the other caller of head_commit_numstat: it already asks for the trailer on HEAD; leave it. Show one red first: two cells in one repository, the second commits after the first, and the cap of the first is refused for a file of the second. The name of the test holds own_commit. Another worker edits docs/knowledge at the same time: never stage its files. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- own_commit",
+  "must_haves": {
+   "why": "Each wave of parallel cells pays for wrong refusals with a sync-ack that hides the true ones.",
+   "truths": [
+    "A later commit of another cell does not refuse a cap",
+    "A file of an own commit that the cap does not list is still judged",
+    "A cell with no commit is judged on its listed files"
+   ],
+   "out_of_scope": [
+    "A change of the rules in sync_door.rs"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
  }
 ]
 ```
