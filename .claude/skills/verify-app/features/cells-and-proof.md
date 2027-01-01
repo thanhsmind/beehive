@@ -19,7 +19,9 @@ refused outright, so "done" can never mean "I said so".
   before that rule.
 - `cell-cap-live-evidence` refuses a `green:live` cap whose scope reason names no
   evidence locator (a run URL, an absolute path, or a path containing
-  `evidence/`); the refusal names the three shapes.
+  `evidence/`), or whose named path is absent, empty or a directory.
+- `cell-cap-run-record` refuses a `green:unit` or `green:red-first` cap with no
+  matching run record of `bee test --cell <id>`.
 - `cell-cap-proof-match` refuses a cap whose proof line command does not match the
   approved cell verification command (`verify`). Descriptive proof prose is
   refused before disk writes. On success, trace records four structured fields:
@@ -48,10 +50,15 @@ refused outright, so "done" can never mean "I said so".
 Preconditions:
 
 - A launched sandbox, `control-bee doctor` fully `ok`.
-- Feature `demo-note` started and the merged gate approved from the
-  `fixtures/demo-note-plan.md` plan — see [feature-gates](./feature-gates.md) and
-  the Fixtures section of [README](./README.md). `cells add` accepts only the
-  packet the preview approved, so the cell comes from `fixtures/demo-note-1.json`.
+- Feature `demo-note` started, the `fixtures/demo-note-plan.md` plan previewed,
+  and the gates `context`, `shape` and `execution` approved one by one with
+  `gate --name <gate> --approved true` — see [feature-gates](./feature-gates.md)
+  and the Fixtures section of [README](./README.md). `gate --merge` adds the cells
+  of the packet itself, so after it each `cells add` below is refused with
+  `already exists`. `cells add` accepts only the packet the preview approved, so
+  the cell comes from `fixtures/demo-note-1.json`.
+- A cell caps one time. Drive a second accepted cap on `demo-note-2` after
+  `demo-note-1` is capped, or in a fresh sandbox.
 
 - **Validation refuses an incomplete cell.** Pipe a cell missing `action` and
   `verify`. Run
@@ -84,15 +91,19 @@ Preconditions:
   `result segment is "red" — a red is fix-first, never a cap`.
   `control-bee cli -- cells show --id demo-note-1 --json` still reports
   `status: "claimed"`.
+- **A `green:unit` cap with no run record is refused.** Re-run the same command
+  with the result segment changed to `green:unit`. The `.exit` file holds `1`,
+  the payload's `error` contains `no run record backs this pass` and names
+  `bee test --cell demo-note-1`, and the cell stays `claimed`.
 - **A green proof line caps it.** Run
-  `control-bee cli -- test --cell demo-note-1 --json` first, because `green:unit`
-  needs that run record. Then re-run the same command with the result segment
-  changed to `green:unit`. The payload reports `status: "capped"` and
+  `control-bee cli -- test --cell demo-note-1 --json`, which writes that run
+  record. Then run the same `green:unit` cap again. The payload reports `status: "capped"` and
   `trace.report.tests` holding the proof line verbatim.
 - **A `green:live` proof line with no evidence locator is refused.** Run
   `control-bee cli -- cells cap --id demo-note-1 --files NOTE.md --report '{"outcome":"note added","commit":"<sha>","files":["NOTE.md"],"tests":"test -f NOTE.md — green:live — checked","deviations":[]}' --json`.
   The `.exit` file holds a non-zero code and the payload's `error` contains
-  `names no evidence locator`. The message names the three locator shapes.
+  `names no evidence locator`. The message names
+  `docs/history/<feature>/evidence/` as the place for a saved output.
 - **A `green:live` proof line that names an evidence file caps it.** Read the
   evidence dir from `control-bee paths`. Re-run the same command with the reason
   segment changed to
@@ -115,7 +126,7 @@ Preconditions:
   No automatic check covers these refusals, the accepted cap, the trace fields or
   the path through Pi.
 - **Dispatched execution worker self-caps its cell.**
-  With feature `demo-cap` started, `plan.md` previewed, merged gate approved, and cell `demo-cap-1` added in worktree `repo--wt--demo-cap`, configure `team.<runtime>.code` to a herding worker (`agy-flash`).
+  With feature `demo-cap` started in worktree `repo--wt--demo-cap` and the merged gate approved, which adds cell `demo-cap-1` from `plan.md`, configure `team.<runtime>.code` to a herding worker (`agy-flash`).
   Run `VERIFY_CWD=repo--wt--demo-cap control-bee cli -- dispatch prepare --runtime claude --kind cell --cell demo-cap-1 --worker w1 --json`.
   The payload returns `tool: "Bash"` and a herding run command whose stdin carries the task text with the runnable `.bee/bin/bee cells finish` instruction as the terminal action:
   `Finish with: .bee/bin/bee cells finish --id demo-cap-1 --outcome "<one line>" --files <a,b> --report '<json>'`.
@@ -124,7 +135,7 @@ Preconditions:
   The worker executes, creates `DUMMY.txt`, commits with trailer `cell: demo-cap-1`, runs verification, and calls `cells finish` itself.
   Inspect the cell state from the main checkout without manual capping:
   `control-bee cli -- cells show --id demo-cap-1 --json`.
-  The cell reports `status: "capped"`, `trace.outcome: "Created DUMMY.txt with hello"`, `trace.capped_at` populated (`"2026-09-19T05:32:10.615Z"`), `trace.verify_command: "test -f DUMMY.txt"`, `trace.verify_output: "green:live"`, and `trace.report.tests` holding `"test -f DUMMY.txt — green:live — DUMMY.txt created with hello"`.
+  The cell reports `status: "capped"`, `trace.outcome: "Created DUMMY.txt with hello"`, `trace.capped_at` populated (`"2026-09-19T05:32:10.615Z"`), `trace.verify_command: "test -f DUMMY.txt"`, `trace.verify_output: "green:live"`, and `trace.report.tests` holding a proof line that names a saved output, such as `"test -f DUMMY.txt — green:live — DUMMY.txt created with hello, evidence docs/history/demo-cap/evidence/<file>"`. The cap refuses the same line without the evidence path.
 - **Proof.** Run `control-bee snapshot capped`. The snapshot's
   `cells/demo-note-1.json` shows `status: "capped"` with the green proof line on
   `trace.report.tests`, `git-log.txt` shows the commit the report names, and the

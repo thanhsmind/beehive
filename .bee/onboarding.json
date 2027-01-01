@@ -67,13 +67,13 @@
     "verify_skills": {
       ".claude/skills/verify-app": {
         "SKILL.md": "a3ea4e448cf932a6994c8e15f338e3d11e0173ffa9f626db0c199c229a7fc86e",
-        "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
+        "control-bee": "5b8ef2f10c4836325eeca9063e280446b28e7eb0e8e8c519d663bacf74c20cf0",
         "features/README.md": "447898cea03be7c443dac7aab5168d152b117ff9dfec28a9b3b1c9e16945e517",
-        "features/cells-and-proof.md": "0340cea303b3e56b4845937d0b9df65dcf464314ef0475eb5eb68955bbed3fc0",
+        "features/cells-and-proof.md": "0c431928a77b1f71cb33efe73ea6a4d9dad6016ee720a4d99b3deb597512548c",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "d4e1e7c1b5af819c7be15778f84ed665b088b0ab7a79d6efe1404a340391358f",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "ecf5de0f3b5a6c927cba64034b20cb2ef41a26a156a373e448e209cef73a2b2d",
+        "features/feature-gates.md": "5096427a03efa34a93ee7b9e2596f71530a91c3819a525ae040c8bbc283c0025",
         "features/onboard.md": "9649c6e51b51b9095728180845febb51602a26da76c70f259ee824ac05913605",
         "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
@@ -81,7 +81,7 @@
         "features/pi-runtime.md": "85082c6a469144f7b686d9489f34366ffcd453190408537faa7ebb01ca2c155f",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "17c465515d0795f759115c57b8eefce99ec04674d0707b5c571e8369a3ff06ba",
+        "features/worktree-and-close.md": "5475bbdb61fa08580fb84289c2a8d55355e1287055ff6267bcde7991cd0133f6",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
@@ -90,13 +90,13 @@
       },
       ".agents/skills/verify-app": {
         "SKILL.md": "a3ea4e448cf932a6994c8e15f338e3d11e0173ffa9f626db0c199c229a7fc86e",
-        "control-bee": "de60a7731fefee21ea84d359c75ccf377e817bdc3de80284137c360eee55257a",
+        "control-bee": "5b8ef2f10c4836325eeca9063e280446b28e7eb0e8e8c519d663bacf74c20cf0",
         "features/README.md": "447898cea03be7c443dac7aab5168d152b117ff9dfec28a9b3b1c9e16945e517",
-        "features/cells-and-proof.md": "0340cea303b3e56b4845937d0b9df65dcf464314ef0475eb5eb68955bbed3fc0",
+        "features/cells-and-proof.md": "0c431928a77b1f71cb33efe73ea6a4d9dad6016ee720a4d99b3deb597512548c",
         "features/codex-runtime.md": "edcefbbcea150284781deffe3cb7bc3d460c976b0c3bfa9df14e42605184abb2",
         "features/comment-guard.md": "d4e1e7c1b5af819c7be15778f84ed665b088b0ab7a79d6efe1404a340391358f",
         "features/config-layers.md": "f0304260cbfe5776a94fe23f7b8f96ebcb3f961872e07acb4095333259b0d224",
-        "features/feature-gates.md": "ecf5de0f3b5a6c927cba64034b20cb2ef41a26a156a373e448e209cef73a2b2d",
+        "features/feature-gates.md": "5096427a03efa34a93ee7b9e2596f71530a91c3819a525ae040c8bbc283c0025",
         "features/onboard.md": "9649c6e51b51b9095728180845febb51602a26da76c70f259ee824ac05913605",
         "features/orient-and-status.md": "edb202e73a67afacd2d16829ed0282fa2f8c880ed2a9eb37bc2ea5ba33fc7eb4",
         "features/pi-harness-dispatch.md": "45b17d46eca53b0039f9fb36c8ad62c57ac2c74927f94275aef0eb449b38cd03",
@@ -104,7 +104,7 @@
         "features/pi-runtime.md": "85082c6a469144f7b686d9489f34366ffcd453190408537faa7ebb01ca2c155f",
         "features/semantic-role-routing.md": "a223a68066782928c8b1cd8f8f3f9e5c01d5ae8ab2bc719a3db62b52a449737a",
         "features/worker-outward-guard.md": "38502a8bd4e35b700a983c4fcdb2215e62233d64d589fff66e8aaa2531310f94",
-        "features/worktree-and-close.md": "17c465515d0795f759115c57b8eefce99ec04674d0707b5c571e8369a3ff06ba",
+        "features/worktree-and-close.md": "5475bbdb61fa08580fb84289c2a8d55355e1287055ff6267bcde7991cd0133f6",
         "fixtures/context-no-read-set.md": "26ff1fe4872e7ed781bb331a6d5e6aa6d1373c709fad6c24683da17bc01093ec",
         "fixtures/demo-note-1.json": "3538908bce51abe4ce9df6f2bb485ad6158f175962475d96df7afbcb31f3f960",
         "fixtures/demo-note-2.json": "a951f30bd3df64b822640b9acfd7a1963cb0f3cd2b9df0cf99c1e09abf5c0aaa",
@@ -242,5 +242,5 @@
   },
   "design_role_offered": true,
   "created_at": "2026-07-24T03:53:44.750Z",
-  "updated_at": "2027-01-01T16:47:34.237Z"
+  "updated_at": "2027-01-01T16:54:55.350Z"
 }

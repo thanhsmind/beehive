@@ -524,11 +524,18 @@ drive_feature_gates() {
   cmd_put docs/history/demo-note/plan.md < "$SKILL_DIR/fixtures/demo-note-plan.md" > /dev/null
   drive_expect_exit 0 cmd_cli -- gate --preview --json
   cmd_sh -- sh -c 'printf "\n" >> docs/history/demo-note/plan.md' > /dev/null
-  drive_expect_nonzero cmd_cli -- gate --merge --approved true --json
+  drive_expect_nonzero cmd_cli -- gate --name shape --approved true --json
+  grep -q 'stale gate preview' "$(drive_out)"
+
+  drive_check "merge previews the changed plan again and adds its cells"
+  drive_expect_exit 0 cmd_cli -- gate --merge --approved true --json
+  [ "$(json_get "$(drive_out)" ran)" = '["preview", "cells add"]' ]
+  [ "$(json_get "$(drive_out)" cells_added)" = "2" ]
 
   drive_check "re-preview and merge approve"
   drive_expect_exit 0 cmd_cli -- gate --preview --json
   drive_expect_exit 0 cmd_cli -- gate --merge --approved true --json
+  [ "$(json_get "$(drive_out)" cells_added)" = "0" ]
   got="$(json_get "$(drive_out)" approved_gates.shape)"
   [ "$got" = "True" ] || [ "$got" = "true" ]
   got="$(json_get "$(drive_out)" approved_gates.execution)"
@@ -548,14 +555,16 @@ drive_feature_gates() {
 }
 
 drive_cells_and_proof() {
-  local sha ev got
+  local sha ev got t
   drive_check "setup approved feature"
   drive_expect_exit 0 cmd_cli -- state start-feature --feature demo-note --mode standard --json
   drive_expect_exit 0 cmd_cli -- route --set --class feature --lane small --flags "" --files 1 --json
   cmd_put docs/history/demo-note/CONTEXT.md < "$SKILL_DIR/fixtures/context-no-read-set.md" > /dev/null
   cmd_put docs/history/demo-note/plan.md < "$SKILL_DIR/fixtures/demo-note-plan.md" > /dev/null
   drive_expect_exit 0 cmd_cli -- gate --preview --json
-  drive_expect_exit 0 cmd_cli -- gate --merge --approved true --json
+  for t in context shape execution; do
+    drive_expect_exit 0 cmd_cli -- gate --name "$t" --approved true --json
+  done
 
   drive_check "dry-run add reports ok false"
   printf '{"id":"demo-note-1","feature":"demo-note","title":"Add a note file","lane":"small","role":"code","affects_skills":[],"affects_specs":[]}' \
@@ -567,6 +576,7 @@ drive_cells_and_proof() {
   printf '{"id":"demo-note-1","feature":"demo-note","title":"Add a note file","action":"Write NOTE.md","verify":"test -f NOTE.md","lane":"small","role":"code","affects_skills":[],"affects_specs":[]}' \
     | cmd_cli -- cells add --stdin --json > /dev/null 2>&1
   [ "$(drive_exit)" != "0" ]
+  grep -q 'differs from approved preview packet' "$(drive_out)"
 
   drive_check "add claim worker add and commit"
   drive_expect_exit 0 cmd_cli -- cells add --stdin --json < "$SKILL_DIR/fixtures/demo-note-1.json"
@@ -592,9 +602,25 @@ drive_cells_and_proof() {
   drive_check "green:live with evidence caps cell"
   ev="$(evidence_dir)"
   drive_expect_exit 0 cmd_cli -- cells cap --id demo-note-1 --files NOTE.md \
-    --report "{\"outcome\":\"note added\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"test -f NOTE.md — green:live — checked, evidence $ev\",\"deviations\":[]}" \
+    --report "{\"outcome\":\"note added\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"test -f NOTE.md — green:live — checked, evidence $ev/launch-onboard.json\",\"deviations\":[]}" \
     --no-mistakes --json
   drive_expect_exit 0 cmd_cli -- cells show --id demo-note-1 --json
+  [ "$(json_get "$(drive_out)" status)" = "capped" ]
+
+  drive_check "green:unit without a run record refused"
+  drive_expect_exit 0 cmd_cli -- cells add --stdin --json < "$SKILL_DIR/fixtures/demo-note-2.json"
+  drive_expect_exit 0 cmd_cli -- cells claim --id demo-note-2 --worker verify-w2 --json
+  drive_expect_exit 0 cmd_cli -- state worker add --nickname verify-w2 --cell demo-note-2 --tier generation --status working --json
+  t="{\"outcome\":\"note verified\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"grep -q note NOTE.md — green:unit — note present\",\"deviations\":[]}"
+  drive_expect_exit 1 cmd_cli -- cells cap --id demo-note-2 --files NOTE.md --report "$t" --no-mistakes --json
+  grep -q 'no run record backs this pass' "$(drive_out)"
+  drive_expect_exit 0 cmd_cli -- cells show --id demo-note-2 --json
+  [ "$(json_get "$(drive_out)" status)" = "claimed" ]
+
+  drive_check "green:unit caps after bee test --cell"
+  drive_expect_exit 0 cmd_cli -- test --cell demo-note-2 --json
+  drive_expect_exit 0 cmd_cli -- cells cap --id demo-note-2 --files NOTE.md --report "$t" --no-mistakes --json
+  drive_expect_exit 0 cmd_cli -- cells show --id demo-note-2 --json
   [ "$(json_get "$(drive_out)" status)" = "capped" ]
 }
 
@@ -708,7 +734,7 @@ drive_worktree_and_close() {
   cmd_put docs/history/demo-note/plan.md < "$SKILL_DIR/fixtures/demo-note-plan.md" > /dev/null
   drive_expect_exit 0 cmd_cli -- gate --preview --json
   drive_expect_exit 0 cmd_cli -- gate --merge --approved true --json
-  drive_expect_exit 0 cmd_cli -- cells add --stdin --json < "$SKILL_DIR/fixtures/demo-note-1.json"
+  [ "$(json_get "$(drive_out)" cells_added)" = "2" ]
   drive_expect_exit 0 cmd_cli -- cells claim --id demo-note-1 --worker verify-w1 --json
   drive_expect_exit 0 cmd_cli -- state worker add --nickname verify-w1 --cell demo-note-1 --tier generation --status working --json
   printf 'a note\n' | cmd_put NOTE.md > /dev/null
@@ -717,13 +743,12 @@ drive_worktree_and_close() {
   sha="$(cmd_sh -- git rev-parse --short HEAD 2>/dev/null | tr -d '\n')"
   ev="$(evidence_dir)"
   drive_expect_exit 0 cmd_cli -- cells cap --id demo-note-1 --files NOTE.md \
-    --report "{\"outcome\":\"note added\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"test -f NOTE.md — green:live — checked, evidence $ev\",\"deviations\":[]}" \
+    --report "{\"outcome\":\"note added\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"test -f NOTE.md — green:live — checked, evidence $ev/launch-onboard.json\",\"deviations\":[]}" \
     --no-mistakes --json
-  drive_expect_exit 0 cmd_cli -- cells add --stdin --json < "$SKILL_DIR/fixtures/demo-note-2.json"
   drive_expect_exit 0 cmd_cli -- cells claim --id demo-note-2 --worker verify-w2 --json
   drive_expect_exit 0 cmd_cli -- state worker add --nickname verify-w2 --cell demo-note-2 --tier generation --status working --json
   drive_expect_exit 0 cmd_cli -- cells cap --id demo-note-2 --files NOTE.md \
-    --report "{\"outcome\":\"note verified\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"grep -q note NOTE.md — green:live — checked, evidence $ev\",\"deviations\":[]}" \
+    --report "{\"outcome\":\"note verified\",\"commit\":\"$sha\",\"files\":[\"NOTE.md\"],\"tests\":\"grep -q note NOTE.md — green:live — checked, evidence $ev/launch-onboard.json\",\"deviations\":[]}" \
     --no-mistakes --json
   drive_expect_exit 0 cmd_cli -- audit log --kind leader-check-deferral --feature demo-note --note "drive" --json
   drive_expect_exit 0 cmd_cli -- audit log --kind capture-deferral --feature demo-note --note "drive" --json
