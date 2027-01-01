@@ -207,7 +207,7 @@ pub(crate) use self::registry::*;
 pub(crate) use self::git::*;
 pub(crate) use self::companion::*;
 pub(crate) use self::create::*;
-pub(crate) use self::full_suite::merge_asks_test_record;
+pub(crate) use self::full_suite::{merge_asks_test_record, proof_facts};
 pub(crate) use self::merge::*;
 pub(crate) use self::phases::*;
 pub(crate) use self::handlers::*;
