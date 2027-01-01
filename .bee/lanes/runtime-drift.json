@@ -730,6 +730,10 @@
     "branch": "wt/runtime-drift",
     "worktree_id": "runtime-drift",
     "uat": "approved",
-    "blocked_by": []
+    "blocked_by": [
+      "scribing-debt",
+      "judge-debt",
+      "leader-check"
+    ]
   }
 }

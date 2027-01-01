@@ -464,5 +464,14 @@
         }
       ]
     }
+  },
+  "route": {
+    "class": "release",
+    "lane": "small",
+    "flags": [],
+    "product_files": 2,
+    "rationale": "One release script moves two manifests",
+    "updated_at": "2027-01-01T06:55:16.905Z",
+    "feature": "release-2-144-0"
   }
 }
