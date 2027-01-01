@@ -27,14 +27,14 @@ Each label is `read`: the file was open at that line.
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | One function builds the session block | read | packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs:645 | `pub(crate) fn build_session_preamble_layered(` |
-| 2 | The task layers are on by default | read | packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs:177 | `[PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task];` |
-| 3 | The prompt line prints the stored text with no check | read | packages/bee-rs/crates/bee/src/hooks/prompt_context.rs:1094 | `lines.push(format!("next: {}", jsjson::js_to_string(&next_action)));` |
-| 4 | Status falls back to the same stored text | read | packages/bee-rs/crates/bee/src/verbs/status_full/build.rs:257 | `match state.get("next_action") {` |
+| 1 | One function builds the session block | read | packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs:624 | `pub(crate) fn build_session_preamble_layered(` |
+| 2 | The backlog layer is not in the default layers | read | packages/bee-rs/crates/bee/src/hooks/session_preamble/budget.rs:174 | `[PreambleLayer::Core, PreambleLayer::Project, PreambleLayer::Task];` |
+| 3 | The prompt line prints the text of the resolver | read | packages/bee-rs/crates/bee/src/hooks/prompt_context.rs:1113 | `lines.push(format!("next: {next_text}"));` |
+| 4 | Status takes its next step from the resolver | read | packages/bee-rs/crates/bee/src/verbs/status_full/build.rs:247 | `next_step::resolve(&ctx.root, record, handed);` |
 | 5 | merge_ready is a stored fact that a reopened cell removes | read | packages/bee-rs/crates/bee/src/verbs/workflow_store/merge_ready.rs:212 | `record.remove(KEY).is_some()` |
 | 6 | A route already has an owned test for a session | read | packages/bee-rs/crates/bee/src/principles.rs:245 | `pub(crate) fn route_is_session_owned(` |
 | 7 | The worker boot returns before the preamble | read | packages/bee-rs/crates/bee/src/hooks/session_init.rs:108 | `if crate::hooks::thin_peer_boot(&root) {` |
-| 8 | An info row does not make a kind due | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:591 | `self.present && !self.reasons.is_empty()` |
+| 8 | An info row does not make a kind due | read | packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs:616 | `self.present && !self.reasons.is_empty()` |
 
 ## Discovery
 
