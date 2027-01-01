@@ -1093,6 +1093,110 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ]
   },
   "behavior_change": true
+ },
+ {
+  "id": "rbv-15",
+  "feature": "risk-based-verification",
+  "title": "Compare the files of every commit of a cell and correct what the tester found",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-14",
+   "rbv-10"
+  ],
+  "decisions": [
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "c9d8ecd5-9222-49f6-a4be-7d0d64d6a346",
+   "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs",
+   "docs/knowledge/areas/verify-pipeline/overview.md",
+   "docs/knowledge/areas/okf-profile/overview.md",
+   ".bee/verify/verify-app/features/cells-and-proof.md",
+   "expertise/behavior-acceptance.md",
+   ".bee/expertise/behavior-acceptance.md",
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".bee/onboarding.json"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "docs/history/risk-based-verification/reports/rbv-7.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair finding F1 of docs/history/risk-based-verification/reports/rbv-7.md. committed_files_equal in cells/cell_run.rs takes one commit from commit_with_trailer, so a file of an older commit of the same cell hides behind a short list. Compare the listed files together with the input paths of every commit that cell_commits of cells/leader_check.rs returns, all against the newest of them; keep the refusal for no listed file and no commit. First show the red of F1 in a test whose name holds every_commit. Then correct the two sentences of verify-pipeline/overview.md and the one of okf-profile/overview.md that the report names under The pages, and the recipe .bee/verify/verify-app/features/cells-and-proof.md lines 88 and 109, which cap green:unit with no bee test --cell before it; keep the recipe small. Last, the paper check of that report: below the table of Small scope first in expertise/behavior-acceptance.md add one sentence that the caller is part of the condition, so keep the same stdin, environment variables, ignore rules and parallel threads when the fault can depend on them. Run dev regen with the program you build from this worktree and check with git status that it changed only files of this worktree. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- every_commit && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+   "why": "A cell with a second round could claim a pass on a file that never ran.",
+   "truths": [
+    "With two commits of one cell a short list is refused and the refusal names the untested file",
+    "A cell whose tested content equals its newest commit still caps",
+    "The recipe and the three sentences match the program"
+   ],
+   "out_of_scope": [
+    "A signature on the records"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-16",
+  "feature": "risk-based-verification",
+  "title": "Check the repair of F1 on the built program",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+   "rbv-15"
+  ],
+  "decisions": [
+   "3d698a12-df24-4a7d-9b23-d6be2f006e68",
+   "65457e11-3fef-4788-8726-dc684566c40a"
+  ],
+  "files": [
+   "docs/history/risk-based-verification/reports/rbv-16.md",
+   "docs/history/risk-based-verification/evidence/rbv-16-runs.md"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "docs/history/risk-based-verification/reports/rbv-7.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the code. Check only the repair of F1 and what it touches. Build the program of this checkout one time and use one throwaway repository of control-bee launch. Repeat the steps of F1 in reports/rbv-7.md and show the refusal that names the file. Then the opposite: two commits of one cell, bee test --cell after the second, a short list, and the cap passes. Then a cell with one commit, and two cells in one worktree where the other commits later. Follow the corrected recipe .bee/verify/verify-app/features/cells-and-proof.md at the changed lines and say if it works as written. Read the corrected sentences against the program. Run nothing else again. Write the report and the commands with their outputs, and commit them. Never run the full suite.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- test --help",
+  "must_haves": {
+   "why": "The repair of a rejected point needs a tester that did not write it.",
+   "truths": [
+    "F1 is refused on the built program and the refusal names the file",
+    "A true record with two commits caps",
+    "The corrected recipe works as written, or the report names the line that does not"
+   ],
+   "out_of_scope": [
+    "A repair of the code",
+    "The rest of the Test matrix"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
