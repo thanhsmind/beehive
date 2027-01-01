@@ -624,13 +624,13 @@ pub(crate) fn parse_report_flag(raw: &str, verify: &str) -> MR<Value> {
             }
         };
         if let Some(lowered) = lowered {
-        if !REACTION_VALUES.contains(&lowered.as_str()) {
-            problems.push(format!(
-                "cells finish: --report key \"reaction\" must be one of {} — the worker's stance toward the brief.",
-                REACTION_VALUES.join(", ")
-            ));
-        }
-        map.insert("reaction".into(), Value::String(lowered));
+            if !REACTION_VALUES.contains(&lowered.as_str()) {
+                problems.push(format!(
+                    "cells finish: --report key \"reaction\" must be one of {} — the worker's stance toward the brief.",
+                    REACTION_VALUES.join(", ")
+                ));
+            }
+            map.insert("reaction".into(), Value::String(lowered));
         }
     }
     for key in ["skipped", "unknowns", "found"] {

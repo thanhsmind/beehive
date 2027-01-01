@@ -372,8 +372,7 @@ fn cap_cell_with_origin(
         Some(raw) => parse_report_flag(raw, cell_verify)?,
         None => {
             return Err(Fail::Thrown(format!(
-                "capCell: cell \"{id}\" refused — --report is required: a JSON object with keys {} (tests as a D8 proof string \"<command> — <result> — <scope reason>\", e.g. \"cargo test -p bee — green:unit — touched close.rs\"). FIX: pass --report '<json>' or --report-file <path> with outcome, files, and tests.",
-                REPORT_KEYS.join(", ")
+                "capCell: cell \"{id}\" refused — --report is required: a JSON object with keys outcome, tests, deviations (tests as a D8 proof string \"<command> — <result> — <scope reason>\", e.g. \"cargo test -p bee — green:unit — touched close.rs\"); `cells finish` fills commit and files when absent. FIX: pass --report '<json>' or --report-file <path> with outcome, tests, and deviations."
             )))
         }
     };
@@ -2045,7 +2044,9 @@ pub(crate) fn finish_cap_and_release(
                     Some(facts)
                 }
                 None => {
-                    origin = Some("branch diff, not sure");
+                    if mailbox_result.files_changed.is_empty() {
+                        origin = Some("branch diff, not sure");
+                    }
                     read_job_git_facts(job_cwd, root)
                 }
             }
