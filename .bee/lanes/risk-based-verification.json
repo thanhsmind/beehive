@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"risk-based-verification\" started at phase \"exploring\" (lane).",
-  "next_action": "Continue bee-exploring for \"risk-based-verification\" (lane).",
+  "next_action": "Merged into main at 7b60808; capture what settled, then bee close --feature risk-based-verification, then write the handoff and continue in this session.",
   "created_at": "2027-01-01T15:47:50.274Z",
   "run_state": "done",
   "waiting_on": null,
@@ -2306,17 +2306,5 @@
         }
       ]
     }
-  },
-  "merge_ready": {
-    "since": "2027-01-01T16:43:31.867Z",
-    "branch": "wt/risk-based-verification",
-    "worktree_id": "risk-based-verification",
-    "uat": "approved",
-    "blocked_by": [
-      "scribing-debt",
-      "judge-debt",
-      "leader-check",
-      "doc-deferral"
-    ]
   }
 }
