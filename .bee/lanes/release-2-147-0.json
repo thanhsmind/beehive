@@ -16,8 +16,8 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Khi script xong, em kiểm tag, tài sản và CI bằng một lượt riêng rồi báo kết quả. `waggledance hold` đang bật.",
-    "asked_at": "2027-01-01T23:39:33.844Z",
+    "subject": "Em đã giao một lượt kiểm độc lập: tải file về đối chiếu checksum và chạy hook thật bằng chính bản phát hành. Khi có kết quả em báo đầy đủ. `",
+    "asked_at": "2027-01-01T23:52:20.504Z",
     "session": "6c0ddefb-e297-45c2-8e4c-57cedc5a2569"
   },
   "route": {
