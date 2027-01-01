@@ -669,7 +669,8 @@ After the cells the leader runs `bee test --affected --base main` with the built
    "rbv-9",
    "rbv-10",
    "rbv-11",
-   "rbv-12"
+   "rbv-12",
+   "rbv-13"
   ],
   "decisions": [
    "55ca2f16-a04b-47bc-a00f-88b2f133c594",
@@ -982,6 +983,56 @@ After the cells the leader runs `bee test --affected --base main` with the built
    ],
    "out_of_scope": [
     "A change of the rules in sync_door.rs"
+   ],
+   "prohibitions": [
+    "No code comments in any language",
+    "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No build folder, worktree or cache deleted",
+    "No change to a gate, a guard limit, the tester rule or the attempt budget beyond the contract"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "rbv-13",
+  "feature": "risk-based-verification",
+  "title": "Keep the build folder in the test record and correct two stale pages",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+   "rbv-10",
+   "rbv-8"
+  ],
+  "decisions": [
+   "ccae2988-d0ae-4b1b-93db-a5fe9d12b3c8",
+   "609286ee-d1cf-463b-b17b-ee713c194b65"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "docs/knowledge/areas/verify-pipeline/overview.md",
+   "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+   "docs/knowledge/areas/workflow-state/session-learning.md"
+  ],
+  "read_first": [
+   "docs/history/risk-based-verification/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/test_runner.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/cell_run.rs",
+   "packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Three gaps that rbv-8 found. (1) contract:rbv-test-record asks for the field target_dir in the record of bee test, and only the cell run has it: add it in run_recorded of verbs/test_runner.rs, from the same source as cells/cell_run.rs, and correct the sentence in verify-pipeline/overview.md that says the test record does not keep it. (2) ci-check-release-and-merge-gate.md still says that an ignored config or verify file makes a record prove nothing; since rbv-10 an ignored config is held by its hash and an ignored file under .bee/verify counts for nothing. (3) workflow-state/session-learning.md still says that new evidence never opens a fixed or checked cause again; merge in session_learning/verification.rs does it for evidence dated after the repair landed. Put the check of the new field in a test that exists for the record, or in one small test, with record_target in its name. Another worker edits verbs/cells at the same time: never stage its files. Run clippy one time with -- -D warnings.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- record_target",
+  "must_haves": {
+   "why": "A page or a contract that the program does not follow misleads the next session.",
+   "truths": [
+    "The test record holds target_dir, null when the variable is absent",
+    "The three pages match the program"
+   ],
+   "out_of_scope": [
+    "A judgment on target_dir"
    ],
    "prohibitions": [
     "No code comments in any language",
