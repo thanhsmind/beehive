@@ -152,5 +152,9 @@
       "scripts/publish-assets.sh",
       "scripts/ci-result.sh"
     ]
+  },
+  "verification_upkeep": {
+    "enabled": true,
+    "since": "2027-01-01T17:00:00Z"
   }
 }

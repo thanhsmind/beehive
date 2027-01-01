@@ -1,6 +1,6 @@
 # Delivery: risk-based-verification
 
-Beehive v4.0, PRD revision 1.0. Branch `wt/risk-based-verification`, base `b86347a91`. Not merged and not released.
+Beehive v4.0, PRD revision 1.0. Branch `wt/risk-based-verification`, base `b86347a91`. Merged into main at `7b60808ff` and released as 2.146.0 (`86940db8b`).
 
 ## What changed
 
@@ -43,15 +43,22 @@ The backlog, the capture queue and the deferred queue had the same hash before a
 
 **The cause.** The sync door of a cap judged the files of the newest commit of the shared worktree, also when another cell made it. The leader met the same fault in this feature: the cap of rbv-10 was refused for files of rbv-3. It is repaired one time at its source. Its state is `fixed`, not `checked`: that needs the repair in main and a comparable job after it.
 
+## After the release
+
+- **Windows.** The first Windows run of the branch failed on three unit tests whose fixtures used Linux paths. `rbv-windows-fixtures` (merge `f271065a3`) repaired them and moved the new code to `dunce::canonicalize`. CI and Windows are green on the release commit.
+- **A real worker** ran `bee test --cell` for rwf-1, and `bee cells finish --from-job` read that record: `proof_run` is on the cell.
+- **Upkeep with the published program** ran for this feature in 72 seconds: one model call, two new causes, UC-da1cc4859f (one `--sync-ack` turns off every check of the cap sync door) and UC-e690f7e285 (`decisions log` takes a contract with no `contract:<name>` tag). Both wait for a code repair.
+- **The switch** `verification_upkeep.enabled` is on for this project, with `since` at the merge.
+
 ## Limits
 
-- **The schedule does not start this kind on the host.** The waggledance config there has no `[upkeep]` section, and its daily dry run dispatches only `knowledge` for this project. The kind also needs this branch in a released program, and the switch on.
+- **The schedule does not start this kind on the host.** The waggledance config there has no `[upkeep]` section. Its daily dry run of 2027-01-01 sees the kind and says `not run daily: fix-at, eval, ci, verification`. The owner of that config must add it.
 - A worker with shell access can write a false record by hand. The checks stop a false claim and a run on other content.
 - bee looks for the commits of a cell in the last 50 commits only.
 - Content inside a submodule is not in the recorded tree.
 - After the merge and a release, a record made by an older program asks for one new run at the merge door.
-- Not run with the real program: a worker that gets its prompt and brief from this branch and caps with the new command, `bee cells finish --from-job` with a run record, and the cleanup line of a real merge.
-- Only Linux was checked.
+- UC-527e129372 stays `fixed`: no later job met the condition that two cells share one worktree, so nothing proves it `checked`.
+- On Windows `bee worktree caches` can show a folder as unknown, because Git Bash and the program spell the owner path in two ways. It then never counts as reclaimable.
 
 ## Rollback
 
