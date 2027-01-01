@@ -1,16 +1,16 @@
 # Session learning pilot: delivery proof
 
-Date: 2027-01-01. Cells: slp-2, then slp-5 after the repair of slp-4. Code under test: commit `346a9dae9`. Compared with main `1fc511c01`.
+Date: 2027-01-01. Cells: slp-2, then slp-5 after the repair of slp-4, then slp-7 after the repair of slp-6. Code under test: commit `be44371db`. Compared with main `1fc511c01`.
 
 The testers did not write the code. All data is made data. No row here is a real case, and no row shows that the harness makes learning better. No model ran: a fake shell command took its place.
 
 ## Result
 
-Points a, c, d, e, f, g, h, i, j, k, l, m and n pass. Point b passed in part for the testers. Cell slp-6 then repaired fault 4, and the coder showed the repair, not a tester. Faults 1, 2 and 3 are repaired. The affected checks did not run on this commit, so they are not proven.
+All points, a to n, pass on `be44371db`. Faults 1 to 4 are repaired. slp-7 checked the repair of fault 4 and did not write the code. The affected checks did not run on this commit, so they are not proven.
 
 ## How to run it
 
-`python3 .bee/tmp/slp-proof/proof.py <part>` runs the real program on throwaway projects that bee onboards. With no part it runs all parts in about 3 seconds. The script is not in git, because the cell permits no test file. Independent parts use separate projects of the same form, so that they can run at the same time.
+`python3 .bee/tmp/slp-proof/proof.py <part>` runs the real program on throwaway projects that bee onboards. With no part it runs all parts in less than 10 seconds. The script is not in git, because the cell permits no test file. Independent parts use separate projects of the same form, so that they can run at the same time.
 
 In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 
@@ -18,8 +18,10 @@ In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 |---|---|---|
 | a | `SL pack F` | PASS. The packet holds exactly the 9 expected sources. A worker with two job records is there once. Two turns of another feature and one turn before the first activity row are dropped and counted. |
 | b | `SL pack`, `recall` and `run`, `upkeep due --kind sessions`, `knowledge context`, `dispatch prepare --kind cell` | PASS for the named forms: `password: value`, a quoted key with a quoted value, a token and an email. They are not in the packet, the prompt, the model input, 9 outputs or a file in `.bee/logs`. |
-| b | `SL pack F` with other password forms | PASS for the three forms of fault 1 and for 14 of 16 new forms, for example `passwd=ab1`, `DB_PASSWORD=ab12`, `api key: 7`, a URL parameter and a value on the next line. **FAIL** for 2 forms on `346a9dae9`. Repaired after that, shown by the coder. See fault 4. |
+| b | `SL pack F` with other password forms | PASS for the three forms of fault 1 and for the 16 forms of slp-5, for example `passwd=ab1`, `DB_PASSWORD=ab12`, `api key: 7`, a URL parameter and a value on the next line. Two of the 16 failed on `346a9dae9`. |
+| b | `SL pack F` with Markdown marks around the key | PASS. The three forms of fault 4 and 10 new forms are dropped. See fault 4. |
 | b | `SL pack F` with two plain sentences that only name a password, a token and a secret | PASS. Both are in the packet and in the prompt. |
+| b | `SL pack F` with four plain sentences that have a marked key word, two of them new | PASS. All four are in the packet and in the prompt. |
 | c | `SL save F --from reply.json` | PASS. All five wrong claims are refused, each with its own reason. Two correct claims in the same reply are accepted. |
 | d | `SL pack F`, then `SL save F` | PASS. The 14h condition and the 16h exception keep their turn, time and words. The 9h cell has `delivered: yes`, the 14h cell has `no`, and 16h has no delivered source. Two claims that 14h and 16h are in the program are refused. |
 | e | `SL pack F` and `SL run F` after a save | PASS. Both give `nothing_new: true` and `model_calls: 0`. The fake command was not called. The store has the same bytes. |
@@ -40,22 +42,22 @@ In the table, `SL` is `bee session-learning` and `F` is `--feature f1`.
 
 ## Faults
 
-The testers repaired nothing. slp-2 found faults 1 to 3 on `9f7c84a25`, and slp-4 repaired them in `346a9dae9`.
+The testers repaired nothing. slp-2 found faults 1 to 3 on `9f7c84a25`, and slp-4 repaired them in `346a9dae9`. slp-5 found fault 4 on `346a9dae9`, and slp-6 repaired it in `be44371db`.
 
 | Fault | Before | Now |
 |---|---|---|
 | 1. `{"password": 8123456789}`, `"password": made-value` and `password: kite5` in a user turn | in the packet | repaired: all three are dropped |
 | 2. A business rule after its owner turn is rewritten, with a decision row that quotes the old words | `pending_owner` | repaired: `stale` |
 | 3. `knowledge_check_findings_never_exceed_the_baseline` | red: 332 `dangling_code_path` findings, limit 331 | repaired: the test file `knowledge_ratchet` is green, 2 passed |
-| 4. A password with Markdown marks around the key | not tested on `9f7c84a25`; in the packet on `346a9dae9` | repaired in slp-6, shown by the coder: dropped |
+| 4. A password with Markdown marks around the key | not tested on `9f7c84a25`; in the packet on `346a9dae9` | repaired: dropped |
 
 ### 4. A password with Markdown marks around the key
 
-Found on `346a9dae9` by slp-5, repaired in the commit of cell slp-6. The coder showed the repair with the real program on a throwaway project. No tester checked it.
+slp-7 repeated the steps with the real program of `be44371db` on a throwaway project.
 
 Steps: put the texts in user turns of a finished leader session, then run `bee session-learning pack --feature f1`.
 
-| Text | `346a9dae9` | slp-6 |
+| Text | `346a9dae9` | `be44371db` |
 |---|---|---|
 | `**password**: ab12` | in the packet and in the prompt | dropped |
 | `` `password`: ab12 `` | in the packet and in the prompt | dropped |
@@ -63,11 +65,26 @@ Steps: put the texts in user turns of a finished leader session, then run `bee s
 | ``the `token` count is 5`` | in the packet and in the prompt | in the packet and in the prompt |
 | `the **password** field is on the second page` | in the packet and in the prompt | in the packet and in the prompt |
 
+slp-7 also tried 10 forms that the coder did not name. All are dropped:
+
+- `__password__: ab12`
+- `_secret_ = ab12`
+- `~~token~~: ab12`
+- ``**`passwd`**: ab12``
+- `` `"password"`: "ab12" ``
+- `**API key**: 7`
+- `**DB_PASSWORD**=ab12`
+- `- **Password** : ab12`
+- ``**password**: `ab12` ``
+- `` `password`: `` with `ab12` on the next line
+
+Two new plain sentences stay in the packet and in the prompt: ``move the `password` box under the name box`` and `show the **secret** page only to an admin, and log each visit`.
+
 Cause: after the key word, `assigned_secret` in `filter.rs` skipped one quote mark and spaces, but not Markdown marks. It now skips any run of `*`, backtick, `_`, `~`, quote marks and spaces before the `:` or `=`.
 
 ## Affected checks
 
-`bee test --affected --base main` did **not** run on `346a9dae9`. The worker guard of bee refused it inside a cell, because it selects the full suite. The leader must run it before the merge.
+`bee test --affected --base main` did **not** run on `346a9dae9` or `be44371db`. On `346a9dae9` the worker guard of bee refused it inside a cell, because it selects the full suite. slp-7 did not try it, because the leader runs it. The leader must run it before the merge.
 
 | Check | `9f7c84a25` (slp-2) | `346a9dae9` (slp-5) | Main |
 |---|---|---|---|
@@ -78,7 +95,6 @@ Cause: after the key word, `assigned_secret` in `filter.rs` skipped one quote ma
 ## Not proven
 
 - The affected checks on the repaired code, with the repair of fault 4.
-- The repair of fault 4 by a tester.
 - A real model turn, its reply and its cost.
 - Real project transcripts. The leader does the real trial.
 - A popup case. No permitted data holds one.
