@@ -18,7 +18,7 @@ The verdict and the findings below are the words of the tester about 222c0ff44. 
 | F6 | `.bee/config.json` has the rule for the new test file | `test_impact_map`: 7 passed |
 | capsule with no task | names the record as somebody else's, prints no pending gate | `a_session_with_no_task_gets_the_text_of_no_other_session` |
 
-The first run on the main checkout gave 9632 bytes for the old program. Then only one session was live, and the old program took its lane. In the run below it did not, so 8289 bytes is the real no-task value.
+The first run on the main checkout gave 9632 bytes for the old program. Its text held the handoff and the route of a live session, so the old program took the lane of that session. The run below has no such route lines, so 8289 bytes is the nearer no-task value. Why the adoption stopped was not checked.
 
 ## Verdict
 
