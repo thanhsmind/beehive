@@ -52,7 +52,7 @@ Beehive v4.0. A proof names the content that ran, the smallest check keeps the c
 
 - `bee test --cell <id>` runs the `verify` of the cell in the current checkout, one time, and writes `.bee/logs/cell-runs/<id>.json` of the control root. A new run replaces it. Fields: `cell`, `command`, `green`, `exit`, `ran_at`, `duration_ms`, `checkout`, `head`, `inputs_tree`, `inputs_changed`, `target_dir`, `tests_run` (null when the output has no count), `failure_excerpt`. It never touches `test-results.json`.
 - For a cell run `inputs_changed` looks only at the `files` of the cell, because other workers edit the same worktree.
-- `bee cells finish` and `bee cells cap` with the result `green:unit` or `green:red-first` need that record: green, the same command as the `verify`, the checkout of the feature, and the files that the cap lists equal in `inputs_tree` and in the commit of the cell (the trailer commit, else HEAD). `--from-job` has the same rule. The refusal names `bee test --cell <id>`.
+- `bee cells finish` and `bee cells cap` with the result `green:unit` or `green:red-first` need that record: green, the same command as the `verify`, the checkout of the feature, and the files that the cap lists equal in `inputs_tree` and in the commit of the cell (the trailer commit, else HEAD). `--from-job` has the same rule. The input paths of the trailer commit are compared too, so a short or empty file list hides nothing. The refusal names `bee test --cell <id>`.
 - The cap keeps `trace.proof_run` with `ran_at`, `checkout`, `inputs_tree` and `tests_run`.
 - `green:static` needs no record and is never shown as a test. `green:live` with an `evidence/` or repository path needs that file to exist and not be empty.
 - A cell that was capped before stays as it is.
