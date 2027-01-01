@@ -400,7 +400,7 @@ pub(super) fn delivered(main: &Path, commit: Option<&str>) -> &'static str {
     }
 }
 
-fn capped_cells(main: &Path, feature: &str) -> Vec<Value> {
+pub(super) fn cells_of(main: &Path, feature: &str) -> Vec<Value> {
     let cells = main.join(".bee").join("cells");
     let mut files: Vec<PathBuf> = [cells.clone(), cells.join("archive").join(feature)]
         .iter()
@@ -415,7 +415,7 @@ fn capped_cells(main: &Path, feature: &str) -> Vec<Value> {
             ReadJson::Parsed(cell) => Some(cell),
             _ => None,
         })
-        .filter(|c| text_of(c, "feature") == Some(feature) && text_of(c, "status") == Some("capped"))
+        .filter(|c| text_of(c, "feature") == Some(feature))
         .collect()
 }
 
@@ -480,7 +480,10 @@ pub(super) fn records(main: &Path, feature: &str) -> Vec<Source> {
         })
         .collect();
 
-    let cells = capped_cells(main, feature);
+    let cells: Vec<Value> = cells_of(main, feature)
+        .into_iter()
+        .filter(|c| text_of(c, "status") == Some("capped"))
+        .collect();
     let mut code = Vec::new();
     let mut seen = HashSet::new();
     for cell in &cells {

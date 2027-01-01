@@ -385,6 +385,25 @@ pub(crate) fn left_build_folders(main_root: &Path, checkout: &Path) -> Vec<Left>
         .unwrap_or_default()
 }
 
+fn state_totals(folders: &[Folder]) -> Map<String, Value> {
+    ["active", "gone", "unknown"]
+        .into_iter()
+        .map(|state| {
+            let of_state: Vec<&Folder> = folders.iter().filter(|f| f.state.name() == state).collect();
+            let files: u64 = of_state.iter().map(|f| f.files).sum();
+            let bytes: u64 = of_state.iter().map(|f| f.bytes).sum();
+            (state.to_string(), json!({"folders": of_state.len(), "files": files, "bytes": bytes}))
+        })
+        .collect()
+}
+
+pub(crate) fn build_totals(main_root: &Path) -> Option<Value> {
+    let repository = std::fs::canonicalize(main_root).ok()?;
+    let target = target_folder(std::env::var_os("CARGO_TARGET_DIR"), main_root)?;
+    let places = build_places(&target, &|owner| is_inside(owner, &repository)).ok()?;
+    Some(Value::Object(state_totals(&list_folders(&places, &repository))))
+}
+
 fn report(target: Option<&Path>, listed: std::io::Result<(Vec<Folder>, Option<String>)>) -> (Value, String) {
     let (folders, note) = match (target, listed) {
         (None, _) => (
@@ -414,18 +433,17 @@ fn report(target: Option<&Path>, listed: std::io::Result<(Vec<Folder>, Option<St
             if folder.lock_known { "" } else { " — lock state unknown" },
         ));
     }
-    let mut totals = Map::new();
-    let mut reclaimable = 0;
+    let totals = state_totals(&folders);
+    let number = |state: &str, key: &str| totals.get(state).and_then(|t| t.get(key)).and_then(Value::as_u64).unwrap_or_default();
     for state in ["active", "gone", "unknown"] {
-        let of_state: Vec<&Folder> = folders.iter().filter(|f| f.state.name() == state).collect();
-        let files: u64 = of_state.iter().map(|f| f.files).sum();
-        let bytes: u64 = of_state.iter().map(|f| f.bytes).sum();
-        if state == "gone" {
-            reclaimable = bytes;
-        }
-        lines.push(format!("{state}: {} folders, {files} files, {}", of_state.len(), format_bytes(bytes)));
-        totals.insert(state.into(), json!({"folders": of_state.len(), "files": files, "bytes": bytes}));
+        lines.push(format!(
+            "{state}: {} folders, {} files, {}",
+            number(state, "folders"),
+            number(state, "files"),
+            format_bytes(number(state, "bytes")),
+        ));
     }
+    let reclaimable = number("gone", "bytes");
     let rows: Vec<Value> = folders
         .iter()
         .map(|f| {

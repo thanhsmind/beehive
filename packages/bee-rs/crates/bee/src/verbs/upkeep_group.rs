@@ -717,6 +717,9 @@ pub fn try_native(args: &[OsString], t0: Instant) -> Option<ExitCode> {
     }
     let verb = args.get(1)?.to_str()?;
     let toks: Vec<&str> = args[2..].iter().map(|a| a.to_str()).collect::<Option<Vec<_>>>()?;
+    if verb == "verification" {
+        return session_learning::verification::try_native(&toks, t0);
+    }
     if verb != "due" {
         return None;
     }

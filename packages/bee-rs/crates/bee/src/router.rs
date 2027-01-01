@@ -103,6 +103,7 @@ pub const PORTED: &[&str] = &[
     "knowledge check|index|list|context",
     "tmp sweep",
     "upkeep due [--kind knowledge|fix-at|curator|eval|ci|deep|sessions] [--root <path>] [--json]",
+    "upkeep verification run|status",
     "deep-verify start|range|record|void|check",
     "session-learning pack|run|save|recall",
     "plan check [--feature <slug>] [--json]",

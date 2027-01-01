@@ -12,7 +12,7 @@ bee:
   decisions: [session-learning-pilot D1-D12 (docs/history/session-learning-pilot/CONTEXT.md)]
   sources: [docs/history/session-learning-pilot/CONTEXT.md, docs/history/session-learning-pilot/plan.md]
   authoritative_for: "workflow-state: session learning, its store, its packet, its claim rules and the delivery of confirmed owner words"
-  anchors: [packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/recall.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs]
+  anchors: [packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/sources.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/claims.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/recall.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/store.rs, packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs]
 ---
 
 # Workflow State — session learning
@@ -66,7 +66,16 @@ When the only news is that an old quote is gone, `run` saves the stale marks wit
 
 The model turn of `run` is prepared with `--feature session-learning`, not with the learned feature. A feature with an approved role plan makes `dispatch prepare` refuse a gather with no stage (`stage_required`, exit 0). A job of that feature is never evidence. A job is also left out when its task has a line that starts with the packet marker, or when its job id is in a saved run. The test is the line start, because a task brief that only names the marker in a sentence is real dev work.
 
+## Verification upkeep reads the same way
+
+`bee upkeep verification run` uses this reader, its filter and its dispatch door with a store of its own, so the two kinds never move each other's marks (risk-based-verification D8, D9). It keeps causes, not proposals, and a cause that waits for a code repair stops all reading, because more reading would only pile up reports of a fault that is already known. An owner question does not stop it.
+
+- The revision counts saved evidence only. A `started` or `failed` run row does not raise it, so a run that fails cannot throw away the result of a run beside it.
+- A claim marked `escaped` may stand on one source only when each of its quotes is from an owner turn. The mark of the model alone is not enough.
+- A new claim on a known locus adds evidence and does not change the state of the cause, also when it was fixed or checked.
+
 ## Pointers
 
 - `packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs`
+- `packages/bee-rs/crates/bee/src/verbs/session_learning/verification.rs`
 - `packages/bee-rs/crates/bee/src/verbs/upkeep_group.rs` for the opt-in kind `sessions`
