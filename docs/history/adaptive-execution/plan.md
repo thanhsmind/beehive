@@ -209,6 +209,8 @@ Waves: ax-1 with ax-2; then ax-3 (file overlap on run.rs and rounds.rs); then ax
 
 One slice.
 
+Repair round after the independent check (decision `ab9e54c6-75a6-49ce-8963-d0099add4043`): ax-6 (code), ax-7 (writer), ax-8 (tester).
+
 ## Cells — current slice (preview)
 
 ```json
@@ -456,6 +458,153 @@ One slice.
    "prohibitions": [
     "No code comments",
     "No assertion weakened or removed without a named decision",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No change to the attempt budget, a guard, a gate or the tester rule"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "ax-6",
+  "feature": "adaptive-execution",
+  "title": "Count a round that left no result, and keep enough_evidence for a checker",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+   "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+   "0609fb93-205e-49d6-a9cd-e5550be6186b",
+   "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+   "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/rounds.rs"
+  ],
+  "read_first": [
+   "docs/history/adaptive-execution/CONTEXT.md",
+   "docs/history/adaptive-execution/reports/ax-4.md",
+   "packages/bee-rs/crates/bee/src/herding/rounds.rs",
+   "packages/bee-rs/crates/bee/src/herding/wave_ledger.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Repair the three points of decision ab9e54c6 (contract:next-step-signal-r2), found by the independent check in reports/ax-4.md. (1) A round with no result file is a row: also a continue round of a job that has earlier result files. Pair the rounds of a job with its ledger rows in order: the ledger has one open row and at most one completion row for each round; a round whose completion label is not done, blocked or question is a hard failure with that label, and a round with no completion row is open. So a continue round that times out after a done round counts as one hard failure, and the signal after it is none. (2) enough_evidence holds only when the last finished round is done and the role of that row is test; a done round of any other role gives none and no line. (3) bee cells rounds prints how many jobs of the cell carry tokens beside the sum, in the text and as JSON keys, for example tokens 20937291 (15 of 16 jobs). Commit no test. Prove each point with the built program on made folders in a temp dir the way the ax-3 report did (docs/history/adaptive-execution/evidence/ax-3-made-folder-runs.md) and put commands and output in your report; then run the verify line one time: caf-2 must show its job coverage and the signal enough_evidence, because its last round is a done round of a tester.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+  "must_haves": {
+   "why": "A failed round was hidden and a worker's done read as the checker's.",
+   "truths": [
+    "A continue round that times out after a done round is one hard failure and gives no enough_evidence",
+    "A done round of a code cell prints no signal line",
+    "The token sum names how many jobs it covers"
+   ],
+   "out_of_scope": [
+    "The phrase rule",
+    "A signal across cells"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No change to the attempt budget, a guard, a gate or the tester rule"
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "ax-7",
+  "feature": "adaptive-execution",
+  "title": "Correct the concept page and the stale ledger sentence",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+   "ax-6"
+  ],
+  "decisions": [
+   "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+   "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+   "0609fb93-205e-49d6-a9cd-e5550be6186b",
+   "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+   "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+   "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+   "docs/knowledge/areas/bee-herding/waves-and-occupancy.md"
+  ],
+  "read_first": [
+   "docs/history/adaptive-execution/CONTEXT.md",
+   "docs/history/adaptive-execution/reports/ax-4.md",
+   "docs/knowledge/areas/bee-herding/cell-rounds-and-the-next-step-signal.md",
+   "packages/bee-rs/crates/bee/src/herding/rounds.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "The independent check (reports/ax-4.md, section The concept page) names four sentences of the concept page that are not true: all 494 jobs on Paseo (494 of 495); each snav-6 done round rejected a cell (8 of 15); an old release writes open rows only (the pane paths close them); paths are dropped from phrases (bare file names stay). Correct each against the report and the code. Then bring the page in line with the code after ax-6: a round with no result is a row; enough_evidence only for a done round of role test; the token coverage. Add the measured limits of the report: the signal reads the word done and not whether the checker accepted; stalled can rest on report wording. In waves-and-occupancy.md correct the sentence that says the ledger outcome stays null until a merge records it: a run now writes its completion row. Change nothing else. Run the knowledge check.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+   "why": "A page with untrue sentences misleads the next leader.",
+   "truths": [
+    "Each of the four named sentences is corrected",
+    "The page matches the code after ax-6"
+   ],
+   "out_of_scope": [
+    "The phrase rule",
+    "A signal across cells"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
+    "No bee state edited by hand",
+    "Never run the full suite",
+    "No change to the attempt budget, a guard, a gate or the tester rule"
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "ax-8",
+  "feature": "adaptive-execution",
+  "title": "Check the two repairs",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "ax-6",
+   "ax-7"
+  ],
+  "decisions": [
+   "8694bdaf-d8cd-4e82-8ffe-27de412cc763",
+   "5cba5d2c-aef5-4176-9fdf-14b4ba25f048",
+   "0609fb93-205e-49d6-a9cd-e5550be6186b",
+   "abb53193-5f42-4185-9b4d-e82e885f2fe2",
+   "ab9e54c6-75a6-49ce-8963-d0099add4043"
+  ],
+  "files": [
+   "docs/history/adaptive-execution/reports/ax-8.md"
+  ],
+  "read_first": [
+   "docs/history/adaptive-execution/CONTEXT.md",
+   "docs/history/adaptive-execution/reports/ax-4.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "You did not write the repairs. Check only the three points of decision ab9e54c6 and the corrected sentences; do not repeat the first check. Build the program of this checkout one time. With the fake Paseo command of reports/ax-4.md or your own: a continue round that times out after a done round must count one hard failure and print no enough_evidence; a done run of a code cell must print no signal line; a done run of a test cell must print enough_evidence. On the stored records: bee cells rounds --id caf-2 must name its token coverage, and the counts of caf-2, snav-6, cni-2 and hatonce-3 must still equal the table of reports/ax-4.md, or you name each difference and say if the repair explains it. Read the two changed knowledge pages against the code and name each sentence that is not true. Write the report with commands and output, replay and real runs apart, and commit it. Never run the full suite.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells rounds --id caf-2 --json",
+  "must_haves": {
+   "why": "The writer of a repair must not be the one who says it holds.",
+   "truths": [
+    "The report shows each of the three points with its command and output",
+    "Each untrue sentence left in the two pages is named"
+   ],
+   "out_of_scope": [
+    "The phrase rule",
+    "A signal across cells"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No unit test committed (owner decisions 376bfeb1, 38094a3d)",
     "No bee state edited by hand",
     "Never run the full suite",
     "No change to the attempt budget, a guard, a gate or the tester rule"
