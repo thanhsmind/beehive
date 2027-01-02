@@ -421,3 +421,48 @@ mod judge_tests {
         assert_ne!(head(), started);
     }
 }
+
+#[cfg(test)]
+mod rolling_tests {
+    use super::*;
+    use serde_json::json;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn herding_item(id: &str) -> (String, Value) {
+        let command = format!("{HERDING_COMMAND} {id}");
+        (id.to_string(), json!({"tool": "Bash", "payload": {"command": command, "stdin": ""}}))
+    }
+
+    #[test]
+    fn rolling_wave_keeps_at_most_the_limit_live_and_starts_the_rest() {
+        let tmp = tempfile::tempdir().unwrap();
+        let finished = AtomicUsize::new(0);
+        let runner = |_: &str, _: &str, _: &Path| {
+            finished.fetch_add(1, Ordering::SeqCst);
+            Spawn { exit: Some(0), stdout: json!({"outcome": "done"}).to_string() }
+        };
+        let mut queue = vec![herding_item("a"), herding_item("b"), herding_item("c")];
+        let (mut started, mut most_live) = (0usize, 0usize);
+        let mut fill = |slots: usize, _: &mut Vec<Value>| {
+            let next: Vec<(String, Value)> = queue.drain(..slots.min(queue.len())).collect();
+            started += next.len();
+            most_live = most_live.max(started - finished.load(Ordering::SeqCst));
+            next
+        };
+        let (out, _) = run_rolling_with(tmp.path(), Some(2), &mut fill, &runner);
+        assert_eq!((most_live, started), (2, 3), "{out}");
+        assert_eq!(out["counts"]["done"], 3, "{out}");
+    }
+
+    #[test]
+    fn a_wave_that_nobody_answers_is_incomplete_and_empty() {
+        let tmp = tempfile::tempdir().unwrap();
+        let runner = |_: &str, _: &str, _: &Path| Spawn { exit: None, stdout: String::new() };
+        let mut queue = vec![herding_item("a"), herding_item("b")];
+        let mut fill = |_: usize, _: &mut Vec<Value>| std::mem::take(&mut queue);
+        let (out, code) = run_rolling_with(tmp.path(), None, &mut fill, &runner);
+        assert_eq!(out["state"], "incomplete", "{out}");
+        assert_eq!(out["empty_wave"], true, "{out}");
+        assert_eq!(code, 1);
+    }
+}

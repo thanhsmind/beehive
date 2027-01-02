@@ -6591,4 +6591,5 @@ pub(super) fn run(flags: &[&str]) -> ExitCode {
     exit
 }
 
-
+#[cfg(test)]
+mod resume_tests;
