@@ -48,7 +48,19 @@ impl PaneTransport for UntouchedPane {
     }
 }
 
-fn resume(job: Value, files: &[&str]) -> RunOutcome {
+struct IdlePaseo;
+
+impl PaseoCli for IdlePaseo {
+    fn call(&self, args: &[String]) -> Result<String, String> {
+        match args.first().map(String::as_str) {
+            Some("--version") => Ok("0.12.0".into()),
+            Some("inspect") => Ok(json!({"Status": "idle"}).to_string()),
+            _ => panic!("paseo called: {args:?}"),
+        }
+    }
+}
+
+fn dry_resume(job: Value, files: &[&str], execute: impl FnOnce(&Options) -> ExecResult) -> RunOutcome {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path().display().to_string();
     let mailbox = tmp.path().join(".bee").join("mailbox").join("j1");
@@ -58,7 +70,17 @@ fn resume(job: Value, files: &[&str]) -> RunOutcome {
         std::fs::write(mailbox.join(name), "{}").unwrap();
     }
     let flags = ["--continue", "j1", "--task", "go on", "--main-root", &root, "--cwd", &root, "--dry-run"];
-    execute_continue(&parse_options(&flags).unwrap(), &UntouchedPane).outcome
+    execute(&parse_options(&flags).unwrap()).outcome
+}
+
+fn resume(job: Value, files: &[&str]) -> RunOutcome {
+    dry_resume(job, files, |opts| execute_continue(opts, &UntouchedPane))
+}
+
+fn resume_paseo(mut job: Value, files: &[&str]) -> RunOutcome {
+    job["transport"] = json!("paseo");
+    job["paseo_agent_id"] = json!("a1");
+    dry_resume(job, files, |opts| execute_continue_paseo(opts, &IdlePaseo))
 }
 
 #[test]
@@ -77,5 +99,17 @@ fn a_job_paused_by_a_limit_resumes_the_same_round() {
 #[test]
 fn a_job_with_a_finished_round_moves_to_the_next_one() {
     let RunOutcome::DryRun(brief) = resume(json!({}), &["result-1.json"]) else { panic!("not a dry run") };
+    assert!(brief.contains("result-2.json"), "{brief}");
+}
+
+#[test]
+fn a_cancelled_paseo_job_is_not_resumed() {
+    let outcome = resume_paseo(json!({"mark": "cancelled"}), &["result-1.json"]);
+    assert!(matches!(outcome, RunOutcome::ContinueRefused(ContinueRefusal::Cancelled { .. })));
+}
+
+#[test]
+fn a_paseo_job_with_a_finished_round_moves_to_the_next_one() {
+    let RunOutcome::DryRun(brief) = resume_paseo(json!({}), &["result-1.json"]) else { panic!("not a dry run") };
     assert!(brief.contains("result-2.json"), "{brief}");
 }
