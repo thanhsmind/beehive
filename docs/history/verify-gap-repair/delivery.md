@@ -1,0 +1,45 @@
+# Delivery: verify-gap-repair
+
+## What changed
+
+- The affected map (`.bee/config.json`, `test_impact.always`) runs every unit test of the bee binary, not only `devtools::comment_baseline` (D1).
+- New small tests cover the worker guard, the rolling wave, the worker limit, the downgrade guard, the host hook merge and resume, including the paseo resume path (D2).
+- No program line outside test modules changed.
+- The verify-pipeline page says what now runs before a merge. Five `unguarded_reason` values no longer name removed core cases.
+
+## Commits
+
+Base `beb91b8c7`.
+
+- `edf8692a2` plan
+- `a897e5830` map and tests
+- `d3c1fd30f` first red proof and cost
+- `b20ad8269` two paseo resume tests
+- `92064d4cb` red proof of those two
+- The commit that holds this file: knowledge and delivery
+
+## Measured cost
+
+From `reports/vgr-2.md`: warm build on `b20ad8269`, 16 cores, load average 3.6, three runs each.
+
+| Command | Tests | Wall time |
+|---|---|---|
+| Before: `--bin bee -- devtools::comment_baseline` | 1 | 81 to 83 ms |
+| Now: `--bin bee` | 84 | 251 to 257 ms |
+
+A rebuild after a source change plus the run took 23.5 to 26.5 s. The old command compiled the same binary but was not timed after a change.
+
+Each of the 13 planned faults turned its new test red, and so did one extra fault (an `Edit` of `src/` in a read-only job).
+
+## How to go back
+
+Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and removes the new tests. The knowledge commit can be reverted on its own; revert it too, or the page will claim checks that no longer run.
+
+## What stays unchecked
+
+- The affected run was green on `d3c1fd30f` (full scope, 98.6 s total), as the Leader reported; the tester did not see the output. That commit lacks the two paseo tests, and `reports/vgr-2.md` records no run on a later commit.
+- clippy and the integration tests on `b20ad8269`.
+- The other rows of the table tests were not broken one by one, nor were the depth refusal, an unresolved version or a doubled old bee hook entry.
+- The other refusals of the paseo resume: an old paseo version, an agent that is not idle, a missing agent id and a job with no earlier result.
+- The two paseo tests were not run without network and home folder.
+- Write guard tests, CI workflows and the verdict of Waggledance are out of scope. Nothing was merged, pushed or released.

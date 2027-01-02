@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: the merge test that force-tracked a lane file was removed on 2026-12-25; no check reads this now
   signature_kind: unguarded
-  unguarded_reason: "the merge test of a tracked lane file was removed, and no core merge case carries such a file"
+  unguarded_reason: "the merge test of a tracked lane file was removed"
 ---
 
 # A write placed before a self-check makes the check accuse itself

@@ -33,6 +33,9 @@ Read when: you ask what still checks a behavior that an old test or end-to-end r
 
 No automatic end-to-end run exists (undo-storage-budget D3), so none checks the guards against data loss, a leaked secret or a wrong merge. The contract tests and the static repository rules stay.
 
+- Before a merge, each non-empty affected selection also runs every unit test of the bee binary, because the old one-filter entry left the other unit tests to run only after a push (verify-gap-repair D1).
+- A few small tests came back for the worker guard, the rolling wave, the worker limit, the downgrade guard, the host hook merge and resume; they cover chosen rules, not all of what the removed tests held (verify-gap-repair D2).
+
 - Two groups of tests stayed because they are not tests of a function: the contract tests of the verdict protocol (remove-old-tests D3), and the static rules that read the text and structure of the repository (remove-old-tests D4). The product acts as before the removal (remove-old-tests D6).
 - A green run cannot show what the removed tests held, so the feature keeps a list of the behaviors with no automatic check (remove-old-tests D8). That list is `docs/history/remove-old-tests/delivery.md`. It also holds the tested way back, because the removal is one commit of its own (remove-old-tests D9).
 - A rule about repository text that lived beside a unit test now runs through the program in `repository_text_rules.rs`. Rules that only a direct function call could check went with the tests.
