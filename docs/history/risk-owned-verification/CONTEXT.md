@@ -115,10 +115,23 @@ Cells without `check_rule` keep today's rule exactly. `cells add` writes the sta
 
 ## Read set
 
-- `docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md`
-- `docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md`
-- `docs/knowledge/areas/workflow-state/dissent-and-the-verdict-duty.md`
-- `docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md`
+### Knowledge
+
+| Concept | Grade at read | Why it matters |
+|---|---|---|
+| docs/knowledge/areas/doctrine-layer/per-task-route-tester-pairing-and-proof-floors.md | suspect | the present tester rule and its reasons |
+| docs/knowledge/areas/workflow-state/cells-completion-judge-and-archive.md | suspect | the judge record, the cap and the archive |
+| docs/knowledge/areas/workflow-state/dissent-and-the-verdict-duty.md | suspect | the one present form of a disagreement |
+| docs/knowledge/areas/rust-runtime/prompt-files-and-learned-context.md | suspect | how a prompt file gets its parts |
+
+### Code
+
+| Path | What it decides |
+|---|---|
+| packages/bee-rs/crates/bee/src/verbs/cells/proof.rs | who owes a tester, and the check that both doors read |
+| packages/bee-rs/crates/bee/src/verbs/cells/handlers_meta.rs | the locked write of a judge record |
+| packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs | the parts of a brief |
+| packages/bee-rs/crates/bee/src/verbs/intent_group.rs | the stored request of the owner |
 
 ## Open Questions
 
