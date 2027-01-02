@@ -135,6 +135,7 @@ pub(crate) struct Incoming {
     reply: Option<String>,
     stored_answer: Option<String>,
     at: String,
+    upheld_content: bool,
 }
 
 #[derive(Debug)]
@@ -173,7 +174,7 @@ pub(crate) fn step(pass: &Pass, incoming: &Incoming, same_content: bool) -> Outc
     if pass.state == State::Disputed {
         return Outcome::Refused(format!("pass {} is disputed and takes no more evaluation", pass.pass));
     }
-    if pass.evaluations.is_empty() && same_content && incoming.verdict == Verdict::Pass {
+    if incoming.upheld_content && incoming.verdict == Verdict::Pass {
         return Outcome::Refused("the ruling upheld the finding on this content, so a repair comes first".to_string());
     }
     let repaired = !pass.evaluations.is_empty() && !same_content;
@@ -401,11 +402,9 @@ pub(crate) fn judge(root: &Path, cell: &Value, verdict_map: &Map<String, Value>,
         [.., before, _] if before.ruling.as_ref().is_some_and(|ruled| ruled.ruling == Ruling::Uphold) => before.evaluations.last(),
         _ => None,
     };
-    let same_content = pass
-        .evaluations
-        .last()
-        .or(upheld)
-        .is_some_and(|last| content(checkout, &last.commit, &files).is_ok_and(|previous| previous == audited));
+    let audited_as = |last: &Evaluation| content(checkout, &last.commit, &files).is_ok_and(|previous| previous == audited);
+    let same_content = pass.evaluations.last().is_some_and(audited_as);
+    let upheld_content = upheld.is_some_and(audited_as);
     let trimmed = |value: &Option<String>| value.as_deref().map(js_trim).filter(|s| !s.is_empty()).map(str::to_string);
     let incoming = Incoming {
         check_cell,
@@ -419,6 +418,7 @@ pub(crate) fn judge(root: &Path, cell: &Value, verdict_map: &Map<String, Value>,
         reply: trimmed(&extras.reply),
         stored_answer: stored_answer(cell),
         at: utc_now(),
+        upheld_content,
     };
     match step(&pass, &incoming, same_content) {
         Outcome::Duplicate => {
@@ -680,6 +680,7 @@ mod tests {
             reply: None,
             stored_answer: None,
             at: "now".into(),
+            upheld_content: false,
         }
     }
 
@@ -794,22 +795,24 @@ mod tests {
         again.checks = json!([]);
         let disputed = recorded(&first, &again, true);
         assert_eq!(disputed.state, State::Disputed);
-        let judged = |ruling: Ruling, verdict: &str, commit: &str| {
+        let fresh = || Pass::new(2, "t".into(), Some("r".into()), "now".into());
+        let reviewed = || recorded(&fresh(), &incoming(Verdict::NeedsRevision, &found_on), false);
+        let judged = |next: Pass, ruling: Ruling, verdict: &str, commit: &str| {
             let mut ruled = disputed.clone();
             ruled.ruling = Some(Ruled { ruling, reason: "r".into(), at: "now".into() });
-            let next = Pass::new(2, "t".into(), Some("r".into()), "now".into());
             let cell = json!({"id": "p", "feature": "f", "check_rule": 1, "files": ["src/a.rs"],
                 "trace": {"acceptance": {"schema": SCHEMA, "passes": [ruled, next]}}});
             let map = json!({"verdict": verdict, "checks": []});
             let extras = Extras { commit: Some(commit.into()), ..Extras::default() };
             judge(root, &cell, map.as_object().unwrap(), &extras)
         };
-        assert!(matches!(judged(Ruling::Uphold, "PASS", &found_on), Err(Fail::Thrown(why)) if why.contains("upheld")));
-        assert!(matches!(judged(Ruling::Uphold, "NEEDS_REVISION", &found_on), Ok(Judged::Recorded { .. })));
-        assert!(matches!(judged(Ruling::Overrule, "PASS", &found_on), Ok(Judged::Recorded { .. })));
+        assert!(matches!(judged(fresh(), Ruling::Uphold, "PASS", &found_on), Err(Fail::Thrown(why)) if why.contains("upheld")));
+        assert!(matches!(judged(fresh(), Ruling::Uphold, "NEEDS_REVISION", &found_on), Ok(Judged::Recorded { .. })));
+        assert!(matches!(judged(fresh(), Ruling::Overrule, "PASS", &found_on), Ok(Judged::Recorded { .. })));
+        assert!(matches!(judged(reviewed(), Ruling::Uphold, "PASS", &found_on), Err(Fail::Thrown(why)) if why.contains("upheld")));
         write(root, "src/a.rs", "repair");
         git(root, &["commit", "-qam", "repair"]);
         let repaired = resolve_commit(root, "HEAD").unwrap();
-        assert!(matches!(judged(Ruling::Uphold, "PASS", &repaired), Ok(Judged::Recorded { .. })));
+        assert!(matches!(judged(fresh(), Ruling::Uphold, "PASS", &repaired), Ok(Judged::Recorded { .. })));
     }
 }
