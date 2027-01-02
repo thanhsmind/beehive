@@ -505,7 +505,11 @@ Two slices; the first is accepted.
    ".agents/skills/**",
    ".claude-plugin/**",
    ".codex-plugin/**",
-   "docs/history/codex-harness-hardening/release-manifest.json"
+   "docs/history/codex-harness-hardening/release-manifest.json",
+   ".codex/**",
+   ".claude/agents/**",
+   ".bee/prompts/**",
+   "AGENTS.md"
   ],
   "read_first": [
    "docs/history/verify-gap-repair/CONTEXT.md",
@@ -513,8 +517,8 @@ Two slices; the first is accepted.
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "D6: in worker-cell.md the input list asks for AGENTS.md only when the host did not load it, and for a section of plan.md only when the cell names it; the learned-context line that the driver builds stops listing plan.md as required reading. Then change the texts that state the tester duty and the added slice (LEADER.md rule agents-never-zero-execution-workers, bee-planning SKILL.md and references, bee-swarming references, verb-shapes.md) in as few words as possible: small pages are judged on their own risk (D3), a check cell or small page cell in scope needs no new gate (D5). Make no text longer than it was by more than two lines; cut a sentence that the new rule makes untrue. Render the copies with the command of the repository (search the knowledge for the mirror command), never by hand, and only when the repository tracks them. Measure the size in bytes of one rendered worker brief before and after with the built program and give both numbers in the report.",
-  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agents_block_render_parity --test rule_index_parity --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled --test instruction_laws --test verb_doctrine_home",
+  "action": "D6: in worker-cell.md the input list asks for AGENTS.md only when the host did not load it, and for a section of plan.md only when the cell names it; the learned-context line that the driver builds stops listing plan.md as required reading. Then change the texts that state the tester duty and the added slice (LEADER.md rule agents-never-zero-execution-workers, bee-planning SKILL.md and references, bee-swarming references, verb-shapes.md) in as few words as possible: small pages are judged on their own risk (D3), a check cell or small page cell in scope needs no new gate (D5). Make no text longer than it was by more than two lines; cut a sentence that the new rule makes untrue. Render the copies with the program of this worktree and never by hand: dev regen does render-skill-trees, render-codex-agents, onboard --repo-root . --apply and release-manifest --write, in that order; commit the tracked copies. Measure the size in bytes of one rendered worker brief before and after with the built program and give both numbers in the report.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agents_block_render_parity --test rule_index_parity --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled --test instruction_laws --test verb_doctrine_home && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
   "must_haves": {
    "why": "Each worker carried the whole plan through all its calls, and the texts must not ask for what the program no longer asks.",
    "truths": [
