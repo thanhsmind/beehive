@@ -20,7 +20,7 @@
   ],
   "affects_skills": [],
   "affects_specs": [],
-  "action": "Check the release independently, read-only: (1) both plugin manifests on main report 2.149.0; (2) tag v2.149.0 exists locally and on origin at the same commit (git ls-remote --tags origin v2.149.0); (3) the GitHub release v2.149.0 is public, is Latest, and lists bee-x86_64-unknown-linux-gnu, bee-aarch64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS (gh release view v2.149.0 --json isDraft,assets and gh release view --json tagName); (4) download SHA256SUMS and the Linux x86_64 file into .bee/tmp/rel21490-check, compare the sha256, and run the file with --version; (5) name each macOS file and its .sha256 file as there or not there yet; (6) name each run of CI, Windows, Release binaries and CI result for the tag with its status and conclusion, and list open verify-red issues. CI and Windows of the push to main on the release commit must be green; wait for them when they still run. A macOS run that is not finished is written as not finished, never as passed, and does not fail this cell. Write each check with its command and output to docs/history/release-2-149-0/reports/rel21490-1c.md and commit it with the trailer cell: rel21490-1c. Do not push. Bee commands you may run: bee herding notify; never bee dispatch.",
+  "action": "The report is written. Read docs/history/release-2-149-0/reports/rel21490-1c.md and docs/history/release-2-149-0/evidence/release-script.txt, look one time at gh release view v2.149.0 and git ls-remote --tags origin v2.149.0, then add to the end of the report a fenced block that opens with json rel21490-1 and holds one judge-verdict/1 object with one check for each truth of rel21490-1: both manifests, the tag, the release files, CI and Windows green before the tag, the final OK line. A FAIL check needs failure_signature. Commit only the report. Do not push.",
   "verify": "gh release view v2.149.0 --json assets --jq '.assets | length'",
   "must_haves": {
     "truths": [
@@ -31,22 +31,81 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "open",
   "tester_rule": true,
   "check_rule": 1,
   "trace": {
-    "worker": "rel-checker",
-    "outcome": null,
-    "files_changed": [],
+    "worker": null,
+    "outcome": "Release 2.149.0 passes all six checks; the macOS builds are not finished",
+    "files_changed": [
+      "docs/history/release-2-149-0/reports/rel21490-1c.md"
+    ],
     "deviations": [],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-02T09:01:55.693Z",
     "behavior_change": false,
     "verification_evidence": null,
     "verify_output": null,
     "verify_passed": null,
-    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "claim_session": null,
     "verify_command": null,
-    "claimed_at": "2027-01-02T08:59:51.510Z"
+    "claimed_at": null,
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "changed_lines": 158,
+    "report": {
+      "outcome": "Release 2.149.0 passes all six checks; the macOS builds are not finished",
+      "commit": "9d851357bf633e35e5dc0b5aa66ec356e6e0ec07",
+      "files": [
+        "docs/history/release-2-149-0/reports/rel21490-1c.md"
+      ],
+      "tests": "gh release view v2.149.0 --json assets --jq '.assets | length' — green:live — docs/history/release-2-149-0/evidence/release-view.json",
+      "deviations": [],
+      "patch_id": "34130470c2064812464c1d6d1ce8e483a96adcba"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 158 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the six checks with its command and output",
+            "artifact": "docs/history/release-2-149-0/reports/rel21490-1c.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T09:01:55.855Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ],
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T09:02:21.487Z",
+    "reopened_reason": "The report has no judge block for rel21490-1."
+  },
+  "usage": {
+    "new": 33844,
+    "cached": 139451,
+    "total": 173295,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 33844,
+        "cached": 139451,
+        "total": 173295
+      }
+    },
+    "jobs": [
+      "job-1798880396095-165278-1"
+    ]
   }
 }
