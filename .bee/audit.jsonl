@@ -2305,3 +2305,4 @@
 {"id":"9e4b4a49-7755-4872-a0eb-4ea34bc637de","ts":"2027-01-02T08:27:52.717Z","kind":"gate-bypass","feature":"verify-gap-repair","note":"gate shape, execution set to true by auto: The owner asked for part 3 and left the method to the Leader.","source":"bee gate"}
 {"id":"0fe55931-3f2c-4e5a-a5dd-0ae142a3e699","ts":"2027-01-02T08:42:00.201Z","kind":"capture-deferral","feature":"verify-gap-repair","note":"vgr-8 wrote its rule into docs/knowledge/areas/workflow-state/gates.md in its own commit; nothing else is open.","source":"bee audit log"}
 {"id":"00227552-be57-462c-a189-17b55cf9a806","ts":"2027-01-02T08:42:00.300Z","kind":"gate","feature":"verify-gap-repair","note":"gate uat set to true by user","source":"bee gate"}
+{"id":"00e7af77-02d2-4181-9f0e-57058cf24391","ts":"2027-01-02T08:42:29.566Z","kind":"doc-deferral","feature":"verify-gap-repair","note":"The lines use the word later for later commits. They put no work off.","source":"bee audit log"}

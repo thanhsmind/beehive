@@ -3103,5 +3103,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2027-01-02T04:35:20.075Z"
+  },
+  "verify-gap-repair": {
+    "capped": 10,
+    "dropped": 0,
+    "archived_at": "2027-01-02T08:42:37.407Z"
   }
 }
