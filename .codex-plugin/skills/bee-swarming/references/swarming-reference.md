@@ -125,8 +125,6 @@ steps for its single worker — never wave analysis or multi-cell assignment.
    preamble warns when the share runs high; re-judge routine cells off the
    session model before spawning.
 
-   `bee dispatch prepare --kind cell` also renders the `Advisor` line; when
-   and how: "Worker Prompt Template", below.
 5. **Record workers** before results arrive. `bee dispatch prepare --kind
    cell` registers its worker automatically — with `--claim`, on the fresh
    claim it just took; without it, on a cell `--worker`
@@ -463,8 +461,7 @@ The orchestrator's loop for one herding cell:
 
 The rendered template is `packages/bee/prompts/worker-cell.md`; `bee dispatch prepare` fills it. It is the one home of the worker prompt and of the Result form.
 
-`bee dispatch prepare --kind cell` resolves the advisor slot and renders the `Advisor` line; never add it by hand. It omits the line whenever no advisor resolves, or the advisor's model name literally matches the worker's own resolved model (the one honest no-op; a `cli`-shaped advisor is never the same model, so it is always consulted). Otherwise it always renders the line, escalated workers included — config is the authority, with no strength ladder. The same-model no-op runs at dispatch and is never left to the worker. When present, `<TRANSPORT>` states the proven transport verbatim, matching what the worker contract's Advisor Consult section (references/worker-details.md) tells the worker to run:
-for a **cli-shaped** advisor, `<the configured command>, evidence bundle on stdin` (output-capture discipline: `docs/history/cli-executors-cell-path.md`, step 3).
+`bee dispatch prepare --kind cell` renders no `Advisor` line. A worker asks the Leader for a second opinion (`references/worker-details.md`, "Advisor consult in full").
 
 The optional Expertise section (`--expertise`): `SKILL.md`, step 2.
 

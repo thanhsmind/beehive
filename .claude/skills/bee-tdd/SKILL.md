@@ -11,7 +11,7 @@ metadata:
 
 For a bug with a clear, cheap test path, make the broken behavior executable before you change production code: one check that fails before the fix for the reported reason and passes after it. A command, journey, contract or test that exists already is enough; add a lasting case for a real gap, or a test that protects a behavior worth keeping, most of all a unit test of pure logic in memory. No change must add one. When the user or a project rule asks for TDD or a new test, that request holds as written. `bee-principle-red-before-green` is the rule this skill carries out; read it for the why.
 
-In a bee cell the split of labor is the Tester contract in `bee-swarming`: the implementer writes the fix and the test edits it forces, and on `standard`, `high-risk` and hard-gate work the one separate tester of the feature proves the result, adds only for a material gap, never edits product code, and returns a red result as `[BLOCKED]`. This skill is the method for a worker who holds both halves, outside a cell or in a `tiny` or `small` lane.
+In a bee cell the split of labor is the Tester contract in `bee-swarming`: the implementer writes the fix and the test edits it forces, and where the risk of the final change owes it, the one separate tester of the feature proves the result, adds only for a material gap, never edits product code, and returns a red result as `[BLOCKED]`. This skill is the method for a worker who holds both halves, outside a cell or in a `tiny` or `small` lane.
 
 ## Workflow
 

@@ -238,7 +238,7 @@ Discipline rules are homed in `packages/bee/LEADER.md` or a file under `packages
     - `skills/bee-hive/references/routing-and-contracts.md`
     - `skills/bee-hive/references/scout-and-ticks.md`
 - `agents-never-zero-execution-workers` (packages/bee/LEADER.md § Work):
-  spoken: a dispatched worker writes each code cell; standard and high-risk work gets one separate tester, tiny and small work one `bee test --affected` run — nothing runs inline and no writer accepts its own work
+  spoken: a dispatched worker writes each code cell; the risk of the final change owes one separate tester, other work one `bee test --affected` run — nothing runs inline and no writer accepts its own work
   - applied_at:
     - `docs/knowledge/areas/doctrine-layer/helper-classes-and-transports.md`
     - `skills/bee-hive/references/gates-and-delegation.md`

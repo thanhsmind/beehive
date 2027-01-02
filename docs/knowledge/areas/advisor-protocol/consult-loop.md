@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Advisor Protocol — worker consult loop
-description: "How a stuck worker consults inside its own turn, the two-per-claim budget, and why advice never approves, overrides, or writes, and what configuration checking catches."
+description: "How a stuck worker asks the Leader for advice, and why advice never approves, overrides, or writes, and what configuration checking catches."
 timestamp: 2026-07-19
 bee:
   id: advisor-protocol-consult-loop
@@ -18,17 +18,15 @@ bee:
 
 # Advisor Protocol — Worker Consult Loop
 
-Read when: a worker hits a red test with an `Advisor` line in its prompt, or a dispatch decides whether to offer an advisor.
+Read when: a worker hits a red test and wants a second opinion.
 
 ## Behaviors & Operations
 
-**B2 — A stuck worker consults inside its own turn.** Only a worker whose
-dispatch prompt carries an `Advisor` line consults; with no such line the
-normal red-test rule holds. After its first serious failed verification
-attempt, the worker sends the evidence bundle and applies
-the reply itself. Advice that contradicts a locked decision converts to a
-block citing both. The consult and its outcome land in the work unit's trace,
-so the cap record shows what was asked and what came back.
+**B2 — A stuck worker asks the Leader** (risk-owned-verification D2). The
+worker opens no agent and its prompt names no advisor. The Leader prepares the
+advisor and relays the reply. Advice that contradicts a locked decision converts
+to a block citing both. Rejected: the in-turn consult by the worker, which
+invited an agent the worker has no right to open.
 
 **B4 — Advice is advice.** It never approves a gate, never overrides a locked
 decision, never edits anything, and is never accepted as verification — the
@@ -44,12 +42,9 @@ model-shaped advisor.
 
 ## Business Rules
 
-- **R7 —** The worker budget is two per claim; exhaustion returns blocked.
+- **R7 —** The two-attempts rule for a red test binds with or without advice.
 
 ## Pointers (implementation)
 
-- **P1 —** Worker loop: `skills/bee-swarming/references/worker-details.md`
-  ("Advisor consult in full"); dispatch-time offer + same-model no-op:
-  `skills/bee-swarming/references/swarming-reference.md` ("Worker Prompt
-  Template"); the rendered `Advisor:` line itself is in
-  `packages/bee/prompts/worker-cell.md`.
+- **P1 —** The ask and the relay: `skills/bee-swarming/references/worker-details.md`
+  ("Advisor consult in full").

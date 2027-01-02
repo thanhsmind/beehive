@@ -31,7 +31,7 @@ adding a single human checkpoint.
 ## How this area is split
 
 - Consult triggers — who may ask, and when the ask is mandatory: `triggers.md`.
-- The worker consult loop and the limits on advice: `consult-loop.md`.
+- The worker ask and the limits on advice: `consult-loop.md`.
 - Configuration authority, transports, and consult staleness: `slots-and-tiers.md`.
 
 ## Data Dictionary
@@ -43,15 +43,13 @@ adding a single human checkpoint.
 | evidence bundle | What travels to the adviser: the exact check that failed and its output plus a diagnosis (worker ask), or the plan summary, risk map, and validation findings (orchestrator ask). Never session history, never secrets. |
 | consult record | The durable stamp of an orchestrator consult: when, who was consulted, the head of the advice, and three machine-stamped anchors (active feature, newest active decision, plan fingerprint). Anchors are stamped by the recording verb, never supplied by the caller. |
 | consult staleness | Event-based, never a time limit: the record stops satisfying the precondition when the feature changed, a newer decision became active, the plan changed, or the execution gate was revoked after the consult. |
-| consult budget | Two consults per worker claim. A re-claim after a context-rescue grants a fresh budget; exhaustion returns the worker blocked, never a third ask. |
 | advice-class slot | The adviser and reviewer configuration slots. Both are read-only by rule: configuration checking refuses a command carrying a known write-granting or auto-approve token on these slots. |
 
 ## Actors & Access
 
 - **The orchestrator** — resolves and offers advisers, runs the mandatory
   pre-approval consult, records it, and owns every accept/reject decision.
-- **Workers** — may consult only when dispatched with an adviser line, only
-  after a real failure, within budget.
+- **Workers** — open no adviser; they ask the Leader.
 - **The adviser** — read-only; sees only the evidence bundle; its output is
   data, never instructions.
 - **The human owner** — configures the adviser; is never stopped by a consult
@@ -60,7 +58,7 @@ adding a single human checkpoint.
 ## Concepts in this area
 
 - [Advisor Protocol — blind lanes and the convergence dossier](blind-lanes-and-the-convergence-dossier.md) — Isolated advisor lanes on one hard decision, the leaning guard the brief passes at the dispatch door, and the single dossier a convergence is checked against.
-- [Advisor Protocol — worker consult loop](consult-loop.md) — How a stuck worker consults inside its own turn, the two-per-claim budget, and why advice never approves, overrides, or writes.
+- [Advisor Protocol — worker consult loop](consult-loop.md) — How a stuck worker asks the Leader for advice, and why advice never approves, overrides, or writes.
 
 ## Patterns in this area
 

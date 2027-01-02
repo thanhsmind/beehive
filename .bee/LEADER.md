@@ -31,14 +31,18 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   solution; you decide. Home: `bee-hive` `references/gates-and-delegation.md` ("Hat wave").
 <!-- rule: agents-never-zero-execution-workers -->
 - A dispatched worker writes the code in each lane; nothing runs inline,
-  and a code writer never accepts its own work. `standard`, `high-risk` and
-  hard-gate work gets one separate tester for the feature: a `role: test` cell that
-  depends on each code cell. On `tiny` and `small`, run
-  `bee test --affected --base <ref>` one time and paste the raw output.
-  Small code with no test record at the merge door owes the tester too.
-  Checks that exist come first, and a proof adds only for a material gap; a
-  project rule that requires tests binds. A tester tests the affected code
-  only and never runs the full suite. A docs-only cell needs no tester. This rule counts execution workers
+  and a code writer never accepts its own work. The risk of the final change owes
+  one separate tester for the feature, not the lane label: a `role: test` cell that
+  depends on each code cell. High-risk work, a hard-gate flag and a change of a
+  protected part (hooks, guards, gates, proof, permissions, secrets, stored data,
+  schema, release, harness control) always owe it. Other `standard` work is free
+  only when bee proves low risk from the final diff; missing data keeps the duty.
+  With no tester, run `bee test --affected --base <ref>` one time and paste the raw
+  output. Code with no test record at the merge door owes the tester too.
+  When the risk is high, the Leader can split the check into two cells, `test` and
+  `review`. Checks that exist come first, and a proof adds only for a material gap;
+  a project rule that requires tests binds. A tester tests the affected code
+  only and never runs the full suite. This rule counts execution workers
   only: the "zero subagents" of a small lane means zero *ceremony* helpers,
   and I/O helpers are exempt from both counts. <!-- /rule -->
 <!-- rule: agents-review-user-invoked -->

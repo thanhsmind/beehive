@@ -1,7 +1,7 @@
 ---
 type: bee.area
-title: "Workflow State — the worker's adviser consult, its budget, and the cost pattern behind it"
-description: "The one place a dispatched worker may reach for a second opinion: who the adviser is (configuration alone decides), when a consult may fire (after a first serious failed verification, twice per claim), what advice may never do, and how a workspace with no adviser behaves identically to one before advisers existed."
+title: "Workflow State — a worker's ask for advice and the cost pattern behind it"
+description: "How a dispatched worker gets a second opinion: it asks the Leader, who the adviser is (configuration alone decides), what advice may never do, and how a workspace with no adviser behaves identically to one before advisers existed."
 timestamp: 2026-07-22
 bee:
   id: workflow-state-advisor-consult
@@ -10,13 +10,13 @@ bee:
   required_context: [areas/workflow-state/overview.md]
   decisions: [de967733-00c8-48b3-b154-68397faf7b5f (cost pattern; advisor config tolerance; refines decision 0015; amended by advisor D1 — worker-level on-failure consult), "72f3d6dd (AO5 config is the authority — the adviser strength ladder was removed, cells ao-2b-1/ao-2b-2 2026-07-17)", advisor D1-D3 (docs/history/advisor/CONTEXT.md; logged 3a794918/6841bfcb/34514a8b)]
   sources: ["advisor cells adv-1..adv-3 (traces in .bee/cells/, reports docs/history/advisor/reports/, 2026-07-13)", "advisor-and-orchestration Slice 2B cells ao-2b-1/ao-2b-2 (AO5 adviser form — ladder and ceiling-skip removed, same-model no-op only, 2026-07-17)", "fanout-delegation D1 (cells fanout-1/fanout-4, 2026-07-12 — advisor config tolerance)", "docs/specs/workflow-state.md#B9", "docs/specs/workflow-state.md#R7", "docs/specs/workflow-state.md#R8", "docs/specs/workflow-state.md#R14", "docs/specs/workflow-state.md#R15", "docs/specs/workflow-state.md#R16", "docs/specs/workflow-state.md#R24", "docs/specs/workflow-state.md#E3", "docs/specs/workflow-state.md#E12", "docs/specs/workflow-state.md#E13", "docs/specs/workflow-state.md#P7", "docs/specs/workflow-state.md#P8", "docs/specs/workflow-state.md#P11"]
-  authoritative_for: "workflow-state: the worker adviser consult loop, its budget, and adviser configuration tolerance"
+  authoritative_for: "workflow-state: the worker ask for advice and adviser configuration tolerance"
   anchors: [packages/bee-rs/crates/bee/src/verbs/drivers/models.rs, packages/bee-rs/crates/bee/src/state.rs, skills/bee-swarming/references/worker-details.md, skills/bee-swarming/SKILL.md, packages/bee-rs/crates/bee/src/main.rs]
   verified_at: 2026-11-15
   verified_commit: a963c71a41249647b5aa15a64118f007f39c4c67
 ---
 
-# Workflow State — the worker's adviser consult, its budget, and the cost pattern behind it
+# Workflow State — a worker's ask for advice and the cost pattern behind it
 
 A stuck worker is the one actor in the workflow allowed to ask for help
 mid-turn — and the whole design is about keeping that door narrow. Configuration
@@ -26,26 +26,10 @@ never approves anything.
 
 ## Behaviors & Operations
 
-**B9 — A stuck worker may consult a configured adviser, inside its own turn.**
-When the dispatcher assigns a work unit to a worker, it first resolves the
-configured adviser. The configured adviser IS the adviser — no family test, no
-strength test, no self-judged skip (72f3d6dd/AO5); the dispatch omits it only
-when the adviser resolves to literally the same model the worker runs on (the
-one honest no-op — an external-command adviser is never the same model, so it
-is always offered, workers on the session's strongest tier included). If an
-adviser is offered, the dispatch names it and exactly how to reach it. The worker may consult
-only after its first serious failed verification attempt, sending an evidence
-bundle: the exact check it ran, the failing output, its diagnosis, the relevant
-excerpts, and where the locked feature decisions live — never secrets or
-credential values. The canonical loop: first failure → consult → advised retry
-→ (second failure) → one follow-up consult → final retry → blocked, with every
-consult summarized in the worker's report (count, adviser identity, one-line
-question/answer digest). Each consult also lands one recognizable, attributable
-entry in the dispatch audit log naming the work unit and the adviser. What
-observers see: a worker with no adviser named in its dispatch behaves exactly
-as before (two failures → blocked); the orchestrator's rescue ladder is
-unchanged except that it knows an arriving blocked unit already spent its
-consult budget.
+**B9 — A stuck worker asks the Leader; it consults no adviser itself**
+(risk-owned-verification D2). The in-turn consult with its own dispatch line and
+budget is gone. The flow is in
+[the consult loop](../advisor-protocol/consult-loop.md).
 
 ## Business Rules
 
@@ -55,11 +39,8 @@ consult budget.
   retrieval, implementation, and review work; steps that are mostly gathering
   content dispatch down-tier and return digests rather than raw content
   (decision de967733; the ceiling-is-the-session-model principle it refines
-  stands unchanged, decision 0015). Amended, not reversed, by advisor D1
-  (2026-07-13): a dispatched worker that fails its first serious verification
-  attempt may consult a configured stronger adviser from inside its own turn —
-  advice only, on failure only; the orchestration pattern and the retired
-  gate-time advisory mode stay exactly as this rule states them.
+  stands unchanged, decision 0015). A worker that wants advice asks the Leader
+  (risk-owned-verification D2), which replaced the in-turn consult of advisor D1.
 - R8 — A workflow configuration file that still carries the retired advisor
   setting loads successfully: the setting is stripped from the parsed view
   and surfaced as one warning by both the status command and the onboarding
@@ -69,11 +50,9 @@ consult budget.
   it may name a different provider. Unset, invalid, or not stronger than the
   worker means no adviser: nothing is silently substituted, and no fallback to
   another configured role ever happens (advisor D2).
-- R15 — Consult triggers are objective, never self-assessed: only after the
-  first serious failed verification attempt, at most two consults per claim,
-  and blocks the adviser has no standing to resolve — an ambiguous work unit,
-  unmet dependencies, an architectural change, a software installation, a
-  conflict with a locked decision — block immediately without consulting
+- R15 — A block the adviser has no standing to resolve — an ambiguous work
+  unit, unmet dependencies, an architectural change, a software installation, a
+  conflict with a locked decision — blocks at once and is no adviser question
   (advisor D3).
 - R16 — Advice is advice: it never approves gates or installations, never
   widens a worker's file scope, and never substitutes for fresh verification
@@ -92,11 +71,8 @@ consult budget.
   normally with the setting stripped from the parsed view; the status
   command and the onboarding report each surface one identical warning line
   naming it safe to delete, never an error (decision de967733).
-- A consult attempt that fails at the transport level (the adviser is
-  unreachable, errors, or hangs past the external-work timeout discipline) is
-  not advice: it spends at most one budget slot in total and is never retried
-  in a storm; the worker proceeds toward blocked exactly as it would without an
-  adviser.
+- A consult that fails at the transport level is not advice and is never
+  retried in a storm.
 - A workflow whose configuration names no adviser dispatches byte-identical
   worker instructions to before the adviser existed.
 

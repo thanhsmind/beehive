@@ -92,6 +92,11 @@ history.
    Optional `open_choices` lists the plan's current design choices the
    user did not ask for — a worker may question one with evidence; the
    goal-check never reads it as a truth.
+   Optional `owner_words` is an array of word-for-word quotes of the stored
+   request, which the Leader chooses; the brief shows them in the owner block.
+   A request stored in the granted worktree of the feature is read when the main
+   store has none. The terms that the Leader recorded stand below the owner block
+   under their own label.
 5. **behavior_change honesty.** Any cell changing observable behavior is
    `behavior_change: true`. The flag decides the capture debt and review
    scrutiny — never mislabel it.
