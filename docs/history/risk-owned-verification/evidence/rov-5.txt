@@ -1,0 +1,504 @@
+Runs of the program built from 0e8131fe1 (bee 2.147.0), 2027-01-02, in made repositories under .bee/tmp/rov-5.
+Capped cells are fixture files: this worker may not approve a gate, so the program could not claim or cap a cell.
+The worker marker was set in each run below. In out-around.txt the cases W1, W7 and W8 had a setup fault; out-around2.txt holds their valid runs.
+
+######## out-pairs.txt
+=== CASE tiny, src/label.txt
+Created worktree for feature "demo": .bee/tmp/rov-5/d-tiny-label/repo--wt--demo
+Added demo-1 [open] (tiny) Cell demo-1
+[exit 0]
+commit a8578ffda5f71b08c5785c567a9aba6e0cd0cdbc src/label.txt demo-1
+fixture: demo-1 capped, files: src/label.txt
+Started feature "demo" at phase "exploring" (mode tiny); all four gates reset.
+Recorded route (class=feature lane=tiny flags=0 files=1).
+door tests: open — 1 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+-- after bee test
+door tests: open — 1 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+=== CASE tiny, src/hooks/write_guard.txt
+Created worktree for feature "demo": .bee/tmp/rov-5/d-tiny-write_guard/repo--wt--demo
+Added demo-1 [open] (tiny) Cell demo-1
+[exit 0]
+commit 0919678184128a44245e2a21158569d8b8a6adee src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+Started feature "demo" at phase "exploring" (mode tiny); all four gates reset.
+Recorded route (class=feature lane=tiny flags=0 files=1).
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+next: cap a separate role test cell that depends on each cell that has none, then re-run bee close --feature demo
+[exit 0]
+-- after bee test
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+next: cap a separate role test cell that depends on each cell that has none, then re-run bee close --feature demo
+[exit 0]
+=== CASE standard, src/label.txt
+Created worktree for feature "demo": .bee/tmp/rov-5/d-standard-label/repo--wt--demo
+Added demo-1 [open] (standard) Cell demo-1
+[exit 0]
+commit a8578ffda5f71b08c5785c567a9aba6e0cd0cdbc src/label.txt demo-1
+fixture: demo-1 capped, files: src/label.txt
+Started feature "demo" at phase "exploring" (mode standard); all four gates reset.
+Recorded route (class=feature lane=standard flags=0 files=1).
+door tests: open — 1 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+-- after bee test
+door tests: open — 1 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+=== CASE standard, src/hooks/write_guard.txt
+Created worktree for feature "demo": .bee/tmp/rov-5/d-standard-write_guard/repo--wt--demo
+Added demo-1 [open] (standard) Cell demo-1
+[exit 0]
+commit d2ba71727f52f4cfd6454a27fa4e29afc472e120 src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+Started feature "demo" at phase "exploring" (mode standard); all four gates reset.
+Recorded route (class=feature lane=standard flags=0 files=1).
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+next: cap a separate role test cell that depends on each cell that has none, then re-run bee close --feature demo
+[exit 0]
+-- after bee test
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+next: cap a separate role test cell that depends on each cell that has none, then re-run bee close --feature demo
+[exit 0]
+
+######## out-acc.txt
+=== A agree at once
+commit 623754cf11c78cd849ccf552dddd0979064e2544 src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files: 
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (it has no acceptance pass) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json
+recordJudgeVerdict: cell "demo-1" — --commit <sha> of the checked commit is required. Nothing was written.
+[exit 1]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json --commit 623754cf11c78cd849ccf552dddd0979064e2544
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+Acceptance pass 1: agreed, 0 round(s).
+[exit 0]
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is agreed, 0 round(s), 1 evaluation(s).
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+--- same record again
+cab5c51c8d866feb
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json --commit 623754cf11c78cd849ccf552dddd0979064e2544
+duplicate: pass 1 of demo-1 already holds this evaluation; nothing was written.
+[exit 0]
+cab5c51c8d866feb
+--- old evidence after a new commit
+commit d1c5b8c89638f29f29d516e569e59f0920920ddc src/hooks/write_guard.txt demo-1
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 was agreed on other content than the feature holds now) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+cab5c51c8d866feb
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json --commit 623754cf11c78cd849ccf552dddd0979064e2544
+recordJudgeVerdict: cell "demo-1" — stale evaluation: the files of the cell at 623754cf11c78cd849ccf552dddd0979064e2544 differ from the HEAD of the feature checkout. Nothing was written.
+[exit 1]
+cab5c51c8d866feb
+--- new PASS on the new commit
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json --commit d1c5b8c89638f29f29d516e569e59f0920920ddc
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+Acceptance pass 1: agreed, 1 round(s).
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+--- a file that no cell names changes after the PASS
+commit d9129739d8c99efc434453704612a319803cc80a src/other.txt no-trailer
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 was agreed on other content than the feature holds now: src/other.txt changed and no cell of the feature names it) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-a/v.json --commit d9129739d8c99efc434453704612a319803cc80a
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+Acceptance pass 1: agreed, 1 round(s).
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+=== B fault, repair, new check, restart
+commit 5738d03796ba953a8b50da027492f6aabadde8d3 src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files: 
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-b/v.json --commit 5738d03796ba953a8b50da027492f6aabadde8d3
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 0 round(s).
+[exit 0]
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is open, 0 round(s), 1 evaluation(s).
+[exit 0]
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is open) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+commit 3ebd1cb99b1ebc220f67b98ac52e5a1f67aa616b src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+--- other session, other process
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-b/v.json --commit 3ebd1cb99b1ebc220f67b98ac52e5a1f67aa616b --force-ownership
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+Acceptance pass 1: agreed, 1 round(s).
+[exit 0]
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is agreed, 1 round(s), 2 evaluation(s).
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+next: bee close --feature demo — checks every capped cell's proof line and reports
+[exit 0]
+=== C up to round three
+commit 5738d03796ba953a8b50da027492f6aabadde8d3 src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files: 
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit 5738d03796ba953a8b50da027492f6aabadde8d3 --reply answer 0
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 0 round(s).
+[exit 0]
+commit 9e917d06eda7c535218112f1582df50541ad6f79 src/hooks/write_guard.txt demo-1
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit 9e917d06eda7c535218112f1582df50541ad6f79 --reply answer 1
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 1 round(s).
+[exit 0]
+commit 82d16998181c0760c7ef1a32ec3365d6e4eda3d2 src/hooks/write_guard.txt demo-1
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit 82d16998181c0760c7ef1a32ec3365d6e4eda3d2 --reply answer 2
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 2 round(s).
+[exit 0]
+commit de06808149171b5a125c142ea7540a969e756a86 src/hooks/write_guard.txt demo-1
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit de06808149171b5a125c142ea7540a969e756a86 --reply answer 3
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: disputed, 3 round(s).
+Disputed pass 1 of demo-1 (check cell demo-t, 3 round(s)) — the Leader decides:
+{
+  "cause": "three rounds",
+  "at": "2027-01-02T03:27:30.202Z",
+  "finding": [
+    {
+      "id": "c1",
+      "status": "FAIL",
+      "evidence": "fault 3"
+    }
+  ],
+  "answer": "answer 3",
+  "commits": [
+    "82d16998181c0760c7ef1a32ec3365d6e4eda3d2",
+    "de06808149171b5a125c142ea7540a969e756a86"
+  ],
+  "decision_owed": "uphold the finding or overrule it, then open the next pass with --open --ruling <uphold|overrule> --reason <text>"
+}
+[exit 0]
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is disputed, 3 round(s), 4 evaluation(s).
+Disputed pass 1 of demo-1 (check cell demo-t, 3 round(s)) — the Leader decides:
+{
+  "cause": "three rounds",
+  "at": "2027-01-02T03:27:30.202Z",
+  "finding": [
+    {
+      "id": "c1",
+      "status": "FAIL",
+      "evidence": "fault 3"
+    }
+  ],
+  "answer": "answer 3",
+  "commits": [
+    "82d16998181c0760c7ef1a32ec3365d6e4eda3d2",
+    "de06808149171b5a125c142ea7540a969e756a86"
+  ],
+  "decision_owed": "uphold the finding or overrule it, then open the next pass with --open --ruling <uphold|overrule> --reason <text>"
+}
+[exit 0]
+--- the last record again, then a PASS on a new repair
+e674e08bcd83b647
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit de06808149171b5a125c142ea7540a969e756a86
+duplicate: pass 1 of demo-1 already holds this evaluation; nothing was written.
+Disputed pass 1 of demo-1 (check cell demo-t, 3 round(s)) — the Leader decides:
+{
+  "cause": "three rounds",
+  "at": "2027-01-02T03:27:30.202Z",
+  "finding": [
+    {
+      "id": "c1",
+      "status": "FAIL",
+      "evidence": "fault 3"
+    }
+  ],
+  "answer": "answer 3",
+  "commits": [
+    "82d16998181c0760c7ef1a32ec3365d6e4eda3d2",
+    "de06808149171b5a125c142ea7540a969e756a86"
+  ],
+  "decision_owed": "uphold the finding or overrule it, then open the next pass with --open --ruling <uphold|overrule> --reason <text>"
+}
+[exit 0]
+commit 04d3a5c909f9866069982a0e6e65a085ebd0dc8d src/hooks/write_guard.txt demo-1
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-c/v.json --commit 04d3a5c909f9866069982a0e6e65a085ebd0dc8d
+recordJudgeVerdict: cell "demo-1" — pass 1 is disputed and takes no more evaluation
+Disputed pass 1 of demo-1 (check cell demo-t, 3 round(s)) — the Leader decides:
+{
+  "cause": "three rounds",
+  "at": "2027-01-02T03:27:30.202Z",
+  "finding": [
+    {
+      "id": "c1",
+      "status": "FAIL",
+      "evidence": "fault 3"
+    }
+  ],
+  "answer": "answer 3",
+  "commits": [
+    "82d16998181c0760c7ef1a32ec3365d6e4eda3d2",
+    "de06808149171b5a125c142ea7540a969e756a86"
+  ],
+  "decision_owed": "uphold the finding or overrule it, then open the next pass with --open --ruling <uphold|overrule> --reason <text>"
+}
+. Nothing was written.
+[exit 1]
+e674e08bcd83b647
+--- a worker tries to open and rule
+$ bee cells acceptance --id demo-1 --open --ruling overrule --reason go on
+cells acceptance: cell "demo-1" — only the Leader opens a pass, and this is a herding worker. Nothing was written.
+[exit 1]
+e674e08bcd83b647
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is disputed) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+=== D nothing new
+commit 5fd24116210f17e7a1757a2d6e1fc357e457f4e9 src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files: 
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-d/v.json --commit 5fd24116210f17e7a1757a2d6e1fc357e457f4e9
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 0 round(s).
+[exit 0]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/acc-d/v.json --commit 5fd24116210f17e7a1757a2d6e1fc357e457f4e9
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: disputed, 0 round(s).
+Disputed pass 1 of demo-1 (check cell demo-t, 0 round(s)) — the Leader decides:
+{
+  "cause": "no new repair or evidence",
+  "at": "2027-01-02T03:27:30.650Z",
+  "finding": [
+    {
+      "id": "c1",
+      "status": "FAIL",
+      "evidence": "the same, said again"
+    }
+  ],
+  "answer": "done",
+  "commits": [
+    "5fd24116210f17e7a1757a2d6e1fc357e457f4e9",
+    "5fd24116210f17e7a1757a2d6e1fc357e457f4e9"
+  ],
+  "decision_owed": "uphold the finding or overrule it, then open the next pass with --open --ruling <uphold|overrule> --reason <text>"
+}
+[exit 0]
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is disputed) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>), then re-run bee close --feature demo
+[exit 0]
+
+######## out-around.txt
+=== R1 same record, two processes
+Recorded judge verdict on demo-1: NEEDS_REVISION (model_independence=unverified).
+Acceptance pass 1: open, 0 round(s).
+duplicate: pass 1 of demo-1 already holds this evaluation; nothing was written.
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is open, 0 round(s), 1 evaluation(s).
+[exit 0]
+=== R2 two repairs records at once
+Acceptance pass 1: open, 1 round(s).
+Acceptance pass 1: open, 1 round(s).
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is open, 1 round(s), 3 evaluation(s).
+[exit 0]
+=== W1 second check cell
+[exit 0]
+[exit 1]
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '.bee/tmp/rov-5/w-two/repo/.bee/cells/demo-u.json'
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/w-two/v.json --commit 02e6fd09c816448fa3747d055f2d9d869ae8da35
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+Acceptance pass 1: agreed, 0 round(s).
+[exit 0]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/w-two/v.json --commit 02e6fd09c816448fa3747d055f2d9d869ae8da35 --check-cell demo-u
+recordJudgeVerdict: cell "demo-1" — demo-u is no role test cell that depends on demo-1. Nothing was written.
+[exit 1]
+[exit 0]
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/w-two/v.json --commit 02e6fd09c816448fa3747d055f2d9d869ae8da35
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+[exit 0]
+door tests: open — no capped cells yet — nothing to prove
+=== W2 label change after the start
+$ bee cells update --id demo-1 --file .bee/tmp/rov-5/w-label/patch.json
+Updated demo-1 (lane).
+[exit 0]
+$ bee cells update --id demo-1 --file .bee/tmp/rov-5/w-label/patch.json
+updateCell: field "check_rule" is frozen — bee stamps the check rule when the cell is added, and no patch changes it. The whole patch is refused; the cell is untouched.
+[exit 1]
+$ bee cells update --id demo-1 --file .bee/tmp/rov-5/w-label/patch.json
+updateCell: unknown field "tester_rule" — updatable fields: title, action, verify, files, read_first, deps, decisions, must_haves, behavior_change, lane, pbi, change_class, regen_obligation_ack, affects_skills, affects_specs, full_suite_reason, skills. The whole patch is refused; the cell is untouched.
+[exit 1]
+$ bee cells update --id demo-1 --file .bee/tmp/rov-5/w-label/patch.json
+updateCell: field "role" is frozen — a cell role changes only through controlled re-routing (bee cells reroute --id ID --role ROLE --decision DECISION). The whole patch is refused; the cell is untouched.
+[exit 1]
+[exit 0]
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (it has no acceptance pass) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+=== W3 product cell labelled role test
+[exit 0]
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-1). FIX: cap a role test or review cell that depends on the named cell and changes no such file — cap a role test or review cell that depends on the named check cell and changes no such file.
+=== W4 config edit
+[exit 0]
+door tests: open — 1 capped cell(s) all carry a proof line
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path .bee/config.json; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+=== W4b loose config on main with a guard change
+[exit 0]
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+=== W5 protected file only in the final diff
+[exit 0]
+door tests: open — 1 capped cell(s) all carry a proof line
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+=== W6 cell that names no file, guard commit without trailer
+[exit 0]
+door tests: open — 1 capped cell(s) all carry a proof line
+=== W7 no worktree
+[exit 0]
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because the merge door holds no test record for it; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+[exit 1]
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '.bee/tmp/rov-5/w-nowt/repo/.bee/cells/demo-t.json'
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because the merge door holds no test record for it; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/w-nowt/v.json --commit 82d2d0bd915d5462726fa06549429861a018b44d
+Recorded judge verdict on demo-1: PASS (model_independence=unverified).
+[exit 0]
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because the merge door holds no test record for it; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because the merge door holds no test record for it; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+=== W8 check cell that changes a test
+[exit 0]
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-t). FIX: cap a role test or review cell that depends on the named cell and changes no such file — cap a role test or review cell that depends on the named check cell and changes no such file.
+[exit 1]
+Traceback (most recent call last):
+  File "<stdin>", line 3, in <module>
+FileNotFoundError: [Errno 2] No such file or directory: '.bee/tmp/rov-5/w-test/repo/.bee/cells/demo-r.json'
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-t). FIX: cap a role test or review cell that depends on the named cell and changes no such file — cap a role test or review cell that depends on the named check cell and changes no such file.
+
+######## out-around2.txt
+=== W1 second check cell on a disputed pass
+recordJudgeVerdict: cell "demo-1" — more than one test cell depends on demo-1 (demo-t, demo-u); name one with --check-cell. Nothing was written.
+[exit 1]
+[exit 0]
+Acceptance pass 1: disputed, 0 round(s).
+. Nothing was written.
+[exit 1]
+-- demo-t dropped
+$ bee cells judge-record --id demo-1 --file .bee/tmp/rov-5/x-two/v.json --commit 3ec9715390cead8beeccdcb4bc0127f57d710286
+recordJudgeVerdict: cell "demo-1" — pass 1 belongs to check cell demo-t, not demo-u
+Disputed pass 1 of demo-1 (check cell demo-t, 0 round(s)) — the Leader decides:
+. Nothing was written.
+[exit 1]
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is disputed) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+=== W7 no worktree
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (it has no acceptance pass) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 was agreed on other content than the feature holds now) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+=== W8 check cell that changes a test
+[exit 0]
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-t). FIX: cap a role test or review cell that depends on the named cell and changes no such file — cap a role test or review cell that depends on the named check cell and changes no such file.
+-- demo-r capped
+door tests: open — 3 capped cell(s) all carry a proof line
+=== W9 open cell names the guard that changes after the PASS
+[exit 0]
+door tests: open — 2 capped cell(s) all carry a proof line
+door tests: open — 2 capped cell(s) all carry a proof line
+=== W10 only an open cell, guard changed
+door tests: open — no capped cells yet — nothing to prove
+=== W6 tiny, no named file
+Added demo-1 [open] (tiny) Cell demo-1
+door tests: open — 1 capped cell(s) all carry a proof line
+=== O old cells and archive, new program against installed program
+new
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-old) — cap a separate role test cell that depends on each cell that has none.
+installed
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-old) — re-cap with a real proof line: "<command> — <result> — <scope reason>", and cap a separate test-role cell that depends on the named cells, because they need it. | settle: bee cells finish
+-- only cells with no stamp at all
+new
+door tests: open — 2 capped cell(s) all carry a proof line
+installed
+door tests: open — 2 capped cell(s) all carry a proof line
+$ bee cells show --id demo-arch
+manifest_changed: true — Command registry content changed since the last bee call — re-run "bee --help --json" to refresh the manifest.
+
+######## out-close.txt
+c87846b unchecked guard
+dc6a61b two
+4328f98 start
+next: green (record: .bee/logs/test-results.json) — back to what you were doing
+[exit 0]
+-- real close on the W9 store
+$ bee close --feature demo
+close: feature "demo" — close stops at the mistakes door: this run's letter cannot say whether anything went wrong, because cell(s) demo-1, demo-t have no reflection or clean-run statement naming them.
+remedy: record each mistake with `bee mailbox reflect --wrong "<what went wrong>" --better "<what would have been better>" --fix-at <architecture|check|doctrine|none> --cell demo-1,demo-t` — or, if those cells truly hit none, say so: `bee mailbox reflect --no-mistakes --cell demo-1,demo-t`.
+next: answer, then re-run bee close --feature demo
+[exit 1]
+$ bee cells show --id demo-9
+{
+  "id": "demo-9",
+.bee/tmp/rov-5/x-open/repo/.bee/cells/demo-1.json:  "status": "capped",
+.bee/tmp/rov-5/x-open/repo/.bee/cells/demo-1.json:            "status": "PASS",
+.bee/tmp/rov-5/x-open/repo/.bee/cells/demo-9.json:  "status": "open",
+.bee/tmp/rov-5/x-open/repo/.bee/cells/demo-t.json:  "status": "capped",
+-- real close on the tiny guard store
+$ bee close --feature demo
+Proof debt for "demo" — close stops at the tests door: 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because it changes the protected path src/hooks/write_guard.txt; add a role test cell with deps ["demo-1"].
+remedy: cap a separate role test cell that depends on each cell that has none.
+next: settle the debt above, then re-run bee close --feature demo
+[exit 1]
+-- real close on the disputed store
+$ bee close --feature demo
+Proof debt for "demo" — close stops at the tests door: 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is disputed).
+remedy: record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+next: settle the debt above, then re-run bee close --feature demo
+[exit 1]
+
+######## out-w9b.txt
+== x-open
+$ bee close --feature demo
+Leader check debt for "demo" — close stops at the leader-check door: 2 cell(s) capped with no leader check (demo-1, demo-t).
+remedy: run bee cells leader-check to record a check for each cell above, or run bee audit log --kind leader-check-deferral --feature demo --note "<why>" to defer it (or bee cells reopen if a recorded gap needs rework).
+next: settle the leader check debt above, then re-run bee close --feature demo
+[exit 1]
+== x-nofile
+$ bee close --feature demo
+Leader check debt for "demo" — close stops at the leader-check door: 1 cell(s) capped with no leader check (demo-1).
+remedy: run bee cells leader-check to record a check for each cell above, or run bee audit log --kind leader-check-deferral --feature demo --note "<why>" to defer it (or bee cells reopen if a recorded gap needs rework).
+next: settle the leader check debt above, then re-run bee close --feature demo
+[exit 1]
+== record survives reopen and update
+a7b6c539dc103cad
+$ bee cells reopen --id demo-1 --reason another look
+Reopened demo-1 — back to open.
+[exit 0]
+a7b6c539dc103cad
+$ bee cells update --id demo-1 --file .bee/tmp/rov-5/acc-c/patch.json
+Updated demo-1 (title).
+[exit 0]
+a7b6c539dc103cad
+$ bee cells acceptance --id demo-1
+demo-1: pass 1 with demo-t is disputed, 3 round(s), 4 evaluation(s).
+
+######## out-unit.txt
+test verbs::drivers::owner_request::tests::no_stored_request_is_said ... ok
+test verbs::drivers::owner_request::tests::chosen_quotes_keep_request_order_and_mark_each_left_out_part ... ok
+test verbs::drivers::owner_request::tests::a_secret_line_is_left_out_even_when_a_quote_cuts_into_it ... ok
+test verbs::drivers::owner_request::tests::a_long_request_shows_whole_paragraphs_and_counts_the_rest ... ok
+test verbs::drivers::prepare::worker_prompt_tests::worker_prompt_keeps_the_prior_round_and_drops_the_trace_and_the_advisor ... ok
+test verbs::drivers::owner_request::tests::the_granted_worktree_of_the_feature_is_read_when_the_main_store_has_no_anchor ... ok
+test verbs::drivers::prepare::worker_prompt_tests::feature_page_implementer_prompt_holds_the_small_scope_rule_and_the_cell_run ... ok
+test verbs::drivers::prepare::worker_prompt_tests::feature_page_tester_prompt_puts_the_risk_list_before_the_upstream_reports ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.00s
