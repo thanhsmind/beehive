@@ -46,7 +46,7 @@ Change one line of the map, then add tests beside the code that they protect (D1
 - architect skipped: no new type or interface.
 - hat wave skipped: no program behavior changes and the audit already compared the options.
 
-Waves: vgr-1, then vgr-2, then vgr-3. Each one reads the result of the one before. One code worker, because all tests compile into one binary.
+Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. One code worker, because all tests compile into one binary.
 
 ## Role assignments
 
@@ -213,7 +213,10 @@ One slice.
   "lane": "standard",
   "role": "code",
   "deps": [],
-  "decisions": ["b9fecdad-f26a-421f-9a3f-d0f3462b74e7", "15df9de8-de4b-4ef8-ae05-3b911fc4631f"],
+  "decisions": [
+   "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+   "15df9de8-de4b-4ef8-ae05-3b911fc4631f"
+  ],
   "files": [
    ".bee/config.json",
    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
@@ -245,9 +248,21 @@ One slice.
     "Each of the worker guard, the rolling wave, the worker limit, the downgrade guard, the host hook merge and the resume has at least one test that passes",
     "No line of program code outside test modules changes"
    ],
-   "out_of_scope": ["Write guard tests", "A repair of a fault that a new test finds: report it to the Leader"],
-   "prohibitions": ["No code comments", "No change of program behavior", "No bee state edited by hand", "Never run the full suite inside the cell", "No merge, push or release", "No removed test file restored whole, no quota, no timing assertion, no new test crate or dependency"],
-   "owner_words": ["Dùng flow Beehive 2.148.0 trên Lenovo để cải thiện độ tin cậy của verify trong chính Beehive, tận dụng những gì đã có và tránh overtest."]
+   "out_of_scope": [
+    "Write guard tests",
+    "A repair of a fault that a new test finds: report it to the Leader"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No change of program behavior",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release",
+    "No removed test file restored whole, no quota, no timing assertion, no new test crate or dependency"
+   ],
+   "owner_words": [
+    "Dùng flow Beehive 2.148.0 trên Lenovo để cải thiện độ tin cậy của verify trong chính Beehive, tận dụng những gì đã có và tránh overtest."
+   ]
   },
   "behavior_change": false
  },
@@ -257,10 +272,20 @@ One slice.
   "title": "Prove that each new test turns red and measure the cost",
   "lane": "standard",
   "role": "test",
-  "deps": ["vgr-1"],
-  "decisions": ["b9fecdad-f26a-421f-9a3f-d0f3462b74e7", "15df9de8-de4b-4ef8-ae05-3b911fc4631f"],
-  "files": ["docs/history/verify-gap-repair/reports/vgr-2.md"],
-  "read_first": ["docs/history/verify-gap-repair/CONTEXT.md", ".bee/config.json"],
+  "deps": [
+   "vgr-1"
+  ],
+  "decisions": [
+   "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+   "15df9de8-de4b-4ef8-ae05-3b911fc4631f"
+  ],
+  "files": [
+   "docs/history/verify-gap-repair/reports/vgr-2.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md",
+   ".bee/config.json"
+  ],
   "affects_skills": [],
   "affects_specs": [],
   "action": "Name the risks from the request and the diff before you read the report of vgr-1. Then: (a) Put ONE fault in the program code for each tested behavior, all in one edit and so one build, each in a different place: git push passes mode_a; a redirect passes mode_b; a write into src passes read_only; the rolling limit is ignored; empty_wave is never set; the limit check is off by one; an older source passes the downgrade guard; the hook merge drops a host entry that calls another bee command (see .bee/spikes/remove-old-tests/faults/O2.patch); the cancelled check of execute_continue is skipped; the paused round is one too high; the finished round does not go up. Run `--bin bee` once and list which test turned red for which fault. A fault that no test catches, or that another fault hides, is a finding; one second build is allowed to separate hidden ones. Restore the files and show that the git diff of the program code is empty. (b) Measure with a warm build: `--bin bee -- devtools::comment_baseline` and `--bin bee`, three runs each, wall time and test count. (c) Check that no line outside test modules changed in vgr-1 and that no new test needs a network, a HOME file or a real pane. (d) Run `.bee/bin/bee test --affected --base main` one time on the committed candidate and give scope, test count and duration of each command. Write reports/vgr-2.md with faults, results, measured times and what was not checked, and commit it. Add no test: name a material gap to the Leader.",
@@ -273,9 +298,19 @@ One slice.
     "The report gives measured times before and after",
     "The affected run is green with its output"
    ],
-   "out_of_scope": ["A repair of the code or the tests"],
-   "prohibitions": ["No code comments", "No fault committed", "No bee state edited by hand", "No full suite beyond the one affected run", "No merge, push or release"],
-   "owner_words": ["Khi xong báo kết quả thực tế và chi phí kiểm thử quan sát được để anh đánh giá."]
+   "out_of_scope": [
+    "A repair of the code or the tests"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No fault committed",
+    "No bee state edited by hand",
+    "No full suite beyond the one affected run",
+    "No merge, push or release"
+   ],
+   "owner_words": [
+    "Khi xong báo kết quả thực tế và chi phí kiểm thử quan sát được để anh đánh giá."
+   ]
   },
   "behavior_change": false
  },
@@ -285,10 +320,22 @@ One slice.
   "title": "Consolidate the knowledge and write the delivery",
   "lane": "standard",
   "role": "writer",
-  "deps": ["vgr-1", "vgr-2"],
-  "decisions": ["b9fecdad-f26a-421f-9a3f-d0f3462b74e7", "15df9de8-de4b-4ef8-ae05-3b911fc4631f"],
-  "files": ["docs/knowledge/**", "docs/history/verify-gap-repair/delivery.md"],
-  "read_first": ["docs/history/verify-gap-repair/CONTEXT.md", "docs/knowledge/areas/verify-pipeline/overview.md"],
+  "deps": [
+   "vgr-1",
+   "vgr-2"
+  ],
+  "decisions": [
+   "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+   "15df9de8-de4b-4ef8-ae05-3b911fc4631f"
+  ],
+  "files": [
+   "docs/knowledge/**",
+   "docs/history/verify-gap-repair/delivery.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md",
+   "docs/knowledge/areas/verify-pipeline/overview.md"
+  ],
   "affects_skills": [],
   "affects_specs": [],
   "action": "Read reports/vgr-2.md of this feature. Run `bee knowledge consolidate --feature verify-gap-repair`. Update in place, in as few lines as possible, the verify-pipeline page that says what the affected tests cover: the map now runs all tests of the bee binary, and the paths with new tests. Cite `verify-gap-repair D1` and `verify-gap-repair D2`, each on one line. In docs/knowledge/patterns, five `unguarded_reason` values still name a core case that was removed on 2026-12-27 (search `the core ` and `core merge case`); correct only the false part of each. Write delivery.md: what changed, commits, measured cost from reports/vgr-2.md, how to go back, what stays unchecked. Regenerate the knowledge index with the bee command if the check asks for it.",
@@ -299,9 +346,63 @@ One slice.
     "A reader of the verify-pipeline page learns that the unit tests run before a merge",
     "No unguarded_reason names a core case as present"
    ],
-   "out_of_scope": ["A new concept page", "Program code"],
-   "prohibitions": ["No code comments", "No bee state edited by hand", "No cargo run", "No merge, push or release"],
-   "owner_words": ["Khi xong báo kết quả thực tế và chi phí kiểm thử quan sát được để anh đánh giá."]
+   "out_of_scope": [
+    "A new concept page",
+    "Program code"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No cargo run",
+    "No merge, push or release"
+   ],
+   "owner_words": [
+    "Khi xong báo kết quả thực tế và chi phí kiểm thử quan sát được để anh đánh giá."
+   ]
+  },
+  "behavior_change": false
+ },
+ {
+  "id": "vgr-4",
+  "feature": "verify-gap-repair",
+  "title": "Check the changed pages against the code",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "vgr-3"
+  ],
+  "decisions": [
+   "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+   "15df9de8-de4b-4ef8-ae05-3b911fc4631f",
+   "bcc3f202-8510-492d-8d39-ed32d38b1709"
+  ],
+  "files": [
+   "docs/history/verify-gap-repair/reports/vgr-4.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md",
+   "docs/history/verify-gap-repair/delivery.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read the diff of docs/knowledge from beb91b8c7 to HEAD and delivery.md. Check each changed sentence one time against the code: the two lines of the verify-pipeline page against .bee/config.json and the new tests, and the five unguarded_reason values against the tests that exist now (git grep for a test that does what the value says is not checked). Check the commits and the table of delivery.md against git log and reports/vgr-2.md; the affected times are from the record of the Leader, and the last one is in .bee/logs/test-results.json of the worktree. Write reports/vgr-4.md in at most 25 lines: one row for each claim with its evidence, and a judge-verdict/1 block for vgr-3. Commit it first, then run bee test --cell vgr-4. Repair nothing and add no test.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+  "must_haves": {
+   "why": "Pages that say a check exists or is missing steer later work, and the writer of a page must not be the one who accepts it.",
+   "truths": [
+    "The report names the evidence for each changed sentence",
+    "Each sentence that is not true is named"
+   ],
+   "out_of_scope": [
+    "A repair of a page",
+    "Program code"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "No merge, push or release",
+    "Never run the full suite"
+   ]
   },
   "behavior_change": false
  }
