@@ -37,6 +37,8 @@ Form rules (step order, templates) are defaults: deviate with a named, recorded 
   protected part (hooks, guards, gates, proof, permissions, secrets, stored data,
   schema, release, harness control) always owe it. Other `standard` work is free
   only when bee proves low risk from the final diff; missing data keeps the duty.
+  A pages-only cell (`.md` under `docs/`) is judged on its own pages: it owes the tester
+  only for high risk, a hard-gate flag, a rigor floor or 30 changed lines.
   With no tester, run `bee test --affected --base <ref>` one time and paste the raw
   output. Code with no test record at the merge door owes the tester too.
   When the risk is high, the Leader can split the check into two cells, `test` and

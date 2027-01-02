@@ -1039,9 +1039,11 @@ pub(crate) fn bundle_learned_lines(
             _ => Vec::new(),
         };
         let mut lines = Vec::new();
+        let plan = format!("docs/history/{work}/plan.md");
         for entry in &entries {
             let path = tpl(vget(entry, "path"));
-            if read_first.contains(&path) {
+            let path = path.split(" + ").filter(|part| *part != plan).collect::<Vec<_>>().join(" + ");
+            if path.is_empty() || read_first.contains(&path) {
                 continue; // read_first stays authoritative — never duplicated
             }
             // `titles.get(entry.path) || entry.path.slice(lastIndexOf('/') + 1)`

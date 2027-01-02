@@ -186,7 +186,8 @@ implementer owns only the existing test edits its change forces. The tester
 proves the result: it names the existing checks first, what each proves and
 what stays open, and adds only for a material gap
 (`.bee/expertise/tests.md`). Plan the cell when the lane is high-risk, the route
-carries a hard-gate flag, a declared path is protected, or you cannot expect a
+carries a hard-gate flag, a declared path is protected (a `docs/` page: only by a
+rigor floor), or you cannot expect a
 small low-risk diff; the `standard` label alone does not ask for it. When the
 risk is high, you can split the check into two cells, `test` and `review`. A
 docs-only cell that owes the check gets a second

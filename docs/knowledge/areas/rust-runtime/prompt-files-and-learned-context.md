@@ -90,6 +90,11 @@ Resolution is first-hit-wins:
 4. Nothing found → the block is omitted entirely, and the prompt is
    byte-identical to one assembled without this feature.
 
+**The worker is not sent to the whole plan** (verify-gap-repair D6). A worker
+re-read it through all its calls. The brief asks for a section only when the cell
+names it, and the learned-context line leaves `plan.md` out of a history anchor.
+The filter sits in dispatch, so `bee knowledge context` still lists the plan.
+
 **Every failure in that chain is silent, deliberately.** The block is an
 ENRICHMENT, not a gate. A worker that cannot be told what the project learned
 must still be dispatchable; turning a missing manifest into a refusal would make

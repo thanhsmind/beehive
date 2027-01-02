@@ -37,9 +37,9 @@ Cell — the reading of the Leader, not the words of the owner; it binds the goa
 {{/if}}
 
 Inputs — read these only:
-- AGENTS.md
+- AGENTS.md, only when your host did not load it
 - docs/history/{{feature}}/CONTEXT.md
-- docs/history/{{feature}}/plan.md (when present)
+- a section of docs/history/{{feature}}/plan.md, only when the cell names it
 - the cell's `read_first` paths
 {{#if feature_page}}
 - {{feature_page}} — the feature page that matches this cell; the code and a real run win over a page that differs, and you then report the difference in `found`

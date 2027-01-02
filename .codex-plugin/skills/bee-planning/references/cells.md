@@ -201,7 +201,7 @@ truth:
    preview packet recorded at gate approval. Cell IDs must match, and execution
    fields (`action`, `verify`, `files`, `read_first`, `must_haves`, `title`,
    `lane`, `role`, `skills`) must match identically. Extra or missing cells refuse the
-   batch.
+   batch, except a check or page cell that needs no new gate.
 
 Then pipe the drafted batch through `bee cells add --stdin --dry-run` and
 run the real add only after a clean dry-run — a dirty dry-run's problems
