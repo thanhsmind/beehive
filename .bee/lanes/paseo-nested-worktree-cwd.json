@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "Lệnh mới cho phép merge, push, release và cài (`run-0605440d27b4d37d`) vẫn đang xếp hàng.",
-    "asked_at": "2027-01-02T03:55:29.209Z",
-    "session": "f5322579-d057-445f-a40b-abde50f4d051"
+    "subject": "The session start text names bee v2.148.0, which matches the command output.",
+    "asked_at": "2027-01-02T04:32:47.797Z",
+    "session": "1fad6248-6951-454d-9b07-5a0bdeeee381"
   },
   "route": {
     "class": "bugfix",

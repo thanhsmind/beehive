@@ -2269,3 +2269,4 @@
 {"id":"b34831c5-5555-457c-b87b-97d8fc5e8900","ts":"2027-01-02T04:11:54.288Z","kind":"gate","feature":"release-2-148-0","note":"gate shape set to true by user","source":"bee gate"}
 {"id":"2c1b006c-9999-4fd6-be19-8cba595c8f49","ts":"2027-01-02T04:11:54.291Z","kind":"gate","feature":"release-2-148-0","note":"gate execution set to true by user","source":"bee gate"}
 {"id":"41bd832e-05db-445e-a54f-c57f407447a3","ts":"2027-01-02T04:11:54.357Z","kind":"doc-deferral","feature":"risk-owned-verification","note":"The named lines are plain prose about order in time (until, later) in the contract, the delivery note and test output; no work is put off in them","source":"bee audit log"}
+{"id":"193cbb03-e1fe-4022-ac3b-3a670ea9ede8","ts":"2027-01-02T04:35:15.940Z","kind":"doc-deferral","feature":"release-2-148-0","note":"The line tells the state of a macOS build at the time of the check; no work is put off in it","source":"bee audit log"}
