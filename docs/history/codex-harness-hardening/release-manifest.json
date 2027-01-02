@@ -154,7 +154,7 @@
     },
     {
       "path": ".claude-plugin/skills/.bee-render.json",
-      "sha256": "9c2dd951d21825c9437168f840643ec9e5106f99fbecfd1e982cdd8e433c0967",
+      "sha256": "8fc1d330e136ffc445be90055c191905782a1340f3b2cc9d2bd841b2f2be242c",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/.bee-render.json"
@@ -595,7 +595,7 @@
     },
     {
       "path": ".claude-plugin/skills/bee-hive/references/routing-and-contracts.md",
-      "sha256": "611735fce11e1cec138c081193d6c6fcf5b9fd8bf3ed096bb9163fcbaf3f1ba2",
+      "sha256": "e25a112bac274c3772f8ff422caf9627f89ca90d5f4a0777c6cb38c7f6a6d24a",
       "mode": "644",
       "role": "plugin_skill_claude_render",
       "packagePath": ".claude-plugin/skills/bee-hive/references/routing-and-contracts.md"
@@ -1869,7 +1869,7 @@
     },
     {
       "path": ".codex-plugin/skills/.bee-render.json",
-      "sha256": "87b28651fa94089b1cc5487f3b4568fe7e84f86b691fb3c891f6025cd348cbf3",
+      "sha256": "11d10ea66d257ef79bb82c5143b59dc0db441b3c9d5ad0ecd25e3a321c6e2fbf",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/.bee-render.json"
@@ -2310,7 +2310,7 @@
     },
     {
       "path": ".codex-plugin/skills/bee-hive/references/routing-and-contracts.md",
-      "sha256": "611735fce11e1cec138c081193d6c6fcf5b9fd8bf3ed096bb9163fcbaf3f1ba2",
+      "sha256": "e25a112bac274c3772f8ff422caf9627f89ca90d5f4a0777c6cb38c7f6a6d24a",
       "mode": "644",
       "role": "plugin_skill_codex_render",
       "packagePath": ".codex-plugin/skills/bee-hive/references/routing-and-contracts.md"
@@ -5556,7 +5556,7 @@
     },
     {
       "path": "skills/bee-hive/references/routing-and-contracts.md",
-      "sha256": "611735fce11e1cec138c081193d6c6fcf5b9fd8bf3ed096bb9163fcbaf3f1ba2",
+      "sha256": "e25a112bac274c3772f8ff422caf9627f89ca90d5f4a0777c6cb38c7f6a6d24a",
       "mode": "644",
       "role": "plugin_skill",
       "packagePath": "skills/bee-hive/references/routing-and-contracts.md"
