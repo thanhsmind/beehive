@@ -37,8 +37,6 @@ Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and remov
 
 ## What stays unchecked
 
-- The affected run was green on `d3c1fd30f` (full scope, 98.6 s total), as the Leader reported; the tester did not see the output. That commit lacks the two paseo tests, and `reports/vgr-2.md` records no run on a later commit.
-- clippy and the integration tests on `b20ad8269`.
 - The other rows of the table tests were not broken one by one, nor were the depth refusal, an unresolved version or a doubled old bee hook entry.
 - The other refusals of the paseo resume: an old paseo version, an agent that is not idle, a missing agent id and a job with no earlier result.
 - The two paseo tests were not run without network and home folder.

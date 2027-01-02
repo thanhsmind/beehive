@@ -12,7 +12,7 @@ bee:
   polarity: pitfall
   critical: true
   signature_kind: unguarded
-  unguarded_reason: the byte comparison of both statusline copies was removed
+  unguarded_reason: "the byte comparison of both statusline copies was removed, and no automatic check compares the two copies now"
 ---
 
 # A test that runs the canonical source can never catch vendoring drift — only a fresh-install subprocess can

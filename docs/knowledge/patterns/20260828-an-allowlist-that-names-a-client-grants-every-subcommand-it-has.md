@@ -14,7 +14,7 @@ bee:
   evidence: present
   evidence_ref: "for any role declared read-only, read its allowlist entries as the union of every subcommand each named binary accepts — an entry naming a multiplexer or database client is a write grant; replace it with the narrow verbs the product already owns"
   signature_kind: unguarded
-  unguarded_reason: the test of the supervisor tool allowlist on both transports was removed
+  unguarded_reason: "the test of the supervisor tool allowlist on both transports was removed, and mode_b_passes_only_a_plain_command_on_the_allowlist checks only shell commands"
 ---
 
 # An allowlist that names a client grants every subcommand it has
