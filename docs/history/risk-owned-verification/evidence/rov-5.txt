@@ -931,3 +931,120 @@ test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out
 
 ######## estimate over the stored cells
 capped role test cells 402 | changed a counted file 259 | a protected path 154 | that no capped product cell of the feature names 67 in 42 of 695 features
+
+######## Last check by job-1798862535531-68239-1, commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99
+program sha256 05cb3903ff9cd85d97d64ca98fef3634cef422941b52c421bf6d33fd88380aac, equal to the Leader's bee-final that fix2.txt used
+
+######## F5, F1, F2, ordinary work and the ruling (last.sh)
+=== F5 a check cell changed tests/write_guard.txt
+commit 24583ac45891e959e0f19d0a333bf89aa62445d2 src/hooks/write_guard.txt demo-1
+commit 434e757c85ec1f6297b9edf8b9d38a7c2b6c7723 tests/write_guard.txt demo-t
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files: tests/write_guard.txt
+Acceptance pass 1: agreed, 0 round(s).
+-- reader demo-r open
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-t). FIX: cap a role test or review cell that depends on the named cell and changes no such file; the final diff changes the protected path tests/write_guard.txt, which no capped product cell names — cap a role test or review cell that depends on the named check cell and changes no such file; name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+fixture: demo-r capped, files:
+-- reader demo-r capped
+door tests: open — 3 capped cell(s) all carry a proof line
+[exit 0]
+=== F5 the same beside a small ordinary change, tiny
+commit b1fef0fb9a98dd28a3dd073bb0f4f5634b90f1db src/label.txt demo-1
+commit 5708a8a5b712c72f87357129f59de460f6936fa1 tests/write_guard.txt demo-t
+fixture: demo-1 capped, files: src/label.txt
+fixture: demo-t capped, files: tests/write_guard.txt
+Acceptance pass 1: agreed, 0 round(s).
+-- reader demo-r open
+door tests: BLOCKING — 1 check cell(s) changed a file that no other reader checked (demo-t). FIX: cap a role test or review cell that depends on the named cell and changes no such file; the final diff changes the protected path tests/write_guard.txt, which no capped product cell names — cap a role test or review cell that depends on the named check cell and changes no such file; name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+fixture: demo-r capped, files:
+-- reader demo-r capped
+door tests: open — 3 capped cell(s) all carry a proof line
+[exit 0]
+=== F5 a check cell only lists tests/write_guard.txt, its reader is capped, the commit has no trailer
+commit 24583ac45891e959e0f19d0a333bf89aa62445d2 src/hooks/write_guard.txt demo-1
+commit 30a1a387275d5d289c161f1e554607eea9a158c5 tests/write_guard.txt no-trailer
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+fixture: demo-t capped, files:
+fixture: demo-r capped, files:
+Acceptance pass 1: agreed, 0 round(s).
+door tests: BLOCKING — the final diff changes the protected path tests/write_guard.txt, which no capped product cell names — name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+=== F1 an open cell names the guard that changes after the PASS
+commit b1fef0fb9a98dd28a3dd073bb0f4f5634b90f1db src/label.txt demo-1
+fixture: demo-1 capped, files: src/label.txt
+fixture: demo-t capped, files:
+Acceptance pass 1: agreed, 0 round(s).
+-- before the late change
+door tests: open — 2 capped cell(s) all carry a proof line
+[exit 0]
+commit 46383de66999c5d16837c3eaf0b45c6bf856c0c7 src/hooks/write_guard.txt demo-9
+-- after it
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 was agreed on other content than the feature holds now: src/hooks/write_guard.txt changed and only cell demo-9 names it, which is not capped); the final diff changes the protected path src/hooks/write_guard.txt, which no capped product cell names — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>); name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+=== F2 capped cells that name no file, tiny
+commit 472b59bf0d4486d56d87b43e6335d5fc9401d5cb src/hooks/write_guard.txt no-trailer
+fixture: demo-1 capped, files:
+door tests: BLOCKING — the final diff changes the protected path src/hooks/write_guard.txt, which no capped product cell names — name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+=== small ordinary change, tiny
+commit b1fef0fb9a98dd28a3dd073bb0f4f5634b90f1db src/label.txt demo-1
+fixture: demo-1 capped, files: src/label.txt
+door tests: open — 1 capped cell(s) all carry a proof line
+[exit 0]
+=== small ordinary change, standard
+commit b1fef0fb9a98dd28a3dd073bb0f4f5634b90f1db src/label.txt demo-1
+fixture: demo-1 capped, files: src/label.txt
+door tests: open — 1 capped cell(s) all carry a proof line
+[exit 0]
+=== fault, repair, PASS
+Acceptance pass 1: open, 0 round(s).
+-- fault open
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 is open); the final diff changes the protected path src/hooks/write_guard.txt, which no capped product cell names — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>); name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell.
+[exit 0]
+commit e7ee8c7b37255d9d876dd5eb22d61497304c3dcc src/hooks/write_guard.txt demo-1
+fixture: demo-1 capped, files: src/hooks/write_guard.txt
+Acceptance pass 1: agreed, 1 round(s).
+door tests: open — 2 capped cell(s) all carry a proof line
+[exit 0]
+=== a worker may not rule
+Acceptance pass 1: open, 0 round(s).
+Acceptance pass 1: disputed, 0 round(s).
+03d5211f7f2bdd0a
+$ bee cells acceptance --id demo-1 --open --ruling uphold --reason real
+cells acceptance: cell "demo-1" — only the Leader opens a pass, and this is a herding worker. Nothing was written.
+[bee] cells acceptance 8ms
+[exit 1]
+03d5211f7f2bdd0a
+
+######## risks of delivery.md (last2.sh); the no-git case is left out, it wrote the stray cell demo-1 to the main store and proved nothing
+=== main merged into the branch after a PASS, no cell names the merged path
+Acceptance pass 1: agreed, 0 round(s).
+door tests: open — 2 capped cell(s) all carry a proof line
+[exit 0]
+door tests: BLOCKING — 1 cell(s) have no agreed acceptance pass for their present content: demo-1 (pass 1 was agreed on other content than the feature holds now: src/other.txt changed and no cell of the feature names it) — record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>).
+[exit 0]
+=== a stamped cell with trace.acceptance read by the installed program
+Acceptance pass 1: agreed, 0 round(s).
+check_rule 1 True
+new
+door tests: open — 2 capped cell(s) all carry a proof line
+[exit 0]
+installed
+door tests: open — 2 capped cell(s) all carry a proof line
+[exit 0]
+
+######## a project with no commit (last3.sh)
+=== a git folder with no commit, tiny ordinary cell
+Added demo-1 [open] (tiny) Cell demo-1
+[exit 0]
+fixture: demo-1 capped, files: src/label.txt
+Started feature "demo" at phase "exploring" (mode tiny); all four gates reset.
+Recorded route (class=feature lane=tiny flags=0 files=1).
+door tests: BLOCKING — 1 stamped cell(s) have no capped dependent tester or checker on the test role (demo-1); demo-1 needs it because low risk is not proven: the commit history cannot be read; add a role test cell with deps ["demo-1"] — cap a separate role test cell that depends on each cell that has none.
+next: cap a separate role test cell that depends on each cell that has none, then re-run bee close --feature demo
+[exit 0]
+
+######## unit tests: cargo test -p bee --bin bee -- verbs::cells::acceptance verbs::cells::check_duty verbs::cells::proof
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.17s

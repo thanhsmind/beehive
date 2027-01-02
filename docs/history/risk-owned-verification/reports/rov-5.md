@@ -281,3 +281,85 @@ A capped code cell that names only a folder or a pattern does not count as namin
  "confidence": "high"
 }
 ```
+
+## Last check
+
+Commit checked: `f24155d4135385cb9f8d1b4cb2b7cd6778f94a99`. Made by job `job-1798862535531-68239-1`. I read only the diff from `c213324bc`. The sections above are not changed.
+
+| Cell | Result | Cause |
+|---|---|---|
+| rov-2 | PASS | F5 is repaired, and F2 still blocks. |
+| rov-3 | PASS | F4 is repaired, and F1 still blocks. I did not run F4 myself through the program, see below. |
+
+No finding blocks.
+
+### Runs on made repositories
+
+| Case | Door |
+|---|---|
+| F5: a capped check cell changed `tests/write_guard.txt`, its reader is open | Blocks, names `demo-t` and the file |
+| F5: the same, its reader is capped | Open |
+| F5: the same two states beside a small ordinary change, tiny | Blocks, then open |
+| F5: a check cell only lists the path, its reader is capped | Blocks |
+| F1: an open cell names a guard that changes after the PASS | Open before the change, blocks after it |
+| F2: capped cells that name no file, tiny | Blocks |
+| Small ordinary change, tiny and standard | Open |
+| Fault, repair, PASS | Blocks while the fault is open, then `agreed, 1 round(s)` and open |
+
+### F4
+
+- The unit test `acceptance_refuses_a_pass_on_the_content_an_upheld_finding_was_made_on` passes. It has a third pass with the same and with another check cell: refused after uphold, taken after a later overrule.
+- Reading: `judge` takes the newest ruling of all earlier passes. `open_pass` stores a ruling only on a disputed pass, and a pass with no ruling does not hide the older one.
+- The run of the Leader, `fix2.txt`, shows uphold, a pass with no ruling, a refused PASS in pass 3, then overrule and an agreed pass 4. Its program `bee-final` has the same sha256 as my build.
+- My own ruling was refused because I am a worker, and the cell file did not change. I did not go around it.
+
+### delivery.md
+
+Each sentence that I could check agrees with what I saw.
+
+- Seen in runs: the block for a project with no commit, and the block after a merge of main when no cell names the merged path.
+- Seen in the files: the commit list, the four brief lengths and the relay counts of v4.0 and v4.1.
+- Seen by reading: the unread history of a check cell, the return to the first content after two upheld rulings, the refusal of a herding worker only, the two words of `judge-verdict/1`, the claim order of a check cell and the template guard.
+- One sentence can now say more. It says that the old program was only read, not run. The installed program answered `open` at `close --dry-run` for a stamped cell with `trace.acceptance`. Other commands of the old program were not run.
+- Not seen by me: the clippy result with `--all-targets`, and the sentence that a repaired product cell caps only with a new PASS. My repair case set the cap as a fixture.
+
+### My mistake in this round
+
+One made repository had no git folder, so the program took the main checkout as its store. `cells add` wrote an open cell `demo-1` of feature `demo` to `.bee/cells/demo-1.json` of the main checkout. `start-feature` and `route --set` were refused, and `state.json` kept its earlier time. I may not change bee state, so the cell is still there and I told the Leader. The case then ran again in a made repository with its own git folder, with a check of the target before each write.
+
+### Not verified in this round
+
+- A real merge, a real dispatch, a real cap and a ruling by me.
+- The affected tests and the full suite. I ran 12 unit tests of the pass, the duty and the door.
+
+### Judge blocks of the last check
+
+```json rov-2
+{
+ "schema": "judge-verdict/1",
+ "verdict": "PASS",
+ "checks": [
+  {"id": "read-test-file-is-enough", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F5 repaired: tests/write_guard.txt changed by a capped check cell blocks while its reader is open and opens when the reader is capped; a check cell that only lists the path still blocks"},
+  {"id": "unnamed-protected-path", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F2: a guard change blocks when the capped cells name no file"},
+  {"id": "small-change-stays-free", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; a one-line label change opens the door as tiny and as standard with no check cell"}
+ ],
+ "failure_signature": null,
+ "fixability": "automatic",
+ "confidence": "high"
+}
+```
+
+```json rov-3
+{
+ "schema": "judge-verdict/1",
+ "verdict": "PASS",
+ "checks": [
+  {"id": "upheld-finding-needs-a-repair", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F4 repaired: unit test with the same and another check cell passes, judge reads the newest ruling of all earlier passes, and the Leader's run with the same binary refuses the PASS in pass 3 and takes it after overrule; the worker did not rule"},
+  {"id": "final-diff-after-pass", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F1: a guard change after the PASS blocks while the cell that names it is open"},
+  {"id": "repair-reaches-agreed", "status": "PASS", "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; fault, repair, PASS: agreed, 1 round(s), door open"}
+ ],
+ "failure_signature": null,
+ "fixability": "automatic",
+ "confidence": "medium"
+}
+```
