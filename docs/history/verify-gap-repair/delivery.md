@@ -31,6 +31,18 @@ A rebuild after a source change plus the run took 23.5 to 26.5 s. The old comman
 
 Each of the 13 planned faults turned its new test red, and so did one extra fault (an `Edit` of `src/` in a read-only job).
 
+## Final check before a merge
+
+Run by the Leader with `bee test --affected --base main`. The scope was full each time, because `.bee/config.json` changed.
+
+| Commit | Clippy | All tests | Total | Result |
+|---|---|---|---|---|
+| `d3c1fd30f` | 16.5 s | 81.8 s | 98.6 s | green |
+| `b6d64ddeb` | 14.0 s | 77.1 s | 91.3 s | red: four `unguarded_reason` values had fewer than 12 words |
+| `a4aa6a8d3` | 0.1 s | 26.3 s | 26.7 s | green |
+
+The last run is short because only documents changed after the run before it.
+
 ## How to go back
 
 Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and removes the new tests. The knowledge commit can be reverted on its own; revert it too, or the page will claim checks that no longer run.
