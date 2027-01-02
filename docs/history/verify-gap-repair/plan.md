@@ -62,7 +62,7 @@ Change one line of the map, then add tests beside the code that they protect (D1
 
 Part 2 rejected: fewer protected words (it also frees code); a flag that lets the Leader drop the tester (no proof stays); a cap on the list of principles in the brief (about 1 percent of the context).
 
-Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. Part 2: vgr-5, then vgr-6, then vgr-7. Part 3: vgr-8, then vgr-9. One code worker, because all tests compile into one binary.
+Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. Part 2: vgr-5, then vgr-6, then vgr-7. Part 3: vgr-8, then vgr-10 (a skill text that permitted a stamp), then vgr-9. One code worker, because all tests compile into one binary.
 
 ## Role assignments
 
@@ -648,13 +648,65 @@ Three slices; the first two are accepted.
   "behavior_change": true
  },
  {
+  "id": "vgr-10",
+  "feature": "verify-gap-repair",
+  "title": "Remove the text that permits a stamp in an approved plan",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+   "vgr-8"
+  ],
+  "decisions": [
+   "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+   "skills/bee-planning/SKILL.md",
+   "skills/bee-planning/references/plan-artifact.md",
+   ".claude/skills/**",
+   ".agents/skills/**",
+   ".claude-plugin/**",
+   ".codex-plugin/**",
+   ".bee/bin/**",
+   ".bee/onboarding.json",
+   "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Two lines still permit a write into an approved plan.md: skills/bee-planning/SKILL.md (\"a stamp may follow\") and references/plan-artifact.md (the approved_gate2 stamp). Make both say in the same length or less that an approved plan takes no write and that a change goes through bee gate --merge --approved false and a new approval. Change nothing else. Then run dev regen with the program of this worktree and commit the tracked copies.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+   "why": "The text sends a reader into a refusal.",
+   "truths": [
+    "No active text permits a write into an approved plan"
+   ],
+   "out_of_scope": [
+    "Rust"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release"
+   ],
+   "source_quotes": [
+    "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+   ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "The verify runs the same manifest check with the program built in this worktree."
+ },
+ {
   "id": "vgr-9",
   "feature": "verify-gap-repair",
   "title": "Check the frozen plan with the real way around the guard",
   "lane": "standard",
   "role": "test",
   "deps": [
-   "vgr-8"
+   "vgr-8",
+   "vgr-10"
   ],
   "decisions": [
    "028049cb-b484-460f-a7e4-7d753114878b"
