@@ -1,6 +1,6 @@
 # Delivery: risk-owned-verification
 
-PRD v4.2, phase 1, Beehive part. Branch `wt/risk-owned-verification`. Not merged, pushed, released or installed.
+PRD v4.2, phase 1, Beehive part. Branch `wt/risk-owned-verification`. The owner approved the merge, the push, the release and the install on 2027-01-02.
 
 ## What changed
 
@@ -22,18 +22,31 @@ PRD v4.2, phase 1, Beehive part. Branch `wt/risk-owned-verification`. Not merged
 
 ## How to go back
 
-Nothing is merged, so the branch can stay unused. After a merge, revert the merge with `git revert -m 1 <merge>` and install the program of the release before. Cells made without the stamp `check_rule` are not changed. A cell made by the new program keeps the fields `check_rule` and `trace.acceptance`; that the old program ignores them is read from its code, not run.
+Revert the merge with `git revert -m 1 <merge>` and install the program of the release before. Cells made without the stamp `check_rule` are not changed. A cell made by the new program keeps the fields `check_rule` and `trace.acceptance`; that the old program ignores them is read from its code, not run.
 
 ## Measured numbers
 
-Counted, not estimated:
+Ten real cells of this repository went through `bee dispatch prepare` two times: with the released program 2.147.0 on the tree of its tag, and with the program of this branch on the tree of this branch. Both sides had the same store, the same cells in a fresh claimed state and the same configuration. The cells are the five of this feature, which has a long stored request, and the five of `scoped-leader-context`, whose request is not stored any more. A token is an input token that Claude Sonnet 5.6, the worker model, reported for the brief, less the same call with no brief.
 
-| What | Before | After |
-|---|---|---|
-| Brief of the same cell, rov-3 | 21,933 characters | 18,483 (-15.7%) |
-| Brief of the same cell, rov-4 | 23,717 characters | 20,260 (-14.6%) |
+| Brief of the cell | Characters before | after | Bytes before | after | Tokens before | after | Token change |
+|---|---|---|---|---|---|---|---|
+| rov-1 | 22,619 | 17,941 | 23,935 | 18,226 | 9,174 | 6,576 | -28.3% |
+| rov-2 | 22,453 | 17,775 | 23,929 | 18,220 | 9,360 | 6,762 | -27.8% |
+| rov-3 | 24,428 | 19,758 | 25,924 | 20,223 | 10,098 | 7,504 | -25.7% |
+| rov-4 | 23,797 | 19,243 | 25,488 | 19,905 | 9,903 | 7,360 | -25.7% |
+| rov-5 | 23,134 | 18,717 | 24,749 | 19,301 | 9,581 | 7,063 | -26.3% |
+| slc-1 | 23,340 | 23,079 | 23,469 | 23,198 | 8,207 | 8,089 | -1.4% |
+| slc-2 | 24,311 | 24,064 | 24,442 | 24,185 | 8,533 | 8,423 | -1.3% |
+| slc-3 | 21,159 | 20,912 | 21,286 | 21,029 | 7,477 | 7,367 | -1.5% |
+| slc-4 | 23,940 | 23,948 | 24,081 | 24,079 | 8,346 | 8,311 | -0.4% |
+| slc-5 | 22,575 | 22,328 | 22,706 | 22,449 | 7,905 | 7,795 | -1.4% |
+| Sum | 231,756 | 207,765 | 240,009 | 210,815 | 88,584 | 75,250 | -15.1% |
 
-Both were made by the same program in a scratch store, each with its own template. The scratch store does not hold the large principles text, so a live brief is longer. Two cells are a small sample.
+So the saving is the cut of a long stored request. A brief with no stored request stays about the same. The sum depends on this choice of cells and is no average of real use. The request of `rov` is in Vietnamese, which costs more tokens for each character.
+
+The text that a session gets at its start (2,759 characters) and the text on one prompt (109 characters) are equal on both sides. Some guidance became longer: `.bee/LEADER.md` 8,370 to 8,718 characters, `execute.md` of bee-swarming 6,151 to 7,950. `worker-details.md` became shorter, 19,673 to 16,676.
+
+Not measured: a brief with the reports of earlier cells, a reviewer brief, and the tokens of a whole feature.
 
 Leader relays before this change, from the stored cells: PRD v4.0 had 13 judge records, 6 repair cells and 2 second checks; v4.1 had 3, 1 and 0. Which cells are repairs is a reading of their titles. There is no number after the change, because no feature ran with the new program.
 
