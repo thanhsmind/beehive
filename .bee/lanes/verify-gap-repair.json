@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"verify-gap-repair\" started at phase \"exploring\" (lane).",
-  "next_action": "Wait for the owner: acceptance of part 2 and the merge word for wt/verify-gap-repair.",
+  "next_action": "Merged into main at 5c0c5c5; capture what settled, then bee close --feature verify-gap-repair, then write the handoff and continue in this session.",
   "created_at": "2027-01-02T07:02:26.761Z",
   "run_state": "done",
   "waiting_on": null,
@@ -1349,12 +1349,5 @@
       "rust-runtime"
     ],
     "next_action": "Wait for the owner: acceptance of part 2 and the merge word for wt/verify-gap-repair."
-  },
-  "merge_ready": {
-    "since": "2027-01-02T08:41:33.334Z",
-    "branch": "wt/verify-gap-repair",
-    "worktree_id": "verify-gap-repair",
-    "uat": "approved",
-    "blocked_by": []
   }
 }
