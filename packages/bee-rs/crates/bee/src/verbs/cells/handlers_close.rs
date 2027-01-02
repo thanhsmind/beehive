@@ -337,6 +337,10 @@ fn cap_cell_with_origin(
         _ => {}
     }
     delegate_only(merge_trace(existing_map.get("trace")))?;
+    let planned_feature = existing_map.get("feature").and_then(Value::as_str).unwrap_or("");
+    if let Some(why) = crate::verbs::state_group::plan_changed_refusal(root, planned_feature) {
+        return Err(Fail::Thrown(format!("capCell: cell \"{id}\" refused — {why}")));
+    }
 
     // frd-1: `--deviation` shape check, BEFORE the (possibly long) test run
     // and before any write — an empty or whitespace-only value is refused by

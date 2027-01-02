@@ -895,26 +895,76 @@ fn fits_without_gate(root: &Path, feature: &str, approved: &[Value], cell: &Valu
     check_cell || page_cell
 }
 
+fn feature_record(root: &Path, feature: &str) -> Result<Option<Map<String, Value>>, String> {
+    let read = |path: PathBuf| -> Result<Option<Map<String, Value>>, String> {
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(format!("{}: {}", path.display(), io_read_reason(&path, &e))),
+        };
+        serde_json::from_str(&text).map(Some).map_err(|e| format!("{}: {e}", path.display()))
+    };
+    if let Some(lane) = read(root.join(".bee").join("lanes").join(format!("{feature}.json")))? {
+        return Ok(Some(lane));
+    }
+    Ok(read(root.join(".bee").join("state.json"))?
+        .filter(|state| state.get("feature").and_then(Value::as_str) == Some(feature)))
+}
+
+fn gate_approved(record: &Map<String, Value>, name: &str) -> bool {
+    record.get("approved_gates").and_then(|g| g.get(name)).and_then(Value::as_bool) == Some(true)
+}
+
+fn approved_plan_sha(record: &Map<String, Value>) -> Option<&str> {
+    record.get("approved_cell_packet")?.get("plan_sha256")?.as_str().filter(|sha| !sha.is_empty())
+}
+
 fn gates_approved_with_plan(root: &Path, feature: &str) -> bool {
-    let read = |path: PathBuf| -> Option<Map<String, Value>> {
-        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
-    };
-    let record = read(root.join(".bee").join("lanes").join(format!("{feature}.json"))).or_else(|| {
-        read(root.join(".bee").join("state.json"))
-            .filter(|state| state.get("feature").and_then(Value::as_str) == Some(feature))
-    });
-    let Some(record) = record else { return false };
-    let gate = |name: &str| {
-        record.get("approved_gates").and_then(|g| g.get(name)).and_then(Value::as_bool) == Some(true)
-    };
-    let planned_sha = record
-        .get("approved_cell_packet")
-        .and_then(|p| p.get("plan_sha256"))
-        .and_then(Value::as_str);
-    gate("shape")
-        && gate("execution")
+    let Ok(Some(record)) = feature_record(root, feature) else { return false };
+    gate_approved(&record, "shape")
+        && gate_approved(&record, "execution")
         && std::fs::read(advisor_plan_path(root, feature))
-            .is_ok_and(|bytes| planned_sha == Some(compute_plan_sha256(&bytes).as_str()))
+            .is_ok_and(|bytes| approved_plan_sha(&record) == Some(compute_plan_sha256(&bytes).as_str()))
+}
+
+pub(crate) fn plan_changed_refusal(root: &Path, feature: &str) -> Option<String> {
+    if feature.is_empty() {
+        return None;
+    }
+    let record = match feature_record(root, feature) {
+        Ok(record) => record?,
+        Err(why) => {
+            return Some(format!(
+                "PLAN_CHANGED_AFTER_APPROVAL: the record of feature \"{feature}\" cannot be read ({why}), so its approved plan cannot be checked. FIX: repair that file."
+            ));
+        }
+    };
+    let approved = approved_plan_sha(&record)?;
+    let other_feature = record["approved_cell_packet"]
+        .get("feature")
+        .and_then(Value::as_str)
+        .is_some_and(|f| f != feature);
+    if other_feature || !gate_approved(&record, "shape") {
+        return None;
+    }
+    let plan_path = advisor_plan_path(root, feature);
+    let state = match std::fs::read(&plan_path) {
+        Ok(bytes) if compute_plan_sha256(&bytes) == approved => return None,
+        Ok(_) => "differs from the approved plan".to_string(),
+        Err(e) if e.kind() == ErrorKind::NotFound => "is gone".to_string(),
+        Err(e) => format!("cannot be read ({})", io_read_reason(&plan_path, &e)),
+    };
+    let checkout = plan_path.ancestors().nth(4).unwrap_or(root);
+    let lane = if root.join(".bee").join("lanes").join(format!("{feature}.json")).exists() {
+        format!(" --lane {feature}")
+    } else {
+        String::new()
+    };
+    Some(format!(
+        "PLAN_CHANGED_AFTER_APPROVAL: {} {state} of feature \"{feature}\". Two ways out. Restore the file: `git -C \"{}\" checkout -- docs/history/{feature}/plan.md`. Or change the plan with an approval: `bee gate --merge --approved false{lane}`, edit the file, `bee gate --preview{lane}`, `bee gate --merge --approved true{lane}`.",
+        plan_path.display(),
+        checkout.display()
+    ))
 }
 
 pub(crate) fn added_cell_refusal(root: &Path, feature: &str, cell: &Value) -> Option<String> {
@@ -1181,7 +1231,28 @@ mod tests {
         record("standard", false);
         assert!(!takes(&check));
         record("standard", true);
+        assert_eq!(plan_changed_refusal(root, "f"), None);
         write(root, "docs/history/f/plan.md", "changed");
         assert!(!takes(&check));
+
+        let refusal = plan_changed_refusal(root, "f").unwrap();
+        for named in ["PLAN_CHANGED_AFTER_APPROVAL", "checkout -- docs/history/f/plan.md", "--approved false", "gate --preview"] {
+            assert!(refusal.contains(named), "{named}: {refusal}");
+        }
+        std::fs::remove_file(root.join("docs/history/f/plan.md")).unwrap();
+        assert!(plan_changed_refusal(root, "f").unwrap().contains("is gone"));
+
+        let gate = |shape: bool, plan: &[u8]| {
+            let state = json!({"feature": "f", "approved_gates": {"shape": shape},
+                "approved_cell_packet": {"feature": "f", "plan_sha256": compute_plan_sha256(plan)}});
+            write(root, ".bee/state.json", &state.to_string());
+        };
+        gate(false, b"plan");
+        assert_eq!(plan_changed_refusal(root, "f"), None);
+        write(root, "docs/history/f/plan.md", "changed");
+        gate(true, b"changed");
+        assert_eq!(plan_changed_refusal(root, "f"), None);
+        write(root, ".bee/state.json", "{");
+        assert!(plan_changed_refusal(root, "f").is_some());
     }
 }
