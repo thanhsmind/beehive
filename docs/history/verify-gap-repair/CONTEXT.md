@@ -18,10 +18,24 @@ Make the checks of Beehive catch more real faults before a merge, with what the 
 |---|---|---|
 | D1 | The map runs every test of the bee program binary on each selection, in place of the one filter. | `b9fecdad-f26a-421f-9a3f-d0f3462b74e7` |
 | D2 | Only a few small in-memory tests return, each proven red against its one broken behavior. No removed file returns whole. No quota, test layer or core journey comes back. | `15df9de8-de4b-4ef8-ae05-3b911fc4631f` |
+| D3 | A pages-only cell (all counted files are `.md` under `docs/`) is judged on its own pages: no tester when the lane and route are not high-risk, no rigor floor names a page, and its own change is under 30 lines. Protected words match no such page. All other work keeps the duty. | `dfb7bf44-6e8b-418a-9f47-cad7d5fd6989` |
+| D4 | A page under `docs/knowledge/` that a glob of `test_impact` matches is a test input at the merge door. `docs/history/` and `docs/decisions/` stay bookkeeping. This narrows the input rule of rbv-test-record. | `b63ef81e-3a88-401f-bf43-f0056d1a5210` |
+| D5 | `bee cells add` takes an added cell with no new gate when the gates are approved, the plan file is unchanged, its dependencies (one or more) are approved cells, and it is (a) role test or review and writes only under `docs/history/<feature>/`, or (b) pages only, each named by an approved cell, outside high-risk work. Bee records it in the audit log; dispatch accepts it. | `4a79ab13-073c-44fe-bfe8-5b848c04fcda` |
+| D6 | The worker brief does not send a worker to the whole plan. | `e111fca2-cab1-418b-8cf1-3cf4c51bd216` |
+
+## Part 2: owner words (verbatim)
+
+> Anh Thành nghiệm thu phần verify vừa xong và duyệt cải thiện tiếp ngay trên wt/verify-gap-repair. Triển khai mục tiêu v4.3 từ chính ca vừa rồi: giảm chi phí context và kiểm tra lặp, để leader tự quyết mức kiểm chứng theo rủi ro, nhất là tài liệu nhỏ trong phạm vi đã duyệt không phải thêm tester và duyệt lại kế hoạch vô ích. Giữ độ tin cậy, bảo vệ việc rủi ro và bằng chứng kiểm chứng. Leader tự quyết giải pháp, ưu tiên gọn. Báo kết quả thực tế trước/sau, chi phí, giới hạn. Chưa push/release hay merge vào main.
+
+## Part 2: facts of the first part
+
+- vgr-3 changed 13 lines of pages and owed a tester for two reasons: a page name holds the word guard, and the map file of vgr-1 counted against it.
+- vgr-4 then needed two gates taken back, a new plan revision, 20 verdicts and a new approval. A repair of two sentences needed a second run.
+- Of about 4.1M worker tokens about 3.5M were cached re-reads. New input was about 0.5M and output about 74k. vgr-4 had about 0.15M of the new input.
 
 ## Out of scope
 
-A change of program behavior, the write guard tests that need a linked worktree fixture, the verdict of Waggledance, CI workflows, a merge, a push and a release.
+In part 1, a change of program behavior. In both parts, the write guard tests that need a linked worktree fixture, the verdict of Waggledance, CI workflows, a merge, a push and a release.
 
 ## Read set
 

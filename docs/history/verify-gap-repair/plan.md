@@ -9,7 +9,9 @@ mode: standard
 
 Before a merge, bee now also runs the small tests that already exist for its own program. About ten small tests return for the places where a fault stays green today: the worker guard, the wave of workers, the resume of a job and the upgrade of a project. An independent tester breaks each behavior and shows that a test turns red. The program itself does not change.
 
-Mode: `standard` — 1 risk flag: harness control (`.bee/config.json`)
+Part 2, approved on 2027-01-02: a small page change no longer asks for an extra tester, a check in the approved scope no longer asks for a new plan approval, and a worker no longer reads the whole plan. Risky work keeps each duty, and a knowledge page that changes after the tests asks for a new run.
+
+Mode: `standard` — risk flags: harness control, and in part 2 a duty of the proof door gets narrower. A separate tester covers both parts
 Playbook: skills/bee-planning/playbooks/feature/feature.md
 Why this is the least workflow that protects the work: one code worker shares one build, one independent tester breaks the code one time, one writer.
 
@@ -17,6 +19,10 @@ Why this is the least workflow that protects the work: one code worker shares on
 
 - D1 (`b9fecdad-f26a-421f-9a3f-d0f3462b74e7`): the map runs every test of the program binary.
 - D2 (`15df9de8-de4b-4ef8-ae05-3b911fc4631f`): only a few small tests, each proven red.
+- D3 (`dfb7bf44-6e8b-418a-9f47-cad7d5fd6989`): a small pages-only cell is judged on its own pages.
+- D4 (`b63ef81e-3a88-401f-bf43-f0056d1a5210`): a mapped knowledge page is a test input.
+- D5 (`4a79ab13-073c-44fe-bfe8-5b848c04fcda`): a check cell or a small page cell inside the approved scope needs no new gate.
+- D6 (`e111fca2-cab1-418b-8cf1-3cf4c51bd216`): a worker does not read the whole plan.
 
 ## Load-bearing claims
 
@@ -31,6 +37,10 @@ Each label is `read`: the file was open at that line.
 | 5 | The downgrade guard compares two values | read | packages/bee-rs/crates/bee/src/onboard/skills.rs:650 | `fn host_lib_downgrade_block(` |
 | 6 | The hook merge tells a bee entry by its command | read | packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:203 | `fn is_bee_hook_entry(entry: &Value) -> bool` |
 | 7 | Resume takes the pane transport as an argument | read | packages/bee-rs/crates/bee/src/herding/run.rs:5257 | `fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult` |
+| 8 | One list of words makes any path protected, pages too | read | packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs:14 | `const PROTECTED_WORDS: [&str; 34] = [` |
+| 9 | All paths under docs/ are outside the test inputs | read | packages/bee-rs/crates/bee/src/verbs/test_inputs.rs:16 | `path.starts_with("docs/")` |
+| 10 | A cell that the packet does not hold is refused | read | packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs:893 | `was not declared in the approved gate preview packet.` |
+| 11 | The brief orders each worker to read the plan | read | packages/bee/prompts/worker-cell.md:42 | `plan.md (when present)` |
 
 ## Discovery
 
@@ -46,7 +56,9 @@ Change one line of the map, then add tests beside the code that they protect (D1
 - architect skipped: no new type or interface.
 - hat wave skipped: no program behavior changes and the audit already compared the options.
 
-Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. One code worker, because all tests compile into one binary.
+Part 2 rejected: fewer protected words (it also frees code); a flag that lets the Leader drop the tester (no proof stays); a cap on the list of principles in the brief (about 1 percent of the context).
+
+Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. Part 2: vgr-5, then vgr-6, then vgr-7. One code worker, because all tests compile into one binary.
 
 ## Role assignments
 
@@ -193,14 +205,17 @@ Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door o
 | A test that can never fail | MEDIUM | the one fact: a fault in the tested line turns it red | vgr-2 | one build with one fault for each behavior |
 | Slower check before a merge | LOW | the binary was compiled for the old filter too | vgr-2 | measured times |
 | A flaky test of the wave | LOW | the fake runner is ordered by channels | vgr-1, vgr-2 | repeated runs in the time measurement |
+| The narrower duty frees risky work | HIGH | the one fact: only Markdown pages under docs/ that are the whole change of a cell are free | vgr-5, vgr-7 | the same case on the old and the new program |
+| A new cell slips past the gate | HIGH | only a report-only check cell or pages that an approved cell names | vgr-5, vgr-7 | refusals in a sandbox |
 
 ## Shape
 
 | Phase | What changes | Why now | Demo | Unlocks |
 |---|---|---|---|---|
 | 1 | The map, the tests and their proof | the gap is open in the released version | a broken guard turns the check red | — |
+| 2 | The duty for pages, the added cell and the brief | the first part paid for them | the same case on two programs | — |
 
-One slice.
+Two slices; the first is accepted.
 
 ## Cells — current slice (preview)
 
@@ -405,6 +420,172 @@ One slice.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "vgr-5",
+  "feature": "verify-gap-repair",
+  "title": "Judge small pages on their own risk and take a check cell without a new plan",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "dfb7bf44-6e8b-418a-9f47-cad7d5fd6989",
+   "b63ef81e-3a88-401f-bf43-f0056d1a5210",
+   "4a79ab13-073c-44fe-bfe8-5b848c04fcda"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+   "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+   "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+   "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+   "docs/knowledge/areas/workflow-state/gates.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md",
+   "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the three contracts of D3, D4 and D5 in CONTEXT.md. (D3) In check_duty.rs: a Markdown page under docs/ matches no protected word, and decide() judges a cell whose counted files are all such pages on its own files and its own lines (the trailer commits of the cell, or the worktree diff limited to its files, the larger one). A high-risk or unknown lane, a hard-gate flag, a rigor floor, an unreadable diff and 30 lines or more keep the duty; the merge-door reason does not apply to it. (D4) In test_inputs.rs: docs/knowledge/ paths that an impact glob matches are inputs. Check that the merge door and the auto-commit of recorded knowledge in verbs/worktree still work with that. (D5) In check_cell_matches_approved_preview: accept the two kinds of added cell of D5, and let the dispatch door and the model guard find the role of such a cell; adding it to the stored approved packet with a mark and one audit row is the simplest way, inside the same lock as the write of the lane. A later bee cells update must not widen an added cell past D5; read how update treats packet cells first and reuse it. Keep the refusal text for all else and name in it the two kinds that need no gate. Extend the tests that exist in these files; few small cases in memory. Add two or three thin lines to the two knowledge pages.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+   "why": "A small page change paid for an extra agent and a second plan approval while nothing at risk changed.",
+   "truths": [
+    "A pages-only cell under 30 lines in standard work owes no tester, also when another cell of the feature changed a protected path",
+    "A code cell, a config change, harness text, high-risk work, a hard-gate flag, a large page change and unreadable data still owe the tester",
+    "A knowledge page changed after the last green run asks for a new run at the merge door",
+    "A check cell or a small page cell inside the approved scope can be added and dispatched with no new gate, and each other cell is refused as before",
+    "Each addition is visible in the audit log"
+   ],
+   "out_of_scope": [
+    "The worker brief and the skill texts (vgr-6)"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release",
+    "No change of a duty for code, config, harness text, high-risk work or unreadable data"
+   ],
+   "source_quotes": [
+    "giảm chi phí context và kiểm tra lặp, để leader tự quyết mức kiểm chứng theo rủi ro, nhất là tài liệu nhỏ trong phạm vi đã duyệt không phải thêm tester và duyệt lại kế hoạch vô ích. Giữ độ tin cậy, bảo vệ việc rủi ro và bằng chứng kiểm chứng."
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "vgr-6",
+  "feature": "verify-gap-repair",
+  "title": "Shorten the worker brief and teach the new rules",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+   "vgr-5"
+  ],
+  "decisions": [
+   "dfb7bf44-6e8b-418a-9f47-cad7d5fd6989",
+   "4a79ab13-073c-44fe-bfe8-5b848c04fcda",
+   "e111fca2-cab1-418b-8cf1-3cf4c51bd216"
+  ],
+  "files": [
+   "packages/bee/prompts/worker-cell.md",
+   "packages/bee/LEADER.md",
+   "packages/bee/playbooks/verb-shapes.md",
+   "skills/bee-planning/SKILL.md",
+   "skills/bee-planning/references/**",
+   "skills/bee-swarming/references/**",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/**",
+   ".bee/LEADER.md",
+   ".bee/playbooks/**",
+   ".claude/skills/**",
+   ".agents/skills/**",
+   ".claude-plugin/**",
+   ".codex-plugin/**",
+   "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md",
+   "packages/bee/prompts/worker-cell.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "D6: in worker-cell.md the input list asks for AGENTS.md only when the host did not load it, and for a section of plan.md only when the cell names it; the learned-context line that the driver builds stops listing plan.md as required reading. Then change the texts that state the tester duty and the added slice (LEADER.md rule agents-never-zero-execution-workers, bee-planning SKILL.md and references, bee-swarming references, verb-shapes.md) in as few words as possible: small pages are judged on their own risk (D3), a check cell or small page cell in scope needs no new gate (D5). Make no text longer than it was by more than two lines; cut a sentence that the new rule makes untrue. Render the copies with the command of the repository (search the knowledge for the mirror command), never by hand, and only when the repository tracks them. Measure the size in bytes of one rendered worker brief before and after with the built program and give both numbers in the report.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test agents_block_render_parity --test rule_index_parity --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled --test instruction_laws --test verb_doctrine_home",
+  "must_haves": {
+   "why": "Each worker carried the whole plan through all its calls, and the texts must not ask for what the program no longer asks.",
+   "truths": [
+    "A worker brief no longer orders a read of the whole plan",
+    "No active text asks for a tester or a new gate where bee asks for none",
+    "The duty text for risky work is unchanged in meaning"
+   ],
+   "out_of_scope": [
+    "Rust outside verbs/drivers"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release",
+    "No change of a duty for code, config, harness text, high-risk work or unreadable data"
+   ],
+   "source_quotes": [
+    "giảm chi phí context và kiểm tra lặp, để leader tự quyết mức kiểm chứng theo rủi ro, nhất là tài liệu nhỏ trong phạm vi đã duyệt không phải thêm tester và duyệt lại kế hoạch vô ích. Giữ độ tin cậy, bảo vệ việc rủi ro và bằng chứng kiểm chứng."
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "vgr-7",
+  "feature": "verify-gap-repair",
+  "title": "Check the rules against the real case and measure before and after",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "vgr-5",
+   "vgr-6"
+  ],
+  "decisions": [
+   "dfb7bf44-6e8b-418a-9f47-cad7d5fd6989",
+   "b63ef81e-3a88-401f-bf43-f0056d1a5210",
+   "4a79ab13-073c-44fe-bfe8-5b848c04fcda",
+   "e111fca2-cab1-418b-8cf1-3cf4c51bd216"
+  ],
+  "files": [
+   "docs/history/verify-gap-repair/reports/vgr-7.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check one time, with the built program in a throwaway sandbox repository (never the real store), the old program .bee/bin/bee of main against the new build, the same steps: (1) a standard feature with one capped code cell that changes a protected path and its tester, and one capped page cell of about 13 lines whose name holds the word guard: the close preview owes a tester with the old one and not with the new one; (2) the same with 30 lines or more, with a page cell that also changes a code file, and in a high-risk feature: still owed; (3) a knowledge page changed after a green test record: the merge door asks for a new run; (4) add a check cell to an approved plan: count the commands that each program needs; dispatch prepare accepts the cell; (5) a code cell that is not in the packet, a page that no approved cell names and a stale plan are refused; an update that widens an added cell is refused. Use a unit test that exists in place of a sandbox step when it proves the same point, and name it. Put one fault in the new duty, the new input rule and the added-cell rule, in one build, and name the test that turns red; restore the code. Write reports/vgr-7.md in at most 35 lines with a table of before and after and one judge-verdict/1 block each for vgr-5 and vgr-6. Commit it, then run bee test --cell vgr-7. Repair nothing.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+   "why": "The change relaxes a duty, so a separate reader must show that only the useless part is gone.",
+   "truths": [
+    "The report shows old and new behavior for the same steps",
+    "The report names the refusal that stays for each risky case",
+    "The program code is the same as the candidate after the run"
+   ],
+   "out_of_scope": [
+    "A repair"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release",
+    "No change of a duty for code, config, harness text, high-risk work or unreadable data"
+   ],
+   "source_quotes": [
+    "giảm chi phí context và kiểm tra lặp, để leader tự quyết mức kiểm chứng theo rủi ro, nhất là tài liệu nhỏ trong phạm vi đã duyệt không phải thêm tester và duyệt lại kế hoạch vô ích. Giữ độ tin cậy, bảo vệ việc rủi ro và bằng chứng kiểm chứng."
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -418,6 +599,8 @@ One slice.
 | Wave | the limit is ignored | the named test is red |
 | Upgrade | an older source, a host hook | the named test is red |
 | Resume | a cancelled, a paused and a finished job | the named test is red |
+| Pages | 13 lines, 30 lines, pages with code, high-risk | free only in the first case |
+| Added cell | check cell, named page, other page, code | the first two pass with no gate |
 
 ## Open Questions
 
