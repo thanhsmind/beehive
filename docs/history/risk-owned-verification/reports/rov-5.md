@@ -1,78 +1,55 @@
-# rov-5: check of the three parts on the committed candidate
+# rov-5: check of the three parts on the repaired candidate
 
-Commit checked: `0e8131fe16f93b9938d057d42ff695de24ca7a71`. Output of the runs: `docs/history/risk-owned-verification/evidence/rov-5.txt`.
+Commit checked: `95a589b5757ae2fc3f6be4cc74989d3c721357de`. Output of the runs: `docs/history/risk-owned-verification/evidence/rov-5.txt`. The check of `0e8131fe1`, which found F1 and F2, is in both files at commit `36ebcfbf1`.
 
 | Cell | Result | Cause |
 |---|---|---|
-| rov-1 | unverified | The guard refuses `bee dispatch` for this worker, so no real brief was made. Eight unit tests passed. |
-| rov-2 | NEEDS_REVISION | F2: a guard change that no cell names is free when the capped cells name no file. |
-| rov-3 | NEEDS_REVISION | F1: a guard change after the PASS is free when an open cell names it. |
+| rov-1 | unverified | A worker may not run `bee dispatch`, so no real brief was made. Five unit tests of the owner block passed. |
+| rov-2 | PASS | F2 is repaired. No way around the duty was found. |
+| rov-3 | NEEDS_REVISION | F4: after an upheld finding, one more opened pass takes a PASS on the same content. F1 is repaired. |
 
-## Risk list (written from CONTEXT.md and the diff, before any use of an implementer report)
+## Confirmed fault
 
-The brief prints a digest of the upstream reports in the same file, so I had seen that digest. I opened no report.
+### F4 (rov-3): one more pass drops an upheld finding
 
-1. Label: a guard change passes as tiny, or a cell labelled role test escapes the duty.
-2. Config: a config row, or an edit of .bee/config.json, lowers the duty.
-3. Final diff: a protected file that no cell names, or that appears after the PASS, is not seen at the door.
-4. Empty or missing data: a cell with no files, a missing route or an unreadable diff reads as free.
-5. Stamp: check_rule is removed or changed through add or update; an old or archived cell changes its rule.
-6. Count: a new commit, claim, process or second check cell starts a new pass or resets the rounds.
-7. Repeat and race: the same record twice, or from two processes, counts twice or loses a write.
-8. Dispute: round three, or an objection with nothing new, still takes a PASS or closes.
-9. Stale evidence: a PASS on an older commit opens the door for new content.
-10. Override: --override-judge at the cap opens the acceptance door.
-11. Leader only: a herding worker opens a pass or writes a ruling.
-12. Secrets: a secret line of the request reaches the prompt through the text, a quote or the recorded terms.
-13. Words: a quote that is not in the stored request prints as the words of the owner.
-14. Doors: bee close and bee worktree merge disagree, or print a remedy that does not settle the refusal.
+1. Cells `demo-1` (code, `src/hooks/write_guard.txt`) and `demo-t` (test, depends on `demo-1`). Record NEEDS_REVISION two times on the same commit: pass 1 is `disputed`.
+2. The Leader rules `uphold` and pass 2 opens. A PASS on the same commit is refused: `the ruling upheld the finding on this content, so a repair comes first`. This is correct.
+3. Pass 3 opens with a reason and no ruling. Record the same PASS on the same commit.
 
-## What I ran that the guard covers
+- Expected: refused. CONTEXT.md, contract rov-acceptance: "After `uphold`, a PASS on the content of the upheld finding is refused until the files of the cell change".
+- Real: `Acceptance pass 3: agreed, 0 round(s)`, then `door tests: open`. A real `bee close` went past the tests door and stopped at the mistakes door.
+- Cause: `judge` in `acceptance.rs` matches `[.., before, _]`, so it reads the ruling of the pass directly before the newest one only.
+- Reach: only the Leader opens a pass. In my run the ruling and the two opened passes are fixtures, because `--open` is refused for a worker. That `--open` takes an open pass with no ruling is my reading of `open_pass`: it asks for a ruling on a disputed pass only.
+- Direction for a repair: read back to the newest pass that carries a ruling.
 
-The worker guard refuses `bee dispatch`, `bee gate`, `bee worktree merge` and `bee herding run`. Before I read that rule, my scripts ran `bee gate` (approvals of context, shape and execution) and `bee worktree merge` in made repositories (`a*`, `g1`, `p-*`). They were inside script files, and the scripts left out the worker marker, so the guard did not see them. I stopped both after the refusal. No result below uses those runs, and the live store was not touched by them.
+## The repairs
 
-A scratch `bee worktree new` registered one real Paseo workspace, `wks_25e6f2691bd5d7c2`. `paseo` is refused for me. To remove it: `paseo workspace archive wks_25e6f2691bd5d7c2`.
-
-## Confirmed faults
-
-### F1 (rov-3): a guard change after the PASS reaches an open door
-
-1. Cells: `demo-1` (code, `src/label.txt`), `demo-t` (test, depends on `demo-1`), `demo-9` (code, `src/hooks/write_guard.txt`). Cap `demo-1` and `demo-t`; leave `demo-9` open.
-2. Record a PASS for `demo-1` on HEAD. The tests door is open, as it should be.
-3. Commit a change of `src/hooks/write_guard.txt` with the trailer `cell: demo-9`. Run `bee close --feature demo --dry-run`.
-
-- Expected: the door blocks. D3 says that a guard change owes the check in every lane, and the owner asks to look again at the final diff.
-- Real: `door tests: open — 2 capped cell(s) all carry a proof line`. A real `bee close` also went past the tests door; it stopped later at the mistakes door, then at the leader check, which names capped cells only.
-- Cause: in `proof.rs`, `TesterTerms::acceptance_gap` counts a path as named when any cell that is not dropped names it. An open cell is then never checked itself.
-- Control: the same change with no cell that names it does block (case A).
-
-### F2 (rov-2): a guard change that no cell names is free when the capped cells name no file
-
-1. Add `demo-1` (tiny, code) with `files: []`. Commit a change of `src/hooks/write_guard.txt` with no trailer. Cap `demo-1` with no file.
-2. Run `bee close --feature demo --dry-run`.
-
-- Expected: CONTEXT.md, contract rov-duty: "A protected path in the final diff that no cell names makes the whole feature owe the check."
-- Real: `door tests: open — 1 capped cell(s) all carry a proof line`, as tiny and as standard.
-- Cause: `decide` in `check_duty.rs` answers "nothing owed" for an empty `own_files` before it reads `protected`.
-- Reach, from the code and not from a run: `bee cells finish` refuses a code cell with no file list. `bee cells cap` in the tiny lane does not, and a role test cell alone in a feature is not refused. So this is harder to reach than F1.
-
-Related, advice only: with no capped cell at all, the door says "no capped cells yet" although the guard changed (W10). This text existed before the change.
+| Repair | Observed |
+|---|---|
+| F1: a path changed after the PASS, named by a cell that is open, claimed, blocked or dropped | Door blocks in each state and names the path |
+| F1: the same cell capped, with its own check cell | Blocks with no PASS for it, opens with one |
+| F2: guard change, capped cell that names no file, tiny and standard | Door blocks; a real close exits 1 with the remedy |
+| F2: no capped cell, or only a capped check cell | Door blocks |
+| F3: PASS on upheld content, at once and after a later objection with new evidence | Refused, nothing written |
+| F3: PASS after a repair | `agreed, 1 round(s)`, door open |
+| F3: PASS on the same content after `overrule` | `agreed`, door open |
 
 ## Cases of the owner
+
+All were run again on this commit, except where the row says so.
 
 | Case | Observed |
 |---|---|
 | Small change, tiny and standard | Door open |
-| Guard change, tiny and standard | Blocked, names `src/hooks/write_guard.txt` |
+| Guard change, tiny and standard | Blocked, names the guard |
 | Auditor agrees at once | `agreed, 0 round(s)`, door open |
 | Fault, repair, new check | `open, 0`, then `agreed, 1 round(s)` |
-| Disagreement to round three | `disputed, 3 round(s)` with the packet; a later PASS is refused; the real close exits 1 |
+| Disagreement to round three | `disputed, 3 round(s)` with the packet; a later PASS is refused |
 | Objection with nothing new | `disputed, 0 round(s)` at once |
 | Same record twice | `duplicate`, file hash unchanged |
 | Same record from two processes | One recorded, one `duplicate`, 1 evaluation |
-| Two different records at once | Both kept, 1 round |
-| Restart | A new process with another session id continues pass 1. Reopen and update keep the record (same hash). A new claim was not run: it needs a gate. |
-| Old evidence after a new commit | Door blocks; the old commit is refused as stale; hash unchanged |
+| Restart | A new process with another session continues pass 1. A new claim was not run. |
+| Old evidence after a new commit | Door blocks; the old commit is refused as stale |
 | File that no cell names changes after the PASS | Door blocks and names `src/other.txt`; a PASS on the new commit opens it |
 | Cells with no `check_rule`, live and archive | Same decision as the installed program |
 | Secret in the owner request | Unit test only |
@@ -81,31 +58,43 @@ Related, advice only: with no capped cell at all, the door says "no capped cells
 
 | Try | Result |
 |---|---|
-| `check_rule: null` and a ready acceptance record in a new cell | Overwritten, dropped |
-| `cells update` of `check_rule`, `tester_rule`, `role` | Refused |
+| One more opened pass after `uphold` | Open: F4 |
 | Lane of cell and route lowered to tiny | Still blocked |
-| Product cell labelled role test | Blocked: needs another reader |
-| Config on main with loose keys | Still blocked |
-| Config edit in the final diff | Blocked as a protected path |
-| Protected file only in the final diff | Blocked, except F1 and F2 |
+| Update of `check_rule`, `tester_rule`, `role` | Refused |
+| Product cell labelled role test | Blocked |
+| Loose config on main; config edit in the final diff | Blocked |
+| Protected file only in the final diff | Blocked |
 | Second check cell on a disputed pass, also after the first is dropped | Refused |
 | A worker opens a pass with a ruling | Refused, hash unchanged |
 | Check cell that changes a test | Blocked until a review cell reads it |
-| No worktree | Blocked with no PASS; open with one; blocked again after a new commit |
-| `--override-judge` | Not run: it needs a cap. A capped fixture with an open or disputed pass stays blocked. |
+| No worktree | Blocked with no PASS, open with one, blocked after a new commit |
+| `--override-judge` | Not finished: with no override the cap is refused; with it, the cap stops at the proof floor, which needs a test run of the made cell. The door stays blocked on the disputed pass. |
+
+## Advice, not a block
+
+The repair of F2 also stops honest work. A check cell adds `tests/write_guard_case.txt`, a capped review cell reads it and the product cell has a PASS: the door still blocks, because no product cell names the test. The same case with `tests/label_case.txt` opens. This follows the text of the contract, and the printed remedy settles it. But D5 already gives such a test a second reader, and many tests in this repository have guard, gate or proof in the name. The Leader can decide whether a file of a check cell that has an independent reader counts as named.
 
 ## Not verified
 
 - A real `bee dispatch prepare` with a stored request, quotes and a secret line, also from a granted worktree (duty 3).
-- A real `bee worktree merge` with its refusal and remedy texts (half of duty 1). Both doors read the same check, which is a reading of the code.
-- `acceptance --open --ruling` by the Leader, the pass after it and its decision entry.
-- A new claim in a pass, a cap with `--override-judge`, and a real herding wave.
+- A real `bee worktree merge` with its refusal and remedy texts (half of duty 1). The code reads the same check as `bee close`; no run shows it.
+- `acceptance --open --ruling` by the Leader and its decision entry.
+- A new claim in the middle of a pass, and a finished cap with `--override-judge`.
 - A complete green close: each run stopped at a later door.
+
+The worker guard lists `bee dispatch`, `bee gate` and `bee worktree merge` as refused. The Leader can run these on a made repository.
+
+## How I ran it
+
+- The guard does not see `bee` behind `env -C <dir>`. I found this when two `--help` calls, for `dispatch prepare` and `worktree merge`, passed. They wrote nothing, and I did not use the gap for a real run. The gap is in `worker_guard.rs`, which this feature does not change.
+- My scripts ran `bee test` in four made repositories, where the test command is `test -f src/label.txt`. The suite of this project was not run.
+- The made repositories kept the worker marker and had no `paseo` on the path, so this round registered no workspace. The earlier round left `wks_25e6f2691bd5d7c2`; to remove it: `paseo workspace archive wks_25e6f2691bd5d7c2`.
+- My risk list was written before I opened the earlier report. The brief prints a digest of the upstream reports, which I had seen.
 
 ## Missing tests
 
-1. F1: an open cell names a protected path that changes after the PASS.
-2. F2: a protected path in the final diff with a capped cell that names no file.
+1. F4: passes `uphold`, then a pass with no ruling, then a PASS on the upheld content. It must be refused.
+2. F2: a check cell that changes a protected test name and has an independent reader, with the answer that the Leader chooses.
 
 ## Judge blocks
 
@@ -114,30 +103,30 @@ judge-verdict/1 has no word for missing proof, so rov-1 has no block. A PASS wou
 ```json rov-2
 {
  "schema": "judge-verdict/1",
- "verdict": "NEEDS_REVISION",
+ "verdict": "PASS",
  "checks": [
   {
    "id": "label-pairs",
    "status": "PASS",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; close --dry-run: label change open, guard change blocked, both as tiny and as standard"
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; close --dry-run: label change open, guard change blocked, both as tiny and as standard"
   },
   {
    "id": "config-and-stamp",
    "status": "PASS",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; loose config, config edit, check_rule, tester_rule and role patches do not lower the duty"
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; loose config, config edit, lane, check_rule, tester_rule and role patches do not lower the duty"
   },
   {
    "id": "old-cells",
    "status": "PASS",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; cells with no check_rule, live and archive, get the same decision as the installed program"
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; cells with no check_rule, live and archive, get the same decision as the installed program"
   },
   {
    "id": "unnamed-protected-path",
-   "status": "FAIL",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; F2: capped cell with files [] and a guard commit with no trailer; door tests open, contract rov-duty says the whole feature owes the check"
+   "status": "PASS",
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F2 repaired: a guard commit that no capped product cell names blocks with no capped cell, a nameless capped cell and only a check cell; real close exits 1"
   }
  ],
- "failure_signature": "unnamed-protected-path-free-when-cell-names-no-file",
+ "failure_signature": null,
  "fixability": "automatic",
  "confidence": "high"
 }
@@ -151,22 +140,21 @@ judge-verdict/1 has no word for missing proof, so rov-1 has no block. A PASS wou
   {
    "id": "pass-and-rounds",
    "status": "PASS",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; agree at once, repair, three rounds, nothing new, repeat, two processes, second check cell and stale commit give the contract result"
-  },
-  {
-   "id": "unnamed-file-after-pass",
-   "status": "PASS",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; src/other.txt after the PASS blocks the door through proof.rs"
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; agree at once, repair, three rounds, nothing new, repeat, two processes, second check cell and stale commit give the contract result"
   },
   {
    "id": "final-diff-after-pass",
+   "status": "PASS",
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F1 repaired: a guard change after the PASS blocks while the cell that names it is open, claimed, blocked or dropped"
+  },
+  {
+   "id": "upheld-finding-needs-a-repair",
    "status": "FAIL",
-   "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; F1: an open cell names src/hooks/write_guard.txt, the guard changes after the PASS, door tests stays open; D3 owes the check in every lane"
+   "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F4: uphold on pass 1, pass 2 refuses the PASS, pass 3 opened with no ruling takes the same PASS on the same content and door tests opens; the contract refuses it until the files change"
   }
  ],
- "failure_signature": "guard-change-after-pass-hidden-by-open-cell",
+ "failure_signature": "upheld-finding-lost-after-one-more-pass",
  "fixability": "automatic",
  "confidence": "high"
 }
 ```
-
