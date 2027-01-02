@@ -16,7 +16,7 @@ Base `beb91b8c7`.
 - `d3c1fd30f` first red proof and cost
 - `b20ad8269` two paseo resume tests
 - `92064d4cb` red proof of those two
-- The commit that holds this file: knowledge and delivery
+- `b6d64ddeb`, `a4aa6a8d3` and the later commits: knowledge, plan and reports only
 
 ## Measured cost
 
@@ -45,7 +45,7 @@ The last run is short because only documents changed after the run before it.
 
 ## How to go back
 
-Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and removes the new tests. The knowledge commit can be reverted on its own; revert it too, or the page will claim checks that no longer run.
+Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and removes the new tests. Then remove by hand the two lines that name verify-gap-repair in the verify-pipeline page, or the page will claim checks that no longer run. The knowledge commits do not revert cleanly out of order.
 
 ## What stays unchecked
 
