@@ -882,7 +882,7 @@ pub(crate) fn prior_round_event_lines(cell: &Value) -> Vec<String> {
         }
         events.push((
             capped_at.clone(),
-            format!("- (prior worker) deviation: {}", one_line(Some(&deviation), 140)),
+            format!("- (prior worker) deviation: {}", one_line(Some(&deviation), usize::MAX)),
         ));
     }
 
@@ -899,10 +899,34 @@ pub(crate) fn prior_round_event_lines(cell: &Value) -> Vec<String> {
             }
             _ => String::new(),
         };
+        let verdict = tpl(vget(&consult, "verdict"));
+        let checks = match vget(&consult, "checks") {
+            Some(checks) if verdict == "NEEDS_REVISION" && truthy(checks) => {
+                format!("; checks {checks}")
+            }
+            _ => String::new(),
+        };
         events.push((
             at_of(&consult, "recorded_at"),
-            format!("- {judge} consult: {}{pointer}", tpl(vget(&consult, "verdict"))),
+            format!("- {judge} consult: {verdict}{pointer}{checks}"),
         ));
+    }
+
+    for dissent in arr("dissent") {
+        let said = |key: &str| one_line(vget(&dissent, key), usize::MAX);
+        let mut line = format!("- dissent: {} — alternative: {}", said("claim"), said("alternative"));
+        if !said("verdict").is_empty() {
+            line.push_str(&format!(
+                " — Leader answered {}: {}",
+                said("verdict"),
+                said("verdict_reason")
+            ));
+        }
+        events.push((at_of(&dissent, "recorded_at"), line));
+    }
+
+    if let Some(report) = vget(&trace, "report").filter(|report| is_plain_object(report)) {
+        events.push((at_of(&trace, "capped_at"), format!("- (prior worker) report: {report}")));
     }
 
     if let Some(Value::String(reason)) = vget(&trace, "reopened_reason")
@@ -1473,8 +1497,9 @@ pub(crate) fn reviewer_default_expertise_block(root: &Path, worktree_root: &str)
 pub(crate) fn original_request_block(root: &Path, feature: Option<&str>) -> String {
     match crate::verbs::intent_group::dispatch_original_request(root, feature) {
         Some(request) => format!(
-            "{}\nORIGINAL REQUEST (verbatim):\n{request}\n{}",
+            "{}\nORIGINAL REQUEST (verbatim):\n{}\n{}",
             crate::verbs::intent_group::PRECOMPACT_HEADER,
+            super::owner_request::redact(&request),
             crate::verbs::intent_group::PRECOMPACT_FOOTER,
         ),
         None => String::new(),
@@ -1482,59 +1507,6 @@ pub(crate) fn original_request_block(root: &Path, feature: Option<&str>) -> Stri
 }
 
 /// provenance: dispatch-prepare.mjs cellPromptBody / promptBodyFor.
-/// nc-1: resolve the advisor slot for cell dispatches and render the advisor line value.
-///
-/// Returns None when:
-/// - no advisor is configured (decision 4faf1de9: one name, no fall-through)
-/// - the advisor resolves to literally the same model name as the worker's resolved model
-///   (the one honest no-op; a cli-shaped advisor is never the same model, so it is always consulted)
-///
-/// Otherwise returns the advisor identity AND its transport verbatim (model-shaped vs cli-shaped)
-/// matching skills/bee-swarming/references/worker-details.md.
-pub(crate) fn resolve_cell_advisor(
-    models: &Map<String, Value>,
-    runtime: &str,
-    cell_id: &str,
-    worker_resolved: &Resolved,
-    is_escalated: bool,
-) -> Option<String> {
-    let advisor = resolve_advisor(models, runtime)?;
-
-    let worker_model_name = match worker_resolved {
-        Resolved::Model { model, .. } | Resolved::Native { model, .. } if !is_escalated => {
-            Some(model.as_str())
-        }
-        _ => None,
-    };
-
-    let (advisor_identity, is_cli) = match &advisor {
-        Resolved::Model { model, .. } | Resolved::Native { model, .. } => (model.as_str(), false),
-        Resolved::Cli { command } => (command.as_str(), true),
-        Resolved::Herding { agent, .. } => (agent.as_deref().unwrap_or("herding"), true),
-        _ => return None,
-    };
-
-    if !is_cli
-        && let Some(w_model) = worker_model_name
-            && w_model == advisor_identity {
-                return None;
-            }
-
-    let line = if is_cli {
-        format!("{advisor_identity} — consult via {advisor_identity}, evidence bundle on stdin")
-    } else if runtime == "codex" {
-        format!(
-            "{advisor_identity} — consult via Codex-native subagent dispatch at model {advisor_identity}, description starting exactly \"advisor-consult {cell_id}: {advisor_identity}\""
-        )
-    } else {
-        format!(
-            "{advisor_identity} — consult via your own Agent tool, model param {advisor_identity}, description starting exactly \"advisor-consult {cell_id}: {advisor_identity}\" (fallback: headless claude -p --model {advisor_identity})"
-        )
-    };
-
-    Some(line)
-}
-
 const UPSTREAM_ITEM_LIMIT: usize = 300;
 const UPSTREAM_UNNAMED_LIMIT: usize = 6;
 const UPSTREAM_LEAD: &str = "A record at the commit of each source, no order: check a named red one time before you act, repair it only inside your files, else report it.";
@@ -1649,13 +1621,12 @@ fn left_open_lines(
     source: &str,
     known: &HashSet<String>,
     deviations: &[String],
-) -> (Vec<String>, bool, bool) {
+) -> (Vec<String>, bool) {
     let mut seen = HashSet::new();
     let (mut stopped, mut mine) = (Vec::new(), Vec::new());
     let (mut hard, mut unnamed) = (Vec::new(), Vec::new());
     let mut elsewhere = 0;
     let mut in_deviations = false;
-    let mut no_consult = false;
     for (key, kind) in [("stopped", "stopped"), ("skipped", "skipped"), ("unknowns", "unknown")] {
         for text in report_texts(report, key) {
             if !seen.insert(text.clone()) {
@@ -1672,7 +1643,6 @@ fn left_open_lines(
                 && matches!(receiver, Receiver::Nobody)
                 && text.split_once(" — ").is_some_and(|(head, _)| one_of(head, &CONSULT_WORDS))
             {
-                no_consult = true;
                 continue;
             }
             let label = match receiver {
@@ -1712,7 +1682,7 @@ fn left_open_lines(
             "  - {elsewhere} item(s) for the leader or another cell not shown: {full_report}"
         ));
     }
-    (lines, shown, no_consult)
+    (lines, shown)
 }
 
 pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
@@ -1764,7 +1734,6 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
             .and_then(Value::as_str)
             .is_some_and(|origin| origin.starts_with("branch diff"));
         let not_sure = if from_branch { " (branch diff, not sure)" } else { "" };
-        let head = lines.len();
         lines.push(format!(
             "- {id} — {}: outcome {}; commit {}; files {listed}{not_sure}{no_answer}",
             one_line(vget(&loaded, "title"), usize::MAX),
@@ -1781,11 +1750,7 @@ pub(crate) fn upstream_lines(root: &Path, cell: &Value) -> Vec<String> {
                 }
             }
         }
-        let (left_open, shown, no_consult) =
-            left_open_lines(report, cell, &id, &stored, &deviations);
-        if no_consult {
-            lines[head].push_str("; no advisor consult");
-        }
+        let (left_open, shown) = left_open_lines(report, cell, &id, &stored, &deviations);
         any_left_open |= shown;
         lines.extend(left_open);
     }
@@ -1828,6 +1793,45 @@ fn review_guide_path(root: &Path, worktree_root: &str) -> Option<&'static str> {
     (tree.join(INSTALLED).is_file() || root.join(INSTALLED).is_file()).then_some(INSTALLED)
 }
 
+fn chosen_quotes(cell: &Value) -> Vec<String> {
+    match vget(cell, "must_haves").and_then(|must| vget(must, "owner_words")) {
+        Some(Value::Array(items)) => items.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn prompt_cell(cell: &Value) -> Value {
+    let mut cell = cell.clone();
+    if let Value::Object(map) = &mut cell {
+        for key in ["trace", "status", "tester_rule", "check_rule", "created_at", "updated_at"] {
+            map.shift_remove(key);
+        }
+        if let Some(Value::Object(must)) = map.get_mut("must_haves") {
+            must.shift_remove("owner_words");
+        }
+    }
+    drop_empty(&mut cell);
+    cell
+}
+
+fn drop_empty(value: &mut Value) {
+    let empty = |item: &Value| match item {
+        Value::Null => true,
+        Value::String(text) => text.is_empty(),
+        Value::Array(items) => items.is_empty(),
+        Value::Object(map) => map.is_empty(),
+        _ => false,
+    };
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(drop_empty),
+        Value::Object(map) => {
+            map.values_mut().for_each(drop_empty);
+            map.retain(|_, item| !empty(item));
+        }
+        _ => {}
+    }
+}
+
 pub(crate) fn prompt_body_for(
     root: &Path,
     runtime: &str,
@@ -1845,7 +1849,6 @@ pub(crate) fn prompt_body_for(
     // The carried LaneBrief, already resolved and trimmed by
     // `resolve_brief_file` (advisor kind only; `None` everywhere else).
     brief: Option<&str>,
-    advisor: Option<&str>,
     purpose: Option<&str>,
     lane_feature: Option<&str>,
     // pi-stage-dispatch D5: the `hat-*` seat this non-cell dispatch runs
@@ -1928,13 +1931,19 @@ pub(crate) fn prompt_body_for(
     let prior = prior_round_event_lines(cell).into_iter().chain(answered).collect::<Vec<_>>().join("\n");
     let upstream = upstream_lines(root, cell).join("\n");
     let feature_page = super::feature_page::page_for(bundle_root, cell).unwrap_or_default();
-    let cell_json = jsjson::stringify_pretty(cell);
+    let cell_json = jsjson::stringify_pretty(&prompt_cell(cell));
     let feature = tpl(vget(cell, "feature"));
     let cell_id = tpl(vget(cell, "id"));
     // The cell's OWN feature keys the anchor read, then the active feature,
     // then nothing — never the `default` key.
-    let original_request =
-        original_request_block(root, if feature.is_empty() { None } else { Some(&feature) });
+    let anchor = crate::verbs::intent_group::dispatch_anchor(
+        root,
+        if feature.is_empty() { None } else { Some(&feature) },
+    );
+    let original_request = super::owner_request::block(
+        anchor.as_ref().map(|(anchor, path)| (anchor, path.as_path())),
+        &chosen_quotes(cell),
+    );
     let native_bookkeeping = if is_herding { "" } else { "1" };
     let herding = if is_herding { "1" } else { "" };
     let native_worktree_check = if !is_herding && !worktree_root.is_empty() { "1" } else { "" };
@@ -1944,11 +1953,15 @@ pub(crate) fn prompt_body_for(
     let (role_build, role_test) = if test_cell { ("", "1") } else { ("1", "") };
     let (upstream, upstream_after_risks) =
         if test_cell { ("", upstream.as_str()) } else { (upstream.as_str(), "") };
-    let knowledge_rules = knowledge::KNOWLEDGE_RULES
-        .iter()
-        .map(|rule| format!("  - {rule}"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    let knowledge_rules = if is_herding {
+        knowledge::KNOWLEDGE_RULES
+            .iter()
+            .map(|rule| format!("  - {rule}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        String::new()
+    };
     Ok(render(
         &template,
         &[
@@ -1960,7 +1973,6 @@ pub(crate) fn prompt_body_for(
             ("learned_context", &learned),
             ("principles", principles),
             ("expertise", expertise.unwrap_or("")),
-            ("advisor", advisor.unwrap_or("")),
             ("prior_rounds", &prior),
             ("upstream", upstream),
             ("upstream_after_risks", upstream_after_risks),
@@ -3188,16 +3200,6 @@ pub(crate) fn prepare_dispatch_wire_out(
             return Ok(Prepared::Value(Value::Object(refusal)));
         }
 
-    let advisor = if kind == "cell" {
-        let cell_id = cell
-            .as_ref()
-            .and_then(|c| recorded_str(Some(c), "id"))
-            .unwrap_or("");
-        resolve_cell_advisor(&models, runtime, cell_id, &resolved, is_escalated)
-    } else {
-        None
-    };
-
     let lane_feature = if kind != "cell" {
         resolved_feature.clone()
     } else {
@@ -3243,7 +3245,6 @@ pub(crate) fn prepare_dispatch_wire_out(
         worktree_location.as_ref().map(|(w, c)| (w.as_str(), c.as_str())),
         expertise,
         brief,
-        advisor.as_deref(),
         purpose,
         lane_feature.as_deref(),
         hat_seat,
@@ -6131,7 +6132,7 @@ mod worker_prompt_tests {
         let cell = json!({"id": "demo-2", "feature": "demo", "role": role, "deps": ["up-1"]});
         prompt_body_for(
             dir.path(), "claude", "cell", Some(&cell), Some("w"), None, None, None, None, None,
-            None, None, false, None,
+            None, false, None,
         )
         .ok()
         .unwrap()
@@ -6144,6 +6145,31 @@ mod worker_prompt_tests {
         assert!(prompt.contains("smallest scope that keeps the condition that causes the fault"));
         assert!(prompt.contains("bee test --cell demo-2"));
         assert!(prompt.find("Upstream cells").unwrap() < prompt.find("Implementer:").unwrap());
+    }
+
+    #[test]
+    fn worker_prompt_keeps_the_prior_round_and_drops_the_trace_and_the_advisor() {
+        let dir = tempfile::tempdir().unwrap();
+        let cell = json!({
+            "id": "demo-3", "feature": "demo", "status": "claimed", "deps": [],
+            "must_haves": {"owner_words": ["not stored"]},
+            "trace": {
+                "claimed_at": "2027-01-01T00:00:00Z",
+                "dissent": [{"claim": "wrong seam", "alternative": "other seam", "verdict": "reject", "verdict_reason": "keep it"}]
+            }
+        });
+        let prompt = prompt_body_for(
+            dir.path(), "claude", "cell", Some(&cell), Some("w"), None, None, None, None, None,
+            None, false, None,
+        )
+        .ok()
+        .unwrap()
+        .unwrap();
+        assert!(prompt.contains("none is stored for this feature"));
+        assert!(prompt.contains("wrong seam — alternative: other seam — Leader answered reject: keep it"));
+        for gone in ["claimed_at", "not stored", "Advisor", "advisor"] {
+            assert!(!prompt.contains(gone), "{gone}");
+        }
     }
 
     #[test]

@@ -316,7 +316,7 @@ fn has_other_live_lane(root: &Path, active: &str) -> bool {
 /// anchor warns once and reads as absent (`read_anchor_at`), a corrupt
 /// state.json reads as no active feature, and `normalize_anchor` already
 /// treats a blank `request` as no anchor at all.
-pub(crate) fn dispatch_original_request(root: &Path, feature: Option<&str>) -> Option<String> {
+pub(crate) fn dispatch_anchor(root: &Path, feature: Option<&str>) -> Option<(Map<String, Value>, PathBuf)> {
     let mut keys: Vec<String> = Vec::new();
     // `sanitize_intent_key` collapses a key with no safe characters left to
     // DEFAULT_INTENT_KEY, so an odd feature slug could reach the default
@@ -339,15 +339,14 @@ pub(crate) fn dispatch_original_request(root: &Path, feature: Option<&str>) -> O
     }
     for key in keys {
         let Ok(Some(anchor)) = read_anchor_at(root, &key) else { continue };
-        // VERBATIM — never trimmed, never truncated, never re-wrapped. The
-        // trim here only decides present-vs-absent; the returned bytes are
-        // the stored bytes.
-        if let Some(request) = field_str(&anchor, "request")
-            && !js_trim(request).is_empty() {
-                return Some(request.to_string());
-            }
+        return Some((anchor, intent_path(root, &key)));
     }
     None
+}
+
+pub(crate) fn dispatch_original_request(root: &Path, feature: Option<&str>) -> Option<String> {
+    let (anchor, _) = dispatch_anchor(root, feature)?;
+    field_str(&anchor, "request").map(str::to_string)
 }
 
 // ─── renderers ─────────────────────────────────────────────────────────────

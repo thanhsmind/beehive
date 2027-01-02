@@ -71,6 +71,10 @@ fn delivered_words(root: &Path, feature: &str) -> Vec<recall::Confirmed> {
     recall::recall(&main, feature, &store).confirmed
 }
 
+pub(crate) fn secret_kind(line: &str) -> Option<&'static str> {
+    filter::hit(line, true)
+}
+
 pub(crate) fn owner_words(root: &Path, feature: &str) -> Option<(String, Value)> {
     let confirmed = delivered_words(root, feature);
     Some((recall::block(&confirmed)?, serde_json::to_value(&confirmed).ok()?))
