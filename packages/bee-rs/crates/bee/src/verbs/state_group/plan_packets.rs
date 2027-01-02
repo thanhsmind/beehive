@@ -5,6 +5,7 @@
 use super::*;
 use crate::jsjson;
 use crate::verbs::cells::{id_pattern_ok, skills_problem, LANES};
+use crate::hooks::write_guard::{glob_match, glob_tokens};
 use crate::verbs::knowledge::{parse_frontmatter, Fm};
 use crate::verbs::reservations::{
     finish, js_disp, keys_known, now_iso, parse_flags, truthy,
@@ -878,14 +879,18 @@ fn fits_without_gate(root: &Path, feature: &str, approved: &[Value], cell: &Valu
     let history = format!("docs/history/{feature}/");
     let check_cell = matches!(cell.get("role").and_then(Value::as_str), Some("test" | "review"))
         && files.iter().all(|f| f.starts_with(&history) && !f.split('/').any(|part| part == ".."));
-    let named: HashSet<String> = planned
+    let named: Vec<String> = planned
         .iter()
         .filter_map(|c| string_items(c.get("files")))
         .flatten()
         .map(crate::verbs::cells::normalize_cell_path)
         .collect();
+    let names = |file: &String| {
+        let chars: Vec<char> = file.chars().collect();
+        named.iter().any(|entry| entry == file || glob_match(&glob_tokens(entry), &chars))
+    };
     let page_cell = !files.is_empty()
-        && files.iter().all(|f| crate::verbs::cells::docs_page(f) && named.contains(f))
+        && files.iter().all(|f| crate::verbs::cells::docs_page(f) && names(f))
         && !crate::verbs::cells::high_risk_work(root, feature, cell, &files);
     check_cell || page_cell
 }
@@ -1136,7 +1141,7 @@ mod tests {
         let root = dir.path();
         write(root, "docs/history/f/plan.md", "plan");
         let packet = json!({"feature": "f", "plan_sha256": compute_plan_sha256(b"plan"),
-            "cells": [{"id": "a", "role": "code", "files": ["src/a.rs", "docs/a.md"]}]});
+            "cells": [{"id": "a", "role": "code", "files": ["src/a.rs", "docs/a.md", "docs/knowledge/**"]}]});
         let record = |lane: &str, execution: bool| {
             let state = json!({"feature": "f", "mode": lane, "route": {"feature": "f", "lane": lane, "flags": []},
                 "approved_gates": {"shape": true, "execution": execution}, "approved_cell_packet": packet});
@@ -1151,6 +1156,7 @@ mod tests {
 
         record("standard", true);
         assert!(takes(&check) && takes(&page));
+        assert!(takes(&cell("docs", &["docs/knowledge/areas/x.md"], &["a"])));
         for refused in [
             cell("test", &["src/a.rs"], &["a"]),
             cell("code", &["docs/history/f/report.md"], &["a"]),
