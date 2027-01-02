@@ -1267,6 +1267,7 @@
     "contract:vgr-docs-duty",
     "contract:vgr-docs-input",
     "contract:vgr-added-cell",
-    "contract:vgr-frozen-plan"
+    "contract:vgr-frozen-plan",
+    "contract:release-2-149-0"
   ]
 }

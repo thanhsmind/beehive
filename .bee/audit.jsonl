@@ -2306,3 +2306,7 @@
 {"id":"0fe55931-3f2c-4e5a-a5dd-0ae142a3e699","ts":"2027-01-02T08:42:00.201Z","kind":"capture-deferral","feature":"verify-gap-repair","note":"vgr-8 wrote its rule into docs/knowledge/areas/workflow-state/gates.md in its own commit; nothing else is open.","source":"bee audit log"}
 {"id":"00227552-be57-462c-a189-17b55cf9a806","ts":"2027-01-02T08:42:00.300Z","kind":"gate","feature":"verify-gap-repair","note":"gate uat set to true by user","source":"bee gate"}
 {"id":"00e7af77-02d2-4181-9f0e-57058cf24391","ts":"2027-01-02T08:42:29.566Z","kind":"doc-deferral","feature":"verify-gap-repair","note":"The lines use the word later for later commits. They put no work off.","source":"bee audit log"}
+{"id":"fb4e4a9e-aac7-43c2-a2a8-04e179ea8eca","ts":"2027-01-02T08:42:59.332Z","kind":"gate","feature":"release-2-149-0","note":"gate context set to true by user","source":"bee gate"}
+{"id":"172efb1f-052f-4511-863f-1e7afd502ace","ts":"2027-01-02T08:43:05.600Z","kind":"gate","feature":"release-2-149-0","note":"gate shape set to true by auto","source":"bee gate"}
+{"id":"892d91ac-72b8-44a3-8e41-65cb7c95b91c","ts":"2027-01-02T08:43:05.603Z","kind":"gate","feature":"release-2-149-0","note":"gate execution set to true by auto","source":"bee gate"}
+{"id":"0a031f94-6982-4683-9965-c325de4ffe74","ts":"2027-01-02T08:43:05.606Z","kind":"gate-bypass","feature":"release-2-149-0","note":"gate shape, execution set to true by auto: The owner ordered the release; the plan is the one of 2.148.0 with the new version.","source":"bee gate"}
