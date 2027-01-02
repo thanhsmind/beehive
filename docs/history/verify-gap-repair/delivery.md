@@ -80,3 +80,5 @@ Limits:
 - A rigor floor and a hard-gate flag at the close door were read in the code only. Windows and macOS were not run.
 
 To go back: revert `63677a7e4`, `c411dc9a1`, `2b4a59573`, `d5f6bc4ed` in that order.
+
+One more result on the real store: `close --dry-run` of 2.148.0 blocks on vgr-3, because its glob `docs/knowledge/**` also counts the pages that part 2 changed. The pages of vgr-3 did not change. The new build does not block there; only the acceptance of the owner stays open.
