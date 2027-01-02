@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "(2) ## bee v2.149.0",
-    "asked_at": "2027-01-02T08:59:36.179Z",
-    "session": "ddb9544b-b18f-48f4-93f0-3e59eb779794"
+    "subject": "Hồ sơ còn thiếu lời phán quyết theo đúng mẫu của bee, nên một người kiểm đang bổ sung. Sau đó tôi đóng lane, push hồ sơ lên `main` và chờ CI",
+    "asked_at": "2027-01-02T09:02:26.299Z",
+    "session": "971b3d4a-b2fd-4033-a596-7c8493ab2316"
   },
   "route": {
     "class": "bugfix",

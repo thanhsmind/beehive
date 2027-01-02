@@ -31,41 +31,39 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "check_rule": 1,
   "trace": {
-    "worker": null,
+    "worker": "rel-checker2",
     "outcome": "Release 2.149.0 passes all six checks; the macOS builds are not finished",
     "files_changed": [
       "docs/history/release-2-149-0/reports/rel21490-1c.md"
     ],
     "deviations": [],
     "friction": null,
-    "capped_at": "2027-01-02T09:01:55.693Z",
+    "capped_at": "2027-01-02T09:03:12.767Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null,
-    "claimed_at": null,
+    "verification_evidence": "docs/history/release-2-149-0/evidence/release-view.json",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "gh release view v2.149.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2027-01-02T09:02:22.780Z",
     "knowledge_delta": [],
     "no_mistakes": true,
-    "changed_lines": 158,
+    "changed_lines": 6,
     "report": {
       "outcome": "Release 2.149.0 passes all six checks; the macOS builds are not finished",
-      "commit": "9d851357bf633e35e5dc0b5aa66ec356e6e0ec07",
+      "commit": "0b3fa43216cb088d7843864a949a2ea60c2aa59e",
       "files": [
         "docs/history/release-2-149-0/reports/rel21490-1c.md"
       ],
       "tests": "gh release view v2.149.0 --json assets --jq '.assets | length' — green:live — docs/history/release-2-149-0/evidence/release-view.json",
       "deviations": [],
-      "patch_id": "34130470c2064812464c1d6d1ce8e483a96adcba"
+      "patch_id": "6a33aac009be9fb2b872840eb9154c09d3e89b1a"
     },
-    "warnings": [
-      "advisory: this cap's commit changes 158 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
-    ],
+    "warnings": [],
     "tests": "boundary",
     "leader_check": [
       {
@@ -77,6 +75,18 @@
           }
         ],
         "recorded_at": "2027-01-02T09:01:55.855Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      },
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the six checks with its command and output",
+            "artifact": "docs/history/release-2-149-0/reports/rel21490-1c.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T09:03:12.956Z",
         "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
         "commit_diff": "checked"
       }
@@ -94,18 +104,19 @@
     "reopened_reason": "The report has no judge block for rel21490-1."
   },
   "usage": {
-    "new": 33844,
-    "cached": 139451,
-    "total": 173295,
+    "new": 73573,
+    "cached": 261146,
+    "total": 334719,
     "models": {
       "claude-opus-5-6": {
-        "new": 33844,
-        "cached": 139451,
-        "total": 173295
+        "new": 73573,
+        "cached": 261146,
+        "total": 334719
       }
     },
     "jobs": [
-      "job-1798880396095-165278-1"
+      "job-1798880396095-165278-1",
+      "job-1798880543754-171456-1"
     ]
   }
 }

@@ -116,6 +116,72 @@
         "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
         "commit_diff": "skipped: commit_pending"
       }
+    ],
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "rel21490-1c",
+          "opened_at": "2027-01-02T09:03:12.560Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "ddc3a0541b5461b338d1f8301914f174c2a9a5e6486c151d4a6ae002e9ac684f",
+              "commit": "0b3fa43216cb088d7843864a949a2ea60c2aa59e",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T09:03:12.642Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "both-manifests-report-2.149.0",
+            "status": "PASS",
+            "evidence": "commit d8eefbb4b: git show v2.149.0:<file> gives version 2.149.0 for .claude-plugin/plugin.json and .codex-plugin/plugin.json; section 1 shows the same on main and origin/main"
+          },
+          {
+            "id": "tag-local-and-on-remote",
+            "status": "PASS",
+            "evidence": "commit d8eefbb4b: git rev-parse v2.149.0^{commit} and git ls-remote --tags origin v2.149.0 both give d8eefbb4b6cb842ed6cd2543962f06b68143bcf2"
+          },
+          {
+            "id": "release-public-with-required-files",
+            "status": "PASS",
+            "evidence": "commit d8eefbb4b: gh release view v2.149.0 gives draft false, prerelease false and the four files bee-aarch64-unknown-linux-gnu, bee-x86_64-unknown-linux-gnu, bee-x86_64-pc-windows-msvc.exe and SHA256SUMS; section 3 shows the repository is PUBLIC"
+          },
+          {
+            "id": "ci-and-windows-green-before-the-tag",
+            "status": "PASS",
+            "evidence": "commit d8eefbb4b: push runs on main CI 53274271255 and Windows 53274271229 succeeded, last updated 08:52:56Z and 08:53:10Z; the runs of the tag push were created at 08:53:34Z; release-script.txt prints 'ci green on d8eefbb4' before the tag line"
+          },
+          {
+            "id": "script-printed-final-ok",
+            "status": "PASS",
+            "evidence": "commit d8eefbb4b: the last line of release-script.txt is 'release  OK       bee 2.149.0 is live — installers now serve v2.149.0 — CI: CI not finished, Windows green'; the CI run of the tag, 53274841139, later ended success"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T09:03:12.552Z"
+      }
     ]
   },
   "usage": null,
