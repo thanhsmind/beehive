@@ -158,3 +158,126 @@ judge-verdict/1 has no word for missing proof, so rov-1 has no block. A PASS wou
  "confidence": "high"
 }
 ```
+
+## Re-check
+
+This is a second, separate check of `95a589b5757ae2fc3f6be4cc74989d3c721357de`, made by job `job-1798861503135-64957-1`. Another job of this cell (`job-1798861389574-50756-1`) worked at the same time and committed the sections above while my runs were going. I did not change them, and I read them only after my runs. Where the two differ, the table says so.
+
+| Cell | My result | Cause | Sections above |
+|---|---|---|---|
+| rov-1 | PASS | Unit tests, the diff and two live briefs hold each criterion. | unverified |
+| rov-2 | NEEDS_REVISION | F5: the repair of F2 refuses a test file that an independent reader has read. | PASS, the same case as advice |
+| rov-3 | NEEDS_REVISION | F4: a third pass takes a PASS on upheld content. | the same |
+
+### The points of the order
+
+| Point | Observed |
+|---|---|
+| F2: capped cells that name no file, or only another file, tiny and standard | Door blocks and names the guard |
+| F2: no capped cell, an open cell names the guard, tiny and standard | Door blocks |
+| F2: only a dropped cell and a check cell name the guard | Door blocks |
+| F2: only cells without the stamp, capped or open | `open`, the same answer as the installed program |
+| F2: the printed remedy is followed | Blocks until the new cell has a PASS, then opens |
+| F1: a guard changes after the PASS, named by an open, claimed or blocked cell | Door blocks in each state |
+| F1: that cell is capped with its check cell | Blocks with no PASS, opens with one |
+| F3: a worker makes the ruling | Refused, file hash unchanged. I did not go around it. |
+| F3: PASS on the same content after uphold, at once and after one more objection; after a repair; after overrule | The unit test passes. The Leader's own run with the same binary (equal sha256) shows the refusals, the repair case and the open door. |
+| Harm: small ordinary change, tiny and standard | Door open |
+| Harm: fault, repair, PASS | `agreed, 1 round(s)`, door open |
+| Harm: old cells, live and archive | `open`, the same answer as the installed program |
+| Harm: a check cell adds a test with a protected word in its name | F5 |
+
+### F4 (rov-3): a third pass drops the upheld finding
+
+My evidence is a unit probe in a scratch copy, which calls `judge` with an upheld pass 1:
+
+- Pass 2, PASS on the same content: refused.
+- Pass 3, same check cell: `Acceptance pass 3: agreed, 0 round(s)`.
+- Pass 3, another check cell: `Acceptance pass 3: agreed, 0 round(s)`.
+
+The contract refuses this PASS until the files of the cell change. The third line is the likely way to meet it. An open pass takes no other check cell, so a Leader who replaces a lost Auditor after `uphold` must open one more pass, and `cells acceptance` then shows the newest pass only, not the upheld finding. By my reading, `open_pass` asks for a ruling on a disputed pass only. I did not run the whole path through the program.
+
+### F5 (rov-2): a read test file still blocks the feature
+
+1. `demo-1` (code, `src/hooks/write_guard.txt`), `demo-t` (test, depends on `demo-1`, adds `tests/write_guard.txt`), `demo-r` (review, depends on `demo-t`, changes nothing). All are capped, and `demo-1` has a PASS on HEAD.
+2. Run `bee close --feature demo --dry-run`.
+
+- Expected: open. D5 and the last criterion of rov-2 ask for one more independent reader, and `demo-r` is that reader.
+- Real: `the final diff changes the protected path tests/write_guard.txt, which no capped product cell names`. A small ordinary product change (`src/label.txt`) with the same test file blocks too.
+- Control: with the name `tests/cases.txt` the door opens. The program from before the repairs opens it with both names, and it blocks when `demo-r` is not capped.
+- Cause: `proof_check` in `proof.rs` leaves out each cell with role `test` or `review` when it collects the names.
+- Remedy text: it asks for a code cell that lists the test file, and one more check cell. That opens the door, but the code cell then stands for work that the Auditor did.
+- Size: in the store of this project, 67 of 402 capped test cells, in 42 of 695 features, changed a protected path that no capped product cell names. This is an estimate: I copied the word list into a script, and it does not read trailer commits.
+- The code does what the new sentence of the contract says. The sentence and D5 disagree, so the contract needs the change too.
+- Direction for a repair: count a file that a capped check cell itself changed as named when that cell has its independent reader. A check cell that only lists a file must still not count (F2).
+
+### rov-1
+
+- Live briefs of rov-3 and rov-4: each owner paragraph equals a quote of CONTEXT.md, each left-out part has a mark, and the terms of the Leader stand below the closed block under their own label.
+- No advisor line is left, and the upstream reports are present. The template says `Open no agent`.
+- Length with the owner block: 21933 to 18483 characters for rov-3 (-15.7%), 23717 to 20260 for rov-4 (-14.6%).
+- Secrets, a quote that is not stored, no stored request, the request of a granted worktree and the prior round: unit tests only. No live brief held a secret line.
+
+### Advice, not a block
+
+A capped code cell that names only a folder or a pattern does not count as naming the guard when neither the cap nor a trailer records the file. With the file recorded by the cap, the door opens.
+
+### Not verified in this round
+
+- A real merge, a real dispatch and a ruling by me: a worker may not do them.
+- `--override-judge`, two processes at once and a new claim were not run in this round. The repairs do not change the lock or the cap, and the other job ran the two processes again.
+- Cell states such as `capped`, `claimed` and `dropped` are fixtures in made repositories.
+- One lookup of mine was refused by the worker guard because it named `paseo`. I dropped the lookup.
+
+### Missing tests
+
+1. F4: uphold, a pass with no ruling, then a PASS on the upheld content from the same and from another check cell.
+2. F5: a check cell that changed a protected test path, with and without its independent reader.
+
+### Judge blocks of the re-check
+
+```json rov-1
+{
+ "schema": "judge-verdict/1",
+ "verdict": "PASS",
+ "checks": [
+  {"id": "owner-words", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; live briefs new-rov-3 and new-rov-4: owner paragraphs equal the quotes of CONTEXT.md, gaps marked, terms of the Leader outside the block"},
+  {"id": "secrets-and-missing-request", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; unit tests of owner_request pass: secret line, cut quote, invented quote, no stored request, granted worktree"},
+  {"id": "no-advisor-and-shorter", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; no advisor line; 21933 to 18483 and 23717 to 20260 characters, owner block included"},
+  {"id": "history-still-reaches-the-worker", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; upstream reports in both live briefs; the prior round by unit test"}
+ ],
+ "failure_signature": null,
+ "fixability": "automatic",
+ "confidence": "medium"
+}
+```
+
+```json rov-2
+{
+ "schema": "judge-verdict/1",
+ "verdict": "NEEDS_REVISION",
+ "checks": [
+  {"id": "unnamed-protected-path", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F2 repaired: blocks with nameless capped cells, no capped cell, a dropped cell and only a check cell; the remedy settles it"},
+  {"id": "small-change-and-old-cells", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; label change open as tiny and standard; cells without the stamp answer as the installed program"},
+  {"id": "read-test-file-is-enough", "status": "FAIL", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F5: tests/write_guard.txt changed by a capped check cell with a capped independent reader and a PASS still blocks; the program before the repairs opens; D5 asks for that reader only"}
+ ],
+ "failure_signature": "read-test-file-blocked-as-unnamed-protected-path",
+ "fixability": "automatic",
+ "confidence": "medium"
+}
+```
+
+```json rov-3
+{
+ "schema": "judge-verdict/1",
+ "verdict": "NEEDS_REVISION",
+ "checks": [
+  {"id": "final-diff-after-pass", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F1 repaired: a guard change after the PASS blocks while its cell is open, claimed or blocked, and opens after its own PASS"},
+  {"id": "repair-reaches-agreed", "status": "PASS", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; fault, repair, PASS: agreed, 1 round(s), door open"},
+  {"id": "upheld-finding-needs-a-repair", "status": "FAIL", "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F4: unit probe of judge: pass 2 after uphold refuses the PASS, pass 3 records it as agreed on the same content, with the same and with another check cell"}
+ ],
+ "failure_signature": "upheld-finding-lost-after-one-more-pass",
+ "fixability": "automatic",
+ "confidence": "high"
+}
+```
