@@ -48,6 +48,8 @@ pub(crate) struct ProofCheck {
     pub(crate) patch_ids: Vec<(String, String)>,
     pub(crate) unrecorded: Vec<(String, String)>,
     pub(crate) unpaired: Vec<String>,
+    pub(crate) reasons: Vec<String>,
+    pub(crate) unread: Vec<String>,
 }
 
 impl ProofCheck {
@@ -65,6 +67,16 @@ impl ProofCheck {
                 "{} stamped cell(s) have no capped dependent tester or checker on the test role ({})",
                 self.unpaired.len(),
                 self.unpaired.join(", ")
+            ));
+        }
+        if !self.reasons.is_empty() {
+            parts.push(self.reasons.join("; "));
+        }
+        if !self.unread.is_empty() {
+            parts.push(format!(
+                "{} check cell(s) changed a file that no other reader checked ({}). FIX: cap a role test or review cell that depends on the named cell and changes no such file",
+                self.unread.len(),
+                self.unread.join(", ")
             ));
         }
         parts.join("; ")
@@ -96,12 +108,62 @@ pub(crate) struct TesterTerms {
     root: std::path::PathBuf,
     feature_owes: bool,
     has_worktree: bool,
+    feature: String,
+    worktree: Option<std::path::PathBuf>,
+    evidence: std::cell::OnceCell<super::Evidence>,
 }
 
 impl TesterTerms {
     pub(crate) fn with_worktree(self) -> Self {
         Self { has_worktree: true, ..self }
     }
+
+    fn evidence(&self) -> &super::Evidence {
+        self.evidence.get_or_init(|| super::collect_evidence(&self.root, &self.feature, self.worktree.as_deref()))
+    }
+
+    pub(crate) fn merge_door_would_hold(&self, cell: &Value) -> bool {
+        merge_door_holds(cell, self)
+    }
+
+    pub(crate) fn owed(&self, cell: &Value) -> Option<Owed> {
+        if !has_check_rule(cell) {
+            return needs_tester(cell, self).then_some(Owed::LabelRule);
+        }
+        if cell.get("role").and_then(Value::as_str) == Some("test") {
+            return None;
+        }
+        super::decide(&self.evidence().facts(cell, merge_door_holds(cell, self))).map(Owed::Risk)
+    }
+}
+
+pub(crate) enum Owed {
+    LabelRule,
+    Risk(super::Why),
+}
+
+impl Owed {
+    pub(crate) fn may_clear_at_the_door(&self) -> bool {
+        match self {
+            Owed::LabelRule => true,
+            Owed::Risk(why) => why.decided_by_the_diff(),
+        }
+    }
+
+    pub(crate) fn is_light(&self, cell: &Value) -> bool {
+        cell.get("lane").and_then(Value::as_str).is_some_and(|lane| !lane_owes_tester(lane))
+    }
+
+    pub(crate) fn reason(&self) -> String {
+        match self {
+            Owed::LabelRule => "its lane asks for one".to_string(),
+            Owed::Risk(why) => why.text(),
+        }
+    }
+}
+
+fn has_check_rule(cell: &Value) -> bool {
+    cell.get(super::CHECK_RULE_KEY).is_some_and(|rule| !rule.is_null())
 }
 
 fn landed_through_merge_door(root: &Path, commit: &str) -> bool {
@@ -116,11 +178,19 @@ fn landed_through_merge_door(root: &Path, commit: &str) -> bool {
 }
 
 pub(crate) fn tester_terms(root: &Path, feature: &str) -> TesterTerms {
+    let granted = crate::verbs::status_full::find_granted_worktree_for_feature(root, feature);
+    terms_for(root, feature, granted.map(|(_, path)| std::path::PathBuf::from(path)))
+}
+
+fn terms_for(root: &Path, feature: &str, worktree: Option<std::path::PathBuf>) -> TesterTerms {
     let lanes = super::rigor_floor::feature_lanes(root, feature);
     TesterTerms {
         root: root.to_path_buf(),
         feature_owes: lanes.is_empty() || lanes.iter().any(|lane| lane_owes_tester(lane)),
-        has_worktree: crate::verbs::status_full::find_granted_worktree_for_feature(root, feature).is_some(),
+        has_worktree: worktree.is_some(),
+        feature: feature.to_string(),
+        worktree,
+        evidence: std::cell::OnceCell::new(),
     }
 }
 
@@ -162,6 +232,15 @@ pub(crate) fn has_dependent_with_role_test(cells: &[Value], id: &str, capped_onl
     })
 }
 
+fn has_independent_reader(cells: &[Value], id: &str, changed: impl Fn(&Value) -> bool) -> bool {
+    cells.iter().any(|c| {
+        matches!(c.get("role").and_then(Value::as_str), Some("test" | "review"))
+            && c.get("status").and_then(Value::as_str) == Some("capped")
+            && c.get("deps").and_then(Value::as_array).is_some_and(|d| d.iter().any(|x| x.as_str() == Some(id)))
+            && !changed(c)
+    })
+}
+
 /// The D8 proof-check itself: every `status: "capped"` cell for `feature`
 /// (live store + archive — `list_cells_including_archive`, the same
 /// archive-inclusive read `scribing_debt`/`judge_debt` already use, so an
@@ -173,6 +252,22 @@ pub(crate) fn feature_proof_check(
     root: &Path,
     feature: &str,
 ) -> Result<ProofCheck, crate::verbs::drivers::Delegate> {
+    proof_check(root, feature, tester_terms(root, feature))
+}
+
+pub(crate) fn feature_proof_check_at(
+    root: &Path,
+    feature: &str,
+    worktree: &Path,
+) -> Result<ProofCheck, crate::verbs::drivers::Delegate> {
+    proof_check(root, feature, terms_for(root, feature, Some(worktree.to_path_buf())))
+}
+
+fn proof_check(
+    root: &Path,
+    feature: &str,
+    terms: TesterTerms,
+) -> Result<ProofCheck, crate::verbs::drivers::Delegate> {
     let mut bad_ids: Vec<String> = Vec::new();
     let mut commits: Vec<(String, String)> = Vec::new();
     let mut patch_ids: Vec<(String, String)> = Vec::new();
@@ -180,14 +275,25 @@ pub(crate) fn feature_proof_check(
     let mut proven_count = 0usize;
     let mut legacy_count = 0usize;
     let mut unpaired: Vec<String> = Vec::new();
+    let mut reasons: Vec<String> = Vec::new();
+    let mut unread: Vec<String> = Vec::new();
     let all = crate::verbs::drivers::list_cells_including_archive(root, feature, None)?;
-    let terms = tester_terms(root, feature);
     for cell in all.iter().filter(|c| c.get("status").and_then(Value::as_str) == Some("capped")) {
-        if needs_tester(cell, &terms) {
-            let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
-            if !has_dependent_with_role_test(&all, id, true) {
-                unpaired.push(id.to_string());
+        let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
+        if let Some(owed) = terms.owed(cell)
+            && !has_dependent_with_role_test(&all, id, true)
+        {
+            unpaired.push(id.to_string());
+            if let Owed::Risk(why) = owed {
+                reasons.push(format!("{id} needs it because {}; add a role test cell with deps [\"{id}\"]", why.text()));
             }
+        }
+        if has_check_rule(cell)
+            && cell.get("role").and_then(Value::as_str) == Some("test")
+            && terms.evidence().changed_code(cell)
+            && !has_independent_reader(&all, id, |reader| terms.evidence().changed_code(reader))
+        {
+            unread.push(id.to_string());
         }
         let report = cell.get("trace").and_then(|t| t.get("report"));
         let Some(report) = report else {
@@ -218,6 +324,6 @@ pub(crate) fn feature_proof_check(
             bad_ids.push(id);
         }
     }
-    let blocking = !bad_ids.is_empty() || !unpaired.is_empty();
-    Ok(ProofCheck { blocking, bad_ids, unpaired, proven_count, legacy_count, commits, patch_ids, unrecorded })
+    let blocking = !bad_ids.is_empty() || !unpaired.is_empty() || !unread.is_empty();
+    Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, proven_count, legacy_count, commits, patch_ids, unrecorded })
 }

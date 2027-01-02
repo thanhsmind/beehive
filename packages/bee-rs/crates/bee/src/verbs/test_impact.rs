@@ -163,6 +163,33 @@ pub(crate) fn changed_files(root: &Path, base_ref: &str, committed: bool) -> Res
     Ok(Change { base, files: files.into_iter().map(str::to_string).collect() })
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct LineCount {
+    pub(crate) path: String,
+    pub(crate) lines: Option<u64>,
+}
+
+pub(crate) fn changed_line_counts(root: &Path, base: &str) -> Result<Vec<LineCount>, String> {
+    let args = ["diff", "--numstat", "--no-renames", "--no-relative", "-z", base, "HEAD", "--"];
+    git_stdout(root, &args).map(|out| parse_numstat(&out))
+}
+
+pub(crate) fn commit_line_counts(root: &Path, sha: &str) -> Result<Vec<LineCount>, String> {
+    let args = ["show", "--diff-merges=first-parent", "--format=", "--numstat", "--no-renames", "--no-relative", "-z", sha, "--"];
+    git_stdout(root, &args).map(|out| parse_numstat(&out))
+}
+
+fn parse_numstat(out: &str) -> Vec<LineCount> {
+    out.split('\0')
+        .filter_map(|record| {
+            let mut fields = record.trim_start_matches('\n').splitn(3, '\t');
+            let (added, removed, path) = (fields.next()?, fields.next()?, fields.next()?);
+            let lines = added.parse::<u64>().ok().zip(removed.parse::<u64>().ok()).map(|(a, r)| a + r);
+            Some(LineCount { path: path.to_string(), lines })
+        })
+        .collect()
+}
+
 fn git_stdout(root: &Path, args: &[&str]) -> Result<String, String> {
     let out = run_git(root, args);
     if out.status != Some(0) {

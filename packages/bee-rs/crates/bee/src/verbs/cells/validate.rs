@@ -604,6 +604,7 @@ pub(crate) fn normalize_new_cell(cell: &Value) -> MR<Value> {
     };
     out.insert("status".into(), status);
     out.insert("tester_rule".into(), Value::Bool(true));
+    out.insert(super::CHECK_RULE_KEY.into(), Value::from(super::CHECK_RULE));
     for key in ["deps", "decisions", "files", "read_first", "affects_skills", "affects_specs"] {
         let value = match map.get(key) {
             Some(Value::Array(a)) => Value::Array(a.clone()),

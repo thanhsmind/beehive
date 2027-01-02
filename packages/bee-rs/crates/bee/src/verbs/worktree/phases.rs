@@ -419,7 +419,7 @@ pub(crate) fn merge_stage(
     // feature further down) and proceeds ungated.
     let proof = match identity.feature.as_deref() {
         Some(feature) => Some(
-            crate::verbs::cells::feature_proof_check(main_root, feature)
+            crate::verbs::cells::feature_proof_check_at(main_root, feature, &worktree_root)
                 .map_err(|_: crate::verbs::drivers::Delegate| MErr::Ex)?,
         ),
         None => None,

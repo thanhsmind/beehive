@@ -162,6 +162,15 @@ fn feature_route_record(root: &Path, feature: &str) -> Option<Map<String, Value>
     route_belongs_to_feature(&route, &Value::String(feature.to_string())).then_some(route)
 }
 
+pub(crate) fn route_flags(root: &Path, feature: &str) -> Option<Vec<String>> {
+    let route = feature_route_record(root, feature)?;
+    match route.get("flags") {
+        None | Some(Value::Null) => Some(Vec::new()),
+        Some(Value::Array(items)) => items.iter().map(|f| f.as_str().map(str::to_string)).collect(),
+        Some(_) => None,
+    }
+}
+
 pub(super) fn feature_lanes(root: &Path, feature: &str) -> Vec<String> {
     let record = read_lane_display(root, feature).ok().flatten().or_else(|| {
         let ReadJson::Parsed(Value::Object(state)) = read_json(&bstate::state_path(root)) else { return None };

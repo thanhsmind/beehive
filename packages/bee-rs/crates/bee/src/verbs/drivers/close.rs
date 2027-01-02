@@ -646,7 +646,7 @@ pub(crate) fn judge_debt(root: &Path, feature: &str, lane: &str) -> D<DebtSummar
             continue; // pre-door (or no capped_at at all): grandfathered, not debt
         }
         let small_diff = lane == "standard"
-            && vget(&trace, "changed_lines").and_then(Value::as_u64).is_some_and(|n| n < 30);
+            && vget(&trace, "changed_lines").and_then(Value::as_u64).is_some_and(|n| n < crate::verbs::cells::SMALL_DIFF_LINES);
         if small_diff {
             continue;
         }
