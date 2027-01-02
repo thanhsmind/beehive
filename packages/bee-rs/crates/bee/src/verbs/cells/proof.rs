@@ -335,6 +335,7 @@ fn proof_check(
     let mut unread: Vec<String> = Vec::new();
     let mut unaccepted: Vec<String> = Vec::new();
     let all = crate::verbs::drivers::list_cells_including_archive(root, feature, None)?;
+    let independently_read = |id: &str| has_independent_reader(&all, id, |reader| terms.evidence().changed_code(reader));
     for cell in all.iter().filter(|c| c.get("status").and_then(Value::as_str) == Some("capped")) {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         match terms.owed(cell) {
@@ -354,7 +355,7 @@ fn proof_check(
         if has_check_rule(cell)
             && cell.get("role").and_then(Value::as_str) == Some("test")
             && terms.evidence().changed_code(cell)
-            && !has_independent_reader(&all, id, |reader| terms.evidence().changed_code(reader))
+            && !independently_read(id)
         {
             unread.push(id.to_string());
         }
@@ -400,8 +401,11 @@ fn proof_check(
         let named = all
             .iter()
             .filter(|c| c.get("status").and_then(Value::as_str) == Some("capped"))
-            .filter(|c| !matches!(c.get("role").and_then(Value::as_str), Some("test" | "review")))
-            .filter_map(|c| terms.evidence().cell_files(c).ok())
+            .filter_map(|c| match c.get("role").and_then(Value::as_str) {
+                Some("test" | "review") => independently_read(c.get("id").and_then(Value::as_str).unwrap_or(""))
+                    .then(|| terms.evidence().own_changes(c)),
+                _ => terms.evidence().cell_files(c).ok(),
+            })
             .flatten()
             .collect();
         terms.evidence().unnamed_protected(&named)

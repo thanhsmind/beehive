@@ -269,10 +269,14 @@ impl Evidence {
         Ok(self.cell_changes(cell, &self.committed(id)?, true))
     }
 
-    pub(crate) fn changed_code(&self, cell: &Value) -> bool {
+    pub(crate) fn own_changes(&self, cell: &Value) -> Vec<String> {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         let committed = self.committed(id).unwrap_or_default();
-        self.cell_changes(cell, &committed, false).iter().any(|file| !super::proof::is_docs_path(file))
+        self.cell_changes(cell, &committed, false)
+    }
+
+    pub(crate) fn changed_code(&self, cell: &Value) -> bool {
+        self.own_changes(cell).iter().any(|file| !super::proof::is_docs_path(file))
     }
 
     pub(crate) fn facts(&self, cell: &Value, merge_door: bool) -> Facts {
@@ -464,5 +468,23 @@ mod tests {
         cell("namer-t", json!({"feature": "h", "lane": "tiny", "role": "test", "files": [], "deps": ["namer"]}));
         let named = crate::verbs::cells::feature_proof_check_at(root, "h", &tree).ok().unwrap();
         assert!(!named.debt_summary().contains("no capped product cell names"), "{}", named.debt_summary());
+
+        let test_file = "tests/write_guard.txt";
+        commit(test_file, "guard test\n\ncell: jt");
+        let cell_in_j = |id: &str, extra: serde_json::Value| {
+            let mut all = json!({"feature": "j", "lane": "tiny", "files": []});
+            all.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            cell(id, all);
+        };
+        let unnamed_in_j = || crate::verbs::cells::feature_proof_check_at(root, "j", &tree).ok().unwrap().unnamed;
+        cell_in_j("jn", json!({"files": ["src/hooks/write_guard.rs"]}));
+        cell_in_j("jt", json!({"role": "test", "deps": ["jn"]}));
+        cell_in_j("jl", json!({"role": "test", "files": [test_file], "deps": ["jn"]}));
+        cell_in_j("jlr", json!({"role": "review", "deps": ["jl"]}));
+        assert_eq!(unnamed_in_j().as_deref(), Some(test_file), "no reader, and a check cell that only lists it");
+        cell_in_j("jr", json!({"role": "review", "deps": ["jt"], "status": "open"}));
+        assert_eq!(unnamed_in_j().as_deref(), Some(test_file), "the reader is not capped");
+        cell_in_j("jr", json!({"role": "review", "deps": ["jt"]}));
+        assert_eq!(unnamed_in_j(), None);
     }
 }
