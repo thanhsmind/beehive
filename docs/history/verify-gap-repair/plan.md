@@ -24,7 +24,7 @@ Each label is `read`: the file was open at that line.
 
 | # | Claim | Label | Anchor | Verbatim evidence |
 |---|-------|-------|--------|-------------------|
-| 1 | The map runs the program binary with one filter only | read | .bee/config.json:72 | `--bin bee -- devtools::comment_baseline` |
+| 1 | The map names the program binary (at the base it had one filter, and vgr-1 removed it) | read | .bee/config.json:72 | `-p bee --bin bee` |
 | 2 | The worker guard decides in a function that needs no process | read | packages/bee-rs/crates/bee/src/hooks/worker_guard.rs:125 | `pub(crate) fn evaluate_mode_a(command: &str) -> Option<String>` |
 | 3 | The rolling wave takes a fake runner | read | packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs:23 | `pub(crate) fn run_rolling_with(` |
 | 4 | The limit check takes the live count as an argument | read | packages/bee-rs/crates/bee/src/herding/wave.rs:1229 | `pub(crate) fn limits_refusal(` |
