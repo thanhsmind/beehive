@@ -22,6 +22,7 @@ Make the checks of Beehive catch more real faults before a merge, with what the 
 | D4 | A page under `docs/knowledge/` that a glob of `test_impact` matches is a test input at the merge door. `docs/history/` and `docs/decisions/` stay bookkeeping. This narrows the input rule of rbv-test-record. | `b63ef81e-3a88-401f-bf43-f0056d1a5210` |
 | D5 | `bee cells add` takes an added cell with no new gate when the gates are approved, the plan file is unchanged, its dependencies (one or more) are approved cells, and it is (a) role test or review and writes only under `docs/history/<feature>/`, or (b) pages only, each named by an approved cell, outside high-risk work. Bee records it in the audit log; dispatch accepts it. | `4a79ab13-073c-44fe-bfe8-5b848c04fcda` |
 | D6 | The worker brief does not send a worker to the whole plan. | `e111fca2-cab1-418b-8cf1-3cf4c51bd216` |
+| D7 | When the shape gate is approved and `plan.md` differs from the approved digest or is gone, `dispatch prepare` for a cell, the cap of a cell and `worktree merge` refuse with `PLAN_CHANGED_AFTER_APPROVAL`. Two ways out: restore the file, or take the gate back, edit and approve again. No approved packet, no check. | `028049cb-b484-460f-a7e4-7d753114878b` |
 
 ## Part 2: owner words (verbatim)
 
@@ -32,6 +33,10 @@ Make the checks of Beehive catch more real faults before a merge, with what the 
 - vgr-3 changed 13 lines of pages and owed a tester for two reasons: a page name holds the word guard, and the map file of vgr-1 counted against it.
 - vgr-4 then needed two gates taken back, a new plan revision, 20 verdicts and a new approval. A repair of two sentences needed a second run.
 - Of about 4.1M worker tokens about 3.5M were cached re-reads. New input was about 0.5M and output about 74k. vgr-4 had about 0.15M of the new input.
+
+## Part 3: owner words (verbatim)
+
+> Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest.
 
 ## Out of scope
 

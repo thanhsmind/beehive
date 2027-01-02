@@ -11,6 +11,8 @@ Before a merge, bee now also runs the small tests that already exist for its own
 
 Part 2, approved on 2027-01-02: a small page change no longer asks for an extra tester, a check in the approved scope no longer asks for a new plan approval, and a worker no longer reads the whole plan. Risky work keeps each duty, and a knowledge page that changes after the tests asks for a new run.
 
+Part 3, asked on 2027-01-02: when a script changes a plan that is approved, the next dispatch, cap or merge stops and names the two ways out.
+
 Mode: `standard` — risk flags: harness control, and in part 2 a duty of the proof door gets narrower. A separate tester covers both parts
 Playbook: skills/bee-planning/playbooks/feature/feature.md
 Why this is the least workflow that protects the work: one code worker shares one build, one independent tester breaks the code one time, one writer.
@@ -23,6 +25,7 @@ Why this is the least workflow that protects the work: one code worker shares on
 - D4 (`b63ef81e-3a88-401f-bf43-f0056d1a5210`): a mapped knowledge page is a test input.
 - D5 (`4a79ab13-073c-44fe-bfe8-5b848c04fcda`): a check cell or a small page cell inside the approved scope needs no new gate.
 - D6 (`e111fca2-cab1-418b-8cf1-3cf4c51bd216`): a worker does not read the whole plan.
+- D7 (`028049cb-b484-460f-a7e4-7d753114878b`): bee compares the plan with the approved one at dispatch, cap and merge.
 
 ## Load-bearing claims
 
@@ -37,10 +40,11 @@ Each label is `read`: the file was open at that line.
 | 5 | The downgrade guard compares two values | read | packages/bee-rs/crates/bee/src/onboard/skills.rs:650 | `fn host_lib_downgrade_block(` |
 | 6 | The hook merge tells a bee entry by its command | read | packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs:203 | `fn is_bee_hook_entry(entry: &Value) -> bool` |
 | 7 | Resume takes the pane transport as an argument | read | packages/bee-rs/crates/bee/src/herding/run.rs:5257 | `fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult` |
-| 8 | One list of words makes any path protected, pages too | read | packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs:14 | `const PROTECTED_WORDS: [&str; 34] = [` |
-| 9 | All paths under docs/ are outside the test inputs | read | packages/bee-rs/crates/bee/src/verbs/test_inputs.rs:16 | `path.starts_with("docs/")` |
-| 10 | A cell that the packet does not hold is refused | read | packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs:893 | `was not declared in the approved gate preview packet.` |
-| 11 | The brief orders each worker to read the plan | read | packages/bee/prompts/worker-cell.md:42 | `plan.md (when present)` |
+| 8 | One list of words makes a path protected | read | packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs:14 | `const PROTECTED_WORDS: [&str; 34] = [` |
+| 9 | Paths under docs/ are outside the test inputs, and part 2 took the knowledge pages out of that | read | packages/bee-rs/crates/bee/src/verbs/test_inputs.rs:17 | `path.starts_with("docs/") && !knowledge` |
+| 10 | A cell that the packet does not hold is refused, except the two kinds of D5 | read | packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs:1029 | `was not declared in the approved gate preview packet.` |
+| 11 | The brief no longer orders the whole plan | read | packages/bee/prompts/worker-cell.md:42 | `plan.md, only when the cell names it` |
+| 12 | The plan freeze judges the path of a write, so it cannot see a path inside a script | read | packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs:247 | `pub(crate) fn plan_freeze_feature(normalized: &str) -> Option<String>` |
 
 ## Discovery
 
@@ -58,7 +62,7 @@ Change one line of the map, then add tests beside the code that they protect (D1
 
 Part 2 rejected: fewer protected words (it also frees code); a flag that lets the Leader drop the tester (no proof stays); a cap on the list of principles in the brief (about 1 percent of the context).
 
-Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. Part 2: vgr-5, then vgr-6, then vgr-7. One code worker, because all tests compile into one binary.
+Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door owes vgr-3 a separate check). Each one reads the result of the one before. Part 2: vgr-5, then vgr-6, then vgr-7. Part 3: vgr-8, then vgr-9. One code worker, because all tests compile into one binary.
 
 ## Role assignments
 
@@ -207,6 +211,7 @@ Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door o
 | A flaky test of the wave | LOW | the fake runner is ordered by channels | vgr-1, vgr-2 | repeated runs in the time measurement |
 | The narrower duty frees risky work | HIGH | the one fact: only Markdown pages under docs/ that are the whole change of a cell are free | vgr-5, vgr-7 | the same case on the old and the new program |
 | A new cell slips past the gate | HIGH | only a report-only check cell or pages that an approved cell names | vgr-5, vgr-7 | refusals in a sandbox |
+| The check stops a feature with a legal plan | MEDIUM | only an approved packet with another digest refuses | vgr-8, vgr-9 | both ways out in a sandbox |
 
 ## Shape
 
@@ -214,8 +219,9 @@ Waves: vgr-1, then vgr-2, then vgr-3, then vgr-4 (added because the close door o
 |---|---|---|---|---|
 | 1 | The map, the tests and their proof | the gap is open in the released version | a broken guard turns the check red | — |
 | 2 | The duty for pages, the added cell and the brief | the first part paid for them | the same case on two programs | — |
+| 3 | The content check of a frozen plan | a script passed the guard in part 2 | a script edit, then a refusal | a release |
 
-Two slices; the first is accepted.
+Three slices; the first two are accepted.
 
 ## Cells — current slice (preview)
 
@@ -590,6 +596,100 @@ Two slices; the first is accepted.
    ]
   },
   "behavior_change": false
+ },
+ {
+  "id": "vgr-8",
+  "feature": "verify-gap-repair",
+  "title": "Refuse work on a plan that changed after its approval",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+   "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+   "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+   "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/finish.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+   "packages/bee-rs/crates/bee/src/verbs/worktree/**",
+   "docs/knowledge/areas/workflow-state/gates.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build D7. One function in plan_packets.rs answers for a feature: None, or the refusal text with PLAN_CHANGED_AFTER_APPROVAL. It reads the approved packet (not the preview), the shape gate of the lane or state record and the bytes at advisor_plan_path; reuse gates_approved_with_plan and the helpers beside it. Call it in dispatch prepare for a cell (before a claim is made), in the one place that caps a cell (so finish, cap and --from-job share it) and in bee worktree merge before anything is written. A feature with no approved packet, or with the shape gate taken back, passes at once. An unreadable record or plan refuses. Check how advisor_plan_path finds the plan while the worktree is granted, and that the merge door compares the plan of the worktree. The text names both ways out with the exact commands: git checkout of the file, or bee gate --merge --approved false, edit, bee gate --merge --approved true. Extend the in-memory test that exists in plan_packets.rs: same bytes pass, changed bytes and a missing file refuse, gate taken back passes, a new approval passes. Two thin lines in gates.md.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+   "why": "A script changed a frozen plan and no door saw it: the next worker would have worked on a plan that nobody approved.",
+   "truths": [
+    "A cell cannot be dispatched or capped, and the worktree cannot merge, when plan.md differs from the approved plan",
+    "The refusal names how to restore the file and how to change the plan with an approval, and both ways work",
+    "A feature with no approved packet works as before"
+   ],
+   "out_of_scope": [
+    "Reading scripts in the write guard",
+    "The close door"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release"
+   ],
+   "source_quotes": [
+    "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+   ]
+  },
+  "behavior_change": true
+ },
+ {
+  "id": "vgr-9",
+  "feature": "verify-gap-repair",
+  "title": "Check the frozen plan with the real way around the guard",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+   "vgr-8"
+  ],
+  "decisions": [
+   "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+   "docs/history/verify-gap-repair/reports/vgr-9.md"
+  ],
+  "read_first": [
+   "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check one time with the built program in a throwaway sandbox made by control-bee, never the real store. Steps: an approved plan with one open cell in a feature worktree; change plan.md with a script that opens the file (python3 script.txt), as happened in part 2; the PreToolUse hook lets it pass; then dispatch prepare --claim refuses and the cell stays open; worktree merge refuses and changes nothing; a claimed cell does not cap. Then both ways out: restore the file and dispatch works; on a second change take the gate back, edit, approve with gate --merge, and dispatch works. Run the first step also with .bee/bin/bee of main to show the gap. Put one fault in the comparison, name the red test, restore the code. Write reports/vgr-9.md in at most 25 lines with one judge-verdict/1 block for vgr-8 (a FAIL check needs failure_signature). Commit it, then run bee test --cell vgr-9. Repair nothing.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+   "why": "The author of a guard must not be the one who accepts it.",
+   "truths": [
+    "The report shows the old gap and the new refusal for the same script",
+    "The report shows that both ways out work",
+    "The program code is the same as the candidate after the run"
+   ],
+   "out_of_scope": [
+    "A repair"
+   ],
+   "prohibitions": [
+    "No code comments",
+    "No bee state edited by hand",
+    "Never run the full suite inside the cell",
+    "No merge, push or release"
+   ],
+   "source_quotes": [
+    "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+   ]
+  },
+  "behavior_change": false
  }
 ]
 ```
@@ -605,6 +705,7 @@ Two slices; the first is accepted.
 | Resume | a cancelled, a paused and a finished job | the named test is red |
 | Pages | 13 lines, 30 lines, pages with code, high-risk | free only in the first case |
 | Added cell | check cell, named page, other page, code | the first two pass with no gate |
+| Frozen plan | a script edit, a restore, a new approval | refused, then dispatch works |
 
 ## Open Questions
 
