@@ -173,6 +173,9 @@ pub(crate) fn step(pass: &Pass, incoming: &Incoming, same_content: bool) -> Outc
     if pass.state == State::Disputed {
         return Outcome::Refused(format!("pass {} is disputed and takes no more evaluation", pass.pass));
     }
+    if pass.evaluations.is_empty() && same_content && incoming.verdict == Verdict::Pass {
+        return Outcome::Refused("the ruling upheld the finding on this content, so a repair comes first".to_string());
+    }
     let repaired = !pass.evaluations.is_empty() && !same_content;
     let counted = repaired && pass.rounds < ROUND_CAP;
     let mut next = pass.clone();
@@ -328,18 +331,35 @@ pub(crate) fn checkout_head(root: &Path, feature: &str) -> Option<String> {
     resolve_commit(worktree.as_deref().unwrap_or(root), "HEAD")
 }
 
-fn unnamed_changes(checkout: &Path, agreed: &str, named: impl FnOnce() -> Vec<String>) -> Result<Vec<String>, String> {
+pub(crate) struct Naming {
+    pub(crate) cell: String,
+    pub(crate) capped: bool,
+    pub(crate) files: Vec<String>,
+}
+
+fn unnamed_changes(
+    checkout: &Path,
+    agreed: &str,
+    namings: impl FnOnce() -> Vec<Naming>,
+) -> Result<Vec<(String, Option<String>)>, String> {
     let out = run_git(checkout, &["diff", "--name-only", "--no-renames", "-z", agreed, "HEAD", "--"]);
     if out.status != Some(0) {
         return Err(format!("git cannot compare {agreed} with HEAD"));
     }
-    let mut changed: Vec<String> =
+    let changed: Vec<String> =
         out.stdout.unwrap_or_default().split('\u{0}').filter(|path| counted_path(path)).map(str::to_string).collect();
-    if !changed.is_empty() {
-        let named = named();
-        changed.retain(|path| !matches_cell_file(path, &named));
+    if changed.is_empty() {
+        return Ok(Vec::new());
     }
-    Ok(changed)
+    let namings = namings();
+    Ok(changed
+        .into_iter()
+        .filter_map(|path| {
+            let mut holders = namings.iter().filter(|naming| matches_cell_file(&path, &naming.files)).peekable();
+            let uncapped = holders.peek().map(|naming| naming.cell.clone());
+            (!holders.any(|naming| naming.capped)).then_some((path, uncapped))
+        })
+        .collect())
 }
 
 pub(crate) enum Judged {
@@ -377,9 +397,14 @@ pub(crate) fn judge(root: &Path, cell: &Value, verdict_map: &Map<String, Value>,
     let evidence = collect_evidence(root, feature, worktree.as_deref());
     let files = evidence.cell_files(cell).map_err(|why| refusal(id, format!("stale evaluation: {why}")))?;
     let audited = content(checkout, &commit, &files).map_err(|why| refusal(id, format!("stale evaluation: {why}")))?;
+    let upheld = match record.passes.as_slice() {
+        [.., before, _] if before.ruling.as_ref().is_some_and(|ruled| ruled.ruling == Ruling::Uphold) => before.evaluations.last(),
+        _ => None,
+    };
     let same_content = pass
         .evaluations
         .last()
+        .or(upheld)
         .is_some_and(|last| content(checkout, &last.commit, &files).is_ok_and(|previous| previous == audited));
     let trimmed = |value: &Option<String>| value.as_deref().map(js_trim).filter(|s| !s.is_empty()).map(str::to_string);
     let incoming = Incoming {
@@ -467,7 +492,7 @@ pub(crate) fn acceptance_gap(
     worktree: Option<&Path>,
     files: Result<Vec<String>, String>,
     feature_ids: &[&str],
-    named: impl FnOnce() -> Vec<String>,
+    namings: impl FnOnce() -> Vec<Naming>,
 ) -> Option<String> {
     let record = match read_record(cell.get("trace")) {
         Ok(record) => record,
@@ -496,12 +521,16 @@ pub(crate) fn acceptance_gap(
         return Some(other);
     }
     worktree?;
-    match unnamed_changes(checkout, &agreed.commit, named) {
+    match unnamed_changes(checkout, &agreed.commit, namings) {
         Err(why) => Some(why),
         Ok(changed) => {
-            let (first, rest) = changed.split_first()?;
+            let ((first, holder), rest) = changed.split_first()?;
             let more = if rest.is_empty() { String::new() } else { format!(" and {} more path(s)", rest.len()) };
-            Some(format!("{other}: {first}{more} changed and no cell of the feature names it"))
+            let naming = match holder {
+                Some(cell) => format!("only cell {cell} names it, which is not capped"),
+                None => "no cell of the feature names it".to_string(),
+            };
+            Some(format!("{other}: {first}{more} changed and {naming}"))
         }
     }
 }
@@ -732,7 +761,7 @@ mod tests {
         let pass = recorded(&open(), &incoming(Verdict::Pass, &agreed), false);
         let cell = json!({"id": "p", "trace": {"acceptance": {"schema": SCHEMA, "passes": [pass]}}});
         let gap = |worktree: Option<&Path>| {
-            acceptance_gap(root, &cell, worktree, Ok(vec!["src/a.rs".into()]), &["p", "fix"], || vec!["src/a.rs".into()])
+            acceptance_gap(root, &cell, worktree, Ok(vec!["src/a.rs".into()]), &["p", "fix"], || vec![Naming { cell: "p".into(), capped: true, files: vec!["src/a.rs".into()] }])
         };
         assert_eq!(gap(None), None);
         commit(root, "src/other.rs", "unrelated", "p");
@@ -751,5 +780,36 @@ mod tests {
         assert_eq!(gap(Some(&tree)), None);
         commit(&tree, "src/unnamed.rs", "nobody names this", "x");
         assert!(gap(Some(&tree)).is_some_and(|why| why.contains("src/unnamed.rs")));
+    }
+
+    #[test]
+    fn acceptance_refuses_a_pass_on_the_content_an_upheld_finding_was_made_on() {
+        use crate::verbs::test_inputs::tests::{git, repo, write};
+        let dir = repo(&[("src/a.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        write(root, ".bee/cells/t.json", &json!({"id": "t", "feature": "f", "role": "test", "status": "open", "deps": ["p"]}).to_string());
+        let found_on = resolve_commit(root, "HEAD").unwrap();
+        let first = recorded(&open(), &incoming(Verdict::NeedsRevision, &found_on), false);
+        let mut again = incoming(Verdict::NeedsRevision, &found_on);
+        again.checks = json!([]);
+        let disputed = recorded(&first, &again, true);
+        assert_eq!(disputed.state, State::Disputed);
+        let judged = |ruling: Ruling, verdict: &str, commit: &str| {
+            let mut ruled = disputed.clone();
+            ruled.ruling = Some(Ruled { ruling, reason: "r".into(), at: "now".into() });
+            let next = Pass::new(2, "t".into(), Some("r".into()), "now".into());
+            let cell = json!({"id": "p", "feature": "f", "check_rule": 1, "files": ["src/a.rs"],
+                "trace": {"acceptance": {"schema": SCHEMA, "passes": [ruled, next]}}});
+            let map = json!({"verdict": verdict, "checks": []});
+            let extras = Extras { commit: Some(commit.into()), ..Extras::default() };
+            judge(root, &cell, map.as_object().unwrap(), &extras)
+        };
+        assert!(matches!(judged(Ruling::Uphold, "PASS", &found_on), Err(Fail::Thrown(why)) if why.contains("upheld")));
+        assert!(matches!(judged(Ruling::Uphold, "NEEDS_REVISION", &found_on), Ok(Judged::Recorded { .. })));
+        assert!(matches!(judged(Ruling::Overrule, "PASS", &found_on), Ok(Judged::Recorded { .. })));
+        write(root, "src/a.rs", "repair");
+        git(root, &["commit", "-qam", "repair"]);
+        let repaired = resolve_commit(root, "HEAD").unwrap();
+        assert!(matches!(judged(Ruling::Uphold, "PASS", &repaired), Ok(Judged::Recorded { .. })));
     }
 }

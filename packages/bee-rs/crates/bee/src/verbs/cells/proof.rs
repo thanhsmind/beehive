@@ -143,7 +143,7 @@ pub(crate) struct TesterTerms {
     feature: String,
     worktree: Option<std::path::PathBuf>,
     evidence: std::cell::OnceCell<super::Evidence>,
-    named: std::cell::OnceCell<Vec<String>>,
+    namings: std::cell::OnceCell<Vec<(String, bool, Vec<String>)>>,
 }
 
 impl TesterTerms {
@@ -157,19 +157,24 @@ impl TesterTerms {
 
     fn acceptance_gap(&self, cell: &Value, cells: &[Value]) -> Option<String> {
         let ids: Vec<&str> = cells.iter().filter_map(|c| c.get("id").and_then(Value::as_str)).collect();
-        let named = || {
-            self.named
+        let namings = || {
+            self.namings
                 .get_or_init(|| {
                     cells
                         .iter()
                         .filter(|c| c.get("status").and_then(Value::as_str) != Some("dropped"))
-                        .filter_map(|c| self.evidence().cell_files(c).ok())
-                        .flatten()
+                        .filter_map(|c| {
+                            let id = c.get("id").and_then(Value::as_str)?.to_string();
+                            let capped = c.get("status").and_then(Value::as_str) == Some("capped");
+                            Some((id, capped, self.evidence().cell_files(c).ok()?))
+                        })
                         .collect()
                 })
-                .clone()
+                .iter()
+                .map(|(cell, capped, files)| super::Naming { cell: cell.clone(), capped: *capped, files: files.clone() })
+                .collect()
         };
-        super::acceptance_gap(&self.root, cell, self.worktree.as_deref(), self.evidence().cell_files(cell), &ids, named)
+        super::acceptance_gap(&self.root, cell, self.worktree.as_deref(), self.evidence().cell_files(cell), &ids, namings)
     }
 
     pub(crate) fn merge_door_would_hold(&self, cell: &Value) -> bool {
@@ -241,7 +246,7 @@ fn terms_for(root: &Path, feature: &str, worktree: Option<std::path::PathBuf>) -
         feature: feature.to_string(),
         worktree,
         evidence: std::cell::OnceCell::new(),
-        named: std::cell::OnceCell::new(),
+        namings: std::cell::OnceCell::new(),
     }
 }
 
@@ -407,4 +412,38 @@ fn proof_check(
         || !unaccepted.is_empty()
         || unnamed.is_some();
     Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, unaccepted, unnamed, proven_count, legacy_count, commits, patch_ids, unrecorded })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+    use serde_json::json;
+
+    #[test]
+    fn acceptance_counts_only_a_capped_cell_as_naming_a_changed_path() {
+        let dir = repo(&[("src/a.rs", "one"), (".gitignore", ".bee/\n")]);
+        let root = dir.path();
+        let outside = tempfile::tempdir().unwrap();
+        let tree = outside.path().join("wt");
+        git(root, &["worktree", "add", "-q", "-b", "wt", tree.to_str().unwrap()]);
+        let agreed = git(&tree, &["rev-parse", "HEAD"]);
+        let cell = json!({"id": "p", "feature": "f", "status": "capped", "files": ["src/a.rs"], "trace": {"acceptance":
+            {"schema": "acceptance/1", "passes": [{"pass": 1, "check_cell": "t", "opened_at": "now", "reason": null,
+                "state": "agreed", "rounds": 0, "dispute": null, "ruling": null, "evaluations": [{"key": "k",
+                "commit": agreed, "verdict": "PASS", "counted": false, "new_evidence": null, "reply": null,
+                "recorded_at": "now"}]}]}}});
+        write(&tree, "src/hooks/write_guard.rs", "changed after the PASS");
+        git(&tree, &["add", "-A"]);
+        git(&tree, &["commit", "-qm", "guard\n\ncell: o"]);
+        let gap = |status: &str| {
+            let other = json!({"id": "o", "feature": "f", "status": status, "files": ["src/hooks/write_guard.rs"]});
+            terms_for(root, "f", Some(tree.clone())).acceptance_gap(&cell, &[cell.clone(), other])
+        };
+        for status in ["open", "claimed", "blocked"] {
+            assert!(gap(status).is_some_and(|why| why.contains("src/hooks/write_guard.rs") && why.contains("only cell o names it")), "{status}");
+        }
+        assert_eq!(gap("capped"), None);
+        assert!(gap("dropped").is_some_and(|why| why.contains("no cell of the feature names it")));
+    }
 }
