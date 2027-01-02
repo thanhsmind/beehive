@@ -317,15 +317,15 @@ fn has_other_live_lane(root: &Path, active: &str) -> bool {
 /// state.json reads as no active feature, and `normalize_anchor` already
 /// treats a blank `request` as no anchor at all.
 pub(crate) fn dispatch_anchor(root: &Path, feature: Option<&str>) -> Option<(Map<String, Value>, PathBuf)> {
-    let mut keys: Vec<String> = Vec::new();
+    let mut keys: Vec<(String, String)> = Vec::new();
     // `sanitize_intent_key` collapses a key with no safe characters left to
     // DEFAULT_INTENT_KEY, so an odd feature slug could reach the default
     // anchor by derivation rather than by fallback. Same drift, same refusal:
     // this door reads `.bee/intent/default.json` by NO route.
     let mut push = |raw: &str| {
         let key = sanitize_intent_key(raw);
-        if key != DEFAULT_INTENT_KEY && !keys.contains(&key) {
-            keys.push(key);
+        if key != DEFAULT_INTENT_KEY {
+            keys.push((key, raw.to_string()));
         }
     };
     if let Some(f) = feature.map(js_trim).filter(|f| !f.is_empty()) {
@@ -337,9 +337,17 @@ pub(crate) fn dispatch_anchor(root: &Path, feature: Option<&str>) -> Option<(Map
             push(&active);
         }
     }
-    for key in keys {
-        let Ok(Some(anchor)) = read_anchor_at(root, &key) else { continue };
-        return Some((anchor, intent_path(root, &key)));
+    for (key, feature) in keys {
+        if let Ok(Some(anchor)) = read_anchor_at(root, &key) {
+            return Some((anchor, intent_path(root, &key)));
+        }
+        let Some((_, tree)) = crate::verbs::status_full::find_granted_worktree_for_feature(root, &feature)
+        else {
+            continue;
+        };
+        if let Ok(Some(anchor)) = read_anchor_at(Path::new(&tree), &key) {
+            return Some((anchor, intent_path(Path::new(&tree), &key)));
+        }
     }
     None
 }

@@ -205,6 +205,36 @@ mod tests {
         assert!(!out.contains("bbb"));
     }
 
+    fn put(file: std::path::PathBuf, body: &str) {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, body).unwrap();
+    }
+
+    #[test]
+    fn the_granted_worktree_of_the_feature_is_read_when_the_main_store_has_no_anchor() {
+        let dir = tempfile::tempdir().unwrap();
+        let (main, tree) = (dir.path().join("main"), dir.path().join("tree"));
+        let admin = main.join(".git/worktrees/w1");
+        put(admin.join("gitdir"), &tree.join(".git").display().to_string());
+        put(tree.join(".git"), &format!("gitdir: {}", admin.display()));
+        put(main.join(".bee/runtime/worktree-grants.json"), r#"{"w1": true}"#);
+        put(tree.join(".bee/runtime/worktree-identity.json"), r#"{"feature": "demo"}"#);
+        put(tree.join(".bee/intent/default.json"), r#"{"request": "unrelated words"}"#);
+        let read = |feature: &str| crate::verbs::intent_group::dispatch_anchor(&main, Some(feature));
+
+        assert!(read("demo").is_none(), "the default key is never read");
+        put(tree.join(".bee/intent/demo.json"), r#"{"request": "words in the worktree"}"#);
+        let (anchor, path) = read("demo").expect("the anchor of the granted worktree");
+        assert_eq!(anchor["request"], "words in the worktree");
+        assert_eq!(path, tree.join(".bee/intent/demo.json"));
+        assert!(read("other").is_none());
+
+        put(main.join(".bee/intent/demo.json"), r#"{"request": "words in the main store"}"#);
+        let (anchor, path) = read("demo").unwrap();
+        assert_eq!(anchor["request"], "words in the main store");
+        assert_eq!(path, main.join(".bee/intent/demo.json"));
+    }
+
     #[test]
     fn no_stored_request_is_said() {
         assert_eq!(block(None, &[]), NONE_STORED);
