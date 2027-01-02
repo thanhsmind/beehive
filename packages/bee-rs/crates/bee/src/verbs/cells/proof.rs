@@ -51,6 +51,7 @@ pub(crate) struct ProofCheck {
     pub(crate) reasons: Vec<String>,
     pub(crate) unread: Vec<String>,
     pub(crate) unaccepted: Vec<String>,
+    pub(crate) unnamed: Option<String>,
 }
 
 impl ProofCheck {
@@ -87,6 +88,9 @@ impl ProofCheck {
                 self.unaccepted.join(", ")
             ));
         }
+        if let Some(path) = &self.unnamed {
+            parts.push(format!("the final diff changes the protected path {path}, which no capped product cell names"));
+        }
         parts.join("; ")
     }
 
@@ -103,6 +107,9 @@ impl ProofCheck {
         }
         if !self.unaccepted.is_empty() {
             parts.push("record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>)");
+        }
+        if self.unnamed.is_some() {
+            parts.push("name the file in a cell that has a check cell: cap a code cell that lists it and a role test cell that depends on that cell");
         }
         parts.join("; ")
     }
@@ -384,6 +391,20 @@ fn proof_check(
             unaccepted.push(format!("{id} ({gap})"));
         }
     }
-    let blocking = !bad_ids.is_empty() || !unpaired.is_empty() || !unread.is_empty() || !unaccepted.is_empty();
-    Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, unaccepted, proven_count, legacy_count, commits, patch_ids, unrecorded })
+    let unnamed = all.iter().any(has_check_rule).then(|| {
+        let named = all
+            .iter()
+            .filter(|c| c.get("status").and_then(Value::as_str) == Some("capped"))
+            .filter(|c| !matches!(c.get("role").and_then(Value::as_str), Some("test" | "review")))
+            .filter_map(|c| terms.evidence().cell_files(c).ok())
+            .flatten()
+            .collect();
+        terms.evidence().unnamed_protected(&named)
+    }).flatten();
+    let blocking = !bad_ids.is_empty()
+        || !unpaired.is_empty()
+        || !unread.is_empty()
+        || !unaccepted.is_empty()
+        || unnamed.is_some();
+    Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, unaccepted, unnamed, proven_count, legacy_count, commits, patch_ids, unrecorded })
 }

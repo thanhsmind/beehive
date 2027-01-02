@@ -252,6 +252,18 @@ impl Evidence {
         files.into_iter().collect()
     }
 
+    pub(crate) fn unnamed_protected(&self, named: &BTreeSet<String>) -> Option<String> {
+        let unnamed: Vec<String> = self
+            .worktree
+            .iter()
+            .flatten()
+            .flatten()
+            .map(|count| count.path.clone())
+            .filter(|file| counted_path(file) && !named.contains(file))
+            .collect();
+        risky_path(&self.root, &unnamed)
+    }
+
     pub(crate) fn cell_files(&self, cell: &Value) -> Result<Vec<String>, String> {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         Ok(self.cell_changes(cell, &self.committed(id)?, true))
@@ -433,5 +445,24 @@ mod tests {
         git(root, &["worktree", "add", "-q", "-b", "clean", clean.to_str().unwrap()]);
         assert_eq!(owed_in(&clean).unpaired, Vec::<String>::new());
         assert_eq!(owed_in(outside.path()).unpaired, ["light"]);
+
+        let route = json!({"feature": "h", "lane": "tiny", "flags": []});
+        write(root, ".bee/state.json", &json!({"feature": "h", "mode": "tiny", "route": route}).to_string());
+        let unnamed = |feature: &str| {
+            let proof = crate::verbs::cells::feature_proof_check_at(root, feature, &tree).ok().unwrap();
+            proof.blocking && proof.debt_summary().contains("src/hooks/write_guard.rs")
+        };
+        cell("old-only", json!({"feature": "i", "lane": "tiny", "files": [], "check_rule": null}));
+        assert!(!unnamed("i"), "cells without the stamp alone");
+        cell("empty", json!({"feature": "h", "lane": "tiny", "files": [], "status": "open"}));
+        assert!(unnamed("h"), "no capped cell");
+        cell("empty", json!({"feature": "h", "lane": "tiny", "files": []}));
+        assert!(unnamed("h"), "the capped cell names no file");
+        cell("reader", json!({"feature": "h", "lane": "tiny", "role": "review", "files": ["src/hooks/write_guard.rs"]}));
+        assert!(unnamed("h"), "a reader does not name it for the product");
+        cell("namer", json!({"feature": "h", "lane": "tiny", "files": ["src/hooks/write_guard.rs"]}));
+        cell("namer-t", json!({"feature": "h", "lane": "tiny", "role": "test", "files": [], "deps": ["namer"]}));
+        let named = crate::verbs::cells::feature_proof_check_at(root, "h", &tree).ok().unwrap();
+        assert!(!named.debt_summary().contains("no capped product cell names"), "{}", named.debt_summary());
     }
 }
