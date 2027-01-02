@@ -64,6 +64,9 @@ pub(crate) fn try_mutating(verb: &str, rest: &[OsString], t0: Instant) -> Option
     if toks.contains(&"--help") {
         return None; // Node renders command-scoped help
     }
+    if verb == "acceptance" {
+        return run_acceptance(rest, t0);
+    }
     let (flags, use_json) = rsv::parse_flags(&toks)?;
     match verb {
         "add" => run_add(flags, use_json, t0),

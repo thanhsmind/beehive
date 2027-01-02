@@ -252,6 +252,11 @@ impl Evidence {
         files.into_iter().collect()
     }
 
+    pub(crate) fn cell_files(&self, cell: &Value) -> Result<Vec<String>, String> {
+        let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
+        Ok(self.cell_changes(cell, &self.committed(id)?, true))
+    }
+
     pub(crate) fn changed_code(&self, cell: &Value) -> bool {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         let committed = self.committed(id).unwrap_or_default();

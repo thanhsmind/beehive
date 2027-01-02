@@ -471,6 +471,7 @@ mod rigor_floor;
 mod check_duty;
 mod validate;
 mod judge;
+mod acceptance;
 mod dissent;
 mod park;
 pub mod leader_check;
@@ -494,6 +495,7 @@ pub(crate) use self::rigor_floor::*;
 pub(crate) use self::check_duty::*;
 pub(crate) use self::validate::*;
 pub(crate) use self::judge::*;
+pub(crate) use self::acceptance::*;
 pub(crate) use self::dissent::*;
 pub(crate) use self::park::*;
 #[allow(unused_imports)]

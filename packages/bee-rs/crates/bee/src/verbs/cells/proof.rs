@@ -50,6 +50,7 @@ pub(crate) struct ProofCheck {
     pub(crate) unpaired: Vec<String>,
     pub(crate) reasons: Vec<String>,
     pub(crate) unread: Vec<String>,
+    pub(crate) unaccepted: Vec<String>,
 }
 
 impl ProofCheck {
@@ -79,6 +80,13 @@ impl ProofCheck {
                 self.unread.join(", ")
             ));
         }
+        if !self.unaccepted.is_empty() {
+            parts.push(format!(
+                "{} cell(s) have no agreed acceptance pass for their present content: {}",
+                self.unaccepted.len(),
+                self.unaccepted.join(", ")
+            ));
+        }
         parts.join("; ")
     }
 
@@ -92,6 +100,9 @@ impl ProofCheck {
         }
         if !self.unread.is_empty() {
             parts.push("cap a role test or review cell that depends on the named check cell and changes no such file");
+        }
+        if !self.unaccepted.is_empty() {
+            parts.push("record a PASS of the check cell on the present commit (bee cells judge-record --commit <sha>); for a disputed pass the Leader rules first (bee cells acceptance --id <id>)");
         }
         parts.join("; ")
     }
@@ -134,6 +145,11 @@ impl TesterTerms {
 
     fn evidence(&self) -> &super::Evidence {
         self.evidence.get_or_init(|| super::collect_evidence(&self.root, &self.feature, self.worktree.as_deref()))
+    }
+
+    fn acceptance_gap(&self, cell: &Value, cells: &[Value]) -> Option<String> {
+        let ids: Vec<&str> = cells.iter().filter_map(|c| c.get("id").and_then(Value::as_str)).collect();
+        super::acceptance_gap(&self.root, cell, self.worktree.as_deref(), self.evidence().cell_files(cell), &ids)
     }
 
     pub(crate) fn merge_door_would_hold(&self, cell: &Value) -> bool {
@@ -291,16 +307,23 @@ fn proof_check(
     let mut unpaired: Vec<String> = Vec::new();
     let mut reasons: Vec<String> = Vec::new();
     let mut unread: Vec<String> = Vec::new();
+    let mut unaccepted: Vec<String> = Vec::new();
     let all = crate::verbs::drivers::list_cells_including_archive(root, feature, None)?;
     for cell in all.iter().filter(|c| c.get("status").and_then(Value::as_str) == Some("capped")) {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
-        if let Some(owed) = terms.owed(cell)
-            && !has_dependent_with_role_test(&all, id, true)
-        {
-            unpaired.push(id.to_string());
-            if let Owed::Risk(why) = owed {
-                reasons.push(format!("{id} needs it because {}; add a role test cell with deps [\"{id}\"]", why.text()));
+        match terms.owed(cell) {
+            Some(owed) if !has_dependent_with_role_test(&all, id, true) => {
+                unpaired.push(id.to_string());
+                if let Owed::Risk(why) = owed {
+                    reasons.push(format!("{id} needs it because {}; add a role test cell with deps [\"{id}\"]", why.text()));
+                }
             }
+            Some(Owed::Risk(_)) => {
+                if let Some(gap) = terms.acceptance_gap(cell, &all) {
+                    unaccepted.push(format!("{id} ({gap})"));
+                }
+            }
+            _ => {}
         }
         if has_check_rule(cell)
             && cell.get("role").and_then(Value::as_str) == Some("test")
@@ -338,6 +361,15 @@ fn proof_check(
             bad_ids.push(id);
         }
     }
-    let blocking = !bad_ids.is_empty() || !unpaired.is_empty() || !unread.is_empty();
-    Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, proven_count, legacy_count, commits, patch_ids, unrecorded })
+    let uncapped = all
+        .iter()
+        .filter(|c| !matches!(c.get("status").and_then(Value::as_str), Some("capped" | "dropped")));
+    for cell in uncapped {
+        if let Some(gap) = super::unsettled_pass(cell) {
+            let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
+            unaccepted.push(format!("{id} ({gap})"));
+        }
+    }
+    let blocking = !bad_ids.is_empty() || !unpaired.is_empty() || !unread.is_empty() || !unaccepted.is_empty();
+    Ok(ProofCheck { blocking, bad_ids, unpaired, reasons, unread, unaccepted, proven_count, legacy_count, commits, patch_ids, unrecorded })
 }
