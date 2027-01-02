@@ -1,0 +1,192 @@
+    Finished `wt-b0704c18` profile [optimized] target(s) in 0.02s
+bee deep-verify check: warning: 55 risky path(s) changed after the risk mark with no deep run, range 93b68465f46e3d45c2c5f5f71b0c29e0e0ae28f0..d8c751f516cac51c2e023e022b87ec4ff44428ac:
+  .github/workflows/ci-result.yml
+  .github/workflows/ci.yml
+  .github/workflows/release-binaries.yml
+  packages/bee-rs/crates/bee/src/hooks/worker_guard.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs
+  packages/bee-rs/crates/bee/src/onboard/agents.rs
+  packages/bee-rs/crates/bee/src/onboard/agy_belt.rs
+  packages/bee-rs/crates/bee/src/onboard/apply.rs
+  packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs
+  packages/bee-rs/crates/bee/src/onboard/journal.rs
+  packages/bee-rs/crates/bee/src/onboard/merge.rs
+  packages/bee-rs/crates/bee/src/onboard/migration.rs
+  packages/bee-rs/crates/bee/src/onboard/mod.rs
+  packages/bee-rs/crates/bee/src/onboard/notices.rs
+  packages/bee-rs/crates/bee/src/onboard/plan.rs
+  packages/bee-rs/crates/bee/src/onboard/render.rs
+  packages/bee-rs/crates/bee/src/onboard/skills.rs
+  packages/bee-rs/crates/bee/src/onboard/source.rs
+  packages/bee-rs/crates/bee/src/onboard/swap.rs
+  packages/bee-rs/crates/bee/src/onboard/templates.rs
+  packages/bee-rs/crates/bee/src/onboard/tests.rs
+  packages/bee-rs/crates/bee/src/onboard/util.rs
+  packages/bee-rs/crates/bee/src/verbs/report.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/merge_ready.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/mod.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/record.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/tests.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/git.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs
+  scripts/ci-result.sh
+  scripts/install.sh
+  scripts/publish-assets.sh
+  scripts/release.sh
+A later deep run takes these paths first.
+Next: bee deep-verify range --risk, run the bee-deep-verify skill, then bee deep-verify record --scope risk
+{
+  "ok": true,
+  "authorized": true,
+  "dispatch_id": "e3f26eb6-1921-420c-b51d-49c4d1ab1274",
+  "release_version": "2.149.0",
+  "main_commit": "d8c751f516cac51c2e023e022b87ec4ff44428ac",
+  "issuer_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+  "feature": "release-2-149-0"
+}
+[bee] dispatch authorize 21ms
+release  warn: could not remove temporary path /tmp/tmp.icpY9dG5Qq
+release  warn: could not remove temporary path /tmp/tmp.cHRXvy4xUZ
+release  bump     2.148.0 -> 2.149.0 in .claude-plugin/plugin.json + .codex-plugin/plugin.json
+release  regen    cargo run --release --bin bee -- dev regen
+   Compiling bee v0.1.0 (/srv/ai-workspaces/goglbe/beehive/packages/bee-rs/crates/bee)
+    Finished `wt-b0704c18` profile [optimized] target(s) in 46.93s
+     Running `/mnt/data/omarchy/ai-cache/cargo-target/srv__ai-workspaces__goglbe__beehive/wt-b0704c18/bee dev regen`
+WROTE .claude-plugin/skills: 243 file(s) + .bee-render.json
+WROTE .codex-plugin/skills: 243 file(s) + .bee-render.json
+bee: model role "design" is not configured in team.claude of .bee/config.json — falling through to "generation"
+bee: model role "advisor" is not configured in team.claude of .bee/config.json — nothing after it in the list, so no model is selected
+bee onboarding - repo: /srv/ai-workspaces/goglbe/beehive
+status: applied
+  copy_binary  .bee/bin/bee
+  write_onboarding  .bee/onboarding.json
+  write_skill_stamp  .claude/skills/.bee-skills-version.json
+  write_skill_stamp  .agents/skills/.bee-skills-version.json
+notice: This project already carries its own verification skill — the one that drives the real product. To keep it true, the owner types /bee-verify-upkeep.
+notice: This project's knowledge bundle is due for upkeep. The bee-knowledge-upkeep skill re-reads it against the code, repairs what has drifted and reports what it cannot fix. Run bee upkeep due --kind knowledge to see why.
+notice: 57 managed path(s) are still git-tracked; the ignore block cannot silence them — run: git rm -r --cached .bee/spikes/behavior-acceptance/inventory.py .bee/spikes/remove-old-tests/faults/A1.patch .bee/spikes/remove-old-tests/faults/A2.patch .bee/spikes/remove-old-tests/faults/B1.patch .bee/spikes/remove-old-tests/faults/B2.patch .bee/spikes/remove-old-tests/faults/B3.patch .bee/spikes/remove-old-tests/faults/C1.patch .bee/spikes/remove-old-tests/faults/C2.patch .bee/spikes/remove-old-tests/faults/D1.patch .bee/spikes/remove-old-tests/faults/F1.patch .bee/spikes/remove-old-tests/faults/F2.patch .bee/spikes/remove-old-tests/faults/G1.patch .bee/spikes/remove-old-tests/faults/G2.patch .bee/spikes/remove-old-tests/faults/G3.patch .bee/spikes/remove-old-tests/faults/G4.patch .bee/spikes/remove-old-tests/faults/M1.patch .bee/spikes/remove-old-tests/faults/M2.patch .bee/spikes/remove-old-tests/faults/M3.patch .bee/spikes/remove-old-tests/faults/M4.patch .bee/spikes/remove-old-tests/faults/M5.patch .bee/spikes/remove-old-tests/faults/O1.patch .bee/spikes/remove-old-tests/faults/O2.patch .bee/spikes/remove-old-tests/faults/O3.patch .bee/spikes/remove-old-tests/faults/O4.patch .bee/spikes/remove-old-tests/faults/P1.patch .bee/spikes/remove-old-tests/faults/P2.patch .bee/spikes/remove-old-tests/faults/P3.patch .bee/spikes/remove-old-tests/faults/Q1.patch .bee/spikes/remove-old-tests/faults/Q2.patch .bee/spikes/remove-old-tests/faults/Q3.patch .bee/spikes/remove-old-tests/faults/S1.patch .bee/spikes/remove-old-tests/faults/S2.patch .bee/spikes/remove-old-tests/faults/S3.patch .bee/spikes/remove-old-tests/faults/S4.patch .bee/spikes/remove-old-tests/faults/S5.patch .bee/spikes/remove-old-tests/faults/T1.patch .bee/spikes/remove-old-tests/faults/T2.patch .bee/spikes/remove-old-tests/faults/V1.patch .bee/spikes/remove-old-tests/faults/V2.patch .bee/spikes/remove-old-tests/faults/V3.patch .bee/spikes/remove-old-tests/faults/W1.patch .bee/spikes/remove-old-tests/faults/W2.patch .bee/spikes/remove-old-tests/faults/W3.patch .bee/spikes/remove-old-tests/faults/X1.patch .bee/spikes/remove-old-tests/faults/faults.py .bee/spikes/remove-old-tests/faults/journeys.py .bee/spikes/remove-old-tests/faults/measure.py .bee/spikes/remove-old-tests/faults/old_tests.py .bee/spikes/remove-old-tests/faults/scenarios/K90-harm.py .bee/spikes/remove-old-tests/faults/scenarios/K91-harm-install.py .bee/spikes/remove-old-tests/faults/scenarios/K92-harm-old.py .bee/spikes/remove-old-tests/faults/scenarios/K93-harm-three.py .bee/spikes/remove-old-tests/faults/scenarios/K94-harm-gate.py .bee/spikes/remove-old-tests/faults/sync.py .bee/spikes/remove-old-tests/strip/Cargo.lock .bee/spikes/remove-old-tests/strip/Cargo.toml .bee/spikes/remove-old-tests/strip/src/main.rs
+WROTE docs/history/codex-harness-hardening/release-manifest.json: 979 file(s)
+✓ step 1/4: render-skill-trees
+✓ step 2/4: render-codex-agents
+✓ step 3/4: onboard --repo-root . --apply
+✓ step 4/4: release-manifest --write
+bee dev regen: all 4 steps green.
+release  warn: could not remove temporary path /tmp/tmp.ypfA1aZDkp/bee
+release  test     bee test --affected --committed --base v2.148.0
+scope: full — 2 command(s) for 105 changed file(s) since ded6b5e68f2bdfe6670b57449a42b261b5140bb7
+full suite because a shared path changed: .bee/config.json
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo clippy --manifest-path packages/bee-rs/Cargo.toml -- -D warnings (13.2s)
+✓ PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH" bash scripts/own-profile.sh cargo test --release --no-fail-fast --manifest-path packages/bee-rs/Cargo.toml (79.9s)
+next: green (record: .bee/logs/test-results.json) — back to what you were doing
+[bee] test 93365ms
+release  smoke    bash .bee/verify/verify-app/control-bee smoke
+smoke: run smoke-20270102-154735-155476
+  ok    build the release binary
+  ok    launch an onboarded sandbox
+  ok    doctor
+  ok    version equals the plugin manifest
+  ok    status --json exits 0 and parses
+  ok    orient exits 0
+  ok    --help --json exits 0 and parses
+  ok    decision logged then found by search
+  ok    second onboard reports up_to_date
+smoke: green — 9 steps ok, evidence kept at /srv/ai-workspaces/goglbe/beehive/.bee/tmp/verify-home/evidence/smoke-20270102-154735-155476
+[main d8eefbb4b] Release 2.149.0
+ 6 files changed, 9 insertions(+), 9 deletions(-)
+release  warn: could not remove temporary path /tmp/tmp.ypfA1aZDkp
+release  commit   Release 2.149.0 (6 paths)
+release  warn: working tree has uncommitted changes — they are NOT part of v2.149.0 (tag points at HEAD)
+To github.com:thanhsmind/beehive.git
+   beb91b8c7..d8eefbb4b  main -> main
+release  push     main d8eefbb4
+release  ci       waiting for the required workflows on d8eefbb4 before v2.149.0 (limit 5400s)
+release  ci       green on d8eefbb4
+release  tag      v2.149.0 -> d8eefbb4
+To github.com:thanhsmind/beehive.git
+ * [new tag]             v2.149.0 -> v2.149.0
+release  push     v2.149.0
+release  publish  waiting for the publish job of release-binaries run 53274841164
+release  assets   bee-aarch64-unknown-linux-gnu bee-x86_64-pc-windows-msvc.exe bee-x86_64-unknown-linux-gnu SHA256SUMS 
+release  macos    bee-aarch64-apple-darwin: not there yet
+release  macos    bee-x86_64-apple-darwin: not there yet
+bee deep-verify check: warning: 55 risky path(s) changed after the risk mark with no deep run, range 93b68465f46e3d45c2c5f5f71b0c29e0e0ae28f0..d8c751f516cac51c2e023e022b87ec4ff44428ac:
+  .github/workflows/ci-result.yml
+  .github/workflows/ci.yml
+  .github/workflows/release-binaries.yml
+  packages/bee-rs/crates/bee/src/hooks/worker_guard.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/detectors.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/guards.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/hook_local.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/knowledge_first.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/leader_read.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/main.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/memory_note.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/mod.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/supervisor_session.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/tests.rs
+  packages/bee-rs/crates/bee/src/hooks/write_guard/worker_tree.rs
+  packages/bee-rs/crates/bee/src/onboard/agents.rs
+  packages/bee-rs/crates/bee/src/onboard/agy_belt.rs
+  packages/bee-rs/crates/bee/src/onboard/apply.rs
+  packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs
+  packages/bee-rs/crates/bee/src/onboard/journal.rs
+  packages/bee-rs/crates/bee/src/onboard/merge.rs
+  packages/bee-rs/crates/bee/src/onboard/migration.rs
+  packages/bee-rs/crates/bee/src/onboard/mod.rs
+  packages/bee-rs/crates/bee/src/onboard/notices.rs
+  packages/bee-rs/crates/bee/src/onboard/plan.rs
+  packages/bee-rs/crates/bee/src/onboard/render.rs
+  packages/bee-rs/crates/bee/src/onboard/skills.rs
+  packages/bee-rs/crates/bee/src/onboard/source.rs
+  packages/bee-rs/crates/bee/src/onboard/swap.rs
+  packages/bee-rs/crates/bee/src/onboard/templates.rs
+  packages/bee-rs/crates/bee/src/onboard/tests.rs
+  packages/bee-rs/crates/bee/src/onboard/util.rs
+  packages/bee-rs/crates/bee/src/verbs/report.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/merge_ready.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/mod.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/record.rs
+  packages/bee-rs/crates/bee/src/verbs/workflow_store/tests.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/caches.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/cap_landing.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/ci_door.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/full_suite.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/git.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/merge.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/mod.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/paseo_ws.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/prune.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/registry.rs
+  packages/bee-rs/crates/bee/src/verbs/worktree/tests.rs
+  scripts/ci-result.sh
+  scripts/install.sh
+  scripts/publish-assets.sh
+  scripts/release.sh
+A later deep run takes these paths first.
+Next: bee deep-verify range --risk, run the bee-deep-verify skill, then bee deep-verify record --scope risk
+release  OK       bee 2.149.0 is live — installers now serve v2.149.0 — CI: CI not finished, Windows green

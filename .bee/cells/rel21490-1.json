@@ -48,22 +48,76 @@
     ]
   },
   "behavior_change": false,
-  "status": "claimed",
+  "status": "capped",
   "tester_rule": true,
   "check_rule": 1,
   "trace": {
     "worker": "rel-deploy",
-    "outcome": null,
-    "files_changed": [],
+    "outcome": "Release 2.149.0 is live: scripts/release.sh printed its final OK, the release commit is d8eefbb4b and tag v2.149.0 is on origin at it",
+    "files_changed": [
+      ".claude-plugin/plugin.json",
+      ".codex-plugin/plugin.json",
+      "docs/history/codex-harness-hardening/release-manifest.json"
+    ],
     "deviations": [],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-02T08:59:49.344Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
+    "verification_evidence": "docs/history/release-2-149-0/evidence/release-script.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
     "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
-    "verify_command": null,
-    "claimed_at": "2027-01-02T08:43:11.232Z"
-  }
+    "verify_command": "bash scripts/release.sh 2.149.0 --wait-ci && bee dev release-manifest --check",
+    "claimed_at": "2027-01-02T08:43:11.232Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "commit_pending": "scripts/release.sh makes the release commit d8eefbb4b and writes no cell trailer",
+    "changed_lines": 18,
+    "report": {
+      "outcome": "Release 2.149.0 is live: scripts/release.sh printed its final OK, the release commit is d8eefbb4b and tag v2.149.0 is on origin at it",
+      "commit": "d8eefbb4b6cb842ed6cd2543962f06b68143bcf2",
+      "files": [
+        ".claude-plugin/plugin.json",
+        ".codex-plugin/plugin.json",
+        "docs/history/codex-harness-hardening/release-manifest.json"
+      ],
+      "tests": "bash scripts/release.sh 2.149.0 --wait-ci && bee dev release-manifest --check — green:live — docs/history/release-2-149-0/evidence/release-script.txt",
+      "deviations": [],
+      "patch_id": "9940e09da307b6dec12ac3a7d30c2bddcec8bcab"
+    },
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "both plugin manifests report 2.149.0",
+            "artifact": ".claude-plugin/plugin.json"
+          },
+          {
+            "requirement": "tag v2.149.0 exists locally and on the remote",
+            "artifact": ".claude-plugin/plugin.json"
+          },
+          {
+            "requirement": "the GitHub release for v2.149.0 is public and carries the Linux and Windows files and SHA256SUMS",
+            "artifact": ".claude-plugin/plugin.json"
+          },
+          {
+            "requirement": "CI and Windows were green on the release commit before the tag was made",
+            "artifact": ".claude-plugin/plugin.json"
+          },
+          {
+            "requirement": "the script printed its final OK line",
+            "artifact": ".claude-plugin/plugin.json"
+          }
+        ],
+        "recorded_at": "2027-01-02T08:59:50.513Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "skipped: commit_pending"
+      }
+    ]
+  },
+  "usage": null,
+  "usage_reason": "no herding job names this cell: no session is attributable to it"
 }

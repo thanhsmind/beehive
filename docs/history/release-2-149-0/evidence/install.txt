@@ -1,0 +1,8 @@
+2027-01-02, Lenovo, /srv/ai-workspaces/goglbe/beehive
+sha256sum -c: bee-x86_64-unknown-linux-gnu: OK (63dccc7af0f0fe588db45ec81f35d3b3ff8c4428b8fc4d16b4d687b8aedda00a)
+bee onboard --repo-root . --apply: applied copy_binary .bee/bin/bee, recheck up_to_date
+.bee/bin/bee --version: bee 2.149.0, same sha256 as the published file
+bee dev release-manifest --check: 979 files match
+.bee/LEADER.md and the worker prompt are byte-equal to their sources in packages/bee
+A new Claude session in the checkout reported bee 2.149.0 from the program and from its start text.
+Go back: .bee/tmp/install-2-149-0/bee-2.148.0 onboard --repo-root . --apply --force-downgrade

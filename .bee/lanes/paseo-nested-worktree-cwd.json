@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "- **Lượt kiểm hẹp:** tôi đã giao bằng `bee cells reopen --id vgr-7`. Kết quả: [unverified] cho đến khi worker báo lại.",
-    "asked_at": "2027-01-02T08:40:28.112Z",
-    "session": "971b3d4a-b2fd-4033-a596-7c8493ab2316"
+    "subject": "(2) ## bee v2.149.0",
+    "asked_at": "2027-01-02T08:59:36.179Z",
+    "session": "ddb9544b-b18f-48f4-93f0-3e59eb779794"
   },
   "route": {
     "class": "bugfix",
