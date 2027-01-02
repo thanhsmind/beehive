@@ -15,7 +15,7 @@ bee:
   evidence: wired
   evidence_ref: packages/bee-rs/crates/bee/src/hooks/model_guard.rs (repair_dispatch_label runs once above the transport fan-out); its two unit tests were removed on 2026-12-25
   signature_kind: unguarded
-  unguarded_reason: "the test that rewrote a bare id label was removed, and the core role case checks only a refused dispatch"
+  unguarded_reason: "the test that rewrote a bare id label was removed, and no automatic check covers the repaired label of a dispatch"
 ---
 
 # Fix the fan-out, not the one cell of it that was reported

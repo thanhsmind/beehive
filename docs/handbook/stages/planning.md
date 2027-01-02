@@ -70,8 +70,7 @@ source edits happen until `approved_gates.execution` is true.
   read the real data or run the real command. The gate has teeth here:
   `bee gate --name shape` / `--merge` refuses while the table is missing,
   malformed, or still holds a `guessed` row.
-- **Once approved, `plan.md` is frozen** — a stamp may follow, a content edit may
-  not. The next slice is shaped as new work; an approved plan is never reopened. The
+- **Once approved, `plan.md` is frozen** — it takes no write. The next slice is shaped as new work; an approved plan is never reopened. The
   write guard enforces it: an edit to `docs/history/<feature>/plan.md` is denied once
   that feature's shape gate is approved, whoever is editing.
 - **Cells only for the current slice** — a future-slice cell does not exist yet.

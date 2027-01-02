@@ -681,6 +681,48 @@ mod tests {
     use crate::verbs::test_inputs::tests::{repo, write};
 
     #[test]
+    fn mode_a_refuses_outward_commands_and_passes_local_ones() {
+        for denied in ["git push", "gh pr create", "claude", "bee dispatch prepare", "cargo test && git push"] {
+            assert!(super::evaluate_mode_a(denied).is_some(), "expected deny: {denied}");
+        }
+        for allowed in ["gh pr view", "git commit", "cargo test"] {
+            assert_eq!(super::evaluate_mode_a(allowed), None, "{allowed}");
+        }
+        assert!(super::evaluate_mode_a_tool(true, "mcp__paseo__create_agent").is_some());
+        assert_eq!(super::evaluate_mode_a_tool(true, "Read"), None);
+    }
+
+    #[test]
+    fn mode_b_passes_only_a_plain_command_on_the_allowlist() {
+        let allowed = "Bash(.bee/bin/bee status:*)";
+        assert_eq!(super::evaluate_mode_b(".bee/bin/bee status --json", allowed), None);
+        for denied in ["rm -rf x", ".bee/bin/bee status; rm x", ".bee/bin/bee status > f"] {
+            assert!(super::evaluate_mode_b(denied, allowed).is_some(), "expected deny: {denied}");
+        }
+    }
+
+    #[test]
+    fn read_only_job_reads_and_writes_only_its_own_mailbox() {
+        let tmp = tempfile::tempdir().unwrap();
+        let cwd = tmp.path();
+        let mailbox = cwd.join(".bee").join("mailbox").join("job-1");
+        let mb = mailbox.display().to_string();
+        let judge = |tool: &str, key: &str, value: &str| {
+            let input = serde_json::json!({ key: value });
+            super::evaluate_read_only(tool, input.as_object(), cwd, Some(&mailbox))
+        };
+        for allowed in ["rg -n foo src", "git status"] {
+            assert_eq!(judge("Bash", "command", allowed), None, "{allowed}");
+        }
+        assert_eq!(judge("Write", "file_path", &format!("{mb}/result-1.json")), None);
+        for denied in ["rm a.rs", "sed -i s/a/b/ src/a.rs", "echo x > src/a.rs", "find . -delete", "git log --output=x"] {
+            assert!(judge("Bash", "command", denied).is_some(), "expected deny: {denied}");
+        }
+        assert!(judge("Edit", "file_path", "src/a.rs").is_some());
+        assert!(judge("Write", "file_path", &format!("{mb}/../job-2/result-1.json")).is_some());
+    }
+
+    #[test]
     fn cell_run_guard_permits_the_job_cell_and_refuses_the_full_suite() {
         let dir = repo(&[("a.rs", "one")]);
         let root = dir.path();

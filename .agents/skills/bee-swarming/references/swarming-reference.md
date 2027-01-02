@@ -78,7 +78,7 @@ steps for its single worker — never wave analysis or multi-cell assignment.
 3. **Spawn with the isolation contract.** The rendered prompt ("Worker Prompt
    Template", below) carries the cell id (already claimed under the worker's
    nickname per step 2), `docs/history/<feature>/CONTEXT.md`,
-   `docs/history/<feature>/plan.md` when the lane has one (`tiny`/`small` cite
+   a `docs/history/<feature>/plan.md` section only when the cell names it (`tiny`/`small` cite
    the cell itself as the work spec), the global constraints, the nickname and
    the status-token protocol (`[DONE] [BLOCKED] [HANDOFF] [PARKED] [NOOP]`) —
    **nothing else, never session history, never a literal session id**.

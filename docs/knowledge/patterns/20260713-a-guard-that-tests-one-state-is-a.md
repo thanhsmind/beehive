@@ -14,7 +14,7 @@ bee:
   evidence: wired
   evidence_ref: "packages/bee-rs/crates/bee/src/hooks/write_guard/paths.rs (is_terminal_phase tests the SET {idle, compounding-complete}, never one state)"
   signature_kind: unguarded
-  unguarded_reason: "the test of both terminal phases was removed, and the core write guard case drives only the idle phase"
+  unguarded_reason: "the test of both terminal phases was removed, and no automatic check drives the write guard in the second terminal phase"
 ---
 
 # A guard that tests one state is a law with a hole

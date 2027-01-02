@@ -321,7 +321,8 @@ pub(crate) fn add_cell_batch(root: &Path, batch: &[Value]) -> MR<Vec<Value>> {
         )));
     }
     let normalized = normalized.expect("ok report carries normalized cells");
-    for cell in &normalized {
+    for (incoming, cell) in batch.iter().zip(&normalized) {
+        crate::verbs::state_group::record_added_cell(root, incoming).map_err(Fail::Thrown)?;
         write_cell(root, cell)?;
     }
     emit_manifest_lint_warnings(&normalized);
@@ -415,6 +416,7 @@ pub(crate) fn run_add(flags: rsv::Flags, use_json: bool, t0: Instant) -> Option<
         }
         let normalized = normalize_new_cell(&payload)?;
         assert_no_cycle(&root, "addCell", std::slice::from_ref(&normalized))?;
+        crate::verbs::state_group::record_added_cell(&root, &payload).map_err(Fail::Thrown)?;
         write_cell(&root, &normalized)?;
         emit_manifest_lint_warnings(std::slice::from_ref(&normalized));
         emit_design_gate_warnings(&root, std::slice::from_ref(&normalized));
@@ -709,6 +711,10 @@ pub(crate) fn run_update(flags: rsv::Flags, use_json: bool, t0: Instant) -> Opti
             if let Some(refusal) = rigor_floor_refusal(&root, &merged, "updateCell") {
                 return Err(Fail::Thrown(refusal));
             }
+            if let Some(feature) = merged.get("feature").and_then(Value::as_str)
+                && let Some(why) = crate::verbs::state_group::added_cell_refusal(&root, feature, &merged_value) {
+                    return Err(Fail::Thrown(format!("updateCell: {why} The cell is untouched.")));
+                }
             write_cell(&root, &merged_value)?;
             Ok(merged_value)
         })();
@@ -2832,6 +2838,12 @@ pub(crate) fn reroute_cell_core(
         "at": now,
         "plan_sha256": approved_sha
     });
+
+    let mut rerouted = cell.clone();
+    rerouted["role"] = Value::String(new_role.to_string());
+    if let Some(why) = crate::verbs::state_group::added_cell_refusal(root, feature, &rerouted) {
+        return Err(Fail::Thrown(format!("cells reroute: {why} The cell is untouched.")));
+    }
 
     let cell_map = cell.as_object_mut().ok_or_else(|| Fail::Thrown("corrupt cell".into()))?;
     cell_map.insert("role".into(), Value::String(new_role.to_string()));

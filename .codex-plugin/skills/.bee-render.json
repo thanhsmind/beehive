@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "965f324b6a7d912bf7cc198858a7153943b5285ec0221b2f2322489c07de82ea"
+      "sha256": "4d122b324a05522e1ff3a63c2d2ad81941aba7099e98eb94f062bd5084a6769d"
     },
     {
       "name": "bee-how",
@@ -92,7 +92,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "55b6eb36102ba874187495ff3dff2b091fb13f535c23597813b48adbfef209df"
+      "sha256": "2f609998ae082ed00dc6bbff1db332b44573f7ea5cc5d1dbd0bea5d4b2da7f15"
     },
     {
       "name": "bee-principle-attack-the-premise",
@@ -272,7 +272,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "0dd082e7c4ab4dedd8a1ef1e5e075e4ca94b9d2c63cc6a8b30a80dc57f540389"
+      "sha256": "fca9e28a41baf0cee3df7c922e250fb1ab26753a647bf082bdb6996efac095cc"
     },
     {
       "name": "bee-tdd",

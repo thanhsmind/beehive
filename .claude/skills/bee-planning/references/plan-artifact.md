@@ -18,14 +18,13 @@ A separate file that would repeat what `plan.md` already says is a section.
 
 ## Artifact: plan.md
 
-Frozen once the shape gate is approved: the only permitted post-approval
-write is the approval stamp in the frontmatter.
+An approved plan takes no write. To change it, run `bee gate --merge
+--approved false` and get a new approval.
 
 ```markdown
 ---
 artifact_contract: bee-plan/v2
 mode: standard | high-risk | spike | small (opt-in)
-# approved_gate2: <unset until approval; then a date stamp — the only permitted post-approval write>
 ---
 
 # Plan: <Feature>

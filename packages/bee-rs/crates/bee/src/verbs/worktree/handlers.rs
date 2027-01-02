@@ -20,6 +20,13 @@ use crate::session_identity::{locate_caller, read_caller_session_cwd, CallerSess
 
 // ─── worktree new / merge ─────────────────────────────────────────────────
 
+fn plan_is_approved(main_root: &Path, id: &str) -> Result<(), String> {
+    resolve_worktree_by_id(main_root, id)
+        .and_then(|worktree| resolve_worktree_feature(&worktree).feature)
+        .and_then(|feature| crate::verbs::state_group::plan_changed_refusal(main_root, &feature))
+        .map_or(Ok(()), Err)
+}
+
 fn config_is_clear(main_root: &Path) -> Result<(), String> {
     let global = crate::config_layers::global_config_dir();
     for layer in [Layer::Global, Layer::Tracked, Layer::Local] {
@@ -1369,6 +1376,7 @@ pub(crate) fn run_merge_with_caller(
     let cleanup = resolve_cleanup_on_merge(&main_root, cleanup_flag, no_cleanup_flag)?;
 
     let doors = config_is_clear(&main_root)
+        .and_then(|()| plan_is_approved(&main_root, &id))
         .and_then(|()| full_suite::check(&main_root, &id, full_suite_waiver.as_deref()))
         .and_then(|()| ci_door::check(&main_root, &id));
     if let Err(message) = doors {

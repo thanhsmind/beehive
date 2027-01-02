@@ -1451,3 +1451,18 @@ pub(super) fn record_worker(flags: &[&str]) -> ExitCode {
     }
     ExitCode::SUCCESS
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn limits_refuse_at_the_limit_and_depth_never_reads_occupancy() {
+        let limits = super::HerdingLimits { concurrency: Some(2), depth: Some(1) };
+        let refusal = |depth: u64, live: usize| {
+            super::limits_refusal(limits, depth, false, None, 0, || super::wave_ledger::Occupancy::Live(live))
+        };
+        assert_eq!(refusal(0, 2).expect("at the limit refuses")["reason"], "limits.concurrency");
+        assert_eq!(refusal(0, 1), None);
+        let deep = super::limits_refusal(limits, 1, false, None, 0, || panic!("occupancy was read"));
+        assert_eq!(deep.expect("at the depth refuses")["reason"], "limits.depth");
+    }
+}

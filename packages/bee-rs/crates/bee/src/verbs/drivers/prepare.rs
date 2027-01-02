@@ -1039,9 +1039,11 @@ pub(crate) fn bundle_learned_lines(
             _ => Vec::new(),
         };
         let mut lines = Vec::new();
+        let plan = format!("docs/history/{work}/plan.md");
         for entry in &entries {
             let path = tpl(vget(entry, "path"));
-            if read_first.contains(&path) {
+            let path = path.split(" + ").filter(|part| *part != plan).collect::<Vec<_>>().join(" + ");
+            if path.is_empty() || read_first.contains(&path) {
                 continue; // read_first stays authoritative — never duplicated
             }
             // `titles.get(entry.path) || entry.path.slice(lastIndexOf('/') + 1)`
@@ -2101,6 +2103,11 @@ fn undeclared_agent_reason(cfg: &Value, name: &str) -> Option<String> {
     }
 }
 
+fn plan_changed_of_cell(root: &Path, cell: &Value) -> Option<String> {
+    let feature = cell.get("feature").and_then(Value::as_str)?;
+    crate::verbs::state_group::plan_changed_refusal(root, feature)
+}
+
 /// provenance: dispatch-prepare.mjs prepareDispatch(root, {...}). Throws only
 /// on a malformed CALL; every legitimate cli-shaped / unconfigured-advisor /
 /// native-unavailable / claim-ownership resolution is a typed {ok:false}
@@ -2453,6 +2460,16 @@ pub(crate) fn prepare_dispatch_wire_out(
             r.insert("code".into(), Value::String(refusal.code.to_string()));
             r.insert("cell".into(), Value::String(cell_id.to_string()));
             r.insert("fix".into(), Value::String(refusal.message));
+            return Ok(Prepared::Value(Value::Object(r)));
+        }
+        if let Some(why) = plan_changed_of_cell(root, &loaded) {
+            let mut r = Map::new();
+            r.insert("ok".into(), Value::Bool(false));
+            r.insert("type".into(), Value::String("refused".into()));
+            r.insert("reason".into(), Value::String("plan_changed_after_approval".into()));
+            r.insert("code".into(), Value::String("PLAN_CHANGED_AFTER_APPROVAL".into()));
+            r.insert("cell".into(), Value::String(cell_id.to_string()));
+            r.insert("fix".into(), Value::String(why));
             return Ok(Prepared::Value(Value::Object(r)));
         }
         resolved_worker = Some(trimmed);
@@ -4348,6 +4365,9 @@ pub(crate) fn claim_and_reserve_for_dispatch(
     use crate::verbs::cells;
     // ttl/isolate are structurally absent: bee.mjs builds `{id, worker}` plus
     // `session-id` only when one was passed.
+    if let Some(why) = read_cell(root, cell_id).ok().flatten().and_then(|c| plan_changed_of_cell(root, &c)) {
+        return Ok(Err(why));
+    }
     let door = match cells::claim_cell_from_flags(root, cell_id, worker, session_flag, None) {
         Ok(d) => d,
         Err(cells::Fail::Delegate) => return Err((Err2::Ex, false)),

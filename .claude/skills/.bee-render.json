@@ -64,7 +64,7 @@
     },
     {
       "name": "bee-hive",
-      "sha256": "08ec9cf32c79bd9d207d7bf88cb16e8cb04d8eb8dfb638c3f9ed6d8d6d4f6fa4"
+      "sha256": "a4642a26070e7076799f88447538382760d411a9cace47f44f732a2b6ea3ec4a"
     },
     {
       "name": "bee-interrogate",
@@ -72,7 +72,7 @@
     },
     {
       "name": "bee-planning",
-      "sha256": "55b6eb36102ba874187495ff3dff2b091fb13f535c23597813b48adbfef209df"
+      "sha256": "2f609998ae082ed00dc6bbff1db332b44573f7ea5cc5d1dbd0bea5d4b2da7f15"
     },
     {
       "name": "bee-recall",
@@ -96,7 +96,7 @@
     },
     {
       "name": "bee-swarming",
-      "sha256": "cd4191aeb44f33f91881bf2dc5bf48a34801eca0d0871fdbc3d94a12a0027543"
+      "sha256": "7462236e9728b32fad78196f74300bb79bf27eac3bc9bcbd6c7ed65cd08aa3ff"
     },
     {
       "name": "bee-tdd",

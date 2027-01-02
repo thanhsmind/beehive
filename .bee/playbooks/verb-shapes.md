@@ -42,6 +42,7 @@ Read when: a bee verb refused a shape, or you cap, leader-check, merge or releas
 - Claims-table rows take one anchor (`path:line` or `path:a-b`), never comma-separated ranges.
 - Checker cells require a non-empty `files` list and a cited `contract:<name>` decision.
 - To add a new slice to a frozen plan: unapprove shape and execution, rewrite `## Cells — current slice (preview)`, run `bee state plan-rev bump`, derive and verdict every conflict candidate, preview, commit, re-approve, then run `bee cells add`.
+- No new gate for an unchanged plan: `bee cells add` takes a `test`/`review` cell writing only `docs/history/<feature>/`, or a low-risk cell of approved pages; each depends on approved cells.
 - `bee gate --merge --approved true --actor auto --reason "<why>"` is one command: it runs the preview and the conflict derive when they are missing or old, checks, approves and adds the packet cells. Read the packet first.
 
 ## Merge and close

@@ -1135,3 +1135,16 @@ pub fn apply_remove_skill(target_root: &Path, name: &str, writes: &mut Writes) -
     writes.remove_tree(&target_dir);
     None
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn an_older_or_unresolved_source_never_replaces_the_installed_host() {
+        let version = |v: &str| super::VersionState::Resolved(v.to_string());
+        let guard = |source: &super::VersionState| super::host_lib_downgrade_block(source, &version("2.0.0"));
+        assert!(guard(&version("1.9.0")).expect("older is refused").forceable);
+        assert!(guard(&version("2.0.0")).is_none());
+        assert!(guard(&version("2.1.0")).is_none());
+        assert!(!guard(&super::VersionState::Unknown).expect("unresolved is refused").forceable);
+    }
+}

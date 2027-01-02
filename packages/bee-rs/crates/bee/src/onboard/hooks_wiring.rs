@@ -925,3 +925,28 @@ fn bare_repo_relative(command: &str) -> bool {
     }
     false
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_hook_merge_keeps_host_entries_and_replaces_old_bee_entries_once() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join(".claude").join("settings.json");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let entry = |command: &str| serde_json::json!({"hooks": [{"type": "command", "command": command}]});
+        let host = entry(".bee/bin/bee status");
+        let old = entry("node .bee/bin/hooks/bee-session-close.mjs");
+        std::fs::write(&file, serde_json::json!({"hooks": {"Stop": [host, old]}}).to_string()).unwrap();
+
+        let merged = super::merge_repo_settings(&file).unwrap();
+        let value: serde_json::Value = serde_json::from_str(&merged.text).unwrap();
+        let stop = value["hooks"]["Stop"].as_array().unwrap();
+        let rendered = super::render_repo_hook_entries(tmp.path());
+        let bee = rendered.iter().find(|(event, _)| *event == "Stop").unwrap().1.as_array().unwrap();
+        assert_eq!(stop[0], host);
+        assert_eq!(&stop[1..], &bee[..]);
+
+        std::fs::write(&file, &merged.text).unwrap();
+        assert!(!super::merge_repo_settings(&file).unwrap().changed);
+    }
+}

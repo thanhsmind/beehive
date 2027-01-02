@@ -136,8 +136,8 @@ Standard/high-risk: run `bee gate --preview` first to parse the cell packet from
 line of each cells-preview row — never the full preview table. Then say why
 this size and the cost if the shape is wrong, link the plan, and send the
 scope message (done, not done, know, the answer needed). Stop. After the
-answer, `bee gate --name context`, then `bee gate --merge --actor auto`;
-`plan.md` freezes — a stamp may follow, a content edit may not.
+answer, `bee gate --name context`, then `bee gate --merge --actor auto`.
+Frozen. To edit: `bee gate --merge --approved false`, reapprove.
 
 Tiny/small merge shape and execution: draft the cell(s), run `bee gate --preview` (or include valid preview packets), preview them in the
 report — never persist-then-preview — then record both with
@@ -186,7 +186,8 @@ implementer owns only the existing test edits its change forces. The tester
 proves the result: it names the existing checks first, what each proves and
 what stays open, and adds only for a material gap
 (`.bee/expertise/tests.md`). Plan the cell when the lane is high-risk, the route
-carries a hard-gate flag, a declared path is protected, or you cannot expect a
+carries a hard-gate flag, a declared path is protected (a `docs/` page: only by a
+rigor floor), or you cannot expect a
 small low-risk diff; the `standard` label alone does not ask for it. When the
 risk is high, you can split the check into two cells, `test` and `review`. A
 docs-only cell that owes the check gets a second

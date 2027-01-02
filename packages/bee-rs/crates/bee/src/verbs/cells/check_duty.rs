@@ -66,8 +66,27 @@ fn protected_word(word: &str) -> bool {
     })
 }
 
+pub(crate) fn docs_page(path: &str) -> bool {
+    let path = super::normalize_cell_path(path);
+    path.starts_with("docs/")
+        && path.ends_with(".md")
+        && !path.contains(['*', '?', '['])
+        && !path.split('/').any(|part| part == "..")
+}
+
+fn docs_glob(path: &str) -> bool {
+    path.starts_with("docs/") && path.contains(['*', '?', '['])
+}
+
+fn pages_only(files: &[String]) -> bool {
+    !files.is_empty() && files.iter().all(|file| docs_page(file))
+}
+
 pub(crate) fn protected_path(path: &str) -> bool {
     let path = super::normalize_cell_path(path);
+    if docs_page(&path) {
+        return false;
+    }
     let chars: Vec<char> = path.chars().collect();
     HARNESS_GLOBS
         .iter()
@@ -81,6 +100,18 @@ pub(crate) fn risky_path(root: &Path, files: &[String]) -> Option<String> {
         .find(|file| protected_path(file))
         .cloned()
         .or_else(|| rigor_floor_hits(root, files).into_iter().find(|hit| hit.min_lane == "high-risk").map(|hit| hit.path))
+}
+
+pub(crate) fn high_risk_work(root: &Path, feature: &str, cell: &Value, files: &[String]) -> bool {
+    let lanes = feature_lanes(root, feature);
+    let own = cell.get("lane").and_then(Value::as_str).unwrap_or("");
+    let unknown_or_high = |lane: &str| lane == "high-risk" || rigor_lane_rank(lane).is_none();
+    lanes.is_empty()
+        || unknown_or_high(own)
+        || lanes.iter().any(|lane| unknown_or_high(lane))
+        || route_flags(root, feature)
+            .is_none_or(|flags| flags.iter().any(|f| HARD_GATE_ROUTE_FLAGS.contains(&f.as_str())))
+        || !rigor_floor_hits(root, files).is_empty()
 }
 
 pub(crate) fn counted_path(path: &str) -> bool {
@@ -149,11 +180,12 @@ pub(crate) fn decide(facts: &Facts) -> Option<Why> {
         return Some(Why::HardFlag(flag.clone()));
     }
     let standard = lanes().any(|lane| lane == "standard");
+    let pages = pages_only(&facts.own_files);
     if standard {
         match &facts.route_flags {
             None => return Some(Why::NoRoute),
             Some(flags) => {
-                if let Some(flag) = flags.first() {
+                if let Some(flag) = flags.first().filter(|_| !pages) {
                     return Some(Why::RouteFlag(flag.clone()));
                 }
             }
@@ -173,7 +205,7 @@ pub(crate) fn decide(facts: &Facts) -> Option<Why> {
         }
     }
     let code = !facts.own_files.iter().all(|file| super::proof::is_docs_path(file));
-    ((standard || code) && !facts.merge_door).then_some(Why::NoMergeDoor)
+    (((standard && !pages) || code) && !facts.merge_door).then_some(Why::NoMergeDoor)
 }
 
 pub(crate) struct Evidence {
@@ -282,16 +314,34 @@ impl Evidence {
     pub(crate) fn facts(&self, cell: &Value, merge_door: bool) -> Facts {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         let committed = self.committed(id);
-        let own_files = self.cell_changes(cell, committed.as_deref().unwrap_or_default(), true);
+        let counts = committed.as_deref().unwrap_or_default();
+        let real = self.cell_changes(cell, counts, false);
+        let mut own_files = self.cell_changes(cell, counts, true);
+        if !real.is_empty() {
+            own_files.retain(|file| real.contains(file) || !docs_glob(file));
+        }
+        let pages = pages_only(&own_files);
         let in_diff = self.worktree.iter().flatten().flatten().map(|count| count.path.clone());
-        let union: Vec<String> = own_files.iter().cloned().chain(in_diff.filter(|file| counted_path(file))).collect();
+        let in_scope = in_diff.filter(|file| counted_path(file) && !pages);
+        let union: Vec<String> = own_files.iter().cloned().chain(in_scope).collect();
+        let protected = if pages {
+            rigor_floor_hits(&self.root, &own_files).into_iter().next().map(|hit| hit.path)
+        } else {
+            risky_path(&self.root, &union)
+        };
+        let diff = self.worktree.as_ref().map(|diff| {
+            diff.as_ref().map(|counts| {
+                counts.iter().filter(|count| !pages || own_files.contains(&count.path)).cloned().collect()
+            })
+        });
+        let diff: Option<Result<Vec<LineCount>, String>> = diff.map(|diff| diff.map_err(String::clone));
         let unreadable = self.worktree.as_ref().and_then(|diff| diff.as_ref().err()).or(committed.as_ref().err()).cloned();
         Facts {
             lane: cell.get("lane").and_then(Value::as_str).unwrap_or("").to_string(),
             feature_lanes: self.feature_lanes.clone(),
             route_flags: self.route_flags.clone(),
-            protected: risky_path(&self.root, &union),
-            lines: final_diff_lines(self.worktree.as_ref(), committed.as_deref()),
+            protected,
+            lines: final_diff_lines(diff.as_ref(), committed.as_deref()),
             own_files,
             unreadable,
             merge_door,
@@ -355,6 +405,16 @@ mod tests {
             change(&mut kept);
             assert!(decide(&kept).is_some(), "case {case}");
         }
+        let mut page = facts();
+        page.own_files = vec!["docs/knowledge/gates.md".into()];
+        page.route_flags = Some(vec!["multi-domain".into()]);
+        page.merge_door = false;
+        assert_eq!(decide(&page), None);
+        page.lines = Ok(SMALL_DIFF_LINES);
+        assert_eq!(decide(&page), Some(Why::LargeDiff(SMALL_DIFF_LINES)));
+        page.lines = Ok(1);
+        page.route_flags = None;
+        assert_eq!(decide(&page), Some(Why::NoRoute));
     }
 
     #[test]
@@ -394,7 +454,7 @@ mod tests {
         ] {
             assert!(protected_path(path), "{path}");
         }
-        for path in ["src/label.rs", "src/author.rs", "src/investigate.rs", "README.md", "src/blocking.rs"] {
+        for path in ["src/label.rs", "src/author.rs", "src/investigate.rs", "README.md", "src/blocking.rs", "docs/knowledge/gate-guard.md"] {
             assert!(!protected_path(path), "{path}");
         }
     }
@@ -431,10 +491,21 @@ mod tests {
         cell("old", json!({"check_rule": null}));
         assert_eq!(door().unpaired, ["old"]);
 
+        cell("page", json!({"files": ["docs/knowledge/gate-guard.md"]}));
+        commit("docs/knowledge/gate-guard.md", "page\n\ncell: page");
         commit("src/hooks/write_guard.rs", "guard with no cell");
         let mut owed = door().unpaired;
         owed.sort();
         assert_eq!(owed, ["a", "old"]);
+
+        cell("glob", json!({"files": ["docs/knowledge/**", "docs/history/f/delivery.md"]}));
+        commit("docs/knowledge/globbed.md", "globbed\n\ncell: glob");
+        cell("mixed", json!({"files": ["docs/knowledge/**", "src/other.rs"]}));
+        commit("docs/knowledge/mixed.md", "mixed page\n\ncell: mixed");
+        commit("src/other.rs", "mixed code\n\ncell: mixed");
+        let mut owed = door().unpaired;
+        owed.sort();
+        assert_eq!(owed, ["a", "mixed", "old"]);
 
         cell("t", json!({"role": "test", "files": [], "trace": {"files_changed": ["tests/x.rs"]}}));
         assert_eq!(door().unread, ["t"]);
