@@ -398,10 +398,12 @@ pub(crate) fn judge(root: &Path, cell: &Value, verdict_map: &Map<String, Value>,
     let evidence = collect_evidence(root, feature, worktree.as_deref());
     let files = evidence.cell_files(cell).map_err(|why| refusal(id, format!("stale evaluation: {why}")))?;
     let audited = content(checkout, &commit, &files).map_err(|why| refusal(id, format!("stale evaluation: {why}")))?;
-    let upheld = match record.passes.as_slice() {
-        [.., before, _] if before.ruling.as_ref().is_some_and(|ruled| ruled.ruling == Ruling::Uphold) => before.evaluations.last(),
-        _ => None,
-    };
+    let upheld = record
+        .passes
+        .split_last()
+        .and_then(|(_, earlier)| earlier.iter().rev().find_map(|p| p.ruling.as_ref().map(|ruled| (ruled.ruling, p))))
+        .filter(|(ruling, _)| *ruling == Ruling::Uphold)
+        .and_then(|(_, p)| p.evaluations.last());
     let audited_as = |last: &Evaluation| content(checkout, &last.commit, &files).is_ok_and(|previous| previous == audited);
     let same_content = pass.evaluations.last().is_some_and(audited_as);
     let upheld_content = upheld.is_some_and(audited_as);
@@ -810,6 +812,24 @@ mod tests {
         assert!(matches!(judged(fresh(), Ruling::Uphold, "NEEDS_REVISION", &found_on), Ok(Judged::Recorded { .. })));
         assert!(matches!(judged(fresh(), Ruling::Overrule, "PASS", &found_on), Ok(Judged::Recorded { .. })));
         assert!(matches!(judged(reviewed(), Ruling::Uphold, "PASS", &found_on), Err(Fail::Thrown(why)) if why.contains("upheld")));
+        write(root, ".bee/cells/u.json", &json!({"id": "u", "feature": "f", "role": "test", "status": "open", "deps": ["p"]}).to_string());
+        let third = |check: &str, middle: Option<Ruling>| {
+            let mut ruled = disputed.clone();
+            ruled.ruling = Some(Ruled { ruling: Ruling::Uphold, reason: "r".into(), at: "now".into() });
+            let mut between = fresh();
+            between.ruling = middle.map(|ruling| Ruled { ruling, reason: "r".into(), at: "now".into() });
+            let last = Pass::new(3, check.into(), Some("r".into()), "now".into());
+            let cell = json!({"id": "p", "feature": "f", "check_rule": 1, "files": ["src/a.rs"],
+                "trace": {"acceptance": {"schema": SCHEMA, "passes": [ruled, between, last]}}});
+            let map = json!({"verdict": "PASS", "checks": []});
+            let extras = Extras { commit: Some(found_on.clone()), check_cell: Some(check.into()), ..Extras::default() };
+            judge(root, &cell, map.as_object().unwrap(), &extras)
+        };
+        for check in ["t", "u"] {
+            assert!(matches!(third(check, None), Err(Fail::Thrown(why)) if why.contains("upheld")), "{check}");
+            assert!(matches!(third(check, Some(Ruling::Overrule)), Ok(Judged::Recorded { .. })), "{check}");
+        }
+        std::fs::remove_file(root.join(".bee/cells/u.json")).unwrap();
         write(root, "src/a.rs", "repair");
         git(root, &["commit", "-qam", "repair"]);
         let repaired = resolve_commit(root, "HEAD").unwrap();
