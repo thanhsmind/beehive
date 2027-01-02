@@ -1,0 +1,242 @@
+{
+  "id": "vgr-10",
+  "feature": "verify-gap-repair",
+  "title": "Remove the text that permits a stamp in an approved plan",
+  "lane": "standard",
+  "role": "code",
+  "deps": [
+    "vgr-8"
+  ],
+  "decisions": [
+    "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+    "skills/bee-planning/SKILL.md",
+    "skills/bee-planning/references/plan-artifact.md",
+    ".claude/skills/**",
+    ".agents/skills/**",
+    ".claude-plugin/**",
+    ".codex-plugin/**",
+    ".bee/bin/**",
+    ".bee/onboarding.json",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Two lines still permit a write into an approved plan.md: skills/bee-planning/SKILL.md (\"a stamp may follow\") and references/plan-artifact.md (the approved_gate2 stamp). Make both say in the same length or less that an approved plan takes no write and that a change goes through bee gate --merge --approved false and a new approval. Change nothing else. Then run dev regen with the program of this worktree and commit the tracked copies.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+    "why": "The text sends a reader into a refusal.",
+    "truths": [
+      "No active text permits a write into an approved plan"
+    ],
+    "out_of_scope": [
+      "Rust"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "Never run the full suite inside the cell",
+      "No merge, push or release"
+    ],
+    "source_quotes": [
+      "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+    ]
+  },
+  "behavior_change": false,
+  "regen_obligation_ack": "The verify runs the same manifest check with the program built in this worktree.",
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-words",
+    "outcome": "No active text now permits a write into an approved plan; cell verify green. 48e332da5",
+    "files_changed": [
+      ".agents/skills/.bee-render.json",
+      ".agents/skills/bee-hive/references/routing-and-contracts.md",
+      ".agents/skills/bee-planning/SKILL.md",
+      ".agents/skills/bee-planning/references/plan-artifact.md",
+      ".claude-plugin/skills/.bee-render.json",
+      ".claude-plugin/skills/bee-hive/references/routing-and-contracts.md",
+      ".claude-plugin/skills/bee-planning/SKILL.md",
+      ".claude-plugin/skills/bee-planning/references/plan-artifact.md",
+      ".claude/skills/.bee-render.json",
+      ".claude/skills/bee-hive/references/routing-and-contracts.md",
+      ".claude/skills/bee-planning/SKILL.md",
+      ".claude/skills/bee-planning/references/plan-artifact.md",
+      ".codex-plugin/skills/.bee-render.json",
+      ".codex-plugin/skills/bee-hive/references/routing-and-contracts.md",
+      ".codex-plugin/skills/bee-planning/SKILL.md",
+      ".codex-plugin/skills/bee-planning/references/plan-artifact.md",
+      "docs/handbook/stages/planning.md",
+      "docs/history/codex-harness-hardening/release-manifest.json",
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+      "skills/bee-hive/references/routing-and-contracts.md",
+      "skills/bee-planning/SKILL.md",
+      "skills/bee-planning/references/plan-artifact.md"
+    ],
+    "deviations": [
+      "sync-ack: The plan left the prediction empty; the touched skill files are the scope of the cell, and the Leader allowed the hive line by an answer."
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T08:33:56.643Z",
+    "behavior_change": false,
+    "verification_evidence": "bee test --cell vgr-10 — green:static — text and rendered copies only",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+    "claimed_at": "2027-01-02T08:27:53.879Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T08:32:29.236Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "56754f426a0e433c8130db009dac3ccbd6b2710e",
+      "tests_run": 38
+    },
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md"
+    ],
+    "sync_ack": "The plan left the prediction empty; the touched skill files are the scope of the cell, and the Leader allowed the hive line by an answer.",
+    "no_mistakes": true,
+    "knowledge_used": [
+      {
+        "path": "docs/knowledge/areas/workflow-state/gates.md",
+        "changed": "a later stamp also asks for a new approval, so the stamp text was removed"
+      }
+    ],
+    "no_principles_used": true,
+    "changed_lines": 31,
+    "report": {
+      "outcome": "No active text now permits a write into an approved plan; cell verify green. 48e332da5",
+      "commit": "48e332da50ba8600e0e95347ff37f1a9ca6cfd62",
+      "files": [
+        ".agents/skills/.bee-render.json",
+        ".agents/skills/bee-hive/references/routing-and-contracts.md",
+        ".agents/skills/bee-planning/SKILL.md",
+        ".agents/skills/bee-planning/references/plan-artifact.md",
+        ".claude-plugin/skills/.bee-render.json",
+        ".claude-plugin/skills/bee-hive/references/routing-and-contracts.md",
+        ".claude-plugin/skills/bee-planning/SKILL.md",
+        ".claude-plugin/skills/bee-planning/references/plan-artifact.md",
+        ".claude/skills/.bee-render.json",
+        ".claude/skills/bee-hive/references/routing-and-contracts.md",
+        ".claude/skills/bee-planning/SKILL.md",
+        ".claude/skills/bee-planning/references/plan-artifact.md",
+        ".codex-plugin/skills/.bee-render.json",
+        ".codex-plugin/skills/bee-hive/references/routing-and-contracts.md",
+        ".codex-plugin/skills/bee-planning/SKILL.md",
+        ".codex-plugin/skills/bee-planning/references/plan-artifact.md",
+        "docs/handbook/stages/planning.md",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "docs/knowledge/areas/workflow-state/cells-authoring-and-revision.md",
+        "skills/bee-hive/references/routing-and-contracts.md",
+        "skills/bee-planning/SKILL.md",
+        "skills/bee-planning/references/plan-artifact.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test pointer_integrity --test skill_command_refs --test repository_text_rules --test agent_text_unhobbled && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:unit — bee test --cell vgr-10 — green:static — text and rendered copies only",
+      "deviations": [],
+      "knowledge_used": [
+        "docs/knowledge/areas/workflow-state/gates.md — a later stamp also asks for a new approval, so the stamp text was removed"
+      ],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [],
+      "unknowns": [],
+      "found": [
+        "docs/handbook/stages/planning.md says an approved plan is never reopened and does not name the route through bee gate --merge --approved false"
+      ],
+      "patch_id": "742c438961fef601c82498c52d6963938ab24c9d"
+    },
+    "reaction": "confirm",
+    "skipped": [],
+    "unknowns": [],
+    "found": [
+      "docs/handbook/stages/planning.md says an approved plan is never reopened and does not name the route through bee gate --merge --approved false"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "vgr-9",
+          "opened_at": "2027-01-02T08:39:44.074Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "9ce1c2c90d06400e57321b998d1381d85b01f351d26b85227f7670b49ce1f404",
+              "commit": "f39307df00ed7ea76a64be2da54c5fe30d71d6a9",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T08:39:44.250Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "no-skill-text-permits-a-write",
+            "status": "PASS",
+            "evidence": "commit 48e332da5: a search of skills, handbook and knowledge for the stamp permission finds none; the three changed skill texts read"
+          },
+          {
+            "id": "copies-match",
+            "status": "PASS",
+            "evidence": "commit 48e332da5: the three changed skill files are byte-equal in .agents, .claude, .claude-plugin and .codex-plugin"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T08:39:44.066Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "No active text permits a write into an approved plan",
+            "artifact": "skills/bee-planning/SKILL.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T08:39:44.347Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 64403,
+    "cached": 531531,
+    "total": 595934,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 64403,
+        "cached": 531531,
+        "total": 595934
+      }
+    },
+    "jobs": [
+      "job-1798878475113-111256-1"
+    ]
+  }
+}

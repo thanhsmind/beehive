@@ -1,0 +1,149 @@
+{
+  "id": "vgr-4",
+  "feature": "verify-gap-repair",
+  "title": "Check the changed pages against the code",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "vgr-3"
+  ],
+  "decisions": [
+    "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+    "15df9de8-de4b-4ef8-ae05-3b911fc4631f",
+    "bcc3f202-8510-492d-8d39-ed32d38b1709"
+  ],
+  "files": [
+    "docs/history/verify-gap-repair/reports/vgr-4.md"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md",
+    "docs/history/verify-gap-repair/delivery.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read the diff of docs/knowledge from beb91b8c7 to HEAD and delivery.md. Check each changed sentence one time against the code: the two lines of the verify-pipeline page against .bee/config.json and the new tests, and the five unguarded_reason values against the tests that exist now (git grep for a test that does what the value says is not checked). Check the commits and the table of delivery.md against git log and reports/vgr-2.md; the affected times are from the record of the Leader, and the last one is in .bee/logs/test-results.json of the worktree. Write reports/vgr-4.md in at most 25 lines: one row for each claim with its evidence, and a judge-verdict/1 block for vgr-3. Commit it first, then run bee test --cell vgr-4. Repair nothing and add no test.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+  "must_haves": {
+    "why": "Pages that say a check exists or is missing steer later work, and the writer of a page must not be the one who accepts it.",
+    "truths": [
+      "The report names the evidence for each changed sentence",
+      "Each sentence that is not true is named"
+    ],
+    "out_of_scope": [
+      "A repair of a page",
+      "Program code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No merge, push or release",
+      "Never run the full suite"
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-recheck",
+    "outcome": "vgr-3 PASS on both criteria; the two corrected sentences are true at e20b2a52c; commit 2295d62f953d231a85a50f1488a2d3105267aa90",
+    "files_changed": [
+      "docs/history/verify-gap-repair/reports/vgr-4.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-02T07:30:06.253Z",
+    "behavior_change": false,
+    "verification_evidence": "the changed unguarded_reason values are checked by this target",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures",
+    "claimed_at": "2027-01-02T07:29:15.275Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T07:29:55.112Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "8e082aa468c4d4c89b67268b65b2ed57f378915f",
+      "tests_run": 15
+    },
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "changed_lines": 10,
+    "report": {
+      "outcome": "vgr-3 PASS on both criteria; the two corrected sentences are true at e20b2a52c; commit 2295d62f953d231a85a50f1488a2d3105267aa90",
+      "commit": "2295d62f953d231a85a50f1488a2d3105267aa90",
+      "files": [
+        "docs/history/verify-gap-repair/reports/vgr-4.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures — green:unit — the changed unguarded_reason values are checked by this target",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — not run in this cell, the Leader runs it before the merge",
+        "rows 1, 3 to 9, 12 and 13 — kept from the first check, as the reopen reason asks",
+        "control-bee smoke — not run; no criterion needs it"
+      ],
+      "unknowns": [
+        "the clippy, test and total times of the affected runs on d3c1fd30f and b6d64ddeb rest only on the record of the Leader"
+      ],
+      "patch_id": "02e75701c31257327f9facc0bf481f3594bce61e"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — not run in this cell, the Leader runs it before the merge",
+      "rows 1, 3 to 9, 12 and 13 — kept from the first check, as the reopen reason asks",
+      "control-bee smoke — not run; no criterion needs it"
+    ],
+    "unknowns": [
+      "the clippy, test and total times of the affected runs on d3c1fd30f and b6d64ddeb rest only on the record of the Leader"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T07:29:07.342Z",
+    "reopened_reason": "The Leader corrected the two untrue sentences of rows 2 and 10 (overview.md line 36; the Commits and How to go back parts of delivery.md). Check only those sentences again on the present HEAD, update rows 2 and 10, the result line and the vgr-3 judge block with the present commit, and keep the other rows.",
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report names the evidence for each changed sentence",
+            "artifact": "docs/history/verify-gap-repair/reports/vgr-4.md"
+          },
+          {
+            "requirement": "Each sentence that is not true is named",
+            "artifact": "docs/history/verify-gap-repair/reports/vgr-4.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T07:30:17.955Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 170363,
+    "cached": 1075488,
+    "total": 1245851,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 170363,
+        "cached": 1075488,
+        "total": 1245851
+      }
+    },
+    "jobs": [
+      "job-1798874773487-65731-1",
+      "job-1798874956081-69635-1"
+    ]
+  }
+}

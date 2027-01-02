@@ -1,0 +1,228 @@
+{
+  "id": "vgr-8",
+  "feature": "verify-gap-repair",
+  "title": "Refuse work on a plan that changed after its approval",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/**",
+    "docs/knowledge/areas/workflow-state/gates.md"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build D7. One function in plan_packets.rs answers for a feature: None, or the refusal text with PLAN_CHANGED_AFTER_APPROVAL. It reads the approved packet (not the preview), the shape gate of the lane or state record and the bytes at advisor_plan_path; reuse gates_approved_with_plan and the helpers beside it. Call it in dispatch prepare for a cell (before a claim is made), in the one place that caps a cell (so finish, cap and --from-job share it) and in bee worktree merge before anything is written. A feature with no approved packet, or with the shape gate taken back, passes at once. An unreadable record or plan refuses. Check how advisor_plan_path finds the plan while the worktree is granted, and that the merge door compares the plan of the worktree. The text names both ways out with the exact commands: git checkout of the file, or bee gate --merge --approved false, edit, bee gate --merge --approved true. Extend the in-memory test that exists in plan_packets.rs: same bytes pass, changed bytes and a missing file refuse, gate taken back passes, a new approval passes. Two thin lines in gates.md.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+    "why": "A script changed a frozen plan and no door saw it: the next worker would have worked on a plan that nobody approved.",
+    "truths": [
+      "A cell cannot be dispatched or capped, and the worktree cannot merge, when plan.md differs from the approved plan",
+      "The refusal names how to restore the file and how to change the plan with an approval, and both ways work",
+      "A feature with no approved packet works as before"
+    ],
+    "out_of_scope": [
+      "Reading scripts in the write guard",
+      "The close door"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "Never run the full suite inside the cell",
+      "No merge, push or release"
+    ],
+    "source_quotes": [
+      "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-freeze",
+    "outcome": "Dispatch, cap and worktree merge refuse a changed plan with PLAN_CHANGED_AFTER_APPROVAL; commit a8a37747f",
+    "files_changed": [
+      "docs/knowledge/areas/workflow-state/gates.md",
+      "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+      "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+      "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+    ],
+    "deviations": [
+      "sync-ack: vgr-10 changes the skill text of this area."
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T08:27:37.910Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — extended the plan_packets in-memory test, 85 passed",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+    "claimed_at": "2027-01-02T08:23:39.517Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T08:26:36.497Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "683f8fa7f4b75cc70d7b15adcc6430fbb153a609",
+      "tests_run": 85
+    },
+    "knowledge_delta": [
+      "docs/knowledge/areas/workflow-state/gates.md"
+    ],
+    "sync_ack": "vgr-10 changes the skill text of this area.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-single-source-of-truth",
+        "changed": "one record reader serves gates_approved_with_plan and the new check"
+      }
+    ],
+    "changed_lines": 141,
+    "report": {
+      "outcome": "Dispatch, cap and worktree merge refuse a changed plan with PLAN_CHANGED_AFTER_APPROVAL; commit a8a37747f",
+      "commit": "a8a37747f7d4e057b0bd57fa01d3c8016b90f93c",
+      "files": [
+        "docs/knowledge/areas/workflow-state/gates.md",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+        "packages/bee-rs/crates/bee/src/verbs/worktree/handlers.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — extended the plan_packets in-memory test, 85 passed",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [
+        "bee-principle-single-source-of-truth — one record reader serves gates_approved_with_plan and the new check"
+      ],
+      "reaction": "confirm",
+      "skipped": [
+        "sandbox run of dispatch, cap, merge and both ways out — owned by vgr-9"
+      ],
+      "unknowns": [
+        "the three call sites and the worktree plan resolution were read, not run"
+      ],
+      "found": [
+        "plan-artifact.md still permits an approved_gate2 stamp after approval, which D7 now refuses"
+      ],
+      "patch_id": "04677937fd179719f52b48e18d8dcc83dd76dc4f"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "sandbox run of dispatch, cap, merge and both ways out — owned by vgr-9"
+    ],
+    "unknowns": [
+      "the three call sites and the worktree plan resolution were read, not run"
+    ],
+    "found": [
+      "plan-artifact.md still permits an approved_gate2 stamp after approval, which D7 now refuses"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "vgr-9",
+          "opened_at": "2027-01-02T08:39:43.877Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "b3df3eac4bb5fd0a339db28a61ee98b27f10b63c8e3b41317fc039a6aa83d102",
+              "commit": "f39307df00ed7ea76a64be2da54c5fe30d71d6a9",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T08:39:44.043Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "changed-plan-refused-at-three-doors",
+            "status": "PASS",
+            "evidence": "commit 48e332da5: dispatch, cap and worktree merge refuse with PLAN_CHANGED_AFTER_APPROVAL after the script edit; cell status, reservations and main are unchanged; the old program passes all three"
+          },
+          {
+            "id": "both-ways-out-work",
+            "status": "PASS",
+            "evidence": "commit 48e332da5: dispatch claims the cell after the restore, and again after gate back, edit and a new approval; the merge then passes"
+          },
+          {
+            "id": "compare-is-tested",
+            "status": "PASS",
+            "evidence": "commit 48e332da5: the inverted compare turns added_cell_needs_no_gate_only_for_a_check_or_a_named_page red; code restored"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T08:39:43.870Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A cell cannot be dispatched or capped, and the worktree cannot merge, when plan.md differs from the approved plan",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          },
+          {
+            "requirement": "The refusal names how to restore the file and how to change the plan with an approval, and both ways work",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          },
+          {
+            "requirement": "A feature with no approved packet works as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          }
+        ],
+        "recorded_at": "2027-01-02T08:39:44.297Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 148845,
+    "cached": 1635013,
+    "total": 1783858,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 148845,
+        "cached": 1635013,
+        "total": 1783858
+      }
+    },
+    "jobs": [
+      "job-1798878220739-110270-1"
+    ]
+  }
+}

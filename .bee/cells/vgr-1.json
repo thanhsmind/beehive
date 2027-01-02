@@ -1,0 +1,247 @@
+{
+  "id": "vgr-1",
+  "feature": "verify-gap-repair",
+  "title": "Run the unit tests before a merge and add the missing small ones",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+    "15df9de8-de4b-4ef8-ae05-3b911fc4631f"
+  ],
+  "files": [
+    ".bee/config.json",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/herding/run/resume_tests.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md",
+    ".bee/config.json",
+    "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+    "packages/bee-rs/crates/bee/src/herding/wave.rs",
+    "packages/bee-rs/crates/bee/src/herding/run.rs",
+    "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+    "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "(1) In .bee/config.json, test_impact.always: replace the command that ends with `-p bee --bin bee -- devtools::comment_baseline` by the same command that ends with `-p bee --bin bee`. Change nothing else there. (2) Add the tests below in inline test modules, with the old text from `git show 1352cf61a~1:<same path>` (or verbs/drivers/tests.rs for the wave) as the source of cases. Shorten them: one row for each distinct rule, not each spelling. worker_guard.rs, three tests: mode_a (git push, gh pr create, claude, bee dispatch prepare, `cargo test && git push` and the mcp create_agent tool are refused; gh pr view, git commit, cargo test and Read pass); mode_b (an allowed command passes; a command outside the list, a chained command and a redirect are refused); read_only (rg, git status and a write into the own mailbox pass; rm, sed -i, a redirect into src, `find . -delete`, `git log --output`, an Edit of src and a write into another mailbox are refused). wave_run.rs, two tests: run_rolling_with and limit 2 starts three herding items with at most two live at a time and starts the third (order the fake runner with channels or a counter, no sleep as a proof); a wave whose workers all return no exit code and no output gives state incomplete, empty_wave true and exit code 1. herding/wave.rs, one test of limits_refusal: refused at the limit, passes below it, and a depth refusal never calls the occupancy closure. onboard/skills.rs, one test of host_lib_downgrade_block: an older source is refused and forceable, equal and newer pass, an unresolved version is refused and not forceable. onboard/hooks_wiring.rs, one test: a host entry that calls `.bee/bin/bee status` stays, an old bee hook entry is replaced and not doubled, and a second merge changes nothing. herding/run/resume_tests.rs (a child module of run.rs, one `#[cfg(test)] mod` line in run.rs), at most three tests of execute_continue with a transport whose methods all panic: a cancelled job is refused; a dry run of a job paused by a limit names the result file of the SAME round; a dry run of a job with a finished round 1 names round 2. If a dry run touches the transport, say so and keep only the cases that do not. (3) Run the verify, commit, and cap with `bee test --cell vgr-1` as the run record.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+    "why": "A fault in these paths stays green today, and the unit tests that exist run only after a push.",
+    "truths": [
+      "The affected map names the bee binary one time and with no filter",
+      "Each of the worker guard, the rolling wave, the worker limit, the downgrade guard, the host hook merge and the resume has at least one test that passes",
+      "No line of program code outside test modules changes"
+    ],
+    "out_of_scope": [
+      "Write guard tests",
+      "A repair of a fault that a new test finds: report it to the Leader"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No change of program behavior",
+      "No bee state edited by hand",
+      "Never run the full suite inside the cell",
+      "No merge, push or release",
+      "No removed test file restored whole, no quota, no timing assertion, no new test crate or dependency"
+    ],
+    "owner_words": [
+      "Dùng flow Beehive 2.148.0 trên Lenovo để cải thiện độ tin cậy của verify trong chính Beehive, tận dụng những gì đã có và tránh overtest."
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-coder2",
+    "outcome": "Added two paseo resume tests; 84 passed; b20ad8269a1f519b9b57fb8c38d35d45ef46fefc",
+    "files_changed": [
+      ".bee/config.json",
+      "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+      "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+      "packages/bee-rs/crates/bee/src/herding/wave.rs",
+      "packages/bee-rs/crates/bee/src/herding/run.rs",
+      "packages/bee-rs/crates/bee/src/herding/run/resume_tests.rs",
+      "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+      "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+    ],
+    "deviations": [
+      "sync-ack: Only tests were added; no described behavior changed."
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T07:16:28.583Z",
+    "behavior_change": false,
+    "verification_evidence": "84 passed, 0 failed, all unit tests of the bee binary; bee test --cell vgr-1 green on b20ad8269",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+    "claimed_at": "2027-01-02T07:15:24.391Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T07:16:17.703Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "87387ddd60481fbe468657c584c0bba4f6986ac6",
+      "tests_run": 84
+    },
+    "knowledge_delta": [],
+    "sync_ack": "Only tests were added; no described behavior changed.",
+    "no_mistakes": true,
+    "changed_lines": 38,
+    "report": {
+      "outcome": "Added two paseo resume tests; 84 passed; b20ad8269a1f519b9b57fb8c38d35d45ef46fefc",
+      "commit": "b20ad8269a1f519b9b57fb8c38d35d45ef46fefc",
+      "files": [
+        ".bee/config.json",
+        "packages/bee-rs/crates/bee/src/hooks/worker_guard.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+        "packages/bee-rs/crates/bee/src/herding/wave.rs",
+        "packages/bee-rs/crates/bee/src/herding/run.rs",
+        "packages/bee-rs/crates/bee/src/herding/run/resume_tests.rs",
+        "packages/bee-rs/crates/bee/src/onboard/skills.rs",
+        "packages/bee-rs/crates/bee/src/onboard/hooks_wiring.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — 84 passed, 0 failed, all unit tests of the bee binary; bee test --cell vgr-1 green on b20ad8269",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "red proof of the two new paseo tests — vgr-2",
+        "bee test --affected — vgr-2",
+        "docs/knowledge update — outside the granted file, vgr-3"
+      ],
+      "unknowns": [
+        "that the two new tests turn red when the paseo cancelled check or next round breaks is not yet shown"
+      ],
+      "found": [
+        "the vgr-2 fault list in plan.md breaks execute_continue only; execute_continue_paseo needs its own faults"
+      ],
+      "patch_id": "ccb8734d6fdec36435b28889b73a68a4b95e1dd1"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "red proof of the two new paseo tests — vgr-2",
+      "bee test --affected — vgr-2",
+      "docs/knowledge update — outside the granted file, vgr-3"
+    ],
+    "unknowns": [
+      "that the two new tests turn red when the paseo cancelled check or next round breaks is not yet shown"
+    ],
+    "found": [
+      "the vgr-2 fault list in plan.md breaks execute_continue only; execute_continue_paseo needs its own faults"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T07:15:22.302Z",
+    "reopened_reason": "Broken truth: the resume has no test on the path that this host uses. execute_continue_paseo in herding/run.rs has its own copy of the cancelled check and of the next round, and the new tests call only execute_continue. Keep commit a897e5830 as it is and add at most two tests to herding/run/resume_tests.rs with a small fake PaseoCli (version 0.12.0 and an idle agent): a cancelled paseo job is refused, and a paseo job with a finished round 1 goes to round 2. Use a dry run when that function supports it; else let the fake refuse the send and check the file or the argument that names round 2. Touch no other file. One new commit with the cell trailer. List all files of both commits in files_changed.",
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "vgr-2",
+          "opened_at": "2027-01-02T07:18:50.765Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "95da07b83370521f60a7bba5e6f3f37601fecef133b9e718fb2e566597e0a374",
+              "commit": "b20ad8269a1f519b9b57fb8c38d35d45ef46fefc",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T07:18:50.914Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "map-names-the-binary-once",
+            "status": "PASS",
+            "evidence": "commit b20ad8269: .bee/config.json test_impact.always holds one --bin bee command with no filter"
+          },
+          {
+            "id": "each-path-has-a-test",
+            "status": "PASS",
+            "evidence": "commit b20ad8269: 84 passed, 0 failed; faults 1-11 on a897e5830 and faults 13-14 on b20ad8269 each turned the named test red"
+          },
+          {
+            "id": "no-program-line-changed",
+            "status": "PASS",
+            "evidence": "commit b20ad8269: it changes only resume_tests.rs after a897e5830, and a897e5830 adds lines only in cfg(test) modules and removes one blank line"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T07:18:50.758Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The affected map names the bee binary one time and with no filter",
+            "artifact": ".bee/config.json"
+          },
+          {
+            "requirement": "Each of the worker guard, the rolling wave, the worker limit, the downgrade guard, the host hook merge and the resume has at least one test that passes",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run/resume_tests.rs"
+          },
+          {
+            "requirement": "No line of program code outside test modules changes",
+            "artifact": "packages/bee-rs/crates/bee/src/herding/run.rs"
+          }
+        ],
+        "recorded_at": "2027-01-02T07:18:50.953Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 165520,
+    "cached": 1052071,
+    "total": 1217591,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 165520,
+        "cached": 1052071,
+        "total": 1217591
+      }
+    },
+    "jobs": [
+      "job-1798873523474-5174-1",
+      "job-1798874125680-23377-1"
+    ]
+  }
+}

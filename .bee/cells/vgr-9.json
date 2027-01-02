@@ -1,0 +1,153 @@
+{
+  "id": "vgr-9",
+  "feature": "verify-gap-repair",
+  "title": "Check the frozen plan with the real way around the guard",
+  "lane": "standard",
+  "role": "test",
+  "deps": [
+    "vgr-8",
+    "vgr-10"
+  ],
+  "decisions": [
+    "028049cb-b484-460f-a7e4-7d753114878b"
+  ],
+  "files": [
+    "docs/history/verify-gap-repair/reports/vgr-9.md"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Check one time with the built program in a throwaway sandbox made by control-bee, never the real store. Steps: an approved plan with one open cell in a feature worktree; change plan.md with a script that opens the file (python3 script.txt), as happened in part 2; the PreToolUse hook lets it pass; then dispatch prepare --claim refuses and the cell stays open; worktree merge refuses and changes nothing; a claimed cell does not cap. Then both ways out: restore the file and dispatch works; on a second change take the gate back, edit, approve with gate --merge, and dispatch works. Run the first step also with .bee/bin/bee of main to show the gap. Put one fault in the comparison, name the red test, restore the code. Write reports/vgr-9.md in at most 25 lines with one judge-verdict/1 block for vgr-8 (a FAIL check needs failure_signature). Add a second judge block for vgr-10: no skill text permits a write into an approved plan, and the copies match. Commit it, then run bee test --cell vgr-9. Repair nothing.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+    "why": "The author of a guard must not be the one who accepts it.",
+    "truths": [
+      "The report shows the old gap and the new refusal for the same script",
+      "The report shows that both ways out work",
+      "The program code is the same as the candidate after the run"
+    ],
+    "out_of_scope": [
+      "A repair"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "Never run the full suite inside the cell",
+      "No merge, push or release"
+    ],
+    "source_quotes": [
+      "Sửa nốt lỗ hổng guard plan.md khi khóa mà script đã sửa được, kiểm đúng tình huống và đường sửa hợp lệ. Tự quyết cách làm gọn, tránh overtest."
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-auditor3",
+    "outcome": "The script edit that the old program dispatches, caps and merges is refused at all three doors, and both ways out work; vgr-8 PASS, vgr-10 PASS; 9c02f40c6",
+    "files_changed": [
+      "docs/history/verify-gap-repair/reports/vgr-9.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-02T08:39:27.430Z",
+    "behavior_change": false,
+    "verification_evidence": "the cell verify through bee test --cell vgr-9; the sandbox runs are in the report",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+    "claimed_at": "2027-01-02T08:35:36.453Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T08:38:51.930Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "31cb6c29c8ec7c9f174e2050996f62ee45839bf4",
+      "tests_run": 85
+    },
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 25,
+    "report": {
+      "outcome": "The script edit that the old program dispatches, caps and merges is refused at all three doors, and both ways out work; vgr-8 PASS, vgr-10 PASS; 9c02f40c6",
+      "commit": "9c02f40c63e110aa9a2e6f66e460823df895ac1a",
+      "files": [
+        "docs/history/verify-gap-repair/reports/vgr-9.md"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — the cell verify through bee test --cell vgr-9; the sandbox runs are in the report",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — left to the leader, who runs it one time before the merge",
+        "both ways out on the old program — it has no refusal to leave"
+      ],
+      "unknowns": [
+        "the three call sites have no unit test; only this sandbox run covers them"
+      ],
+      "found": [
+        "When the script's change is already committed, the printed `git checkout -- plan.md` restores nothing and the refusal stays; way out 2 works from there",
+        "The write guard refusal (hooks/write_guard/checks.rs:438) still says 'stamp a revision' for plan-rev bump",
+        "~/.local/state/bee-verify keeps an empty run folder and a current-run pointer of my first launch, which safe-rm refused to delete"
+      ],
+      "patch_id": "815aff624bd034f16bc428b1805fb0fa78390952"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — left to the leader, who runs it one time before the merge",
+      "both ways out on the old program — it has no refusal to leave"
+    ],
+    "unknowns": [
+      "the three call sites have no unit test; only this sandbox run covers them"
+    ],
+    "found": [
+      "When the script's change is already committed, the printed `git checkout -- plan.md` restores nothing and the refusal stays; way out 2 works from there",
+      "The write guard refusal (hooks/write_guard/checks.rs:438) still says 'stamp a revision' for plan-rev bump",
+      "~/.local/state/bee-verify keeps an empty run folder and a current-run pointer of my first launch, which safe-rm refused to delete"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "The report shows the old gap and the new refusal for the same script",
+            "artifact": "docs/history/verify-gap-repair/reports/vgr-9.md"
+          },
+          {
+            "requirement": "The report shows that both ways out work",
+            "artifact": "docs/history/verify-gap-repair/reports/vgr-9.md"
+          },
+          {
+            "requirement": "The program code is the same as the candidate after the run",
+            "artifact": "docs/history/verify-gap-repair/reports/vgr-9.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T08:39:44.320Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 130127,
+    "cached": 1613808,
+    "total": 1743935,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 130127,
+        "cached": 1613808,
+        "total": 1743935
+      }
+    },
+    "jobs": [
+      "job-1798878937304-126647-1"
+    ]
+  }
+}

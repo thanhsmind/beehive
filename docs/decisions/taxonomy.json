@@ -1260,6 +1260,13 @@
     "contract:release-2-147-0",
     "contract:rov-duty",
     "contract:rov-acceptance",
-    "contract:release-2-148-0"
+    "contract:release-2-148-0",
+    "contract:verify-gap-repair",
+    "verify-gap-repair",
+    "acceptance",
+    "contract:vgr-docs-duty",
+    "contract:vgr-docs-input",
+    "contract:vgr-added-cell",
+    "contract:vgr-frozen-plan"
   ]
 }

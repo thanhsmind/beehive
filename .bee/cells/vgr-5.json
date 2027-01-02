@@ -1,0 +1,297 @@
+{
+  "id": "vgr-5",
+  "feature": "verify-gap-repair",
+  "title": "Judge small pages on their own risk and take a check cell without a new plan",
+  "lane": "standard",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "dfb7bf44-6e8b-418a-9f47-cad7d5fd6989",
+    "b63ef81e-3a88-401f-bf43-f0056d1a5210",
+    "4a79ab13-073c-44fe-bfe8-5b848c04fcda"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+    "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+    "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+    "docs/knowledge/areas/workflow-state/gates.md"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Build the three contracts of D3, D4 and D5 in CONTEXT.md. (D3) In check_duty.rs: a Markdown page under docs/ matches no protected word, and decide() judges a cell whose counted files are all such pages on its own files and its own lines (the trailer commits of the cell, or the worktree diff limited to its files, the larger one). A high-risk or unknown lane, a hard-gate flag, a rigor floor, an unreadable diff and 30 lines or more keep the duty; the merge-door reason does not apply to it. (D4) In test_inputs.rs: docs/knowledge/ paths that an impact glob matches are inputs. Check that the merge door and the auto-commit of recorded knowledge in verbs/worktree still work with that. (D5) In check_cell_matches_approved_preview: accept the two kinds of added cell of D5, and let the dispatch door and the model guard find the role of such a cell; adding it to the stored approved packet with a mark and one audit row is the simplest way, inside the same lock as the write of the lane. A later bee cells update must not widen an added cell past D5; read how update treats packet cells first and reuse it. Keep the refusal text for all else and name in it the two kinds that need no gate. Extend the tests that exist in these files; few small cases in memory. Add two or three thin lines to the two knowledge pages.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+  "must_haves": {
+    "why": "A small page change paid for an extra agent and a second plan approval while nothing at risk changed.",
+    "truths": [
+      "A pages-only cell under 30 lines in standard work owes no tester, also when another cell of the feature changed a protected path",
+      "A code cell, a config change, harness text, high-risk work, a hard-gate flag, a large page change and unreadable data still owe the tester",
+      "A knowledge page changed after the last green run asks for a new run at the merge door",
+      "A check cell or a small page cell inside the approved scope can be added and dispatched with no new gate, and each other cell is refused as before",
+      "Each addition is visible in the audit log"
+    ],
+    "out_of_scope": [
+      "The worker brief and the skill texts (vgr-6)"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "Never run the full suite inside the cell",
+      "No merge, push or release",
+      "No change of a duty for code, config, harness text, high-risk work or unreadable data"
+    ],
+    "source_quotes": [
+      "giảm chi phí context và kiểm tra lặp, để leader tự quyết mức kiểm chứng theo rủi ro, nhất là tài liệu nhỏ trong phạm vi đã duyệt không phải thêm tester và duyệt lại kế hoạch vô ích. Giữ độ tin cậy, bảo vệ việc rủi ro và bằng chứng kiểm chứng."
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-coder3",
+    "outcome": "A page cell declared with a docs glob is now judged on its real changes; 63677a7e4c2b58b8878e3f3a1aa66c0de1f432f4",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+    ],
+    "deviations": [
+      "sync-ack: vgr-6 changed the skill texts of this area."
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T08:11:04.324Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — touched check_duty.rs; glob case red before the fix, mixed case red with any() in pages_only",
+    "verify_output": "green:unit",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee",
+    "claimed_at": "2027-01-02T08:07:39.909Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T08:10:41.540Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/verify-gap-repair",
+      "inputs_tree": "c0efa27636d12f3bc306dfc07ea7a4c4e5c93edb",
+      "tests_run": 85
+    },
+    "knowledge_delta": [],
+    "sync_ack": "vgr-6 changed the skill texts of this area.",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 20,
+    "report": {
+      "outcome": "A page cell declared with a docs glob is now judged on its real changes; 63677a7e4c2b58b8878e3f3a1aa66c0de1f432f4",
+      "commit": "63677a7e4c2b58b8878e3f3a1aa66c0de1f432f4",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee — green:unit — touched check_duty.rs; glob case red before the fix, mixed case red with any() in pages_only",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "CLI sandbox rerun of row 1 of reports/vgr-7.md — brief bars other bee commands"
+      ],
+      "unknowns": [
+        "the real vgr-3 cell record was not re-judged by a built program; only the same shape in the door test"
+      ],
+      "patch_id": "840d84e5bc878982d6bbea8cf1ef094fcf743b3b"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "CLI sandbox rerun of row 1 of reports/vgr-7.md — brief bars other bee commands"
+    ],
+    "unknowns": [
+      "the real vgr-3 cell record was not re-judged by a built program; only the same shape in the door test"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T08:07:38.532Z",
+    "reopened_reason": "Repair from reports/vgr-7.md, check_duty.rs only, nothing else. (1) A page cell that declares a glob under docs/ (the real vgr-3 declares docs/knowledge/** and docs/history/<f>/delivery.md) still owes a tester, because cell_changes counts the declared glob as a file. When the cell has real changes (files_changed of the trace or a trailer commit), a declared glob that starts with docs/ does not count as a file of the cell in facts(); each other declared entry still counts, and with no real change the duty stays. (2) Add to the existing door test: that glob case is free, and a cell that changed one page and one code file still owes. Show the second one red with any() in place of all() in pages_only, then restore.",
+    "files_source": {
+      "source": "worker",
+      "only_worker": [],
+      "only_commits": [
+        "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs",
+        "docs/knowledge/areas/verify-pipeline/ci-check-release-and-merge-gate.md",
+        "docs/knowledge/areas/workflow-state/gates.md",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
+        "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs"
+      ]
+    },
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "vgr-7",
+          "opened_at": "2027-01-02T08:16:18.487Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 1,
+          "evaluations": [
+            {
+              "key": "b6946d5a0d96983755d5e3023b711dc635070527a23fbe7fdff0ceee4d2e84d6",
+              "commit": "f0e6ae0650f2edd34be5745ffa5f5397310c3758",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T08:16:18.653Z"
+            },
+            {
+              "key": "efcd101ff88e3ea5f9895baf2467a3e11540c570f44cd5a314d67840c90b1327",
+              "commit": "45a617c2202af06f0208c0f19ae0a191fc5d100b",
+              "verdict": "PASS",
+              "counted": true,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T08:41:56.808Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "small-pages-cell-owes-no-tester",
+            "status": "PASS",
+            "evidence": "commit 63677a7e4: row 1 R, a cell that changed 13 lines of one page and declared docs/knowledge/** owes no tester, alone or with a history page; declared by name it was free at c411dc9a1"
+          },
+          {
+            "id": "risky-work-keeps-the-duty",
+            "status": "PASS",
+            "evidence": "commit 63677a7e4: rows 2 R, the mixed cell and the high-risk route still owe, also with a glob; the door test turns red when one page is enough. The 30-line row is from c411dc9a1"
+          },
+          {
+            "id": "knowledge-page-asks-for-a-new-run",
+            "status": "PASS",
+            "evidence": "commit 63677a7e4: reused from c411dc9a1, the code of this rule did not change; row 3, the merge is refused and passes after a new run"
+          },
+          {
+            "id": "added-cell-needs-no-gate-others-refused",
+            "status": "PASS",
+            "evidence": "commit 63677a7e4: reused from c411dc9a1, the code of this rule did not change; rows 4 and 5"
+          },
+          {
+            "id": "addition-is-in-the-audit-log",
+            "status": "PASS",
+            "evidence": "commit 63677a7e4: reused from c411dc9a1, the code of this rule did not change; one gate row for each of the two added cells"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T08:16:18.480Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "small-pages-cell-owes-no-tester",
+            "status": "PASS",
+            "evidence": "commit f39307df0: check_duty.rs is unchanged since 63677a7e4, where row 1 R was free"
+          },
+          {
+            "id": "risky-work-keeps-the-duty",
+            "status": "PASS",
+            "evidence": "commit f39307df0: check_duty.rs is unchanged since 63677a7e4, where rows 2 R still owed"
+          },
+          {
+            "id": "knowledge-page-asks-for-a-new-run",
+            "status": "PASS",
+            "evidence": "commit f39307df0: the input rule is unchanged; the new merge check runs before it and can only refuse; row 3 is reused"
+          },
+          {
+            "id": "added-cell-needs-no-gate-others-refused",
+            "status": "PASS",
+            "evidence": "commit f39307df0: read: the split of gates_approved_with_plan keeps both gates and the digest compare, and refuses an unreadable record; fits_without_gate is unchanged; rows 4 and 5 are reused"
+          },
+          {
+            "id": "addition-is-in-the-audit-log",
+            "status": "PASS",
+            "evidence": "commit f39307df0: record_added_cell is unchanged; one gate row for each added cell, reused from c411dc9a1"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T08:41:56.623Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A pages-only cell under 30 lines in standard work owes no tester, also when another cell of the feature changed a protected path",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+          },
+          {
+            "requirement": "A code cell, a config change, harness text, high-risk work, a hard-gate flag, a large page change and unreadable data still owe the tester",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs"
+          },
+          {
+            "requirement": "A knowledge page changed after the last green run asks for a new run at the merge door",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/test_inputs.rs"
+          },
+          {
+            "requirement": "A check cell or a small page cell inside the approved scope can be added and dispatched with no new gate, and each other cell is refused as before",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          },
+          {
+            "requirement": "Each addition is visible in the audit log",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs"
+          }
+        ],
+        "recorded_at": "2027-01-02T08:16:18.945Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 294683,
+    "cached": 4524779,
+    "total": 4819462,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 294683,
+        "cached": 4524779,
+        "total": 4819462
+      }
+    },
+    "jobs": [
+      "job-1798875837767-73694-1",
+      "job-1798876282473-74959-1",
+      "job-1798877261091-90894-1"
+    ]
+  }
+}

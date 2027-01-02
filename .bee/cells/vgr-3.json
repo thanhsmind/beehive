@@ -1,0 +1,267 @@
+{
+  "id": "vgr-3",
+  "feature": "verify-gap-repair",
+  "title": "Consolidate the knowledge and write the delivery",
+  "lane": "standard",
+  "role": "writer",
+  "deps": [
+    "vgr-1",
+    "vgr-2"
+  ],
+  "decisions": [
+    "b9fecdad-f26a-421f-9a3f-d0f3462b74e7",
+    "15df9de8-de4b-4ef8-ae05-3b911fc4631f"
+  ],
+  "files": [
+    "docs/knowledge/**",
+    "docs/history/verify-gap-repair/delivery.md"
+  ],
+  "read_first": [
+    "docs/history/verify-gap-repair/CONTEXT.md",
+    "docs/knowledge/areas/verify-pipeline/overview.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Read reports/vgr-2.md of this feature. Run `bee knowledge consolidate --feature verify-gap-repair`. Update in place, in as few lines as possible, the verify-pipeline page that says what the affected tests cover: the map now runs all tests of the bee binary, and the paths with new tests. Cite `verify-gap-repair D1` and `verify-gap-repair D2`, each on one line. In docs/knowledge/patterns, five `unguarded_reason` values still name a core case that was removed on 2026-12-27 (search `the core ` and `core merge case`); correct only the false part of each. Write delivery.md: what changed, commits, measured cost from reports/vgr-2.md, how to go back, what stays unchecked. Regenerate the knowledge index with the bee command if the check asks for it.",
+  "verify": ".bee/bin/bee knowledge check",
+  "must_haves": {
+    "why": "The pages say that these paths have no check, and five reasons name cases that are gone.",
+    "truths": [
+      "A reader of the verify-pipeline page learns that the unit tests run before a merge",
+      "No unguarded_reason names a core case as present"
+    ],
+    "out_of_scope": [
+      "A new concept page",
+      "Program code"
+    ],
+    "prohibitions": [
+      "No code comments",
+      "No bee state edited by hand",
+      "No cargo run",
+      "No merge, push or release"
+    ],
+    "owner_words": [
+      "Khi xong báo kết quả thực tế và chi phí kiểm thử quan sát được để anh đánh giá."
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": "vgr-writer2",
+    "outcome": "Five unguarded reasons and delivery.md repaired; critical_signatures 15 passed; commit a4aa6a8d3832a73322983a3e4354c45b62fc700a",
+    "files_changed": [
+      "docs/history/verify-gap-repair/delivery.md",
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+      "docs/knowledge/patterns/20260724-canonical-source-tests-cannot-see-vendoring-drift.md",
+      "docs/knowledge/patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md",
+      "docs/knowledge/patterns/20260818-a-write-placed-before-a-self-check-makes-the.md",
+      "docs/knowledge/patterns/20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has.md"
+    ],
+    "deviations": [],
+    "friction": null,
+    "capped_at": "2027-01-02T07:24:00.183Z",
+    "behavior_change": false,
+    "verification_evidence": "docs only, run through bee test --cell vgr-3; critical_signatures 15 passed, 0 failed",
+    "verify_output": "green:static",
+    "verify_passed": true,
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": ".bee/bin/bee knowledge check",
+    "claimed_at": "2027-01-02T07:22:46.038Z",
+    "knowledge_delta": [
+      "docs/knowledge/areas/verify-pipeline/overview.md",
+      "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+      "docs/knowledge/patterns/20260724-canonical-source-tests-cannot-see-vendoring-drift.md",
+      "docs/knowledge/patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md",
+      "docs/knowledge/patterns/20260818-a-write-placed-before-a-self-check-makes-the.md",
+      "docs/knowledge/patterns/20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has.md"
+    ],
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "principles_used": [
+      {
+        "slug": "bee-principle-one-fact-one-home",
+        "changed": "extended the existing verify-pipeline page instead of adding a concept"
+      }
+    ],
+    "changed_lines": 12,
+    "report": {
+      "outcome": "Five unguarded reasons and delivery.md repaired; critical_signatures 15 passed; commit a4aa6a8d3832a73322983a3e4354c45b62fc700a",
+      "commit": "a4aa6a8d3832a73322983a3e4354c45b62fc700a",
+      "files": [
+        "docs/history/verify-gap-repair/delivery.md",
+        "docs/knowledge/areas/verify-pipeline/overview.md",
+        "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md",
+        "docs/knowledge/patterns/20260724-canonical-source-tests-cannot-see-vendoring-drift.md",
+        "docs/knowledge/patterns/20260807-fix-the-fan-out-not-the-cell-of-it-that-was-reported.md",
+        "docs/knowledge/patterns/20260818-a-write-placed-before-a-self-check-makes-the.md",
+        "docs/knowledge/patterns/20260828-an-allowlist-that-names-a-client-grants-every-subcommand-it-has.md"
+      ],
+      "tests": ".bee/bin/bee knowledge check — green:static — docs only, run through bee test --cell vgr-3; critical_signatures 15 passed, 0 failed",
+      "deviations": [],
+      "reaction": "confirm",
+      "skipped": [
+        "bee test --affected — the Leader adds the final run"
+      ],
+      "unknowns": [
+        "the affected run on the new commit is not run"
+      ],
+      "found": [
+        "delivery.md speaks of one knowledge commit; there are now two",
+        "/tmp/vgr3-after.3811, /tmp/vgr3-before.3811 and /tmp/vgr3.patch.3811 from the first round were reported as not removed"
+      ],
+      "patch_id": "84e883045080a0d3765345df9fee8fd1f08dc345"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "bee test --affected — the Leader adds the final run"
+    ],
+    "unknowns": [
+      "the affected run on the new commit is not run"
+    ],
+    "found": [
+      "delivery.md speaks of one knowledge commit; there are now two",
+      "/tmp/vgr3-after.3811, /tmp/vgr3-before.3811 and /tmp/vgr3.patch.3811 from the first round were reported as not removed"
+    ],
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T07:22:44.058Z",
+    "reopened_reason": "The affected run on b6d64ddeb is red: critical_signatures, unguarded_reasons_are_specific_and_long_enough, says that four unguarded_reason values have fewer than 12 words. Write these values, in double quotes. 20260713-a-guard: the test of both terminal phases was removed, and no automatic check drives the write guard in the second terminal phase. 20260724-canonical-source: the byte comparison of both statusline copies was removed, and no automatic check compares the two copies now. 20260807-fix-the-fan-out: the test that rewrote a bare id label was removed, and no automatic check covers the repaired label of a dispatch. 20260818-a-write-placed: the merge test of a tracked lane file was removed, and no automatic check merges a branch that carries such a file. 20260828-an-allowlist: the test of the supervisor tool allowlist on both transports was removed, and mode_b_passes_only_a_plain_command_on_the_allowlist checks only shell commands. In delivery.md section What stays unchecked, remove the first two bullets (the affected run and clippy on b20ad8269); the Leader adds the final run. To check, run the one text target with: bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --test critical_signatures; this one cargo command is allowed for you. Keep all else. One new commit with the trailer; list the files of both commits.",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A reader of the verify-pipeline page learns that the unit tests run before a merge",
+            "artifact": "docs/knowledge/areas/verify-pipeline/overview.md"
+          },
+          {
+            "requirement": "No unguarded_reason names a core case as present",
+            "artifact": "docs/knowledge/patterns/20260713-a-guard-that-tests-one-state-is-a.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T07:25:09.776Z",
+        "recorded_by": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+        "commit_diff": "checked"
+      }
+    ],
+    "acceptance": {
+      "schema": "acceptance/1",
+      "passes": [
+        {
+          "pass": 1,
+          "check_cell": "vgr-4",
+          "opened_at": "2027-01-02T07:30:17.771Z",
+          "reason": null,
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "421783ffed45359c73018c781e25b03d6b7fdcd264deb58f0f4cbe5809dc8538",
+              "commit": "2295d62f953d231a85a50f1488a2d3105267aa90",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T07:30:17.919Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        },
+        {
+          "pass": 2,
+          "check_cell": "vgr-7",
+          "opened_at": "2027-01-02T08:41:55.775Z",
+          "reason": "Later cells of the feature changed other pages that the glob of vgr-3 counts. vgr-7 checked the pages of vgr-3 again.",
+          "state": "agreed",
+          "rounds": 0,
+          "evaluations": [
+            {
+              "key": "5d03fb9b0b0b7177dfc2fbc0767b71a2839d019b68d9f414f08b67f35279ecfc",
+              "commit": "45a617c2202af06f0208c0f19ae0a191fc5d100b",
+              "verdict": "PASS",
+              "counted": false,
+              "new_evidence": null,
+              "reply": null,
+              "recorded_at": "2027-01-02T08:41:56.602Z"
+            }
+          ],
+          "dispute": null,
+          "ruling": null
+        }
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "reader-learns-unit-tests-run-before-merge",
+            "status": "PASS",
+            "evidence": "commit e20b2a52c: overview.md line 36 says it with a true reason, and test_impact.always in .bee/config.json does it (rows 1 and 2)"
+          },
+          {
+            "id": "no-reason-names-a-core-case",
+            "status": "PASS",
+            "evidence": "commit e20b2a52c: the five pattern pages are the same as at ce3f593fa, where git grep found no core case in an unguarded_reason and all five values were true (rows 4-8)"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T07:30:17.764Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "reader-learns-unit-tests-run-before-merge",
+            "status": "PASS",
+            "evidence": "commit f39307df0: overview.md is unchanged since e20b2a52c, and test_impact.always still runs --bin bee with no filter"
+          },
+          {
+            "id": "no-reason-names-a-core-case",
+            "status": "PASS",
+            "evidence": "commit f39307df0: the five pattern pages are unchanged since e20b2a52c; the one new unit test covers none of the five gaps"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T08:41:56.429Z"
+      }
+    ]
+  },
+  "usage": {
+    "new": 94436,
+    "cached": 573742,
+    "total": 668178,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 94436,
+        "cached": 573742,
+        "total": 668178
+      }
+    },
+    "jobs": [
+      "job-1798874333501-24950-1",
+      "job-1798874566911-50069-1"
+    ]
+  }
+}
