@@ -74,6 +74,10 @@ pub(crate) fn docs_page(path: &str) -> bool {
         && !path.split('/').any(|part| part == "..")
 }
 
+fn docs_glob(path: &str) -> bool {
+    path.starts_with("docs/") && path.contains(['*', '?', '['])
+}
+
 fn pages_only(files: &[String]) -> bool {
     !files.is_empty() && files.iter().all(|file| docs_page(file))
 }
@@ -310,7 +314,12 @@ impl Evidence {
     pub(crate) fn facts(&self, cell: &Value, merge_door: bool) -> Facts {
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("");
         let committed = self.committed(id);
-        let own_files = self.cell_changes(cell, committed.as_deref().unwrap_or_default(), true);
+        let counts = committed.as_deref().unwrap_or_default();
+        let real = self.cell_changes(cell, counts, false);
+        let mut own_files = self.cell_changes(cell, counts, true);
+        if !real.is_empty() {
+            own_files.retain(|file| real.contains(file) || !docs_glob(file));
+        }
         let pages = pages_only(&own_files);
         let in_diff = self.worktree.iter().flatten().flatten().map(|count| count.path.clone());
         let in_scope = in_diff.filter(|file| counted_path(file) && !pages);
@@ -488,6 +497,15 @@ mod tests {
         let mut owed = door().unpaired;
         owed.sort();
         assert_eq!(owed, ["a", "old"]);
+
+        cell("glob", json!({"files": ["docs/knowledge/**", "docs/history/f/delivery.md"]}));
+        commit("docs/knowledge/globbed.md", "globbed\n\ncell: glob");
+        cell("mixed", json!({"files": ["docs/knowledge/**", "src/other.rs"]}));
+        commit("docs/knowledge/mixed.md", "mixed page\n\ncell: mixed");
+        commit("src/other.rs", "mixed code\n\ncell: mixed");
+        let mut owed = door().unpaired;
+        owed.sort();
+        assert_eq!(owed, ["a", "mixed", "old"]);
 
         cell("t", json!({"role": "test", "files": [], "trace": {"files_changed": ["tests/x.rs"]}}));
         assert_eq!(door().unread, ["t"]);
