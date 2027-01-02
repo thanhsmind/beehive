@@ -136,6 +136,7 @@ pub(crate) struct TesterTerms {
     feature: String,
     worktree: Option<std::path::PathBuf>,
     evidence: std::cell::OnceCell<super::Evidence>,
+    named: std::cell::OnceCell<Vec<String>>,
 }
 
 impl TesterTerms {
@@ -149,7 +150,19 @@ impl TesterTerms {
 
     fn acceptance_gap(&self, cell: &Value, cells: &[Value]) -> Option<String> {
         let ids: Vec<&str> = cells.iter().filter_map(|c| c.get("id").and_then(Value::as_str)).collect();
-        super::acceptance_gap(&self.root, cell, self.worktree.as_deref(), self.evidence().cell_files(cell), &ids)
+        let named = || {
+            self.named
+                .get_or_init(|| {
+                    cells
+                        .iter()
+                        .filter(|c| c.get("status").and_then(Value::as_str) != Some("dropped"))
+                        .filter_map(|c| self.evidence().cell_files(c).ok())
+                        .flatten()
+                        .collect()
+                })
+                .clone()
+        };
+        super::acceptance_gap(&self.root, cell, self.worktree.as_deref(), self.evidence().cell_files(cell), &ids, named)
     }
 
     pub(crate) fn merge_door_would_hold(&self, cell: &Value) -> bool {
@@ -221,6 +234,7 @@ fn terms_for(root: &Path, feature: &str, worktree: Option<std::path::PathBuf>) -
         feature: feature.to_string(),
         worktree,
         evidence: std::cell::OnceCell::new(),
+        named: std::cell::OnceCell::new(),
     }
 }
 

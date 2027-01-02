@@ -323,6 +323,25 @@ fn granted_worktree(root: &Path, feature: &str) -> Option<PathBuf> {
     crate::verbs::status_full::find_granted_worktree_for_feature(root, feature).map(|(_, path)| PathBuf::from(path))
 }
 
+pub(crate) fn checkout_head(root: &Path, feature: &str) -> Option<String> {
+    let worktree = granted_worktree(root, feature);
+    resolve_commit(worktree.as_deref().unwrap_or(root), "HEAD")
+}
+
+fn unnamed_changes(checkout: &Path, agreed: &str, named: impl FnOnce() -> Vec<String>) -> Result<Vec<String>, String> {
+    let out = run_git(checkout, &["diff", "--name-only", "--no-renames", "-z", agreed, "HEAD", "--"]);
+    if out.status != Some(0) {
+        return Err(format!("git cannot compare {agreed} with HEAD"));
+    }
+    let mut changed: Vec<String> =
+        out.stdout.unwrap_or_default().split('\u{0}').filter(|path| counted_path(path)).map(str::to_string).collect();
+    if !changed.is_empty() {
+        let named = named();
+        changed.retain(|path| !matches_cell_file(path, &named));
+    }
+    Ok(changed)
+}
+
 pub(crate) enum Judged {
     Untracked,
     Duplicate(String),
@@ -448,6 +467,7 @@ pub(crate) fn acceptance_gap(
     worktree: Option<&Path>,
     files: Result<Vec<String>, String>,
     feature_ids: &[&str],
+    named: impl FnOnce() -> Vec<String>,
 ) -> Option<String> {
     let record = match read_record(cell.get("trace")) {
         Ok(record) => record,
@@ -471,7 +491,19 @@ pub(crate) fn acceptance_gap(
             (Ok(now), Ok(then)) if now == then
         )
     });
-    (!same).then(|| format!("pass {} was agreed on other content than the feature holds now", pass.pass))
+    let other = format!("pass {} was agreed on other content than the feature holds now", pass.pass);
+    if !same {
+        return Some(other);
+    }
+    worktree?;
+    match unnamed_changes(checkout, &agreed.commit, named) {
+        Err(why) => Some(why),
+        Ok(changed) => {
+            let (first, rest) = changed.split_first()?;
+            let more = if rest.is_empty() { String::new() } else { format!(" and {} more path(s)", rest.len()) };
+            Some(format!("{other}: {first}{more} changed and no cell of the feature names it"))
+        }
+    }
 }
 
 pub(crate) fn run_acceptance(rest: &[OsString], t0: Instant) -> Option<ExitCode> {
@@ -700,7 +732,7 @@ mod tests {
         let pass = recorded(&open(), &incoming(Verdict::Pass, &agreed), false);
         let cell = json!({"id": "p", "trace": {"acceptance": {"schema": SCHEMA, "passes": [pass]}}});
         let gap = |worktree: Option<&Path>| {
-            acceptance_gap(root, &cell, worktree, Ok(vec!["src/a.rs".into()]), &["p", "fix"])
+            acceptance_gap(root, &cell, worktree, Ok(vec!["src/a.rs".into()]), &["p", "fix"], || vec!["src/a.rs".into()])
         };
         assert_eq!(gap(None), None);
         commit(root, "src/other.rs", "unrelated", "p");
@@ -714,5 +746,10 @@ mod tests {
         assert!(gap(Some(&tree)).is_some_and(|why| why.contains("other content")));
         commit(root, "src/a.rs", "repair in main", "fix");
         assert!(gap(None).is_some_and(|why| why.contains("other content")));
+        git(&tree, &["reset", "-q", "--hard", &agreed]);
+        commit(&tree, "docs/history/f/note.md", "bookkeeping", "x");
+        assert_eq!(gap(Some(&tree)), None);
+        commit(&tree, "src/unnamed.rs", "nobody names this", "x");
+        assert!(gap(Some(&tree)).is_some_and(|why| why.contains("src/unnamed.rs")));
     }
 }

@@ -613,6 +613,7 @@ pub(crate) fn normalize_new_cell(cell: &Value) -> MR<Value> {
         out.insert(key.into(), value);
     }
     let mut trace = merge_trace(map.get("trace"))?;
+    trace.retain(|key, _| key != "acceptance" && key != "semantic_judge");
     // A cell authored with change_class "behavior" defaults to a behavior
     // change unless the payload explicitly sets trace.behavior_change — an
     // explicit false is a deliberate opt-out and is respected as-is.
@@ -1045,3 +1046,17 @@ pub(crate) fn validate_cell_role_chain(original_role: &str, cell: &Value) -> Res
     Ok(current_role.to_string())
 }
 
+
+#[cfg(test)]
+mod author_trace_tests {
+    use super::*;
+
+    #[test]
+    fn acceptance_record_and_verdicts_of_an_author_are_dropped_from_a_new_cell() {
+        let cell = serde_json::json!({"id": "a", "trace": {"acceptance": {"schema": "acceptance/1", "passes": []}, "semantic_judge": [{"verdict": "PASS"}], "behavior_change": false}});
+        let Ok(new) = normalize_new_cell(&cell) else { panic!("refused") };
+        assert_eq!(new["trace"].get("acceptance"), None);
+        assert_eq!(new["trace"].get("semantic_judge"), None);
+        assert_eq!(new["trace"]["behavior_change"], false);
+    }
+}

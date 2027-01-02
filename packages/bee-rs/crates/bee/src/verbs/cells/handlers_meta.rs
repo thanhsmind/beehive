@@ -416,8 +416,9 @@ pub(crate) fn process_judge_from_text(
     judge_model: Option<&str>,
     session_flag: Option<&str>,
     force: bool,
+    extras: &Extras,
 ) -> MR<Out> {
-    record_judge_text(root, text_raw, expected_id, builder_model, judge_model, session_flag, force, &Extras::default())
+    record_judge_text(root, text_raw, expected_id, builder_model, judge_model, session_flag, force, extras)
 }
 
 #[allow(clippy::too_many_arguments)]
