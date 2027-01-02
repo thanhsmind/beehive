@@ -1,0 +1,242 @@
+{
+  "id": "rov-1",
+  "feature": "risk-owned-verification",
+  "title": "Show the worker the words of the owner and cut the repeated text of the brief",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [],
+  "decisions": [
+    "9aa21578-d0fc-41ee-9dba-20ffb396117a",
+    "177a0e88-d530-41b5-9fae-28c25ebc1e0e",
+    "83f78c17-5b1f-4a12-853b-aeae3a2e5cd8"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/intent_group.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/session_learning/filter.rs",
+    "packages/bee/prompts/worker-cell.md",
+    "packages/bee/prompts/gather.md",
+    "packages/bee/prompts/reviewer.md",
+    "packages/bee/prompts/advisor.md",
+    "docs/history/codex-harness-hardening/release-manifest.json"
+  ],
+  "read_first": [
+    "docs/history/risk-owned-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+    "packages/bee/prompts/worker-cell.md",
+    "packages/bee/prompts/peer-boot.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Suggested method. Build the owner request block in the new owner_request.rs as a pure function over the stored intent anchor and the optional cell field must_haves.owner_words (an array of quotes that the Leader chose). Quotes that are in the stored request go in, in the order of the request, with [...] between parts that do not touch; a quote that is not in the stored request is left out and named as such. With no quotes, show the request whole up to 1500 characters, else its first whole paragraphs up to that size and then a mark with the number of characters left out and the path of the full text. Pass each line through the secret filter of session_learning and put [left out: <kind>] in its place. Below the request print the acceptance, do_not_reverse and stop_conditions of the anchor, each under its own label as owner terms. With no stored request print one line that says so and that the cell is the reading of the Leader. Label the cell JSON as the reading of the Leader. Keep the owner_words of session_learning with its present conditions, and do not enable it. In the cell JSON of the prompt leave out the trace, the stamps, the status and empty fields; the prior rounds block still shows what the next worker needs, so check that nothing a worker needs from the trace is lost. Take the Advisor block out of worker-cell.md and out of the supplied variables; the Leader can still prepare an advisor by its own verb. Say one time that the worker opens no agent. Reword the open choices: an action is a suggestion unless it names its source, empty open_choices mean free choice of method inside the limits, and a simpler way is welcome as a departure. Cut sentences of worker-cell.md that say the same thing twice, and give a path instead of text that the worker can open, such as the knowledge rules list (bee knowledge consolidate prints it). Keep each duty: the proof grammar, the commit trailer, the status tokens, the report form, the location check, the risk list before the implementer report. Name the responsibility Auditor in the role_test block; it lists risks first, checks by goal, rereads the final version, names the commit it checked in its judge blocks, blocks only on a reproduced fault, a broken requirement with its source, or a breach of permission or data safety, gives taste and rare guesses as advice only, and does not repeat an objection with no new evidence. It may change a test inside its files, and then it says that another reader must read that change. Run the existing prompt tests and dev release-manifest when a pinned file changes.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- prompt owner_request && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+  "must_haves": {
+    "why": "The worker could not tell the owner from the Leader, and one line told it to do what its boot text forbids.",
+    "truths": [
+      "A brief of a feature with a stored request shows the chosen quotes with a mark at each part left out",
+      "A line with a secret never reaches a brief",
+      "A brief of a feature with no stored request says that none is stored",
+      "No worker brief names an advisor or tells the worker to open an agent",
+      "A prior round, a parked answer and an upstream report still reach the worker",
+      "The brief of the same cell is shorter than before, without the owner block"
+    ],
+    "out_of_scope": [
+      "The choice of principles in the brief",
+      "The herding result form in mailbox.rs",
+      "The tester duty and the acceptance pass"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change of .bee/config.json, no merge, push, release or install",
+      "No new quota, stress test, test layer or direct channel between workers"
+    ],
+    "owner_words": [
+      "Đợt 1A · Giao việc. Kiểm tra điều kiện session-learning trước khi dùng owner_words. Không bật thu thập rộng để lấy lời gốc. Dùng lại trường lời gốc, phạm vi, tiêu chí và phản đối. Chỉ trích phần liên quan đã loại bí mật, đánh dấu chỗ lược, tách lời chủ và diễn giải, không có bản gốc thì ghi rõ. Cách làm là gợi ý trừ ràng buộc có nguồn. open_choices trống cho phép tự chọn cách làm trong giới hạn. Worker có thể đề nghị cách đơn giản hơn. Không tự mở agent.",
+      "Đợt 1A bỏ lời mời Advisor trái quyền Worker, bỏ phần lặp trong brief và liên kết tới chi tiết khi cần."
+    ]
+  },
+  "behavior_change": true,
+  "regen_obligation_ack": "The verify runs the same check with the program of this worktree, because .bee/bin/bee is absent there.",
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rov-1",
+    "outcome": "The Leader's recorded terms now print below the closed owner block under their own label; commit 9d74d1a8f951d4c2fd8836e9fbc28233203e747f",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+    ],
+    "deviations": [
+      "sync-ack: Skill and knowledge text of this change is written by the writer cell rov-4"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T03:11:37.724Z",
+    "behavior_change": true,
+    "verification_evidence": "owner_request test failed before the fix; bee test --cell rov-1 green after it",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- prompt owner_request && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check",
+    "claimed_at": "2027-01-02T03:09:07.913Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T03:10:36.851Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/risk-owned-verification",
+      "inputs_tree": "0bf1f8e7bf363c9cdcd77e7d64e98c780ccbc9f9",
+      "tests_run": 9
+    },
+    "knowledge_delta": [],
+    "sync_ack": "Skill and knowledge text of this change is written by the writer cell rov-4",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "no_principles_used": true,
+    "changed_lines": 23,
+    "report": {
+      "outcome": "The Leader's recorded terms now print below the closed owner block under their own label; commit 9d74d1a8f951d4c2fd8836e9fbc28233203e747f",
+      "commit": "9d74d1a8f951d4c2fd8836e9fbc28233203e747f",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- prompt owner_request && bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- dev release-manifest --check — green:red-first — owner_request test failed before the fix; bee test --cell rov-1 green after it",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "real dispatch prepare — not among the allowed bee commands",
+        "advisor consult — session rules forbid starting agents",
+        "clippy — not part of the cell verify",
+        "full suite — forbidden by the cell"
+      ],
+      "unknowns": [
+        "the commit was not built alone; uncommitted edits by another worker in cells/ and drivers/wave_run.rs were in the tree"
+      ],
+      "patch_id": "d37faa9b25b6905efa2c2499e5e13a137cd2448a"
+    },
+    "reaction": "confirm",
+    "skipped": [
+      "real dispatch prepare — not among the allowed bee commands",
+      "advisor consult — session rules forbid starting agents",
+      "clippy — not part of the cell verify",
+      "full suite — forbidden by the cell"
+    ],
+    "unknowns": [
+      "the commit was not built alone; uncommitted edits by another worker in cells/ and drivers/wave_run.rs were in the tree"
+    ],
+    "found": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "stopped": null,
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T02:55:46.292Z",
+    "reopened_reason": "Commits 1709fa851 and 45ff3b604 are good and stay; add one more commit with the same cell trailer. One fault, seen in a real brief of rov-3 made by the program of this branch: the block prints 'Owner terms - acceptance', do_not_reverse and stop_conditions between the OWNER REQUEST header and its footer. The Leader writes those fields when it stores the intent (bee intent set --acceptance is 'what done means', not a quote), so the brief gives the words of the Leader to the owner. The owner asked to keep the two apart: 'tách lời chủ và diễn giải'. The instruction of the cell that called them owner terms was my mistake. Close the owner block after the quotes, and print these three below it under a label that says the Leader recorded them with the request. Keep the secret filter on them. Files: owner_request.rs, and worker-cell.md only if a sentence names them.",
+    "files_source": {
+      "source": "worker",
+      "only_worker": [],
+      "only_commits": [
+        "packages/bee-rs/crates/bee/src/verbs/intent_group.rs",
+        "docs/history/codex-harness-hardening/release-manifest.json",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/prompt.rs",
+        "packages/bee-rs/crates/bee/src/verbs/session_learning/mod.rs",
+        "packages/bee/prompts/worker-cell.md"
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "owner-words",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; live briefs new-rov-3 and new-rov-4: owner paragraphs equal the quotes of CONTEXT.md, gaps marked, terms of the Leader outside the block"
+          },
+          {
+            "id": "secrets-and-missing-request",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; unit tests of owner_request pass: secret line, cut quote, invented quote, no stored request, granted worktree"
+          },
+          {
+            "id": "no-advisor-and-shorter",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; no advisor line; 21933 to 18483 and 23717 to 20260 characters, owner block included"
+          },
+          {
+            "id": "history-still-reaches-the-worker",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; upstream reports in both live briefs; the prior round by unit test"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T03:51:00.107Z"
+      }
+    ],
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A brief of a feature with a stored request shows the chosen quotes with a mark at each part left out",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          },
+          {
+            "requirement": "A line with a secret never reaches a brief",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          },
+          {
+            "requirement": "A brief of a feature with no stored request says that none is stored",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          },
+          {
+            "requirement": "No worker brief names an advisor or tells the worker to open an agent",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          },
+          {
+            "requirement": "A prior round, a parked answer and an upstream report still reach the worker",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          },
+          {
+            "requirement": "The brief of the same cell is shorter than before, without the owner block",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs"
+          }
+        ],
+        "recorded_at": "2027-01-02T04:09:42.818Z",
+        "recorded_by": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 275891,
+    "cached": 2867034,
+    "total": 3142925,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 275891,
+        "cached": 2867034,
+        "total": 3142925
+      }
+    },
+    "jobs": [
+      "job-1798857482434-6238-1",
+      "job-1798858120083-8192-1",
+      "job-1798859349281-13161-1"
+    ]
+  }
+}

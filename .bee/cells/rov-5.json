@@ -1,0 +1,161 @@
+{
+  "id": "rov-5",
+  "feature": "risk-owned-verification",
+  "title": "Check the three parts on the committed candidate through the real program",
+  "lane": "high-risk",
+  "role": "test",
+  "deps": [
+    "rov-1",
+    "rov-2",
+    "rov-3",
+    "rov-4"
+  ],
+  "decisions": [
+    "9aa21578-d0fc-41ee-9dba-20ffb396117a",
+    "177a0e88-d530-41b5-9fae-28c25ebc1e0e",
+    "ab6cbcba-bb14-4774-8774-cafe8b67fe91",
+    "662e7f99-8e27-49bc-b9fa-9297fafa7ca5",
+    "83f78c17-5b1f-4a12-853b-aeae3a2e5cd8",
+    "b552cb90-fc67-41c5-8441-ec050b286cf4",
+    "53a51af9-4dc0-44b0-9c6b-20fb02d6c05a",
+    "d7b8d169-e474-4fd3-b76d-20c9a5402597",
+    "33195ba6-2330-4bd4-88c0-651646fa3b19",
+    "f930aa18-7c03-44da-856a-996f9d8dfd16"
+  ],
+  "files": [
+    "docs/history/risk-owned-verification/reports/rov-5.md",
+    "docs/history/risk-owned-verification/evidence/rov-5.txt"
+  ],
+  "read_first": [
+    "docs/history/risk-owned-verification/CONTEXT.md",
+    "packages/bee/prompts/worker-cell.md"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "LAST CHECK. New commits after your report: 5551193ee (F5), 25ec20619 (F4), f24155d41 (contract and delivery note). Check HEAD. Read only the diff from c213324bc. Check F5 with the real program on a made repository: a protected test path that a capped check cell changed, with and without its capped independent reader, and a check cell that only lists the path. Check F4 by the unit test, by reading open_pass, and by the run of the Leader in .bee/tmp/rov/lead/fix2.txt of the main checkout (read only); a worker may not rule, so do not go around the refusal. Then run again one case each of F1, F2, a small ordinary change and a normal repair that reaches agreed. Check that each sentence of delivery.md agrees with what you saw. A finding blocks only with a run that shows it or a contract that it breaks, and when it can hurt real use; anything else is advice. Do not merge, answer a gate or dispatch. Run no cargo build from a copy of the sources: a copy with the same target folder broke a later build. Add a short section Last check to the report and the evidence file, keep the earlier text, and commit with the trailer of this cell. Return one judge-verdict/1 block for each of rov-2 and rov-3 with the commit that you checked. The text below is the earlier order, for reading only. RE-CHECK ROUND. Your first report found F1 and F2; the Leader found F3. New commits: 6dc0e84a9 (F2), 8b7028052 and 88d49de87 (F1 and F3), 95a589b57 (guidance). Check HEAD of this branch. Read only the diff from 36ebcfbf1 and the contract rov-duty and rov-acceptance in CONTEXT.md. Check these points with the real program on made repositories, with your scripts in .bee/tmp/rov-5: F2, a protected path that no capped product cell names, with capped cells that name no file, with no capped cell, and with only cells without the stamp (these keep the old answer); F1, a protected path that only an open cell names and that changes after the PASS; F3, after the ruling uphold a PASS on the same content, at once and after one more objection, and the same after a repair and after overrule (make the ruling only inside your made repository; when a guard refuses it for a worker, do not go around it, check that part by a unit test run and by reading, and say so). Then look for a harm of the repairs: a small ordinary change must stay free, a normal repair must still reach agreed, old cells must close as before. rov-1 was unverified only because a worker cannot dispatch; the Leader ran the real dispatch prepare. Check rov-1 by its unit tests, its diff and the live briefs .bee/tmp/rov/new-rov-3.txt and new-rov-4.txt of the main checkout (read only), and give your own verdict; PASS only when the evidence that you saw holds it. Do not answer gates, do not merge, also not in a made repository. Add a section Re-check to the report and the evidence file, and do not change the earlier sections. Return one judge-verdict/1 block for each of rov-1, rov-2 and rov-3, with the commit that you checked. A finding blocks only with a run that shows it or a contract that it breaks; a wish is advice. The Leader runs the affected tests; do not run the full suite. The text below is the earlier order, for reading only. Write the risk list from CONTEXT.md and the diff before you read a report of an implementer. Then drive the program built from this worktree on a small made repository in .bee/tmp, never on the live store of this project, and never answer a gate of this project. Cases that the owner asks for: a small change and a guard change with the same tiny label, and the same pair as standard; an Auditor that agrees at once; a fault, a repair and a new check; a disagreement up to round three; the same record twice and from two processes at once; a restart (a new process and a new claim) in the middle of a pass; old evidence after a new commit; a secret in the owner request; a cell of the archive without the new stamp. Look also for a way around: a label change, a config change, a protected file that only the final diff shows, a second check cell that would start a new count, --override-judge. Save the output of the runs in the evidence file and your findings in the report. Change no product code and no test; describe a test that is missing instead. Return one judge-verdict/1 block for each of rov-1, rov-2 and rov-3. The program is built already: bash scripts/own-profile.sh --dir --manifest-path packages/bee-rs/Cargo.toml prints its folder (file bee). Write the scratch repository with plain commands; the guard refuses a cd before a write in one command and a write outside the worktree. Open duties of the implementers, each needs a real run: (1) real bee close and real bee worktree merge in the scratch repository, with the refusal and remedy texts; (2) the case where a file that no cell names changes after the PASS, through the real door (the wiring in proof.rs has no test); (3) one real dispatch prepare in the scratch store with a stored request, quotes and a secret line, also with the request stored only in a granted worktree; (4) a cell of a store with no check_rule still closes as with the installed program .bee/bin/bee of the main checkout. The Leader ran bee test --affected on 9ab0742cc: it chose the full suite because router.rs is a shared path; one test was red (the generated knowledge index), and 0e8131fe1 repairs it. Do not run that suite again. Give the commit that you checked in each judge block.",
+  "verify": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells acceptance --help",
+  "must_haves": {
+    "why": "The change decides who must check a change, so a person who did not write it must attack it.",
+    "truths": [
+      "Each case of the owner has an observed result with its command and output",
+      "Each way around that was tried is named with its result",
+      "A confirmed fault has a reproduction, the expected and the real result"
+    ],
+    "out_of_scope": [
+      "The full suite",
+      "A change of product code or tests"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change of .bee/config.json, no merge, push, release or install",
+      "No new quota, stress test, test layer or direct channel between workers"
+    ],
+    "owner_words": [
+      "Đợt 1B · Kiểm chứng. Giữ high-risk. Chỉ nới standard trong cùng thay đổi với điều kiện kiểm được bằng máy. Xét hợp file khai báo và file thực tế thay đổi với diff cuối từ mốc tin cậy. Bao phủ cả hook, guard, proof, quyền và dữ liệu ngoài vùng migration, schema, release. Mức tối thiểu do rủi ro áp dụng bất kể nhãn. Thiếu dữ liệu, không rõ tác động hoặc không chứng minh được rủi ro thấp thì giữ kiểm độc lập. Không cho tự hạ mức qua sửa cấu hình. Giữ ID test và khả năng đọc cell cũ, kể cả archive. Auditor là tên trách nhiệm trên ghế Tester. Reviewer chỉ đọc vẫn giữ nguyên quyền. Nếu Auditor thay test thì cần người độc lập đọc thay đổi đó trước nghiệm thu.",
+      "Đợt 1C · Hội tụ qua Lead. Lead chuyển tiếp trên đường hiện có. Một lượt nghiệm thu gắn với cell sản phẩm và cell kiểm, lưu bền trong trace dưới khóa cập nhật cell. Nối lại, đổi job, đổi người hoặc sửa commit không tạo lượt mới. Chỉ Lead mở lượt mới, phải ghi lý do, không tự mở khi chạm trần. Khử tin lặp theo nội dung và lượt. Chỉ tính vòng khi Auditor đánh giá lại bản sửa mới, không lặp phản đối nếu thiếu bằng chứng mới. Nếu chỉ tranh luận mà không có thay đổi hoặc căn cứ mới thì chuyển Lead ngay. Ghi một trạng thái bất đồng duy nhất, cho phép gửi lại thông báo. Chặn nghiệm thu cho tới khi có phán quyết. Áp dụng quy tắc ba vòng và điều kiện dừng bên dưới.",
+      "Auditor chặn khi có lỗi tái hiện, vi phạm yêu cầu có căn cứ, vi phạm quyền hoặc an toàn dữ liệu. Nêu bằng chứng và tác động. Sở thích code, refactor tùy chọn, giả thuyết hiếm chưa có căn cứ chỉ góp ý."
+    ]
+  },
+  "behavior_change": false,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rov-5",
+    "outcome": "The last check gives PASS for rov-2 and rov-3, and rov-1 has PASS from the round before; faults F1, F2, F4 and F5 came from this check and are repaired",
+    "files_changed": [
+      "docs/history/risk-owned-verification/reports/rov-5.md",
+      "docs/history/risk-owned-verification/evidence/rov-5.txt"
+    ],
+    "deviations": [
+      "A check script wrote the stray cell demo-1 into the main store; the Leader dropped it"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T04:07:10.617Z",
+    "behavior_change": false,
+    "verification_evidence": "docs/history/risk-owned-verification/evidence/rov-5.txt",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+    "verify_command": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells acceptance --help",
+    "claimed_at": "2027-01-02T04:05:58.677Z",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": null,
+    "skipped": null,
+    "unknowns": null,
+    "found": null,
+    "stopped": null,
+    "knowledge_delta": [],
+    "mistakes": [
+      {
+        "wrong": "A check script ran in a folder without its own .git and wrote the cell demo-1 into the main store",
+        "better": "Check that the made repository has its own .git before the first bee command of the script",
+        "fix_at": "check"
+      }
+    ],
+    "changed_lines": 199,
+    "report": {
+      "outcome": "The last check gives PASS for rov-2 and rov-3, and rov-1 has PASS from the round before; faults F1, F2, F4 and F5 came from this check and are repaired",
+      "tests": "bash scripts/own-profile.sh cargo run --release --manifest-path packages/bee-rs/Cargo.toml --bin bee -- cells acceptance --help — green:live — docs/history/risk-owned-verification/evidence/rov-5.txt",
+      "deviations": [
+        "A check script wrote the stray cell demo-1 into the main store; the Leader dropped it"
+      ],
+      "mistakes": [
+        "A check script ran in a folder without its own .git and wrote the cell demo-1 into the main store — Check that the made repository has its own .git before the first bee command of the script — check"
+      ],
+      "files": [
+        "docs/history/risk-owned-verification/reports/rov-5.md",
+        "docs/history/risk-owned-verification/evidence/rov-5.txt"
+      ],
+      "commit": "3155a7f91bfb21fd7fc2208fce474758fc4bd757",
+      "patch_id": "5d230dbbb49ef98af0980fe3ffe91a4c142cab05"
+    },
+    "warnings": [
+      "advisory: this cap's commit changes 199 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "Each case of the owner has an observed result with its command and output",
+            "artifact": "docs/history/risk-owned-verification/reports/rov-5.md"
+          },
+          {
+            "requirement": "Each way around that was tried is named with its result",
+            "artifact": "docs/history/risk-owned-verification/reports/rov-5.md"
+          },
+          {
+            "requirement": "A confirmed fault has a reproduction, the expected and the real result",
+            "artifact": "docs/history/risk-owned-verification/reports/rov-5.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T04:09:42.936Z",
+        "recorded_by": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 731538,
+    "cached": 10219758,
+    "total": 10951296,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 731538,
+        "cached": 10219758,
+        "total": 10951296
+      }
+    },
+    "jobs": [
+      "job-1798860234028-43057-1",
+      "job-1798861389574-50756-1",
+      "job-1798861503135-64957-1",
+      "job-1798862535531-68239-1"
+    ]
+  }
+}

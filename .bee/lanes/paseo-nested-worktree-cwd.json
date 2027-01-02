@@ -16,9 +16,9 @@
   "run_state": "awaiting-approval",
   "waiting_on": {
     "kind": "turn-end",
-    "subject": "- Mục 6, bước lặp 20k token của dòng nhắc ngữ cảnh: `packages/bee-rs/crates/bee/src/hooks/prompt_context.rs:376`",
-    "asked_at": "2027-01-01T22:16:07.149Z",
-    "session": "2b7e73d0-b538-414c-9202-6dfc8d6d6e79"
+    "subject": "Lệnh mới cho phép merge, push, release và cài (`run-0605440d27b4d37d`) vẫn đang xếp hàng.",
+    "asked_at": "2027-01-02T03:55:29.209Z",
+    "session": "f5322579-d057-445f-a40b-abde50f4d051"
   },
   "route": {
     "class": "bugfix",

@@ -1,0 +1,43 @@
+{
+  "id": "demo-1",
+  "feature": "demo",
+  "title": "Cell demo-1",
+  "lane": "tiny",
+  "role": "code",
+  "deps": [],
+  "decisions": [],
+  "files": [
+    "src/label.txt"
+  ],
+  "read_first": [],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "Do it",
+  "verify": "test -s src/label.txt",
+  "must_haves": {
+    "why": "a made case",
+    "truths": [
+      "it holds"
+    ],
+    "out_of_scope": [],
+    "prohibitions": []
+  },
+  "status": "dropped",
+  "tester_rule": true,
+  "check_rule": 1,
+  "trace": {
+    "worker": null,
+    "outcome": null,
+    "files_changed": [],
+    "deviations": [],
+    "friction": null,
+    "capped_at": null,
+    "behavior_change": false,
+    "verification_evidence": null,
+    "verify_output": null,
+    "verify_passed": null,
+    "claim_session": null,
+    "verify_command": null,
+    "dropped_reason": "Made by mistake by a check script that ran outside its made repository; it holds no work"
+  }
+}

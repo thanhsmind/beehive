@@ -1,0 +1,322 @@
+{
+  "id": "rov-3",
+  "feature": "risk-owned-verification",
+  "title": "Bind an acceptance pass to the product cell and stop a disagreement at the Leader",
+  "lane": "high-risk",
+  "role": "code",
+  "deps": [
+    "rov-2"
+  ],
+  "decisions": [
+    "b552cb90-fc67-41c5-8441-ec050b286cf4",
+    "53a51af9-4dc0-44b0-9c6b-20fb02d6c05a",
+    "d7b8d169-e474-4fd3-b76d-20c9a5402597",
+    "f930aa18-7c03-44da-856a-996f9d8dfd16"
+  ],
+  "files": [
+    "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_meta.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/util.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/trace.rs",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/close.rs",
+    "packages/bee-rs/crates/bee/src/verbs/worktree/phases.rs",
+    "packages/bee-rs/crates/bee/src/router.rs",
+    "packages/bee-rs/crates/bee/src/catalog.rs",
+    "packages/bee-rs/crates/bee/src/registry.rs",
+    "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+    "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt",
+    "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs"
+  ],
+  "read_first": [
+    "docs/history/risk-owned-verification/CONTEXT.md",
+    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_meta.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/judge.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/dissent.rs",
+    "packages/bee-rs/crates/bee/src/verbs/cells/leader_check.rs"
+  ],
+  "affects_skills": [],
+  "affects_specs": [],
+  "action": "REPAIR ROUND F4, one small commit with the same cell trailer, in acceptance.rs only. Your earlier commits stay. Read F4 in the part Re-check of docs/history/risk-owned-verification/reports/rov-5.md first. Fault: only the pass directly before the current one is read, so one more open pass with no ruling drops the upheld finding. Repair: take the newest earlier pass that has a ruling; when that ruling is uphold, a PASS on content equal to its last evaluated commit is refused, whatever passes lie between and whatever check cell. A later overrule clears it. Extend the present test by a third pass with the same and with another check cell, and by an overrule after the uphold, red first. Change nothing else. The text below is the earlier order, for reading only. LAST REPAIR, one small commit with the same cell trailer. Commit 8b7028052 is good and stays. The order of the Leader was too narrow: after the ruling uphold, a NEEDS_REVISION and then a PASS on the same content is still taken. Change the condition: while the pass directly before the current one has the ruling uphold, a PASS on content equal to the last evaluated commit of that earlier pass is refused, with or without evaluations in the current pass. A second --open by the Leader stays allowed, because it is a recorded decision of the Leader. Extend the present test by this case, red first. Change nothing else. The text below is the earlier order, for reading only. REPAIR ROUND. The earlier commits are good and stay; add one more commit with the same cell trailer. The independent check found fault F1; read its section in docs/history/risk-owned-verification/reports/rov-5.md first. Repair: in TesterTerms::acceptance_gap only a capped cell counts as naming a path, so a path that only an open, claimed or blocked cell names and that changed after the PASS makes the pass outdated. When that cell is capped it has its own duty and its own pass. Say in the reason which cell names the path when one does. Red first. Second fault F3, found by the Leader in a made repository: after a dispute and the ruling uphold, the next pass takes a PASS on the same content, so the upheld finding disappears with no repair. Repair: when the pass directly before the current one has the ruling uphold and the current pass has no evaluation, a PASS on content that is equal to the content of the last evaluated commit of that earlier pass is refused and nothing is written; the text says that the ruling upheld the finding, so a repair comes first. After overrule, or when the content changed, the PASS is taken as today. A NEEDS_REVISION stays allowed. Use the same content comparison that the round count uses. Keep both repairs small and in acceptance.rs and proof.rs. The first order was: Build contract:rov-acceptance of CONTEXT.md. Put the rules in a pure function step(pass, evaluation, same_content) -> outcome in acceptance.rs and keep the verb thin. record_one of handlers_meta.rs already holds the lock cells:<id>; do the read, the decision and the write inside that one lock, and write nothing on a duplicate or a refusal, also no reopen and no decision log entry. cells judge-record --from-text can carry several cells: check each block first, so that one stale block does not leave half of the blocks recorded without a clear report. Reuse the reopen on NEEDS_REVISION as it is. Look at how capCell refuses after NEEDS_REVISION: a repaired cell must still have a way to cap with the next PASS. Register the new verb and flags in the same way as the verb cells leader-check. First show one red: today the same NEEDS_REVISION recorded two times gives two entries. Small unit tests in the changed files are allowed; write only those that protect a listed truth. Run clippy one time at the end with -- -D warnings. Facts from the work so far: in the two releases before this one each repair came as a new cell, not as a reopen of the product cell. So the content of a product cell can change by a commit of another cell: compare the content of the files of the cell, not its trailer commits. check_duty.rs has the evidence code (worktree diff, trailer commits), so reuse it, and call the check of the duty through TesterTerms::owed. An input field that the program stamps, such as check_rule, never comes from the author.",
+  "verify": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- acceptance",
+  "must_haves": {
+    "why": "The Leader relays each finding by hand, and nothing counts the rounds, drops a repeat or ties a verdict to the content that was checked.",
+    "truths": [
+      "A PASS at the first evaluation gives an agreed pass with zero rounds",
+      "The same record sent two times, also by two processes at the same time, leaves one evaluation",
+      "A new commit, job, worker, claim or reopen keeps the pass and its count",
+      "The third counted round without agreement makes the pass disputed, and no fourth round is recorded",
+      "An objection with no new content and no new evidence makes the pass disputed at once",
+      "A disputed pass is written one time; asking again prints the packet and changes no byte of the cell",
+      "Close and merge refuse while the newest pass is missing, open, disputed or agreed on other content",
+      "Only acceptance --open with a reason starts a pass, and a ruling alone does not accept the cell",
+      "A stale commit or a different check cell is refused with no write"
+    ],
+    "out_of_scope": [
+      "A direct channel, a mailbox message to a worker, sender authentication",
+      "The dissent verbs",
+      "The herding round signal"
+    ],
+    "prohibitions": [
+      "No code comments in any language",
+      "No assertion weakened or removed without a named decision",
+      "No bee state edited by hand",
+      "Never run the full suite",
+      "No change of .bee/config.json, no merge, push, release or install",
+      "No new quota, stress test, test layer or direct channel between workers"
+    ],
+    "owner_words": [
+      "Đợt 1C · Hội tụ qua Lead. Lead chuyển tiếp trên đường hiện có. Một lượt nghiệm thu gắn với cell sản phẩm và cell kiểm, lưu bền trong trace dưới khóa cập nhật cell. Nối lại, đổi job, đổi người hoặc sửa commit không tạo lượt mới. Chỉ Lead mở lượt mới, phải ghi lý do, không tự mở khi chạm trần. Khử tin lặp theo nội dung và lượt. Chỉ tính vòng khi Auditor đánh giá lại bản sửa mới, không lặp phản đối nếu thiếu bằng chứng mới. Nếu chỉ tranh luận mà không có thay đổi hoặc căn cứ mới thì chuyển Lead ngay. Ghi một trạng thái bất đồng duy nhất, cho phép gửi lại thông báo. Chặn nghiệm thu cho tới khi có phán quyết. Áp dụng quy tắc ba vòng và điều kiện dừng bên dưới.",
+      "Một vòng là một nhóm phát hiện có căn cứ, phản hồi hoặc bản sửa của Implementer và lần Auditor đánh giá lại. Bee đếm tối đa ba vòng mỗi cặp trong cùng lượt nghiệm thu, không đặt lại khi sửa commit hoặc nối phiên. Tin lặp không tăng vòng. Dừng sớm khi bế tắc, vượt phạm vi, mất phiên không khôi phục được hoặc hết ngân sách. Sau vòng ba chưa thống nhất thì dừng và gửi Lead hai lập luận, bằng chứng và quyết định cần đưa ra. Không tự duyệt khi im lặng."
+    ]
+  },
+  "behavior_change": true,
+  "status": "capped",
+  "tester_rule": true,
+  "trace": {
+    "worker": "w-rov-3",
+    "outcome": "F4 repaired: the newest earlier ruling decides, so an upheld finding stays until an overrule or changed content; 25ec20619ab5360df4bd2621b7d1ca689655b6fd",
+    "files_changed": [
+      "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+    ],
+    "deviations": [
+      "sync-ack: Skill and knowledge text of this change is written by the writer cell rov-4"
+    ],
+    "friction": null,
+    "capped_at": "2027-01-02T04:05:58.298Z",
+    "behavior_change": true,
+    "verification_evidence": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- acceptance — green:red-first — the pass rules in acceptance.rs; bee test --cell rov-3 green",
+    "verify_output": "green:red-first",
+    "verify_passed": true,
+    "claim_session": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+    "verify_command": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- acceptance",
+    "claimed_at": "2027-01-02T04:05:57.435Z",
+    "proof_run": {
+      "ran_at": "2027-01-02T03:54:55.483Z",
+      "checkout": "/srv/ai-workspaces/goglbe/beehive/.claude/worktrees/risk-owned-verification",
+      "inputs_tree": "072bf60ed31141f22495f3415f8c81c7c00a23f5",
+      "tests_run": 10
+    },
+    "knowledge_delta": [],
+    "sync_ack": "Skill and knowledge text of this change is written by the writer cell rov-4",
+    "no_mistakes": true,
+    "no_knowledge_used": true,
+    "changed_lines": 28,
+    "report": {
+      "outcome": "F4 repaired: the newest earlier ruling decides, so an upheld finding stays until an overrule or changed content; 25ec20619ab5360df4bd2621b7d1ca689655b6fd",
+      "commit": "25ec20619ab5360df4bd2621b7d1ca689655b6fd",
+      "files": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+      ],
+      "tests": "bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- acceptance — green:red-first — bash scripts/own-profile.sh cargo test --release --manifest-path packages/bee-rs/Cargo.toml -p bee --bin bee -- acceptance — green:red-first — the pass rules in acceptance.rs; bee test --cell rov-3 green",
+      "deviations": [],
+      "knowledge_used": [],
+      "principles_used": [],
+      "reaction": "confirm",
+      "skipped": [
+        "full suite — forbidden by the cell",
+        "integration tests under crates/bee/tests — outside the cell verify",
+        "real acceptance --open and bee close — not needed for this pure repair, no run made"
+      ],
+      "unknowns": [
+        "after a second uphold on other content, a return to the first upheld content is not refused (read from code, not run)"
+      ],
+      "patch_id": "62dea22017ba6fb7c2d4a51610a71f179dc81afc"
+    },
+    "skipped": [
+      "full suite — forbidden by the cell",
+      "integration tests under crates/bee/tests — outside the cell verify",
+      "real acceptance --open and bee close — not needed for this pure repair, no run made"
+    ],
+    "unknowns": [
+      "after a second uphold on other content, a return to the first upheld content is not refused (read from code, not run)"
+    ],
+    "found": null,
+    "stopped": null,
+    "warnings": [],
+    "tests": "boundary",
+    "verified_at": null,
+    "baseline": null,
+    "reaction": "confirm",
+    "blocked_reason": null,
+    "dropped_reason": null,
+    "reopened_at": "2027-01-02T03:08:51.625Z",
+    "reopened_reason": "Commit 7b4891d92 is good and stays; both departures of its report (uncapped cells at the door, the newest commit of any cell of the feature) are confirmed. Add one more commit with the same cell trailer for three gaps that the report names.\n1. verbs/drivers/wave_run.rs records a judge verdict with no commit, so a wave verdict on a checked cell is refused: an existing path broke. Give it the commit that the judge read (the HEAD of the feature checkout at the start of the judge run), not the HEAD at the time of the write.\n2. cells add keeps trace keys that the author writes (validate.rs, normalize_new_cell), so an author can write an agreed trace.acceptance. That breaks 'only an evaluation makes an agreement' and is a permission breach. Drop trace.acceptance and trace.semantic_judge from the author payload of a new cell; look for a second path that writes an author trace (cells update is frozen for trace).\n3. After a PASS, a file that no cell of the feature names can change and the door does not see it; the owner asks that evidence belongs to the final content that was checked. At the door, with a worktree, a counted path that no cell names and that differs between the agreed commit and HEAD makes the pass outdated, and the reason names the path. Bookkeeping and docs/history do not count (counted_path). Round counting keeps the files of the cell.\nShow a red for 2 and 3 first.",
+    "files_source": {
+      "source": "worker",
+      "only_worker": [],
+      "only_commits": [
+        "packages/bee-rs/crates/bee/src/verbs/cells/proof.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/handlers_meta.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/validate.rs",
+        "packages/bee-rs/crates/bee/src/verbs/drivers/wave_run.rs",
+        "packages/bee-rs/crates/bee/src/generated/registry_payload.json",
+        "packages/bee-rs/crates/bee/src/router.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
+        "packages/bee-rs/crates/bee/src/verbs/cells/util.rs",
+        "packages/bee-rs/crates/bee/tests/verb_doctrine_home_allowlist.txt"
+      ]
+    },
+    "semantic_judge": [
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "pass-and-rounds",
+            "status": "PASS",
+            "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; agree at once, repair, three rounds, nothing new, repeat, two processes, second check cell and stale commit give the contract result"
+          },
+          {
+            "id": "unnamed-file-after-pass",
+            "status": "PASS",
+            "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; src/other.txt after the PASS blocks the door through proof.rs"
+          },
+          {
+            "id": "final-diff-after-pass",
+            "status": "FAIL",
+            "evidence": "commit 0e8131fe16f93b9938d057d42ff695de24ca7a71; F1: an open cell names src/hooks/write_guard.txt, the guard changes after the PASS, door tests stays open; D3 owes the check in every lane"
+          }
+        ],
+        "failure_signature": "guard-change-after-pass-hidden-by-open-cell",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": "claude-sonnet-5-6",
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T03:30:50.675Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "NEEDS_REVISION",
+        "checks": [
+          {
+            "id": "final-diff-after-pass",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F1 repaired: a guard change after the PASS blocks while its cell is open, claimed or blocked, and opens after its own PASS"
+          },
+          {
+            "id": "repair-reaches-agreed",
+            "status": "PASS",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; fault, repair, PASS: agreed, 1 round(s), door open"
+          },
+          {
+            "id": "upheld-finding-needs-a-repair",
+            "status": "FAIL",
+            "evidence": "commit 95a589b5757ae2fc3f6be4cc74989d3c721357de; F4: unit probe of judge: pass 2 after uphold refuses the PASS, pass 3 records it as agreed on the same content, with the same and with another check cell"
+          }
+        ],
+        "failure_signature": "upheld-finding-lost-after-one-more-pass",
+        "fixability": "automatic",
+        "confidence": "high",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T03:51:00.143Z"
+      },
+      {
+        "schema": "judge-verdict/1",
+        "verdict": "PASS",
+        "checks": [
+          {
+            "id": "upheld-finding-needs-a-repair",
+            "status": "PASS",
+            "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F4 repaired: unit test with the same and another check cell passes, judge reads the newest ruling of all earlier passes, and the Leader's run with the same binary refuses the PASS in pass 3 and takes it after overrule; the worker did not rule"
+          },
+          {
+            "id": "final-diff-after-pass",
+            "status": "PASS",
+            "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; F1: a guard change after the PASS blocks while the cell that names it is open"
+          },
+          {
+            "id": "repair-reaches-agreed",
+            "status": "PASS",
+            "evidence": "commit f24155d4135385cb9f8d1b4cb2b7cd6778f94a99; fault, repair, PASS: agreed, 1 round(s), door open"
+          }
+        ],
+        "failure_signature": null,
+        "fixability": "automatic",
+        "confidence": "medium",
+        "builder_model": null,
+        "judge_model": null,
+        "model_independence": "unverified",
+        "recorded_at": "2027-01-02T04:05:50.599Z"
+      }
+    ],
+    "reopened_for_rework": {
+      "at": "2027-01-02T03:30:50.675Z",
+      "reason": "NEEDS_REVISION semantic-judge verdict recorded after cap"
+    },
+    "no_principles_used": true,
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "A PASS at the first evaluation gives an agreed pass with zero rounds",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "The same record sent two times, also by two processes at the same time, leaves one evaluation",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "A new commit, job, worker, claim or reopen keeps the pass and its count",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "The third counted round without agreement makes the pass disputed, and no fourth round is recorded",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "An objection with no new content and no new evidence makes the pass disputed at once",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "A disputed pass is written one time; asking again prints the packet and changes no byte of the cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "Close and merge refuse while the newest pass is missing, open, disputed or agreed on other content",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "Only acceptance --open with a reason starts a pass, and a ruling alone does not accept the cell",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          },
+          {
+            "requirement": "A stale commit or a different check cell is refused with no write",
+            "artifact": "packages/bee-rs/crates/bee/src/verbs/cells/acceptance.rs"
+          }
+        ],
+        "recorded_at": "2027-01-02T04:09:42.876Z",
+        "recorded_by": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 549146,
+    "cached": 7591742,
+    "total": 8140888,
+    "models": {
+      "claude-sonnet-5-6": {
+        "new": 549146,
+        "cached": 7591742,
+        "total": 8140888
+      }
+    },
+    "jobs": [
+      "job-1798858436470-9921-1",
+      "job-1798859342587-12663-1",
+      "job-1798860944294-45332-1",
+      "job-1798861165207-46015-1",
+      "job-1798862004042-66446-1"
+    ]
+  }
+}
