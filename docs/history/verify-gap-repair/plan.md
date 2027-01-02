@@ -42,7 +42,7 @@ Each label is `read`: the file was open at that line.
 | 7 | Resume takes the pane transport as an argument | read | packages/bee-rs/crates/bee/src/herding/run.rs:5257 | `fn execute_continue(opts: &Options, herdr: &dyn PaneTransport) -> ExecResult` |
 | 8 | One list of words makes a path protected | read | packages/bee-rs/crates/bee/src/verbs/cells/check_duty.rs:14 | `const PROTECTED_WORDS: [&str; 34] = [` |
 | 9 | Paths under docs/ are outside the test inputs, and part 2 took the knowledge pages out of that | read | packages/bee-rs/crates/bee/src/verbs/test_inputs.rs:17 | `path.starts_with("docs/") && !knowledge` |
-| 10 | A cell that the packet does not hold is refused, except the two kinds of D5 | read | packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs:1029 | `was not declared in the approved gate preview packet.` |
+| 10 | A cell that the packet does not hold is refused, except the two kinds of D5 | read | packages/bee-rs/crates/bee/src/verbs/state_group/plan_packets.rs:1079 | `was not declared in the approved gate preview packet.` |
 | 11 | The brief no longer orders the whole plan | read | packages/bee/prompts/worker-cell.md:42 | `plan.md, only when the cell names it` |
 | 12 | The plan freeze judges the path of a write, so it cannot see a path inside a script | read | packages/bee-rs/crates/bee/src/hooks/write_guard/checks.rs:247 | `pub(crate) fn plan_freeze_feature(normalized: &str) -> Option<String>` |
 
