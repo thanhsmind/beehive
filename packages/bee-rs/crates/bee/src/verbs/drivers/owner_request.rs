@@ -8,6 +8,7 @@ use crate::verbs::session_learning::secret_kind;
 const WHOLE_LIMIT: usize = 1500;
 const HEADER: &str = "=== OWNER REQUEST — the words of the owner, word for word; each left-out part is marked ===";
 const FOOTER: &str = "=== END OWNER REQUEST ===";
+const RECORDED: &str = "Terms the Leader recorded with the request, not the words of the owner:";
 const NONE_STORED: &str = "Owner request: none is stored for this feature, so the cell below is the reading of the Leader.";
 const GAP: &str = "[...]";
 
@@ -18,17 +19,20 @@ pub(crate) fn block(anchor: Option<(&Map<String, Value>, &Path)>, quotes: &[Stri
         let items = anchor.get(key).and_then(Value::as_array).into_iter().flatten();
         items.filter_map(Value::as_str).collect::<Vec<_>>().join("\n")
     };
-    let mut out = vec![HEADER.to_string(), excerpts(text("request"), quotes, full_path)];
-    for (label, terms) in [
+    let mut out = vec![HEADER.to_string(), excerpts(text("request"), quotes, full_path), FOOTER.to_string()];
+    let recorded: Vec<String> = [
         ("acceptance", text("acceptance").to_string()),
         ("do_not_reverse", list("do_not_reverse")),
         ("stop_conditions", list("stop_conditions")),
-    ] {
-        if !terms.trim().is_empty() {
-            out.push(format!("Owner terms — {label}:\n{}", redact(&terms)));
-        }
+    ]
+    .into_iter()
+    .filter(|(_, terms)| !terms.trim().is_empty())
+    .map(|(label, terms)| format!("{label}:\n{}", redact(&terms)))
+    .collect();
+    if !recorded.is_empty() {
+        out.push(RECORDED.to_string());
+        out.extend(recorded);
     }
-    out.push(FOOTER.to_string());
     out.join("\n")
 }
 
@@ -183,7 +187,10 @@ mod tests {
         assert!(out.contains("[...]\ntwo\n[...]\nfour\n[...]"), "{out}");
         assert!(out.contains("owner_words quote 3 is not in the stored request"));
         assert!(!out.contains("invented"));
-        assert!(out.contains("Owner terms — do_not_reverse:\nkeep the role id"));
+        let (owner, leader) = out.split_once(FOOTER).expect("the owner block closes");
+        assert!(!owner.contains("keep the role id"), "{out}");
+        assert!(leader.contains("the Leader recorded"), "{out}");
+        assert!(leader.contains("do_not_reverse:\nkeep the role id"), "{out}");
         assert!(!out.contains("stop_conditions"));
     }
 
