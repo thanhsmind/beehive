@@ -31,20 +31,71 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "capped",
   "tester_rule": true,
   "trace": {
-    "worker": null,
-    "outcome": null,
-    "files_changed": [],
+    "worker": "rel-check",
+    "outcome": "Release 2.148.0 passes all seven checks, CI and Windows are green on the release commit and the tag; the macOS x86_64 build still runs",
+    "files_changed": [
+      "docs/history/release-2-148-0/reports/rel21480-1c.md"
+    ],
     "deviations": [],
     "friction": null,
-    "capped_at": null,
+    "capped_at": "2027-01-02T04:35:06.615Z",
     "behavior_change": false,
-    "verification_evidence": null,
-    "verify_output": null,
-    "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "verification_evidence": "docs/history/release-2-148-0/evidence/release-view.json",
+    "verify_output": "green:live",
+    "verify_passed": true,
+    "claim_session": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+    "verify_command": "gh release view v2.148.0 --json assets --jq '.assets | length'",
+    "claimed_at": "2027-01-02T04:32:31.245Z",
+    "knowledge_delta": [],
+    "no_mistakes": true,
+    "changed_lines": 175,
+    "report": {
+      "outcome": "Release 2.148.0 passes all seven checks, CI and Windows are green on the release commit and the tag; the macOS x86_64 build still runs",
+      "commit": "11b1187e7",
+      "files": [
+        "docs/history/release-2-148-0/reports/rel21480-1c.md"
+      ],
+      "tests": "gh release view v2.148.0 --json assets --jq '.assets | length' — green:live — docs/history/release-2-148-0/evidence/release-view.json",
+      "deviations": [],
+      "reaction": "confirm",
+      "patch_id": "f75448fc6c81fb5953596092bde22c75ddf30af0"
+    },
+    "reaction": "confirm",
+    "warnings": [
+      "advisory: this cap's commit changes 175 line(s) (over the 150-line finish.advisory_untested_lines threshold) but touches no test-shaped path — consider adding test coverage."
+    ],
+    "tests": "boundary",
+    "leader_check": [
+      {
+        "verdict": "ok",
+        "answers": [
+          {
+            "requirement": "the report shows each of the six checks with its command and output",
+            "artifact": "docs/history/release-2-148-0/reports/rel21480-1c.md"
+          }
+        ],
+        "recorded_at": "2027-01-02T04:35:06.858Z",
+        "recorded_by": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+        "commit_diff": "checked"
+      }
+    ]
+  },
+  "usage": {
+    "new": 51175,
+    "cached": 282078,
+    "total": 333253,
+    "models": {
+      "claude-opus-5-6": {
+        "new": 51175,
+        "cached": 282078,
+        "total": 333253
+      }
+    },
+    "jobs": [
+      "job-1798864352192-117687-1"
+    ]
   }
 }
