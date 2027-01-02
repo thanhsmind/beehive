@@ -849,6 +849,134 @@ pub(crate) fn get_approved_role_plan(root: &Path, feature: &str) -> Option<Value
     packet.get("role_plan").cloned()
 }
 
+const ADDED_MARK: &str = "added_without_gate";
+
+const NO_GATE_KINDS: &str = "Two kinds of cell need no gate: a role test or review cell that writes only under docs/history/<feature>/, and a pages-only cell (.md under docs/, each page named by an approved cell) outside high-risk work. Each needs the gates approved, an unchanged plan.md, and deps that are approved cells.";
+
+fn added_without_gate(cell: &Value) -> bool {
+    cell.get(ADDED_MARK).and_then(Value::as_bool) == Some(true)
+}
+
+fn string_items(value: Option<&Value>) -> Option<Vec<&str>> {
+    match value {
+        None => Some(Vec::new()),
+        Some(Value::Array(items)) => items.iter().map(Value::as_str).collect(),
+        Some(_) => None,
+    }
+}
+
+fn fits_without_gate(root: &Path, feature: &str, approved: &[Value], cell: &Value) -> bool {
+    let planned: Vec<&Value> = approved.iter().filter(|c| !added_without_gate(c)).collect();
+    let (Some(deps), Some(files)) = (string_items(cell.get("deps")), string_items(cell.get("files"))) else {
+        return false;
+    };
+    let planned_dep = |dep: &&str| planned.iter().any(|c| c.get("id").and_then(Value::as_str) == Some(*dep));
+    if deps.is_empty() || !deps.iter().all(planned_dep) {
+        return false;
+    }
+    let files: Vec<String> = files.into_iter().map(crate::verbs::cells::normalize_cell_path).collect();
+    let history = format!("docs/history/{feature}/");
+    let check_cell = matches!(cell.get("role").and_then(Value::as_str), Some("test" | "review"))
+        && files.iter().all(|f| f.starts_with(&history) && !f.split('/').any(|part| part == ".."));
+    let named: HashSet<String> = planned
+        .iter()
+        .filter_map(|c| string_items(c.get("files")))
+        .flatten()
+        .map(crate::verbs::cells::normalize_cell_path)
+        .collect();
+    let page_cell = !files.is_empty()
+        && files.iter().all(|f| crate::verbs::cells::docs_page(f) && named.contains(f))
+        && !crate::verbs::cells::high_risk_work(root, feature, cell, &files);
+    check_cell || page_cell
+}
+
+fn gates_approved_with_plan(root: &Path, feature: &str) -> bool {
+    let read = |path: PathBuf| -> Option<Map<String, Value>> {
+        serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+    };
+    let record = read(root.join(".bee").join("lanes").join(format!("{feature}.json"))).or_else(|| {
+        read(root.join(".bee").join("state.json"))
+            .filter(|state| state.get("feature").and_then(Value::as_str) == Some(feature))
+    });
+    let Some(record) = record else { return false };
+    let gate = |name: &str| {
+        record.get("approved_gates").and_then(|g| g.get(name)).and_then(Value::as_bool) == Some(true)
+    };
+    let planned_sha = record
+        .get("approved_cell_packet")
+        .and_then(|p| p.get("plan_sha256"))
+        .and_then(Value::as_str);
+    gate("shape")
+        && gate("execution")
+        && std::fs::read(advisor_plan_path(root, feature))
+            .is_ok_and(|bytes| planned_sha == Some(compute_plan_sha256(&bytes).as_str()))
+}
+
+pub(crate) fn added_cell_refusal(root: &Path, feature: &str, cell: &Value) -> Option<String> {
+    let id = cell.get("id").and_then(Value::as_str)?;
+    let packet = get_approved_preview_packet(root, feature)?;
+    let approved = packet.get("cells").and_then(Value::as_array)?;
+    let added = approved
+        .iter()
+        .any(|c| added_without_gate(c) && c.get("id").and_then(Value::as_str) == Some(id));
+    if !added || (gates_approved_with_plan(root, feature) && fits_without_gate(root, feature, approved, cell)) {
+        return None;
+    }
+    Some(format!("cell \"{id}\" was added with no gate, and this change takes it past that allowance. {NO_GATE_KINDS}"))
+}
+
+pub(crate) fn record_added_cell(root: &Path, cell: &Value) -> Result<(), String> {
+    let (Some(feature), Some(id)) =
+        (cell.get("feature").and_then(Value::as_str), cell.get("id").and_then(Value::as_str))
+    else {
+        return Ok(());
+    };
+    let planned = |packet: &Map<String, Value>| {
+        packet.get("cells").and_then(Value::as_array).is_none_or(|cells| {
+            cells.iter().any(|c| !added_without_gate(c) && c.get("id").and_then(Value::as_str) == Some(id))
+        })
+    };
+    if get_approved_preview_packet(root, feature).is_none_or(|packet| planned(&packet)) {
+        return Ok(());
+    }
+    let failed = |why: Err2| match why {
+        Err2::Msg(why) => why,
+        Err2::Ex => format!("addCells: the approved packet of feature \"{feature}\" cannot be written."),
+    };
+    let unreadable = |_| format!("addCells: the record of feature \"{feature}\" cannot be read.");
+    let lane = root.join(".bee").join("lanes").join(format!("{feature}.json")).exists().then_some(feature);
+    let scope = resolve_mutation_lock_scope(root, lane, true).map_err(unreadable)?;
+    let workflows = list_workflows(root).map_err(unreadable)?;
+    let _locks = acquire_mutation_locks(root, &scope, &workflows).map_err(failed)?;
+    let mut target = resolve_mutation_target(root, lane, "cells add", true).map_err(failed)?;
+    check_cell_matches_approved_preview(root, feature, cell)?;
+    let Some(cells) = target
+        .record_mut()
+        .get_mut("approved_cell_packet")
+        .and_then(|packet| packet.get_mut("cells"))
+        .and_then(Value::as_array_mut)
+    else {
+        return Err(format!("addCells: feature \"{feature}\" has no approved packet to hold cell \"{id}\"."));
+    };
+    cells.retain(|c| c.get("id").and_then(Value::as_str) != Some(id));
+    let mut entry = cell.clone();
+    entry[ADDED_MARK] = Value::Bool(true);
+    cells.push(entry);
+    let record = target.record().clone();
+    write_through_projection(root, &target, &record, &[]).map_err(failed)?;
+    crate::audit::append(
+        root,
+        "gate",
+        feature,
+        Some(id),
+        "cell added inside the approved scope with no new gate",
+        "cells add",
+        None,
+    )
+    .map_err(|e| format!("addCells: the audit row of cell \"{id}\" cannot be written: {e}"))?;
+    Ok(())
+}
+
 /// Verify that an incoming cell being added matches the approved preview packet.
 pub(crate) fn check_cell_matches_approved_preview(
     root: &Path,
@@ -887,10 +1015,13 @@ pub(crate) fn check_cell_matches_approved_preview(
     };
     let Some(approved) = approved_cells
         .iter()
-        .find(|c| c.get("id").and_then(|v| v.as_str()) == Some(id))
+        .find(|c| !added_without_gate(c) && c.get("id").and_then(|v| v.as_str()) == Some(id))
     else {
+        if gates_approved_with_plan(root, feature) && fits_without_gate(root, feature, approved_cells, cell) {
+            return Ok(());
+        }
         return Err(format!(
-            "addCells: cell \"{id}\" was not declared in the approved gate preview packet."
+            "addCells: cell \"{id}\" was not declared in the approved gate preview packet. {NO_GATE_KINDS}"
         ));
     };
 
@@ -974,6 +1105,7 @@ pub(crate) fn check_batch_matches_approved_preview(
     let mut missing: Vec<&str> = Vec::new();
     for id in approved_cells
         .iter()
+        .filter(|c| !added_without_gate(c))
         .filter_map(|c| c.get("id").and_then(Value::as_str))
         .filter(|id| !batched.contains(id))
     {
@@ -991,4 +1123,59 @@ pub(crate) fn check_batch_matches_approved_preview(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::write;
+
+    #[test]
+    fn added_cell_needs_no_gate_only_for_a_check_or_a_named_page() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "docs/history/f/plan.md", "plan");
+        let packet = json!({"feature": "f", "plan_sha256": compute_plan_sha256(b"plan"),
+            "cells": [{"id": "a", "role": "code", "files": ["src/a.rs", "docs/a.md"]}]});
+        let record = |lane: &str, execution: bool| {
+            let state = json!({"feature": "f", "mode": lane, "route": {"feature": "f", "lane": lane, "flags": []},
+                "approved_gates": {"shape": true, "execution": execution}, "approved_cell_packet": packet});
+            write(root, ".bee/state.json", &state.to_string());
+        };
+        let cell = |role: &str, files: &[&str], deps: &[&str]| {
+            json!({"id": "n", "feature": "f", "lane": "standard", "role": role, "files": files, "deps": deps})
+        };
+        let check = cell("test", &["docs/history/f/report.md"], &["a"]);
+        let page = cell("docs", &["docs/a.md"], &["a"]);
+        let takes = |cell: &Value| check_cell_matches_approved_preview(root, "f", cell).is_ok();
+
+        record("standard", true);
+        assert!(takes(&check) && takes(&page));
+        for refused in [
+            cell("test", &["src/a.rs"], &["a"]),
+            cell("code", &["docs/history/f/report.md"], &["a"]),
+            cell("test", &["docs/history/f/../g/x.md"], &["a"]),
+            cell("docs", &["docs/b.md"], &["a"]),
+            cell("docs", &["docs/a.md"], &[]),
+            cell("review", &[], &["other"]),
+        ] {
+            assert!(!takes(&refused), "{refused}");
+        }
+
+        record_added_cell(root, &check).unwrap();
+        assert_eq!(crate::audit::rows(root, Some("gate"), Some("f")).len(), 1);
+        let stored = get_approved_preview_packet(root, "f").unwrap();
+        assert_eq!(stored["cells"][1]["role"], "test");
+        assert_eq!(added_cell_refusal(root, "f", &check), None);
+        assert!(added_cell_refusal(root, "f", &cell("code", &["src/a.rs"], &["a"])).is_some());
+        assert!(!takes(&cell("test", &["docs/history/f/x.md"], &["n"])));
+
+        record("high-risk", true);
+        assert!(takes(&check) && !takes(&page));
+        record("standard", false);
+        assert!(!takes(&check));
+        record("standard", true);
+        write(root, "docs/history/f/plan.md", "changed");
+        assert!(!takes(&check));
+    }
 }

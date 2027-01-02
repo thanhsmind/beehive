@@ -90,6 +90,8 @@ An affected record never satisfies a selection that needs the full suite. A diff
 
 A record proves content, not a commit: `bee test` names a git tree of the working content, and the door compares its input paths with the commit that merges (risk-based-verification D2). So a run on uncommitted content proves a later commit of the same content, and no other diff on the same HEAD. A `.md` file is an input only when a `test_impact` glob of the main checkout or of the worktree names it, because the program compiles some prompts in. Rejected: the commit id of the run, which counted uncommitted content for the commit under it.
 
+A page under `docs/knowledge/` that such a glob names is an input too (verify-gap-repair D4): checks read those pages, so a page changed after the last green run must not ride on that run. Pages under `docs/history/` and `docs/decisions/` stay bookkeeping.
+
 The tree is made through a copy of the index that keeps the modified time of the real index. With a newer time git takes a file that was written in the same instant as the index for unchanged, and the tree names old content. Not in the tree: content inside a submodule or a nested repository, and ignored files; an ignored `.bee/config.json` is held beside the tree by its blob hash, and a different hash asks for a new run; an ignored file under `.bee/verify/` is scratch and counts for nothing.
 
 ## Upkeep sees red CI (kind ci)

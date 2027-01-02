@@ -13,10 +13,11 @@ pub(crate) fn is_input(path: &str, impact: &[String]) -> bool {
     if path == CONFIG_PATH || path.starts_with(".bee/verify/") {
         return true;
     }
-    if path.starts_with(".bee/") || path.starts_with("docs/") {
+    let knowledge = path.starts_with("docs/knowledge/");
+    if path.starts_with(".bee/") || (path.starts_with("docs/") && !knowledge) {
         return false;
     }
-    if !path.ends_with(".md") {
+    if !knowledge && !path.ends_with(".md") {
         return true;
     }
     let chars: Vec<char> = path.chars().collect();
@@ -193,14 +194,15 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn test_inputs_a_compiled_prompt_counts_and_a_docs_page_does_not() {
+    fn test_inputs_a_compiled_prompt_and_a_mapped_knowledge_page_count() {
         let impact = vec!["packages/bee/**".to_string(), "docs/**".to_string()];
-        for path in ["packages/bee/prompts/worker-cell.md", "src/a.rs", ".bee/config.json", ".bee/verify/x/plan.md"] {
+        for path in ["packages/bee/prompts/worker-cell.md", "src/a.rs", ".bee/config.json", ".bee/verify/x/plan.md", "docs/knowledge/a.md"] {
             assert!(is_input(path, &impact), "{path}");
         }
-        for path in ["docs/knowledge/a.md", "docs/a.json", "README.md", ".bee/cells/a.json"] {
+        for path in ["docs/history/a.md", "docs/decisions/a.md", "docs/a.json", "README.md", ".bee/cells/a.json"] {
             assert!(!is_input(path, &impact), "{path}");
         }
+        assert!(!is_input("docs/knowledge/a.md", &impact[..1]));
     }
 
     #[test]
