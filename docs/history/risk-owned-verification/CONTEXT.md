@@ -58,7 +58,7 @@ Each quote is complete; `[...]` marks text of the PRD that is left out because i
 
 ## Contracts
 
-### rov-duty (`95186de3-be40-4016-a25d-ab970a37fc5a`)
+### rov-duty (`33195ba6-2330-4bd4-88c0-651646fa3b19`)
 
 `verbs/cells/check_duty.rs` is the one home of the duty.
 
@@ -73,7 +73,10 @@ Order of the answer for a cell with `check_rule: 1`, role not `test`, and at lea
 2. a route flag of any kind on the feature, or no readable route: owed for standard; a hard-gate flag: owed in every lane.
 3. a protected path in the union: owed in every lane.
 4. standard: free only when the final diff is readable, its added plus removed lines are under the 30 lines that the judge tier already uses for a small diff, and the merge door holds a test record (the present `merge_door_holds`). Anything else, and any git error: owed.
-5. tiny, small, docs, spike: as today (`needs_merge_door` and `merge_door_holds`).
+5. an unreadable worktree diff or commit history (an error, not an empty result): owed in every lane, before point 4.
+6. tiny, small, docs, spike with a readable diff: as today (`needs_merge_door` and `merge_door_holds`).
+
+The point "at least one file" reads the files of the cell only, so a review cell with no file owes no further check.
 
 After a merge the worktree can be gone. Then the trailer commits are the final diff; no readable commit means owed for standard.
 
