@@ -116,8 +116,8 @@ refusing check (B37).
 **B25 — The approved plan document is frozen; the current slice lives only in
 work units.** Trigger: shape approval is granted for a feature whose lane keeps
 a plan document (lane-ceremony-v3 D1/D2/D9). What happens: from that moment the
-plan document's content is immutable — the only permitted post-approval write
-is an approval stamp (status and time). Preparing execution never rewrites the
+plan document takes no write; a change needs `bee gate --merge --approved false`
+and a new approval (areas/workflow-state/gates.md). Preparing execution never rewrites the
 plan into a different readiness state; the current slice is represented solely
 by the feature's open work units (each carrying its own touched paths,
 acceptance contract, and verification command), and "next slice" means the next

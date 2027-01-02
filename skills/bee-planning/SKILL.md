@@ -136,8 +136,8 @@ Standard/high-risk: run `bee gate --preview` first to parse the cell packet from
 line of each cells-preview row — never the full preview table. Then say why
 this size and the cost if the shape is wrong, link the plan, and send the
 scope message (done, not done, know, the answer needed). Stop. After the
-answer, `bee gate --name context`, then `bee gate --merge --actor auto`;
-`plan.md` freezes — a stamp may follow, a content edit may not.
+answer, `bee gate --name context`, then `bee gate --merge --actor auto`.
+Frozen. To edit: `bee gate --merge --approved false`, reapprove.
 
 Tiny/small merge shape and execution: draft the cell(s), run `bee gate --preview` (or include valid preview packets), preview them in the
 report — never persist-then-preview — then record both with
