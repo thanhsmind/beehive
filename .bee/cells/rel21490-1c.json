@@ -31,11 +31,11 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "claimed",
   "tester_rule": true,
   "check_rule": 1,
   "trace": {
-    "worker": null,
+    "worker": "rel-checker",
     "outcome": null,
     "files_changed": [],
     "deviations": [],
@@ -45,7 +45,8 @@
     "verification_evidence": null,
     "verify_output": null,
     "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "claim_session": "971b3d4a-b2fd-4033-a596-7c8493ab2316",
+    "verify_command": null,
+    "claimed_at": "2027-01-02T08:59:51.510Z"
   }
 }
