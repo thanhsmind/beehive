@@ -48,10 +48,10 @@
     ]
   },
   "behavior_change": false,
-  "status": "open",
+  "status": "claimed",
   "tester_rule": true,
   "trace": {
-    "worker": null,
+    "worker": "rel-deploy",
     "outcome": null,
     "files_changed": [],
     "deviations": [],
@@ -61,7 +61,8 @@
     "verification_evidence": null,
     "verify_output": null,
     "verify_passed": null,
-    "claim_session": null,
-    "verify_command": null
+    "claim_session": "0f76f93e-5c89-48f1-8a97-60bffff34b26",
+    "verify_command": null,
+    "claimed_at": "2027-01-02T04:12:08.423Z"
   }
 }
