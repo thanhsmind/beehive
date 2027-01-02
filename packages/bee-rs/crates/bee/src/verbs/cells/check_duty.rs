@@ -129,11 +129,12 @@ pub(crate) struct Facts {
     pub(crate) own_files: Vec<String>,
     pub(crate) protected: Option<String>,
     pub(crate) lines: Result<u64, String>,
+    pub(crate) unreadable: Option<String>,
     pub(crate) merge_door: bool,
 }
 
 pub(crate) fn decide(facts: &Facts) -> Option<Why> {
-    if facts.own_files.is_empty() {
+    if facts.own_files.is_empty() && facts.unreadable.is_none() {
         return None;
     }
     if facts.feature_lanes.is_empty() {
@@ -160,6 +161,9 @@ pub(crate) fn decide(facts: &Facts) -> Option<Why> {
     }
     if let Some(path) = &facts.protected {
         return Some(Why::Protected(path.clone()));
+    }
+    if let Some(cause) = &facts.unreadable {
+        return Some(Why::Diff(cause.clone()));
     }
     if standard {
         match &facts.lines {
@@ -260,6 +264,7 @@ impl Evidence {
         let own_files = self.cell_changes(cell, committed.as_deref().unwrap_or_default(), true);
         let in_diff = self.worktree.iter().flatten().flatten().map(|count| count.path.clone());
         let union: Vec<String> = own_files.iter().cloned().chain(in_diff.filter(|file| counted_path(file))).collect();
+        let unreadable = self.worktree.as_ref().and_then(|diff| diff.as_ref().err()).or(committed.as_ref().err()).cloned();
         Facts {
             lane: cell.get("lane").and_then(Value::as_str).unwrap_or("").to_string(),
             feature_lanes: self.feature_lanes.clone(),
@@ -267,6 +272,7 @@ impl Evidence {
             protected: risky_path(&self.root, &union),
             lines: final_diff_lines(self.worktree.as_ref(), committed.as_deref()),
             own_files,
+            unreadable,
             merge_door,
         }
     }
@@ -306,6 +312,7 @@ mod tests {
             own_files: vec!["src/label.rs".into()],
             protected: None,
             lines: Ok(SMALL_DIFF_LINES - 1),
+            unreadable: None,
             merge_door: true,
         }
     }
@@ -338,6 +345,9 @@ mod tests {
             light.protected = Some("src/hooks/a.rs".into());
             assert_eq!(decide(&light), Some(Why::Protected("src/hooks/a.rs".into())), "{lane}");
             light.protected = None;
+            light.unreadable = Some("git log failed".into());
+            assert_eq!(decide(&light), Some(Why::Diff("git log failed".into())), "{lane}");
+            light.unreadable = None;
             light.route_flags = Some(vec!["audit-security".into()]);
             assert_eq!(decide(&light), Some(Why::HardFlag("audit-security".into())), "{lane}");
         }
@@ -409,5 +419,14 @@ mod tests {
         assert_eq!(door().unread, ["t"]);
         cell("r", json!({"role": "review", "files": [], "deps": ["t"]}));
         assert_eq!(door().unread, Vec::<String>::new());
+
+        let route = json!({"feature": "g", "lane": "tiny", "flags": []});
+        write(root, ".bee/state.json", &json!({"feature": "g", "mode": "tiny", "route": route}).to_string());
+        cell("light", json!({"feature": "g", "lane": "tiny"}));
+        let owed_in = |tree: &Path| crate::verbs::cells::feature_proof_check_at(root, "g", tree).ok().unwrap();
+        let clean = outside.path().join("clean");
+        git(root, &["worktree", "add", "-q", "-b", "clean", clean.to_str().unwrap()]);
+        assert_eq!(owed_in(&clean).unpaired, Vec::<String>::new());
+        assert_eq!(owed_in(outside.path()).unpaired, ["light"]);
     }
 }

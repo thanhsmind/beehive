@@ -81,6 +81,20 @@ impl ProofCheck {
         }
         parts.join("; ")
     }
+
+    pub(crate) fn remedy(&self) -> String {
+        let mut parts: Vec<&str> = Vec::new();
+        if !self.bad_ids.is_empty() {
+            parts.push("re-cap each cell with no valid proof line with \"<command> — <result> — <scope reason>\" (bee cells finish --id <id> --report '{...}')");
+        }
+        if !self.unpaired.is_empty() {
+            parts.push("cap a separate role test cell that depends on each cell that has none");
+        }
+        if !self.unread.is_empty() {
+            parts.push("cap a role test or review cell that depends on the named check cell and changes no such file");
+        }
+        parts.join("; ")
+    }
 }
 
 fn cell_files(cell: &Value) -> Vec<&str> {
