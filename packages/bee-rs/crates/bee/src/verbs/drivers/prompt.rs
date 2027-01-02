@@ -107,7 +107,6 @@ fn supported_vars_for(name: &str) -> Option<&'static [&'static str]> {
             "learned_context",
             "principles",
             "expertise",
-            "advisor",
             "prior_rounds",
             "upstream",
             "upstream_after_risks",

@@ -204,6 +204,7 @@ impl From<Delegate> for crate::verbs::reservations::Err2 {
 mod jsprim;
 mod prompt;
 mod models;
+mod owner_request;
 mod feature_page;
 mod guard;
 mod prepare;

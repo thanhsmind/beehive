@@ -12,7 +12,7 @@ bee:
   decisions: [prompt-files, "knowledge-useful-rules CONTEXT.md D2, D6 (learned-context line shows Read-when line; worker brief renders consolidate rule list)"]
   sources: [packages/bee/prompts, packages/bee-rs/crates/bee/src/devtools/prompts.rs, docs/history/knowledge-useful-rules/CONTEXT.md]
   authoritative_for: "rust-runtime: prompt file rendering and the worker learned-context block"
-  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs]
+  anchors: [packages/bee/prompts/worker-cell.md, packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs, packages/bee-rs/crates/bee/src/verbs/drivers/owner_request.rs, packages/bee-rs/crates/bee/src/devtools/prompts.rs, packages/bee-rs/crates/bee/src/herding/mailbox.rs, packages/bee-rs/crates/bee/src/herding.rs, packages/bee-rs/crates/bee/src/verbs/cells/finish_support.rs]
   verified_at: 2026-11-10
   verified_commit: 2f0495d24e30048da79fa3d5dcc287605cf6869c
 ---
@@ -64,6 +64,15 @@ from a behavior change until a worker acts on it.
 **`execute_contract` is a resolved path, not fixed text.** An installed project has no `skills/` folder, so dispatch looks in the tree where the worker works and in the skill folder of the runtime; when no tree has the file, the prompt says how to load the skill and to go on without it.
 
 **`review_guide` is resolved the same way, for the review guide.** The bee source checkout gets `expertise/review.md` only when its `packages/bee/AGENTS.block.md` marker is there, so a host project's own `expertise/review.md` is never taken. An installed project gets `.bee/expertise/review.md`, and the default reviewer reading list uses the same answer.
+
+**The worker prompt shows the words of the owner apart from the reading of the
+Leader** (risk-owned-verification D1, D2). Workers saw only the cell, so a
+Leader's paraphrase passed as the request. The block quotes the stored request,
+marks each part left out and each part that looks like a secret, and says when
+none is stored; no collection of sessions is turned on for it. The same change
+took the advisor line and repeated text out of the prompt: the line invited a
+worker to open an agent it has no right to open, and it stood unused in every
+brief measured.
 
 **The worker prompt carries a machine-assembled learned-context block.** It
 lists PATHS and one-line titles, never file contents — the reading budget belongs

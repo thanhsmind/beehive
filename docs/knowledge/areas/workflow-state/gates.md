@@ -120,7 +120,7 @@ Non-high-risk modes, the context and review gates, and revocation writes are
 untouched. Advice never approves a gate and never overrides a locked
 decision. What each actor observes: the assistant sees either a clean
 approval or the refusal with its fix, on either door; the audit trail gains
-the consult record; a worker's own mid-flight consult loop (B9) is unchanged.
+the consult record; a worker's ask for advice (B9) is not part of it.
 
 **B9b — What makes a consult live: four anchors, no clock.** A recorded
 consult carries the state of the work it actually saw, and it is stale the
@@ -842,7 +842,7 @@ Adding cells checks each cell of the batch against the approved packet and refus
 
 Preview refuses a packet whose cell id is already held by a live or archived cell of a different feature, and writes nothing. Each refusal line names the id, the holding feature and whether that cell is live or archived, and says to rename the id in plan.md. An id held by a cell of the same feature passes, so a re-preview of a slice already added still works. The clash used to surface only at `cells add`, after approval, which cost an unapprove and a re-approve (preview-id-clash D1).
 
-On work that owes the tester (two-stops D1, D2), preview also refuses a packet where a cell whose `role` is not `"test"` has no `role: "test"` cell in the same packet whose `deps` array names its `id`, listing each unpaired cell id and a `FIX` line (`docs/history/plan-tester-pairing/CONTEXT.md` D1).
+Where the plan can already know that the work owes the tester (risk-owned-verification D3), preview also refuses a packet where a cell whose `role` is not `"test"` has no `role: "test"` cell in the same packet whose `deps` array names its `id`, listing each unpaired cell id and a `FIX` line (`docs/history/plan-tester-pairing/CONTEXT.md` D1).
 
 ## One command does the bookkeeping of a plan
 

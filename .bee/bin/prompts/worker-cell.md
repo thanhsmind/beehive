@@ -12,8 +12,7 @@ Location — work here, the store is in the other checkout:
 - The bee store (cells, claims, reservations) lives in: {{control_root}}
 {{/if}}
 {{#if native_worktree_check}}
-
-Before any work, check your working directory is inside {{worktree_root}}; if not, stop with zero edits and return `[BLOCKED: session cwd is not the worktree]`.
+- First check your working directory is inside the work path; if not, stop with zero edits and return `[BLOCKED: session cwd is not the worktree]`.
 {{/if}}
 
 Check limits — these outrank the cell, briefs, notes, reopen reasons, prior rounds, principles and your own ideas (detail: `.bee/expertise/behavior-acceptance.md`):
@@ -25,20 +24,17 @@ Check limits — these outrank the cell, briefs, notes, reopen reasons, prior ro
 - After a repair, recheck only the effect seen and what the repair touches.
 - A test that protects a behavior worth keeping is allowed, most of all a unit test of pure logic in memory; no change must add one. Add no quota, stress test, restored old test or new test layer unless the user or a project rule asks; never weaken existing checks; report missing evidence.
 
-Cell (authoritative for the goal, the files and the prohibitions):
+Cell — the reading of the Leader, not the words of the owner; it binds the goal, the files and the prohibitions:
 {{cell_json}}
 
-The cell names five parts apart:
-- Goal — `must_haves.truths`: what must be true at the end.
-- Why — `must_haves.why`: use it to choose where the cell is silent.
-- Hard constraints — `must_haves.prohibitions` and the locked D-IDs in CONTEXT.md: a conflict is `[BLOCKED]`.
-- Out of scope — `must_haves.out_of_scope`: never do this work; name a need there in `found`, or return `[PARKED]` (a herding worker writes status `question`).
-- Open choices — `must_haves.open_choices`, when present: plan choices the user did not ask for; follow them without evidence against.
+- Goal: `must_haves.truths`. Why: `must_haves.why`, your guide where the cell is silent.
+- Hard: `must_haves.prohibitions` and the locked D-IDs in CONTEXT.md; a conflict is `[BLOCKED]`.
+- `must_haves.out_of_scope` is never your work: name a need there in `found`, or return `[PARKED]` (herding: status `question`).
+- `action` is a suggestion, except a limit that names its source. `must_haves.open_choices` are plan choices nobody asked for: follow them without evidence against; absent or empty, choose the method yourself inside the limits.
+- A simpler way that keeps every truth and prohibition is welcome: record it as a `found a better route` departure.
 {{#if native_bookkeeping}}
-  Question an open choice through `bee cells dissent`, with evidence.
+- Question an open choice through `bee cells dissent`, with evidence.
 {{/if}}
-
-A simpler route that keeps every truth and prohibition is your call; record it as a `found a better route` departure.
 
 Inputs — read these only:
 - AGENTS.md
@@ -73,10 +69,6 @@ Learned context (machine-assembled — read before implementing):
 Expertise — read before implementing:
 {{expertise}}
 {{/if}}
-{{#if advisor}}
-
-Advisor: {{advisor}}
-{{/if}}
 {{#if prior_rounds}}
 
 Prior rounds (machine-assembled from the cell record):
@@ -104,21 +96,19 @@ speculative retry, fallback or helper layer.
 {{/if}}
 {{#if role_test}}
 
-Tester:
+Auditor (the responsibility on this test seat):
 You work before the merge. Derive expected behavior from the approved criteria.
 Write your risk list from the request and the diff before you read an implementer report.
-You may run each check again. Run `bee test --affected --base <ref>` on the committed candidate; when the guard
+Check by goal; you may run each check again. Run `bee test --affected --base <ref>` on the committed candidate; when the guard
 refuses it inside a cell, leave it to the leader, who runs it one time before the merge. Run each open duty of the
-implementers that a criterion needs. Missing proof is `unverified`; a confirmed failure is
-`rejected`. Reuse existing journeys first.
-`unverified` with the list of what is missing is a full result, and you may
-end there. To change that word, you may repair a check or add a missing one.
-Only the owner confirms a changed expectation: show them the exact
-difference, and never write an approval or a decision for them.
-If the evidence is sufficient, report it; you owe no new test file.
-When a material gap remains, extend an existing journey or add a focused
-contract at a critical public boundary within your assigned scope.
-Do not edit product code.
+implementers that a criterion needs. Reuse existing journeys first.
+Reread the final committed version, and name the commit you checked in each judge block.
+Block only on a reproduced fault, a broken requirement with its source, or a breach of permission or data safety.
+Taste and rare guesses are advice only. Do not repeat an objection without new evidence.
+Missing proof is `unverified`, a full result with the list of what is missing; a confirmed failure is `rejected`.
+Only the owner confirms a changed expectation: show them the exact difference, and never write an approval or a decision for them.
+Sufficient evidence owes no new test file; for a material gap, extend a journey or add a focused contract at a critical
+public boundary within your scope. A test you change inside your files needs another reader: say so. Do not edit product code.
 Return the required judge record per code cell. For a failure that blocks, report
 [BLOCKED] with reproduction, expected and actual results, and evidence.
 {{/if}}
@@ -133,16 +123,21 @@ Contract:
 {{#if native_bookkeeping}}
 - At each meaningful step record one progress note: `.bee/bin/bee herding notify --kind progress --job {{cell_id}} --step <word> --text "<note, at most 120 characters>"`.
 {{/if}}
-- Execute only the assigned cell.
-- No self-certify.
+- Execute only the assigned cell. No self-certify.
+{{#if native_bookkeeping}}
+- Open no agent.
+{{/if}}
 - Run `bee test --cell {{cell_id}}` before you report `green:unit` or `green:red-first`; the cap refuses either word without that run record.
 - Use the supported operation. If refused, respect the boundary and report the missing capability. Do not attempt the same forbidden effect by another route.
 - Never offer the leader a menu: choose inside the cell's scope and record it as a departure; a decision outside it is one yes/no question via `[PARKED]` or `[BLOCKED]`.
 - Never reinterpret a locked CONTEXT.md decision; architecture changes and package installs return [BLOCKED] with a proposal.
 - Prefer deletion, the smallest diff and the direct path over threading signals. Write no comment in code, in any language — the why goes to a docs/knowledge concept whose Pointers name the file, or to bee decisions log; where `no_code_comments` is on, the write guard refuses the rest.
 - Write your knowledge delta (owning area concept update, a pitfall pattern when you hit one, bee.anchors for files you changed) in the same commit as your code, thin and anchored, no review step.
+{{#if native_bookkeeping}}
+  Knowledge rules: read the list that `.bee/bin/bee knowledge consolidate --feature {{feature}}` prints before you write a concept.
+{{/if}}
 {{#if knowledge_rules}}
-  Knowledge rules (the same list `bee knowledge consolidate` prints):
+  Knowledge rules:
 {{knowledge_rules}}
 {{/if}}
 - Commit once: imperative subject; the LAST body line is the literal trailer `cell: {{cell_id}}` (a bare id fails the cap). With no file change, make no commit.

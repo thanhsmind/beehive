@@ -128,24 +128,30 @@ pub(crate) fn emit_tester_pairing_warnings(root: &Path, cells: &[Value]) {
     for cell in cells {
         let Some(feature) = cell.get("feature").and_then(Value::as_str) else { continue };
         let terms = tester_terms(root, feature);
-        if !needs_tester(cell, &terms) {
-            continue;
-        }
+        let Some(owed) = terms.owed(cell) else { continue };
         let id = cell.get("id").and_then(Value::as_str).unwrap_or("(unknown id)");
         let Ok(mut all) = crate::verbs::drivers::list_cells_including_archive(root, feature, None) else { continue };
         all.extend(cells.iter().filter(|c| c.get("feature").and_then(Value::as_str) == Some(feature)).cloned());
         if has_dependent_with_role_test(&all, id, false) {
             continue;
         }
-        if !needs_tester(cell, &terms.with_worktree()) {
-            eprintln!(
-                "NOTE: cell \"{id}\" needs no tester when the feature merges from its worktree with a green `bee test` record; without a worktree, add a role test cell."
-            );
+        let at_the_door = tester_terms(root, feature).with_worktree();
+        if owed.may_clear_at_the_door() && at_the_door.merge_door_would_hold(cell) {
+            if owed.is_light(cell) {
+                eprintln!(
+                    "NOTE: cell \"{id}\" needs no tester when the feature merges from its worktree with a green `bee test` record; without a worktree, add a role test cell."
+                );
+            } else {
+                eprintln!(
+                    "NOTE: cell \"{id}\" gets its tester duty from the final diff at the merge door: a small plain change with a green `bee test` record needs no role test cell."
+                );
+            }
             continue;
         }
         let kind = if touches_code(cell) { "tester" } else { "checker" };
         eprintln!(
-            "WARNING: cell \"{id}\" has no dependent {kind} cell on role test in feature \"{feature}\" — bee close and bee worktree merge refuse the feature until a separate test-role cell that depends on it is capped. FIX: add a role test cell with deps [\"{id}\"]."
+            "WARNING: cell \"{id}\" has no dependent {kind} cell on role test in feature \"{feature}\" — bee close and bee worktree merge refuse the feature until a separate test-role cell that depends on it is capped ({}). FIX: add a role test cell with deps [\"{id}\"].",
+            owed.reason()
         );
     }
 }
@@ -519,6 +525,7 @@ pub(crate) fn update_frozen_hint(key: &str) -> Option<&'static str> {
         "feature" => Some("a cell never moves between features — drop and re-add instead"),
         "status" => Some("status moves only through claim/verify/cap/block/drop"),
         "trace" => Some("the trace is the frozen audit record — claim/verify/cap own it"),
+        "check_rule" => Some("bee stamps the check rule when the cell is added, and no patch changes it"),
         // D4 (store `97ce5225`): `tier` is retired as the model selector, so
         // this hint no longer names a verb to set it — there is none. It
         // stays a FROZEN key rather than an unknown one because stored

@@ -69,11 +69,15 @@ that work.
 ## Tester contract
 
 A code cell has an implementer, who writes the code and owns the existing
-test edits its change forces. On `standard`, `high-risk` and hard-gate work a separate
-tester, dispatched after the implementers cap and sharing no context with
-them, verifies the result: one `role: test` cell that depends on each code
-cell of the feature, assigned also when no file needs a change (other work:
-agents-never-zero-execution-workers).
+test edits its change forces. The risk of the final change, not the lane label,
+owes a separate tester (rule: agents-never-zero-execution-workers). Auditor is
+the name of the responsibility on that seat. The tester is dispatched after the
+implementers cap and shares no context with them: one `role: test` cell that
+depends on each code cell of the feature, assigned also when no file needs a
+change. When the risk is high, the Leader can split the check into two cells,
+`test` and `review`. A `test` cell that changed a file which is not
+documentation needs a dependent `test` or `review` cell, which changed no such
+file, to read that change before acceptance.
 
 The steps and limits of the tester are the `Tester` block of the worker prompt
 (`packages/bee/prompts/worker-cell.md`). What that block does not say:
@@ -97,3 +101,27 @@ The steps and limits of the tester are the `Tester` block of the worker prompt
   affects; the other evidence stays good.
 - The leader records the tester's judge blocks with `bee cells judge-record`
   (tier table: `bee-hive/references/gates-and-delegation.md`).
+
+## The acceptance pass
+
+One pass binds a product cell to its check cell (`bee cells acceptance --id
+<cell>`). The Leader relays: the finding of the tester to the implementer, and
+the repair with the answer of the implementer (`judge-record --reply`) back to
+the tester. No direct channel opens between them.
+
+- A round counts only when the tester judges a repair that changed the files of
+  the cell. An objection with no new repair and no new evidence makes the pass
+  disputed at once, and so does the third round.
+- The Leader also stops the exchange early when it is stuck or leaves the scope,
+  a session is lost for good, or the budget is spent. Silence never accepts.
+- On a dispute the Leader owes one decision, with both sides in the packet:
+  `bee cells acceptance --id <cell> --open --reason "<why>" --ruling uphold|overrule`.
+  A ruling does not accept the cell; the new pass needs a PASS, and after
+  `uphold` that PASS needs a repair of the files of the cell. The ruling does
+  not reach the next brief by itself, so put it in the reopen reason.
+- `NEEDS_REVISION` reopens a capped cell.
+- `bee close` and `bee worktree merge` compare content, not commit ids. An
+  uncapped cell with an open or disputed pass blocks them too.
+- In a granted worktree, a file that no capped cell names and that changed after the
+  PASS makes the pass outdated, also by a merge of main. A new PASS at the new
+  HEAD settles it and counts no round when the files of the cell did not change.

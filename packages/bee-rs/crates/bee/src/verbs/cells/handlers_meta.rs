@@ -166,6 +166,35 @@ pub(crate) fn run_reset_budget(flags: rsv::Flags, use_json: bool, t0: Instant) -
 
 // ── cells judge-record ─────────────────────────────────────────────────────
 
+pub(crate) struct RecordedVerdict {
+    cell: Value,
+    duplicate: Option<String>,
+    note: Option<String>,
+}
+
+impl RecordedVerdict {
+    fn text(&self) -> String {
+        if let Some(duplicate) = &self.duplicate {
+            return duplicate.clone();
+        }
+        let entries = self.cell.get("trace").and_then(|t| t.get("semantic_judge"));
+        let latest = match entries {
+            Some(Value::Array(a)) => a.last().cloned().unwrap_or(Value::Null),
+            _ => Value::Null,
+        };
+        let text = format!(
+            "Recorded judge verdict on {}: {} (model_independence={}).",
+            js_string_or_undefined(self.cell.get("id")),
+            js_string_or_undefined(latest.get("verdict")),
+            js_string_or_undefined(latest.get("model_independence"))
+        );
+        match &self.note {
+            Some(note) => format!("{text}\n{note}"),
+            None => text,
+        }
+    }
+}
+
 pub(crate) fn record_one(
     root: &Path,
     id: &str,
@@ -174,7 +203,8 @@ pub(crate) fn record_one(
     judge_model: Option<&str>,
     session_flag: Option<&str>,
     force: bool,
-) -> MR<Value> {
+    extras: &Extras,
+) -> MR<RecordedVerdict> {
     let independence = derive_model_independence(
         builder_model,
         builder_model.map(|_| PINNED_MODEL_STATUS),
@@ -186,6 +216,8 @@ pub(crate) fn record_one(
     let mut reopened = false;
     let mut guard = acquire_named_lock(root, &format!("cells:{id}"))?;
     let seen_claim = read_claim_acquired_at(root, id);
+    let mut duplicate = None;
+    let mut note = None;
     let saved = (|| -> MR<Value> {
         assert_not_archived(root, "recordJudgeVerdict", id)?;
         let cell = read_cell_norm(root, id)?;
@@ -229,6 +261,18 @@ pub(crate) fn record_one(
             session_flag,
             force,
         )?;
+        let current = Value::Object(cell_map.clone());
+        match judge(root, &current, verdict_map, extras)? {
+            Judged::Untracked => {}
+            Judged::Duplicate(text) => {
+                duplicate = Some(text);
+                return Ok(current);
+            }
+            Judged::Recorded { record, note: pass_note } => {
+                trace.insert("acceptance".into(), record);
+                note = Some(pass_note);
+            }
+        }
         let existing: Vec<Value> = match trace.get("semantic_judge") {
             Some(Value::Array(a)) => a.clone(),
             _ => Vec::new(),
@@ -270,7 +314,7 @@ pub(crate) fn record_one(
         release_claim_file_best_effort(root, id, seen_claim.as_deref());
         clear_merge_ready_for(root, &cell);
     }
-    Ok(cell)
+    Ok(RecordedVerdict { cell, duplicate, note })
 }
 
 pub(crate) fn record_verdict_blocks(
@@ -280,10 +324,28 @@ pub(crate) fn record_verdict_blocks(
     judge_model: Option<&str>,
     session_flag: Option<&str>,
     force: bool,
+    extras: &Extras,
 ) -> (Value, String, u8) {
     let mut any_failed = false;
     let mut results = Vec::new();
     let mut text_lines = Vec::new();
+
+    let refused: Vec<(String, String)> = blocks
+        .iter()
+        .filter(|(_, verdict)| validate_judge_verdict(verdict).0)
+        .filter_map(|(id, verdict)| Some((id.clone(), preflight(root, id, verdict.as_object()?, extras)?)))
+        .collect();
+    if !refused.is_empty() {
+        for (cell_id, _) in &blocks {
+            let why = refused.iter().find(|(id, _)| id == cell_id).map_or_else(
+                || "not recorded: another block of this text was refused".to_string(),
+                |(_, why)| why.clone(),
+            );
+            text_lines.push(format!("{cell_id}: {why}"));
+            results.push(json!({"id": cell_id, "recorded": false, "errors": vec![why]}));
+        }
+        return (Value::Array(results), text_lines.join("\n"), 1);
+    }
 
     for (cell_id, verdict_val) in blocks {
         let (ok, val_errors) = validate_judge_verdict(&verdict_val);
@@ -312,25 +374,19 @@ pub(crate) fn record_verdict_blocks(
             judge_model,
             session_flag,
             force,
+            extras,
         ) {
-            Ok(cell) => {
-                let entries = cell.get("trace").and_then(|t| t.get("semantic_judge"));
-                let latest = match entries {
-                    Some(Value::Array(a)) => a.last().cloned().unwrap_or(Value::Null),
-                    _ => Value::Null,
-                };
-                let text = format!(
-                    "Recorded judge verdict on {}: {} (model_independence={}).",
-                    js_string_or_undefined(cell.get("id")),
-                    js_string_or_undefined(latest.get("verdict")),
-                    js_string_or_undefined(latest.get("model_independence"))
-                );
-                text_lines.push(text);
-                results.push(json!({
+            Ok(recorded) => {
+                text_lines.push(recorded.text());
+                let mut result = json!({
                     "id": cell_id,
-                    "recorded": true,
+                    "recorded": recorded.duplicate.is_none(),
                     "errors": Vec::<String>::new(),
-                }));
+                });
+                if recorded.duplicate.is_some() {
+                    result["duplicate"] = Value::Bool(true);
+                }
+                results.push(result);
             }
             Err(e) => {
                 any_failed = true;
@@ -360,6 +416,21 @@ pub(crate) fn process_judge_from_text(
     judge_model: Option<&str>,
     session_flag: Option<&str>,
     force: bool,
+    extras: &Extras,
+) -> MR<Out> {
+    record_judge_text(root, text_raw, expected_id, builder_model, judge_model, session_flag, force, extras)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn record_judge_text(
+    root: &Path,
+    text_raw: &str,
+    expected_id: Option<&str>,
+    builder_model: Option<&str>,
+    judge_model: Option<&str>,
+    session_flag: Option<&str>,
+    force: bool,
+    extras: &Extras,
 ) -> MR<Out> {
     let blocks = extract_fenced_verdicts(text_raw)
         .map_err(|e| Fail::Thrown(format!("cells judge-record: {e}")))?;
@@ -379,6 +450,7 @@ pub(crate) fn process_judge_from_text(
         judge_model,
         session_flag,
         force,
+        extras,
     );
     Ok(Out::Emit(json_array, text, code))
 }
@@ -394,10 +466,15 @@ pub(crate) fn run_judge_record(flags: rsv::Flags, use_json: bool, t0: Instant) -
             "judge-model",
             "session-id",
             "force-ownership",
+            "commit",
+            "check-cell",
+            "new-evidence",
+            "reply",
         ],
     ) {
         return None;
     }
+    let extras = extras_from(&flags)?;
     let id = opt_string_flag(&flags, "id")?;
     let file = opt_string_flag(&flags, "file")?;
     let from_text = opt_string_flag(&flags, "from-text")?;
@@ -433,7 +510,7 @@ pub(crate) fn run_judge_record(flags: rsv::Flags, use_json: bool, t0: Instant) -
                 Value::Object(m) => m,
                 _ => unreachable!("validated object"),
             };
-            let cell = record_one(
+            let recorded = record_one(
                 &root,
                 &id_val,
                 verdict_map,
@@ -441,19 +518,10 @@ pub(crate) fn run_judge_record(flags: rsv::Flags, use_json: bool, t0: Instant) -
                 judge_model.as_deref(),
                 session_flag.as_deref(),
                 force,
+                &extras,
             )?;
-            let entries = cell.get("trace").and_then(|t| t.get("semantic_judge"));
-            let latest = match entries {
-                Some(Value::Array(a)) => a.last().cloned().unwrap_or(Value::Null),
-                _ => Value::Null,
-            };
-            let text = format!(
-                "Recorded judge verdict on {}: {} (model_independence={}).",
-                js_string_or_undefined(cell.get("id")),
-                js_string_or_undefined(latest.get("verdict")),
-                js_string_or_undefined(latest.get("model_independence"))
-            );
-            Ok(Out::Emit(cell, text, 0))
+            let text = recorded.text();
+            Ok(Out::Emit(recorded.cell, text, 0))
         })
     } else if let Some(from_text_path) = from_text {
         dispatch("cells judge-record", use_json, t0, move |ctx| {
@@ -463,7 +531,7 @@ pub(crate) fn run_judge_record(flags: rsv::Flags, use_json: bool, t0: Instant) -
             } else {
                 read_file_text(&from_text_path, "judge text")?
             };
-            process_judge_from_text(
+            record_judge_text(
                 &root,
                 &raw,
                 id.as_deref(),
@@ -471,6 +539,7 @@ pub(crate) fn run_judge_record(flags: rsv::Flags, use_json: bool, t0: Instant) -
                 judge_model.as_deref(),
                 session_flag.as_deref(),
                 force,
+                &extras,
             )
         })
     } else {

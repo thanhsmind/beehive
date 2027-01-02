@@ -1,7 +1,7 @@
 ---
 type: bee.area
 title: Advisor Protocol — consult triggers
-description: "The two consult triggers: the dispatcher's budgeted worker offer and the mandatory orchestrator consult before high-risk execution approval."
+description: "The two consult triggers: a stuck worker's ask to the Leader and the mandatory orchestrator consult before high-risk execution approval."
 timestamp: 2026-08-06
 bee:
   id: advisor-protocol-triggers
@@ -20,9 +20,8 @@ bee:
 
 ## Entry Points & Triggers
 
-- **Worker trigger (available, budgeted):** a worker that has just hit its
-  first serious failed verification attempt may consult the adviser named in
-  its dispatch — at most twice per claim, then it must return blocked.
+- **Worker trigger:** a stuck worker asks the Leader, who decides whether to
+  prepare an advisor.
 - **Orchestrator trigger (mandatory, mechanical):** before the execution gate
   opens for work in the high-risk mode, the orchestrator must hold a live
   (non-stale) consult record. The approval verb itself refuses otherwise.
@@ -36,11 +35,8 @@ bee:
 
 ## Behaviors & Operations
 
-**B1 — The dispatcher offers the adviser; the worker never self-assesses.**
-At dispatch the orchestrator resolves the configured adviser and applies the
-one honest no-op; otherwise the dispatch names the adviser and exactly how to
-reach it (its proven transport). Workers on the session's strongest tier are
-offered advisers too — configuration outranks any strength intuition.
+**B1 — The Leader offers the adviser; the worker opens none**
+(risk-owned-verification D2). The dispatch names no adviser in a worker prompt.
 
 **B3 — The high-risk consult is the one hat round, recorded on the final
 plan** (proactive-leader-intake D4, decision `b34fdea9`; hat-once D4/D6,

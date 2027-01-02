@@ -646,7 +646,7 @@ pub(crate) fn judge_debt(root: &Path, feature: &str, lane: &str) -> D<DebtSummar
             continue; // pre-door (or no capped_at at all): grandfathered, not debt
         }
         let small_diff = lane == "standard"
-            && vget(&trace, "changed_lines").and_then(Value::as_u64).is_some_and(|n| n < 30);
+            && vget(&trace, "changed_lines").and_then(Value::as_u64).is_some_and(|n| n < crate::verbs::cells::SMALL_DIFF_LINES);
         if small_diff {
             continue;
         }
@@ -2140,10 +2140,7 @@ pub(crate) fn render_close_door_lines(doors: &[Door]) -> Vec<String> {
 /// differently.
 fn proof_door_detail(proof: &crate::verbs::cells::ProofCheck) -> String {
     if proof.blocking {
-        return format!(
-            "{} — re-cap with a real proof line: \"<command> — <result> — <scope reason>\", and cap a separate test-role cell that depends on the named cells, because they need it.",
-            proof.debt_summary()
-        );
+        return format!("{} — {}.", proof.debt_summary(), proof.remedy());
     }
     if proof.proven_count == 0 && proof.legacy_count == 0 {
         return "no capped cells yet — nothing to prove".to_string();
@@ -2703,7 +2700,7 @@ fn close_handler_core(
             door: "tests",
             blocking: proof.blocking,
             detail: proof_door_detail(&proof),
-            command: proof.blocking.then_some("bee cells finish"),
+            command: (!proof.bad_ids.is_empty()).then_some("bee cells finish"),
         }];
         doors.extend(build_close_report_doors(root, feature)?);
         doors.push(build_pattern_check_door(root, feature, pattern_verdicts)?);
@@ -2713,9 +2710,7 @@ fn close_handler_core(
         doors.push(build_doc_deferral_door(root, feature, true)?);
         record_merge_ready_blocked_by(root, feature, &doors);
         let next_line = if proof.blocking {
-            format!(
-                "next: re-cap the cell(s) above with a real proof line (\"<command> — <result> — <scope reason>\"), then re-run bee close --feature {feature}"
-            )
+            format!("next: {}, then re-run bee close --feature {feature}", proof.remedy())
         } else {
             format!("next: bee close --feature {feature} — checks every capped cell's proof line and reports")
         };
@@ -2751,7 +2746,7 @@ fn close_handler_core(
             door: "tests",
             blocking: true,
             detail: proof_door_detail(&proof),
-            command: Some("bee cells finish"),
+            command: (!proof.bad_ids.is_empty()).then_some("bee cells finish"),
         }];
         doors.extend(report_doors);
         doors.push(pattern_door);
@@ -2776,9 +2771,8 @@ fn close_handler_core(
                 "{CLOSE_PROOF_DEBT_PREFIX} \"{feature}\" — close stops at the tests door: {}.",
                 proof.debt_summary()
             ),
-            "remedy: re-cap each cell above with a real proof line: \"<command> — <result> — <scope reason>\" (bee cells finish --id <id> --report '{...}')."
-                .to_string(),
-            format!("next: settle the proof debt above, then re-run bee close --feature {feature}")];
+            format!("remedy: {}.", proof.remedy()),
+            format!("next: settle the debt above, then re-run bee close --feature {feature}")];
         return Ok(Out::Emit(Value::Object(result), lines.join("\n"), 1));
     }
 

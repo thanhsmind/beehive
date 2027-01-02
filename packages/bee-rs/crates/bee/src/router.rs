@@ -89,6 +89,7 @@ pub const PORTED: &[&str] = &[
     // `escalate` means escalate A RUNG and never touches the tier.
     "cells dissent|dissent-verdict",
     "cells judge|judge-record|reset-budget|schedule|archive|unarchive",
+    "cells acceptance --id <cell> [--open --reason <text> [--check-cell <id>] [--ruling uphold|overrule]] [--json]",
     // model-role-split D9 — the one-time role backfill over the stored cells.
     "cells backfill-roles [--dry-run]",
     "state worker add|update|remove|clear|prune",

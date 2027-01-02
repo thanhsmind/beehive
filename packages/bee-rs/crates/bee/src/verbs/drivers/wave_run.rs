@@ -1,3 +1,4 @@
+use crate::verbs::cells::Extras;
 use serde_json::{Map, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -31,7 +32,7 @@ pub(crate) fn run_rolling_with(
     let mut silent = true;
     let mut started: Vec<String> = Vec::new();
     std::thread::scope(|scope| {
-        let (tx, rx) = mpsc::channel::<(String, Spawn)>();
+        let (tx, rx) = mpsc::channel::<(String, Spawn, Extras)>();
         let mut live = 0usize;
         loop {
             let slots = limit.map_or(usize::MAX, |n| n.saturating_sub(live));
@@ -44,6 +45,7 @@ pub(crate) fn run_rolling_with(
                     let command = payload_text(&item, "command").to_string();
                     let stdin = payload_text(&item, "stdin").to_string();
                     let tx = tx.clone();
+                    let judged = judged_extras(root, &id);
                     live += 1;
                     started.push(id.clone());
                     scope.spawn(move || {
@@ -51,31 +53,46 @@ pub(crate) fn run_rolling_with(
                             runner(&command, &stdin, root)
                         }))
                         .unwrap_or(Spawn { exit: None, stdout: String::new() });
-                        let _ = tx.send((id, spawn));
+                        let _ = tx.send((id, spawn, judged));
                     });
                 }
             }
             if live == 0 {
                 break;
             }
-            let Ok((id, spawn)) = rx.recv() else { break };
+            let Ok((id, spawn, judged)) = rx.recv() else { break };
             live -= 1;
             silent &= is_silent(&spawn);
-            rows.push(save_row(root, &id, &spawn));
+            rows.push(save_row(root, &id, &spawn, &judged));
         }
     });
     started.retain(|id| !rows.iter().any(|r| r.get("id").and_then(Value::as_str) == Some(id)));
     finish_value(rows, native, &skipped, silent, &started)
 }
 
-fn save_row(root: &Path, id: &str, spawn: &Spawn) -> Value {
+fn judged_extras(root: &Path, id: &str) -> Extras {
+    let Ok(Some(cell)) = crate::verbs::cells::read_cell(root, id) else {
+        return Extras::default();
+    };
+    if cell.get("role").and_then(Value::as_str) != Some("test") {
+        return Extras::default();
+    }
+    let feature = cell.get("feature").and_then(Value::as_str).unwrap_or("");
+    Extras {
+        commit: crate::verbs::cells::checkout_head(root, feature),
+        check_cell: Some(id.to_string()),
+        ..Extras::default()
+    }
+}
+
+fn save_row(root: &Path, id: &str, spawn: &Spawn, judged_at: &Extras) -> Value {
     let path = envelope_path(root, id);
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
     let _ = std::fs::write(&path, spawn.stdout.as_bytes());
     let mut value = row(id, spawn, &path);
-    let (judged, errors) = record_judge_blocks(root, id, &value);
+    let (judged, errors) = record_judge_blocks(root, id, &value, judged_at);
     let capped = crate::verbs::cells::read_cell(root, id)
         .ok()
         .flatten()
@@ -90,7 +107,7 @@ fn save_row(root: &Path, id: &str, spawn: &Spawn) -> Value {
     value
 }
 
-fn record_judge_blocks(root: &Path, id: &str, row: &Value) -> (Vec<String>, Vec<String>) {
+fn record_judge_blocks(root: &Path, id: &str, row: &Value, judged_at: &Extras) -> (Vec<String>, Vec<String>) {
     let mut judged = Vec::new();
     let mut errors = Vec::new();
     let Ok(Some(cell)) = crate::verbs::cells::read_cell(root, id) else {
@@ -136,6 +153,7 @@ fn record_judge_blocks(root: &Path, id: &str, row: &Value) -> (Vec<String>, Vec<
             None,
             None,
             false,
+            judged_at,
         ) {
             Ok(crate::verbs::reservations::Out::Emit(_, _, 0)) => judged.push(block_id),
             Ok(crate::verbs::reservations::Out::Emit(_, line, _)) => errors.push(line),
@@ -231,6 +249,7 @@ pub(crate) fn run_wave_with(
         }
     }
 
+    let judged: Vec<Extras> = herding.iter().map(|(id, _)| judged_extras(root, id)).collect();
     let spawned: Vec<Spawn> = std::thread::scope(|scope| {
         let handles: Vec<_> = herding
             .iter()
@@ -253,8 +272,8 @@ pub(crate) fn run_wave_with(
     let silent = spawned.iter().all(is_silent);
     let rows: Vec<Value> = herding
         .iter()
-        .zip(spawned.iter())
-        .map(|((id, _), spawn)| save_row(root, id, spawn))
+        .zip(spawned.iter().zip(judged.iter()))
+        .map(|((id, _), (spawn, judged_at))| save_row(root, id, spawn, judged_at))
         .collect();
     finish_value(rows, native, skipped, silent, &[])
 }
@@ -367,5 +386,38 @@ fn shell_runner(command: &str, stdin: &str, cwd: &Path) -> Spawn {
             stdout: String::from_utf8_lossy(&o.stdout).into_owned(),
         },
         Err(_) => Spawn { exit: None, stdout: String::new() },
+    }
+}
+
+#[cfg(test)]
+mod judge_tests {
+    use super::*;
+    use crate::verbs::test_inputs::tests::{git, repo, write};
+    use serde_json::json;
+
+    #[test]
+    fn acceptance_of_a_wave_verdict_names_the_commit_that_the_judge_started_on() {
+        let dir = repo(&[("src/a.rs", "one"), (".gitignore", ".bee/\nreport.md\n")]);
+        let root = dir.path();
+        let product = json!({"id": "p", "feature": "f", "role": "code", "status": "open", "check_rule": 1, "files": ["src/a.rs"], "deps": [], "trace": {}});
+        let check = json!({"id": "t", "feature": "f", "role": "test", "status": "claimed", "check_rule": 1, "files": [], "deps": ["p"], "trace": {}});
+        write(root, ".bee/cells/p.json", &product.to_string());
+        write(root, ".bee/cells/t.json", &check.to_string());
+        let head = || crate::verbs::cells::checkout_head(root, "f").unwrap();
+        let started = head();
+        let runner = |_: &str, _: &str, at: &Path| {
+            write(at, "src/later.rs", "a commit during the judge run");
+            git(at, &["add", "-A"]);
+            git(at, &["commit", "-qm", "later"]);
+            let verdict = json!({"schema": "judge-verdict/1", "verdict": "PASS", "checks": [{"id": "c", "status": "PASS", "evidence": "e"}], "failure_signature": null, "fixability": "automatic", "confidence": "high"});
+            write(at, "report.md", &format!("```json p\n{verdict}\n```\n"));
+            Spawn { exit: Some(0), stdout: json!({"outcome": "done", "report_path": "report.md"}).to_string() }
+        };
+        let item = json!({"tool": "Bash", "payload": {"command": HERDING_COMMAND, "stdin": ""}});
+        let (out, _) = run_wave_with(root, &[("t".to_string(), item)], &[], &runner);
+        assert_eq!(out["ran"][0]["judged"], json!(["p"]), "{out}");
+        let cell = crate::verbs::cells::read_cell(root, "p").unwrap().unwrap();
+        assert_eq!(cell["trace"]["acceptance"]["passes"][0]["evaluations"][0]["commit"], json!(started));
+        assert_ne!(head(), started);
     }
 }

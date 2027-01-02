@@ -207,8 +207,9 @@ fn plan_packet_problems(text: &str, root: Option<&Path>) -> Result<Vec<Value>, P
         }
     }
 
-    let packet_owes = cells.iter().any(|cell| {
-        crate::verbs::cells::proof::lane_owes_tester(cell.get("lane").and_then(Value::as_str).unwrap_or("").trim())
+    let high_risk = cells.iter().any(|cell| {
+        let lane = cell.get("lane").and_then(Value::as_str).unwrap_or("").trim();
+        lane == "high-risk" || !LANES.contains(&lane)
     });
     let no_test_command = root.is_some_and(|root| crate::verbs::test_runner::declared_test_commands(root).is_none());
 
@@ -218,15 +219,38 @@ fn plan_packet_problems(text: &str, root: Option<&Path>) -> Result<Vec<Value>, P
         };
         let id = map.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
         let role = map.get("role").and_then(|v| v.as_str()).unwrap_or("").trim();
-        if !id.is_empty()
-            && !role.is_empty()
-            && role != "test"
-            && (packet_owes || (no_test_command && crate::verbs::cells::proof::needs_merge_door(cell)))
-            && !crate::verbs::cells::proof::has_dependent_with_role_test(&cells, id, false)
+        if id.is_empty()
+            || role.is_empty()
+            || role == "test"
+            || crate::verbs::cells::proof::has_dependent_with_role_test(&cells, id, false)
         {
+            continue;
+        }
+        let files: Vec<String> = map
+            .get("files")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(Value::as_str).filter(|f| crate::verbs::cells::counted_path(f)).map(str::to_string).collect())
+            .unwrap_or_default();
+        let feature = map.get("feature").and_then(Value::as_str).unwrap_or("");
+        let hard_flag = root
+            .and_then(|root| crate::verbs::cells::route_flags(root, feature))
+            .is_some_and(|flags| flags.iter().any(|f| HARD_GATE_ROUTE_FLAGS.contains(&f.as_str())));
+        let protected = match root {
+            Some(root) => crate::verbs::cells::risky_path(root, &files),
+            None => files.iter().find(|f| crate::verbs::cells::protected_path(f)).cloned(),
+        };
+        let known = high_risk
+            || hard_flag
+            || protected.is_some()
+            || (no_test_command && crate::verbs::cells::proof::touches_code(cell));
+        if known {
             problems.push(format!(
                 "cell \"{id}\" has role \"{role}\" with no role \"test\" cell depending on it. FIX: add a role \"test\" cell with deps [\"{id}\"]"
             ));
+        } else if map.get("lane").and_then(Value::as_str).map(str::trim) == Some("standard") {
+            eprintln!(
+                "NOTE: cell \"{id}\" is standard work with no known risk in the plan; the merge door decides on the final diff whether it needs a role \"test\" cell."
+            );
         }
     }
 

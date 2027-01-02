@@ -419,7 +419,7 @@ pub(crate) fn merge_stage(
     // feature further down) and proceeds ungated.
     let proof = match identity.feature.as_deref() {
         Some(feature) => Some(
-            crate::verbs::cells::feature_proof_check(main_root, feature)
+            crate::verbs::cells::feature_proof_check_at(main_root, feature, &worktree_root)
                 .map_err(|_: crate::verbs::drivers::Delegate| MErr::Ex)?,
         ),
         None => None,
@@ -430,8 +430,9 @@ pub(crate) fn merge_stage(
             return Err(refuse_merge(
                 "WORKTREE_MERGE_PROOF_DEBT",
                 format!(
-                    "worktree {id}'s feature \"{feature_disp}\" is blocked: {} — \"bee worktree merge\" refuses until each is re-capped with a real proof line (\"<command> — <result> — <scope reason>\", bee cells finish --id <id> --report '{{...}}') and the named cells have the capped test-role dependent that they need.",
+                    "worktree {id}'s feature \"{feature_disp}\" is blocked: {} — \"bee worktree merge\" refuses until this is settled: {}.",
                     proof.debt_summary(),
+                    proof.remedy(),
                 ),
             ));
         }

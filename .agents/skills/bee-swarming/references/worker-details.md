@@ -235,22 +235,15 @@ Reread, in order:
 
 ## Advisor consult in full
 
-The consult loop is a worker-level, on-failure-only step on top of the two-attempts rule above, **not** an orchestrator-level consult; the human gates stay as they are.
-
-**Trigger** — consult only when both are true: the dispatch prompt carries an `Advisor` line (the orchestrator already ran the same-model no-op check before adding one — the worker never self-assesses this), and the worker has just hit its **first serious failed test attempt**. No `Advisor` line → proceed exactly as the rule in "When the tests go red".
-
-**Canonical loop, max 2 consults per claim:**
-
-```
-fail 1 -> consult 1 -> advised retry
-  -> (fail) -> consult 2 (follow-up, same advisor) -> final retry
-    -> (fail) -> [BLOCKED] with a Consults section (both consults summarized)
-```
-
-A re-dispatched cell (rescue rung) starts a **fresh** budget — the 2-consult cap is per claim, not per cell lifetime. Consulting after `[BLOCKED]` has already been returned for the current claim is never permitted.
+A worker opens no agent, and its prompt names no advisor. When a second opinion
+would help, as after a serious failed test attempt, the worker asks the Leader:
+a herding worker with `bee herding notify --kind question`, a native worker in
+its `[BLOCKED]` return. The ask carries the evidence bundle. The Leader prepares
+the advisor with `bee dispatch prepare --runtime <runtime> --kind advisor` and
+relays the answer on the paths that exist. "When the tests go red" still binds.
 
 **Evidence bundle — two shapes:**
-- **On-failure consult (this loop):** the exact failing command, the failing excerpt from the test record, your diagnosis, the relevant cited file excerpts, and the `CONTEXT.md` path — the advisor is debugging with you, it needs the evidence.
+- **On-failure ask (worker, through the Leader):** the exact failing command, the failing excerpt from the test record, your diagnosis, the relevant cited file excerpts, and the `CONTEXT.md` path — the advisor is debugging with you, it needs the evidence.
 - **Lead-run nudge consult:** a COMPACT DIGEST only — cell id, one-paragraph change summary, file list with a one-liner per file, the `CONTEXT.md` path — plus the supervisor's nudge row verbatim and the in-flight diff. Never full file excerpts: nothing failed, and the advisor is checking shape and risk.
 
 Both shapes pass **inline in the consult prompt or via stdin — never a `/tmp` path**. Never include secrets or env values.
@@ -271,17 +264,8 @@ next: <one line>
 - never grade diff size or ambition.
 
 
-**Transport** — the `Advisor` line names the advisor and how to consult it:
-- **Model-shaped advisor:** consult via Codex-native subagent dispatch at the named advisor model, recording the same `advisor-consult <cell-id>: <advisor-model>` attribution that bee-swarming's goal-check reads from `.bee/logs/dispatch.jsonl`. The transport stays runtime-native: a model-shaped transport that is unavailable or rejected surfaces in the Consults section (spending at most one budget slot, per the transport-error rule below) — never a silent fallback to a cross-vendor CLI, unless the advisor slot itself is configured as that CLI (a cli-shaped advisor, next).
-- On Pi: **Herding-shaped advisor:** run the prepared `bee herding run` command with the evidence bundle on stdin. Record the same `advisor-consult <cell-id>: <advisor-model>` attribution that bee-swarming's goal-check reads from `.bee/logs/dispatch.jsonl`. Keep the existing one-slot transport-error rule: a transport error burns at most one budget slot for the whole claim.
-- **cli-shaped advisor:** run the given command with the evidence bundle on stdin, reusing the External Executors output-capture discipline.
-- **Transport is config:** the shape you were handed (native, pane, cli) is config, not a signal about the work (`packages/bee/prompts/worker-cell.md`).
-- A **transport error** (non-zero exit, rejected dispatch, a hang past the External Executors timeout discipline) is **not advice** — it burns at most **one** budget slot total for the whole claim, and is never retried in a storm. Continue to the next step of the loop, or `[BLOCKED]` once the budget is spent.
-
 **After advice:** advice never replaces proof. Run the cell's related tests after you apply the advised retry, because that run is the retry's proof. Advice is **advice-only**: it never authorizes a package install, a gate approval, or file scope beyond the cell. Advice that conflicts with a locked decision → return `[BLOCKED]` citing both the D-ID and the advice.
 
-**Authority-type blocks never consult** — ambiguous cell, uncapped deps, architectural change, package install, locked-decision conflict stay **instant** `[BLOCKED]`, whether or not an `Advisor` line is present.
+**Authority-type blocks are not advisor questions** — ambiguous cell, uncapped deps, architectural change, package install, locked-decision conflict stay **instant** `[BLOCKED]`.
 
-**Headless rule:** consulting the advisor is not "asking the parent or user" under bee-swarming's Headless section — it stays inside your own turn. Workers still never approve gates.
-
-Record every consult in the cap trace and the per-cell report (see Result Field Spec) — count, advisor identity, and a one-line ask/answer digest per consult.
+**Record** what was asked and what came back in the cell report, one line for each.
