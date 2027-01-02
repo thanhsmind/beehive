@@ -53,3 +53,30 @@ Revert `b20ad8269`, then `a897e5830`. That restores the one-filter map and remov
 - The other refusals of the paseo resume: an old paseo version, an agent that is not idle, a missing agent id and a job with no earlier result.
 - The two paseo tests were not run without network and home folder.
 - Write guard tests, CI workflows and the verdict of Waggledance are out of scope. Nothing was merged, pushed or released.
+
+## Part 2: fewer repeated checks and less context
+
+- D3: a cell that changes only Markdown pages under `docs/`, under 30 lines, is judged on its own pages. Code, config, harness text and high-risk work keep the tester.
+- D4: a mapped page under `docs/knowledge/` that changes after the last green run asks for a new run at the merge door.
+- D5: a check cell, or a page cell that an approved cell names, is added with one command, no new gate and one audit row.
+- D6: a worker no longer reads the whole plan.
+
+Commits: `d5f6bc4ed`, `2b4a59573`, `c411dc9a1`, `63677a7e4`. Proof on the old and the new program: `reports/vgr-7.md`. The tester found one real gap (a page declared with a glob), which `63677a7e4` repairs.
+
+| First part under the new rules | Before | After |
+|---|---|---|
+| Tester for the 13 lines of vgr-3 | 2 worker runs, 0.17M of 0.58M tokens of new input and output | none owed |
+| Adding a check cell | 2 gates taken back, a plan revision, a plan edit, 20 verdicts, an approval | 1 command |
+| Plan text that the brief orders | 19.7 KB at that time | only a section that the cell names |
+
+The After column for tokens is a calculation from the first part. No second real feature has run under the new rules.
+
+Final check at `63677a7e4`: `bee test --affected --base main`, full scope, green, 95.4 s (clippy 13.7 s, tests 81.6 s). Part 2 used six worker runs: 0.58M tokens of new input, 0.12M of output and 9.5M of cached reads.
+
+Limits:
+
+- The tester of the first part found two untrue sentences in those 13 lines. Under D3 no separate reader looks for that; the static tests see only form.
+- The program on this host is still 2.148.0. The new rules work only after a merge and a new build.
+- A rigor floor and a hard-gate flag at the close door were read in the code only. Windows and macOS were not run.
+
+To go back: revert `63677a7e4`, `c411dc9a1`, `2b4a59573`, `d5f6bc4ed` in that order.
