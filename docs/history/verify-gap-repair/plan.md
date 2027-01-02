@@ -612,7 +612,7 @@ Three slices; the first two are accepted.
    "packages/bee-rs/crates/bee/src/verbs/state_group/mod.rs",
    "packages/bee-rs/crates/bee/src/verbs/drivers/prepare.rs",
    "packages/bee-rs/crates/bee/src/verbs/cells/handlers_write.rs",
-   "packages/bee-rs/crates/bee/src/verbs/cells/finish.rs",
+   "packages/bee-rs/crates/bee/src/verbs/cells/handlers_close.rs",
    "packages/bee-rs/crates/bee/src/verbs/cells/mod.rs",
    "packages/bee-rs/crates/bee/src/verbs/worktree/**",
    "docs/knowledge/areas/workflow-state/gates.md"
