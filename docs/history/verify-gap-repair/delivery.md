@@ -82,3 +82,17 @@ Limits:
 To go back: revert `63677a7e4`, `c411dc9a1`, `2b4a59573`, `d5f6bc4ed` in that order.
 
 One more result on the real store: `close --dry-run` of 2.148.0 blocks on vgr-3, because its glob `docs/knowledge/**` also counts the pages that part 2 changed. The pages of vgr-3 did not change. The new build does not block there; only the acceptance of the owner stays open.
+
+## Part 3: a frozen plan that a script changed
+
+- D7: `dispatch prepare` for a cell, the cap of a cell and `worktree merge` compare `plan.md` with the approved plan and refuse with `PLAN_CHANGED_AFTER_APPROVAL`. The write guard still sees only paths, so the script itself runs; the next of these three steps stops.
+- Ways out: restore the file, or take the gate back, edit and approve again.
+- Four texts that permitted an approval stamp in the file are corrected.
+
+Commits: `a8a37747f`, `1d5d6ba19`, `48e332da5`. Proof with the same script on the old and the new program: `reports/vgr-9.md`.
+
+Final check at `48e332da5`: `bee test --affected --base main`, full scope, green, 98.7 s.
+
+Limits: when the changed plan is already committed, `git checkout` of the file restores nothing; take the gate back. The refusal text of the write guard still says "stamp a revision"; it means `bee state plan-rev bump`.
+
+To go back: revert `48e332da5`, `1d5d6ba19`, `a8a37747f` first, then the list of part 2.
