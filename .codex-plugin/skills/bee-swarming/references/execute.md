@@ -116,11 +116,12 @@ the tester. No direct channel opens between them.
   a session is lost for good, or the budget is spent. Silence never accepts.
 - On a dispute the Leader owes one decision, with both sides in the packet:
   `bee cells acceptance --id <cell> --open --reason "<why>" --ruling uphold|overrule`.
-  A ruling does not accept the cell; the new pass needs a PASS. The ruling does
+  A ruling does not accept the cell; the new pass needs a PASS, and after
+  `uphold` that PASS needs a repair of the files of the cell. The ruling does
   not reach the next brief by itself, so put it in the reopen reason.
 - `NEEDS_REVISION` reopens a capped cell.
 - `bee close` and `bee worktree merge` compare content, not commit ids. An
   uncapped cell with an open or disputed pass blocks them too.
-- In a granted worktree, a file that no cell names and that changed after the
+- In a granted worktree, a file that no capped cell names and that changed after the
   PASS makes the pass outdated, also by a merge of main. A new PASS at the new
   HEAD settles it and counts no round when the files of the cell did not change.
