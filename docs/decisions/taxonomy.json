@@ -1259,6 +1259,7 @@
     "contract:scoped-session-context",
     "contract:release-2-147-0",
     "contract:rov-duty",
-    "contract:rov-acceptance"
+    "contract:rov-acceptance",
+    "contract:release-2-148-0"
   ]
 }
