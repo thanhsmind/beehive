@@ -3093,5 +3093,10 @@
     "capped": 2,
     "dropped": 0,
     "archived_at": "2027-01-01T23:55:32.112Z"
+  },
+  "risk-owned-verification": {
+    "capped": 5,
+    "dropped": 0,
+    "archived_at": "2027-01-02T04:12:02.480Z"
   }
 }

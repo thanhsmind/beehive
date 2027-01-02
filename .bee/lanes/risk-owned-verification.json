@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "feature": "risk-owned-verification",
   "mode": "high-risk",
-  "phase": "planning",
+  "phase": "compounding",
   "approved_gates": {
     "context": true,
     "shape": true,
@@ -11,7 +11,7 @@
     "uat": true
   },
   "summary": "Feature \"risk-owned-verification\" started at phase \"planning\" (lane).",
-  "next_action": "Merged into main at ea1fb1e; capture what settled, then bee close --feature risk-owned-verification, then write the handoff and continue in this session.",
+  "next_action": "close the feature",
   "created_at": "2027-01-02T02:32:23.076Z",
   "run_state": "done",
   "waiting_on": null,
@@ -1024,5 +1024,18 @@
         }
       ]
     }
+  },
+  "last_scribing_run": {
+    "feature": "risk-owned-verification",
+    "date": "2027-01-02",
+    "at": "2027-01-02T04:11:31.656Z",
+    "areas_synced": [
+      "workflow-state",
+      "doctrine-layer",
+      "advisor-protocol",
+      "rust-runtime",
+      "verify-pipeline"
+    ],
+    "next_action": "close the feature"
   }
 }
